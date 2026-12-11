@@ -171,6 +171,8 @@ To use your own font:
 
 A font set in the theme applies to every document. For a pixel font, `-bevy-font-smooth: none` draws letters with hard edges.
 
+A bitmap font, BMFont's `.fnt` and its pages, needs the **Bitmap Fonts** package, which imports it into a font. Then name the `.fnt` itself: `src: url("/fonts/Titans.fnt")`. Its white letters take the text's `color`, and its colored ones, such as gamepad icons, keep their own.
+
 ### Images
 
 Set an element's image with `background-image`, `background` or `-bevy-image`, such as `background-image: url("panel.png")`. A [localized image](../localization/assets.md) shows the file for the current language.

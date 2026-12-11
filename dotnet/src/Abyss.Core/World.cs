@@ -958,10 +958,11 @@ public sealed unsafe partial class World : IDisposable
 
     /// <summary>
     /// Whether <paramref name="component"/> is registered only so its fields are described - an animation
-    /// event, a project's settings, a kind of data asset, a window's state - and is never one an entity carries.
+    /// event, a project's settings, a kind of data asset, a window's state, an importer's settings - and is
+    /// never one an entity carries.
     /// </summary>
     private bool IsFieldsOnly(string component) =>
-        _animationEvents.ContainsKey(component) || IsSettingsComponent(component) || IsDataAssetComponent(component) || IsWindowStateComponent(component);
+        _animationEvents.ContainsKey(component) || IsSettingsComponent(component) || IsDataAssetComponent(component) || IsWindowStateComponent(component) || IsImportSettingsComponent(component);
 
     /// <summary>Bevy's <c>Visibility</c>, which every world that can draw registers.</summary>
     private ComponentId Visibility => _visibility ??= ComponentByName("Visibility")

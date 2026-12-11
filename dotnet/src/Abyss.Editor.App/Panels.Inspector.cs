@@ -72,6 +72,9 @@ internal sealed partial class Panels
                 case AudioClipViewModel clip:
                     DrawAudioClip(clip);
                     break;
+                case ImportedFileViewModel imported:
+                    DrawImportedFile(imported);
+                    break;
                 case TextFileViewModel text:
                     DrawTextFile(text);
                     break;

@@ -342,6 +342,24 @@ Gives the editor a window, as [`Schedule.EditorWindow`](abyss.core.schedule.md#e
 
 Its state is no part of the scene: changed, it is no step of the undo, and the scene is as it was saved.
 
+### ImportFiles\<T\>
+
+```csharp
+public Schedule ImportFiles<T>() where T : FileImporter, new()
+```
+
+Has the editor import the files `T`'s [`ImportsAttribute`](abyss.core.importsattribute.md) names with it: what the plugin the engine's source generator writes for a game's or a package's importers calls, for an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
+
+**Type parameters**
+
+- `T`: The importer.
+
+**Returns** This schedule, for chaining.
+
+**Exceptions**
+
+- `InvalidOperationException`: It is not marked [`ImportsAttribute`](abyss.core.importsattribute.md), or its extension is none.
+
 ### AddFlow
 
 ```csharp

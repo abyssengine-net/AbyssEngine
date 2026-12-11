@@ -1342,6 +1342,25 @@ internal sealed class GameAssembly : AssemblyLoadContext
             .OrderBy(type => type.FullName, StringComparer.Ordinal);
     }
 
+    /// <summary>The importers' settings an assembly declares: every struct marked <c>[ImportSettings]</c>.</summary>
+    public static IEnumerable<Type> ImportSettings(Assembly assembly)
+    {
+        Type?[] types;
+        try
+        {
+            types = assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException partly)
+        {
+            types = partly.Types;
+        }
+
+        return types
+            .OfType<Type>()
+            .Where(type => type.IsValueType && type.IsDefined(typeof(ImportSettingsAttribute), inherit: false))
+            .OrderBy(type => type.FullName, StringComparer.Ordinal);
+    }
+
     /// <summary>The project's settings an assembly declares: every struct and class marked <c>[ProjectSettings]</c>.</summary>
     public static IEnumerable<Type> ProjectSettings(Assembly assembly)
     {
@@ -1365,7 +1384,7 @@ internal sealed class GameAssembly : AssemblyLoadContext
     /// Registers every component an assembly declares, the way the game itself would, and says what
     /// could not be; every animation event, which a clip's timeline offers and nothing carries; the
     /// project's settings it declares, a page of Project Settings each; its editor windows' states;
-    /// and its UI documents' classes, so a document shown as the game plays is heard by its class.
+    /// its importers' settings; and its UI documents' classes, so a document shown as the game plays is heard by its class.
     /// </summary>
     /// <remarks>
     /// Through the <c>Register</c> the generator writes for each of them, which hands over the
@@ -1509,6 +1528,32 @@ internal sealed class GameAssembly : AssemblyLoadContext
             catch (TargetInvocationException failed)
             {
                 notes.Add($"The window's state '{type.Name}' could not be registered: {failed.InnerException?.Message ?? failed.Message}");
+            }
+        }
+
+        // Its importers' settings, by the Register the generator writes for each, before its
+        // editor-only plugins are built, which register its importers; none is a component an
+        // entity carries.
+        foreach (Type type in ImportSettings(assembly))
+        {
+            MethodInfo? register = type.GetMethod(
+                "Register",
+                BindingFlags.Public | BindingFlags.Static,
+                [typeof(World), typeof(string)]);
+
+            if (register is null)
+            {
+                notes.Add($"'{type.Name}' has no generated Register, so it was built without the engine's source generator.");
+                continue;
+            }
+
+            try
+            {
+                register.Invoke(null, [world, null]);
+            }
+            catch (TargetInvocationException failed)
+            {
+                notes.Add($"The importer's settings '{type.Name}' could not be registered: {failed.InnerException?.Message ?? failed.Message}");
             }
         }
 

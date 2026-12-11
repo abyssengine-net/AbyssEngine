@@ -201,6 +201,9 @@ public static class Icons
     /// <summary>Phosphor's <c>file-dashed</c>, a sheet drawn in dashes: a file the engine does not read.</summary>
     public const string FileDashed = "\uE704";
 
+    /// <summary>Phosphor's <c>file-arrow-down</c>, for a file a package's or the game's importer reads.</summary>
+    public const string FileArrowDown = "";
+
     /// <summary>Phosphor's <c>file-plus</c>, for File > New Scene.</summary>
     public const string FilePlus = "\uE236";
 

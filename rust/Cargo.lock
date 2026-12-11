@@ -122,6 +122,7 @@ dependencies = [
  "serde",
  "serde_json",
  "smol_str",
+ "swash",
  "symphonia",
  "sys-locale",
  "tracing-log",

@@ -71,6 +71,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The engine's Bitmap Fonts package's importer, tested as the engine imports with it: its scripts as a
+         game builds them, the generator describing its settings. -->
+    <Compile Include="../../../packages/abyss.bitmapfonts/scripts/*.cs" Link="BitmapFonts/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Analyzers do not flow through ProjectReference, so declare it here too. -->
     <ProjectReference Include="..\..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj"
                       OutputItemType="Analyzer"

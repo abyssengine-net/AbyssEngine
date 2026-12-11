@@ -39,6 +39,31 @@ public sealed class WindowStateGeneratorTests
         Assert.Contains("public LevelCheck()", generated, StringComparison.Ordinal);
     }
 
+    /// <summary>An importer's settings are described as a component's are, and registered as such; the whole compiles.</summary>
+    [Fact]
+    public void AnImportersSettingsAreDescribedAndRegisteredAsSuch()
+    {
+        const string source = """
+            using Abyss.Core;
+
+            namespace Space.Fonts;
+
+            [ImportSettings]
+            public partial struct FontSettings
+            {
+                [Tooltip("Which letters are tinted.")]
+                public bool TintAll = false;
+                public int Spacing = 1;
+            }
+            """;
+
+        (ImmutableArray<Diagnostic> diagnostics, string generated) = Run(source);
+        Assert.Empty(diagnostics);
+        Assert.Empty(Errors(source));
+        Assert.Contains("world.RegisterImportSettings<FontSettings>(AbyssFields, AbyssHints, name ?? \"Space.Fonts.FontSettings\", new FontSettings());", generated, StringComparison.Ordinal);
+        Assert.Contains("new(\"Spacing\", ", generated, StringComparison.Ordinal);
+    }
+
     private static (ImmutableArray<Diagnostic> Diagnostics, string Source) Run(string source)
     {
         CSharpCompilation compilation = Compilation(source);

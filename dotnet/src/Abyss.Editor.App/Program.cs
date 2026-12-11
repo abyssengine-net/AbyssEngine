@@ -366,6 +366,10 @@ internal static partial class Program
         // watcher does not hear, is imported again as it is saved; a model or a sound too.
         using var imported = new SaveWatcher(Host.AssetRoot, SaveWatcher.ImportedFiles);
 
+        // And every file, for those of the kinds the game's and packages' importers read, which are
+        // known only once its code is built: a bitmap font's .fnt saved over is imported again.
+        using var anyFile = new SaveWatcher(Host.AssetRoot, "*");
+
         // And the sidecars, so one written by anything else - a pull, a merge - gives its file the
         // identity, address and import settings it says now; see ProjectViewModel.Reread.
         using var sidecars = new SaveWatcher(Host.AssetRoot, "*" + AssetDatabase.Sidecar);
@@ -1403,7 +1407,8 @@ internal static partial class Program
             bool cameOrWent = watcher.Due();
             IReadOnlyList<string> sidecarsSaved = sidecars.Due();
             bool reread = editor.Project.Reread(sidecarsSaved);
-            bool savedOver = imported.Due().Count > 0;
+            bool savedOver = imported.Due().Count > 0
+                | anyFile.Due().Any(saved => AssetShelf.ImportedExtensions.Contains(Path.GetExtension(saved).ToLowerInvariant()));
             if (cameOrWent || reread)
             {
                 if (!reread)
@@ -1423,6 +1428,7 @@ internal static partial class Program
                 editor.Textures.Sync();
                 editor.Clips.Sync();
                 editor.Models.Sync();
+                editor.Files.Sync();
 
                 // And a video's sound tracks read again into its sidecar, for its keys.
                 editor.Project.SyncVideos();

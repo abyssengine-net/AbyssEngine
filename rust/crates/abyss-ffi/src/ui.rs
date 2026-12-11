@@ -1473,3 +1473,62 @@ pub unsafe extern "C" fn abyss_ui_set_glass(world: *mut AbyssWorldHandle, shows:
         handle.world.set_ui_glass_shows_interface(shows != 0)
     })
 }
+
+/// Makes the font a bitmap font's importer describes - `spec`, an
+/// `abyss_core::asset::image_font::ImageFontSpec` as JSON, its pages by their paths - and writes
+/// it to the file `out`, as an OpenType font. Takes no world, so it may be called from any thread.
+/// See `abyss_core::asset::image_font::build`.
+///
+/// # Safety
+///
+/// `spec` and `out` must be null-terminated UTF-8 strings.
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_image_font_build(spec: *const c_char, out: *const c_char) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let spec = unsafe { text_arg(spec, "spec") }?;
+        // SAFETY: as above.
+        let out = unsafe { text_arg(out, "out") }?;
+        let bytes = abyss_core::asset::image_font::build_json(spec)?;
+        let out = std::path::Path::new(out);
+        if let Some(folder) = out.parent() {
+            std::fs::create_dir_all(folder).map_err(|error| {
+                AbyssError::InvalidFont(format!("{} cannot be made: {error}", folder.display()))
+            })?;
+        }
+        std::fs::write(out, bytes).map_err(|error| {
+            AbyssError::InvalidFont(format!("{} cannot be written: {error}", out.display()))
+        })
+    })
+}
+
+/// Says the font imported from the project's file `path` - a path as the engine names one - is
+/// kept at `kept`, so a sheet naming the file reads it, and has it read again where it has been
+/// read. See `abyss_core::ui::imported_fonts::imported`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `path` and `kept` must be null-terminated UTF-8 strings.
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_ui_font_imported(
+    world: *mut AbyssWorldHandle,
+    path: *const c_char,
+    kept: *const c_char,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let path = unsafe { text_arg(path, "path") }?;
+        // SAFETY: as above.
+        let kept = unsafe { text_arg(kept, "kept") }?;
+        abyss_core::ui::imported_fonts::imported(
+            handle.world.bevy_world_mut(),
+            path,
+            std::path::PathBuf::from(kept),
+        );
+        Ok(())
+    })
+}

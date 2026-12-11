@@ -1,0 +1,15 @@
+# ImportedKind
+
+Enum in `Abyss.Core`, from `Abyss.Core`.
+
+The kind of thing an import makes.
+
+```csharp
+public enum ImportedKind
+```
+
+## Values
+
+| Name | Value | Description |
+| --- | --- | --- |
+| `Font` | 0 | A font, as [`ImportContext.AddFont`](abyss.core.importcontext.md#addfont) makes one. |

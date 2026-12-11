@@ -23,6 +23,8 @@ pub mod clips;
 mod controllers;
 mod files;
 pub mod held;
+#[cfg(feature = "editor")]
+pub mod image_font;
 mod images;
 pub mod index;
 mod lifetime;

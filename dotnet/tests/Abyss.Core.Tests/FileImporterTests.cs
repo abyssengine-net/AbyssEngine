@@ -1,0 +1,317 @@
+using System.Buffers.Binary;
+using System.Text.Json;
+using Abyss.Core;
+using Abyss.Native;
+
+namespace Abyss.Core.Tests;
+
+/// <summary>How a test's picture font is imported.</summary>
+[ImportSettings]
+public partial struct PictureFontSettings
+{
+    /// <summary>Whether its letters are all tinted.</summary>
+    public bool TintAll = false;
+
+    /// <summary>How far apart its letters stand, added to each advance.</summary>
+    public int Spacing = 1;
+
+    /// <summary>As it starts.</summary>
+    public PictureFontSettings()
+    {
+    }
+}
+
+/// <summary>
+/// An importer of a test's picture font: a <c>.pic</c> names its page, beside it, whose first 8 x 8 is A,
+/// white, and whose next is B, red.
+/// </summary>
+[Imports(".pic", Version = 2, Title = "Picture Font")]
+public sealed class PictureFontImporter : FileImporter<PictureFontSettings>
+{
+    /// <inheritdoc/>
+    public override void Import(ImportContext context, in PictureFontSettings settings)
+    {
+        string page = context.ReadText().Trim();
+        var font = new ImageFont("Picture Test", size: 16, ascent: 12, descent: 4);
+        int at = font.Page(context.Beside(page));
+        bool? tinted = settings.TintAll ? true : null;
+        font.Letter('A', at, 0, 0, 8, 8, 0, 10, 8 + settings.Spacing, tinted);
+        font.Letter('B', at, 8, 0, 8, 8, 0, 10, 8 + settings.Spacing, tinted);
+        font.Letter(' ', at, 0, 0, 0, 0, 0, 0, 5);
+        font.Kerning('A', 'B', -1);
+        context.Warn("this test font has two letters");
+        context.AddFont("Font", font);
+    }
+}
+
+/// <summary>An importer whose import fails, as one reading a file it cannot does.</summary>
+[Imports(".broken")]
+public sealed class BrokenImporter : FileImporter
+{
+    /// <inheritdoc/>
+    public override void Import(ImportContext context) => throw new InvalidDataException("not a font this reads");
+}
+
+/// <summary>
+/// The importers of files packages and games declare: registered by a schedule and let go of with it,
+/// run off the frame as the editor asks, a font made of what they describe, written where the editor
+/// keeps it; their settings read from and written to a file's sidecar.
+/// </summary>
+public sealed class FileImporterTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-file-importers-{Guid.NewGuid():N}");
+
+    public FileImporterTests()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "assets", "fonts"));
+        File.WriteAllText(Path.Combine(_root, "assets", "fonts", "test.pic"), "test-page.png\n");
+        File.WriteAllBytes(Path.Combine(_root, "assets", "fonts", "test-page.png"), Page());
+        File.WriteAllText(Path.Combine(_root, "assets", "fonts", "test.broken"), "?");
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+        catch (IOException)
+        {
+            // A test that cannot tidy up is not a test that failed.
+        }
+    }
+
+    /// <summary>
+    /// A font is described as the engine makes it: its pages by their paths, each once; its letters
+    /// where they are; its kerning. A page it has not is refused for a letter with a picture, and a
+    /// size past a byte.
+    /// </summary>
+    [Fact]
+    public void AnImageFontIsDescribedAsTheEngineMakesIt()
+    {
+        var font = new ImageFont("Pictures", size: 24, ascent: 18, descent: 6) { LineGap = 2 };
+        int page = font.Page("C:/pages/one.png");
+        Assert.Equal(page, font.Page("c:/PAGES/one.png"));
+        font.Letter(0x1F3AE, page, 1, 2, 3, 4, 5, 6, 7, tinted: false);
+        font.Letter(' ', 9, 0, 0, 0, 0, 0, 0, 4);
+        font.Kerning('A', 'V', -2);
+        Assert.Equal(2, font.Count);
+        Assert.Throws<ArgumentOutOfRangeException>(() => font.Letter('B', 3, 0, 0, 2, 2, 0, 0, 2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ImageFont("Too Big", 256, 1, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ImageFont("Nothing", 0, 1, 1));
+
+        using JsonDocument spec = JsonDocument.Parse(font.Spec());
+        JsonElement root = spec.RootElement;
+        Assert.Equal("Pictures", root.GetProperty("family").GetString());
+        Assert.Equal(24, root.GetProperty("size").GetInt32());
+        Assert.Equal(2, root.GetProperty("lineGap").GetInt32());
+        Assert.Equal(["C:/pages/one.png"], root.GetProperty("pages").EnumerateArray().Select(each => each.GetString()));
+        JsonElement icon = root.GetProperty("letters")[0];
+        Assert.Equal(0x1F3AE, icon.GetProperty("character").GetInt32());
+        Assert.False(icon.GetProperty("tint").GetBoolean());
+        Assert.False(root.GetProperty("letters")[1].TryGetProperty("tint", out _), "the engine says, by its pixels");
+        Assert.Equal([65, 86, -2], root.GetProperty("kerning")[0].EnumerateArray().Select(each => each.GetInt32()));
+    }
+
+    /// <summary>
+    /// An importer is registered by its schedule, by its class, as its attribute says, its title in
+    /// words where it says none; its settings described; and let go of with its schedule. A class with
+    /// no attribute, or settings no generator described, is refused.
+    /// </summary>
+    [Fact]
+    public void AnImporterIsRegisteredByItsSchedule()
+    {
+        using World world = World.Create();
+        PictureFontSettings.Register(world);
+        int before = world.ImportersVersion;
+        var schedule = new Schedule(world);
+        schedule.ImportFiles<PictureFontImporter>().ImportFiles<BrokenImporter>();
+        Assert.NotEqual(before, world.ImportersVersion);
+
+        IReadOnlyList<ImporterInfo> importers = world.Importers();
+        Assert.Equal(2, importers.Count);
+        Assert.Equal(typeof(PictureFontImporter).FullName, importers[0].Name);
+        Assert.Equal((".pic", 2, "Picture Font"), (importers[0].Extension, importers[0].Version, importers[0].Title));
+        Assert.Equal(typeof(PictureFontImporter).Assembly.GetName().Name, importers[0].Assembly);
+        Assert.Equal(["TintAll", "Spacing"], importers[0].Settings!.Fields.Select(field => field.Name));
+        Assert.Equal(("Broken Importer", 1), (importers[1].Title, importers[1].Version));
+        Assert.Null(importers[1].Settings);
+
+        schedule.Dispose();
+        Assert.Empty(world.Importers());
+
+        using World bare = World.Create();
+        using var undescribed = new Schedule(bare);
+        Assert.Throws<InvalidOperationException>(() => undescribed.ImportFiles<PictureFontImporter>());
+    }
+
+    /// <summary>
+    /// A file is imported off the frame by its importer, as its settings say: what it read beside the
+    /// file, what it said, and the font it made, written where the editor keeps it - a font of the
+    /// letters described, its white one tinted. One whose importer throws, or none is registered for,
+    /// says why and makes nothing.
+    /// </summary>
+    [Fact]
+    public void AFileIsImportedIntoAFont()
+    {
+        using World world = World.Create();
+        PictureFontSettings.Register(world);
+        using var schedule = new Schedule(world);
+        schedule.ImportFiles<PictureFontImporter>().ImportFiles<BrokenImporter>();
+        string cache = Path.Combine(_root, "cache", "imports", "ab");
+
+        FileImportLanded landed = Imported(world, typeof(PictureFontImporter).FullName!, "fonts/test.pic", Settings(tintAll: false), cache);
+        Assert.Null(landed.Problem);
+        Assert.Equal([Path.GetFullPath(Path.Combine(_root, "assets", "fonts", "test-page.png"))], landed.Reads);
+        Assert.Equal(["this test font has two letters"], landed.Warnings);
+        ImportedOutput made = Assert.Single(landed.Outputs);
+        Assert.Equal(("Font", ImportedKind.Font, Path.Combine(cache, "stem.Font.ttf")), (made.Label, made.Kind, made.Artifact));
+        byte[] font = File.ReadAllBytes(made.Artifact);
+        Assert.Equal(0x00010000u, BinaryPrimitives.ReadUInt32BigEndian(font));
+        Assert.Equal([1], TintedGlyphs(font));
+
+        FileImportLanded all = Imported(world, typeof(PictureFontImporter).FullName!, "fonts/test.pic", Settings(tintAll: true), cache);
+        Assert.Equal([1, 2], TintedGlyphs(File.ReadAllBytes(all.Outputs[0].Artifact)));
+
+        FileImportLanded broken = Imported(world, typeof(BrokenImporter).FullName!, "fonts/test.broken", [], cache);
+        Assert.Equal("not a font this reads", broken.Problem);
+        Assert.Empty(broken.Outputs);
+
+        FileImportLanded nobody = Imported(world, "Acme.Gone", "fonts/test.pic", [], cache);
+        Assert.Contains("no importer called Acme.Gone", nobody.Problem, StringComparison.Ordinal);
+
+        File.Delete(Path.Combine(_root, "assets", "fonts", "test-page.png"));
+        FileImportLanded unpaged = Imported(world, typeof(PictureFontImporter).FullName!, "fonts/test.pic", Settings(tintAll: false), cache);
+        Assert.Contains("test-page.png", unpaged.Problem, StringComparison.Ordinal);
+        Assert.Single(unpaged.Reads);
+    }
+
+    /// <summary>
+    /// A file's settings are kept in its sidecar as their fields, none where they are as they start;
+    /// read back over what they start as, what cannot be read said; and kept as the sidecar is
+    /// written again for something else.
+    /// </summary>
+    [Fact]
+    public void ImportSettingsAreKeptInTheSidecar()
+    {
+        using World world = World.Create();
+        PictureFontSettings.Register(world);
+        using var schedule = new Schedule(world);
+        schedule.ImportFiles<PictureFontImporter>();
+        SettingsType type = world.Importers()[0].Settings!;
+
+        Assert.Null(ImportSettingsFile.Write(type, type.Start));
+        var changed = new PictureFontSettings { TintAll = true, Spacing = 3 };
+        string written = ImportSettingsFile.Write(type, System.Runtime.InteropServices.MemoryMarshal.AsBytes(new Span<PictureFontSettings>(ref changed)))!;
+        Assert.Equal("""{"TintAll":1,"Spacing":3}""", written);
+
+        AssetDatabase database = AssetDatabase.Open(Path.Combine(_root, "assets"));
+        Assert.Null(database.ImporterSettingsOf("fonts/test.pic"));
+        Assert.True(database.SetImporterSettings("fonts/test.pic", written));
+        Assert.True(database.SetAddress("fonts/test.pic", new AssetAddress("Fonts/Test")));
+        AssetDatabase reopened = AssetDatabase.Open(Path.Combine(_root, "assets"));
+        Assert.Equal(written, reopened.ImporterSettingsOf("fonts/test.pic"));
+
+        (byte[] bytes, IReadOnlyList<string> problems) = ImportSettingsFile.Read(type, """{"Spacing": 7, "Gone": 1, "TintAll": "yes"}""", "fonts/test.pic");
+        PictureFontSettings read = System.Runtime.InteropServices.MemoryMarshal.Read<PictureFontSettings>(bytes);
+        Assert.Equal((false, 7), (read.TintAll, read.Spacing));
+        Assert.Contains(problems, problem => problem.Contains("TintAll", StringComparison.Ordinal));
+        Assert.Equal(type.Start, ImportSettingsFile.Read(type, null, "fonts/test.pic").Bytes);
+        Assert.Throws<ArgumentException>(() => database.SetImporterSettings("fonts/test.pic", "[1]"));
+        Assert.True(reopened.SetImporterSettings("fonts/test.pic", null));
+        Assert.Null(AssetDatabase.Open(Path.Combine(_root, "assets")).ImporterSettingsOf("fonts/test.pic"));
+    }
+
+    /// <summary>The settings' bytes for a picture font, tinting all its letters or by their pixels.</summary>
+    private static byte[] Settings(bool tintAll)
+    {
+        var settings = new PictureFontSettings { TintAll = tintAll };
+        return System.Runtime.InteropServices.MemoryMarshal.AsBytes(new Span<PictureFontSettings>(ref settings)).ToArray();
+    }
+
+    /// <summary>Imports a file of the assets, and waits for what it came to: the world stays on the test's thread.</summary>
+    private FileImportLanded Imported(World world, string importer, string path, byte[] settings, string cache)
+    {
+        FileImportLanded? landed = null;
+        using var done = new ManualResetEventSlim();
+        var job = new FileImportJob(importer, path, Path.Combine(_root, "assets", path), settings, cache, "stem");
+        world.ImportFile(job, made =>
+        {
+            landed = made;
+            done.Set();
+        });
+        Assert.True(done.Wait(TimeSpan.FromSeconds(30)), "imported");
+        return landed!;
+    }
+
+    /// <summary>The glyphs a font's table of the engine's lists as tinted.</summary>
+    private static int[] TintedGlyphs(byte[] font)
+    {
+        int tables = BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(4));
+        for (int at = 0; at < tables; at++)
+        {
+            int record = 12 + (16 * at);
+            if (font.AsSpan(record, 4).SequenceEqual("ABTL"u8))
+            {
+                int start = (int)BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(record + 8));
+                int count = BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(start + 2));
+                return [.. Enumerable.Range(0, count).Select(index => (int)BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(start + 4 + (2 * index))))];
+            }
+        }
+
+        return [];
+    }
+
+    /// <summary>A 16 x 8 page: its left half white, its right half red, each opaque.</summary>
+    private static byte[] Page()
+    {
+        using var raw = new MemoryStream();
+        for (int y = 0; y < 8; y++)
+        {
+            raw.WriteByte(0);
+            for (int x = 0; x < 16; x++)
+            {
+                raw.Write(x < 8 ? [255, 255, 255, 200] : [220, 20, 20, 255]);
+            }
+        }
+
+        using var packed = new MemoryStream();
+        using (var zlib = new System.IO.Compression.ZLibStream(packed, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
+        {
+            zlib.Write(raw.ToArray());
+        }
+
+        using var png = new MemoryStream();
+        png.Write([0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A]);
+        byte[] header = new byte[13];
+        BinaryPrimitives.WriteInt32BigEndian(header, 16);
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), 8);
+        header[8] = 8;
+        header[9] = 6;
+        Chunk(png, "IHDR", header);
+        Chunk(png, "IDAT", packed.ToArray());
+        Chunk(png, "IEND", []);
+        return png.ToArray();
+    }
+
+    private static void Chunk(Stream png, string type, byte[] data)
+    {
+        Span<byte> length = stackalloc byte[4];
+        BinaryPrimitives.WriteInt32BigEndian(length, data.Length);
+        png.Write(length);
+        byte[] typed = [.. System.Text.Encoding.ASCII.GetBytes(type), .. data];
+        png.Write(typed);
+        uint crc = 0xFFFFFFFFu;
+        foreach (byte b in typed)
+        {
+            crc ^= b;
+            for (int bit = 0; bit < 8; bit++)
+            {
+                crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+            }
+        }
+
+        BinaryPrimitives.WriteUInt32BigEndian(length, crc ^ 0xFFFFFFFFu);
+        png.Write(length);
+    }
+}

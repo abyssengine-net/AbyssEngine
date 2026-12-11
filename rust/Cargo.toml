@@ -315,6 +315,9 @@ rustc-hash = "2.1"
 # itself (fontique 0.11.1, `src/font.rs:105-131`), which Bevy does not: the build `bevy_text`
 # already depends on, so nothing new is compiled. See `abyss-core/src/ui/text_effects.rs`.
 parley = { version = "0.11", default-features = false, features = ["std"] }
+# Only for the tests of fonts made from pictures (`abyss-core`, `src/asset/image_font.rs`), which
+# render their letters as Bevy does, through swash; Bevy's own version.
+swash = "0.2"
 # A model imported into the project's cache: `gltf` parses the file and `base64` and
 # `percent-encoding` find its buffers, as Bevy's glTF loader does with the same three; `bytemuck`
 # copies a stream's bytes into the array Bevy keeps. All four are the builds already underneath

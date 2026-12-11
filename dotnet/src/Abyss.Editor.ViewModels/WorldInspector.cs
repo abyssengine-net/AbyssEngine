@@ -45,6 +45,7 @@ public sealed class WorldInspector
     private int _settingsSaid = -1;
     private int _kindsSaid = -1;
     private int _bakersSaid = -1;
+    private int _importersSaid = -1;
     private int _wantsSaid;
 
     /// <summary>The version of the world's components the last capture said; see <see cref="Fields"/>.</summary>
@@ -366,6 +367,7 @@ public sealed class WorldInspector
             fields is null ? null : world.CurveTurns())
         {
             SettingsProblems = Problems(world),
+            Importers = Importers(world),
         };
 
         Volatile.Write(ref _latest, snapshot);
@@ -535,6 +537,19 @@ public sealed class WorldInspector
 
         _kindsSaid = version;
         return world.DataAssetTypes();
+    }
+
+    /// <summary>The importers of files the plugins registered, when they have changed since the last capture said them; null otherwise.</summary>
+    private IReadOnlyList<ImporterInfo>? Importers(World world)
+    {
+        int version = world.ImportersVersion;
+        if (version == _importersSaid)
+        {
+            return null;
+        }
+
+        _importersSaid = version;
+        return world.Importers();
     }
 
     /// <summary>The bakers the plugins registered, when they have changed since the last capture said them; null otherwise.</summary>

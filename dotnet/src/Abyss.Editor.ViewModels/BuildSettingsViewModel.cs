@@ -355,11 +355,12 @@ public sealed class BuildSettingsViewModel
     public bool HasGame => _project.Home.Length > 0 && _builder.Publisher is not null;
 
     /// <summary>
-    /// Whether Build and Build And Run can start one: a game open, nothing being built, and the
+    /// Whether Build and Build And Run can start one: a game open, nothing being built, no file being
+    /// imported by an importer of the game's or a package's, whose import a build packs, and the
     /// platform shown one the editor builds for - the builder's, or another this system builds, the
     /// web on Windows and Linux - with what it needs installed.
     /// </summary>
-    public bool CanBuild => HasGame && !_builder.Busy && !_pack.Busy && WhyNot is null && !NeedsWebBuildSupport && AndroidMissing.Count == 0 && IOSMissing.Count == 0 && Unsettled() is null;
+    public bool CanBuild => HasGame && !_builder.Busy && !_pack.Busy && _project.Files?.Busy != true && WhyNot is null && !NeedsWebBuildSupport && AndroidMissing.Count == 0 && IOSMissing.Count == 0 && Unsettled() is null;
 
     /// <summary>
     /// Why this editor cannot build the profile shown - <c>Building for macOS needs the editor running on a

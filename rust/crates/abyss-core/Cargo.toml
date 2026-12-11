@@ -287,6 +287,9 @@ bevy_world_serialization = { workspace = true }
 # Only for the tests of calls into Java (`src/java.rs`), which start a JVM of their own on the
 # desktop, the JDK's at JAVA_HOME.
 jni = { workspace = true, features = ["invocation"] }
+# Only for the tests of fonts made from pictures (`src/asset/image_font.rs`), whose letters they
+# render as Bevy does.
+swash = { workspace = true }
 
 # The math calls of Rust's standard library defined to call glibc's first versions of them on Linux,
 # built by build.rs from native/glibc_floor.c.

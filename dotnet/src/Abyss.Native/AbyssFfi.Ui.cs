@@ -265,4 +265,14 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_canvas_pose_end(nint world, ulong entity, uint* outFound);
+
+    /// <summary>Makes the font a bitmap font's importer describes - <c>spec</c>, JSON, its pages by their paths - and writes it to the file <c>output</c>, as an OpenType font. No world; any thread.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_image_font_build(string spec, string output);
+
+    /// <summary>Says the font imported from the project's file <c>path</c> is kept at <c>kept</c>, so a sheet naming the file reads it, and has it read again where it has been read.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_ui_font_imported(nint world, string path, string kept);
 }

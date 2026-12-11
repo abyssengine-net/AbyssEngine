@@ -41,6 +41,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
     private const string DataAttributeName = "Abyss.Core.DataAssetAttribute";
 
     private const string WindowStateAttributeName = "Abyss.Core.WindowStateAttribute";
+    private const string ImportSettingsAttributeName = "Abyss.Core.ImportSettingsAttribute";
 
     private const string LayerMaskName = "Abyss.Core.LayerMask";
 
@@ -125,6 +126,13 @@ public sealed class ComponentGenerator : IIncrementalGenerator
                 predicate: static (node, _) => node is StructDeclarationSyntax,
                 transform: static (ctx, _) => Interpret(ctx, DescribedKind.WindowState));
 
+        // An importer's settings are described the same way, and registered as such.
+        IncrementalValuesProvider<ComponentResult> imports = context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                ImportSettingsAttributeName,
+                predicate: static (node, _) => node is StructDeclarationSyntax,
+                transform: static (ctx, _) => Interpret(ctx, DescribedKind.ImportSettings));
+
         // A game's components, and a package's, are named by their full names, which keep each from
         // another's of the same name; the engine's, and events, by their own.
         IncrementalValueProvider<bool> inFull = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
@@ -134,6 +142,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(settings, static (spc, result) => Output(spc, result));
         context.RegisterSourceOutput(kinds, static (spc, result) => Output(spc, result));
         context.RegisterSourceOutput(states, static (spc, result) => Output(spc, result));
+        context.RegisterSourceOutput(imports, static (spc, result) => Output(spc, result));
         context.RegisterSourceOutput(components.Combine(inFull), static (spc, pair) => Output(spc, pair.Left, pair.Right));
         context.RegisterSourceOutput(lists.Combine(inFull), static (spc, pair) => Output(spc, pair.Left, pair.Right));
     }
@@ -151,7 +160,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             builder.Append(nest.Name).Append('.');
         }
 
-        return builder.Append(model.TypeName).Append(model.IsEvent ? ".event.g.cs" : model.IsSettings ? ".settings.g.cs" : model.IsData ? ".data.g.cs" : model.IsWindowState ? ".window.g.cs" : model.IsList ? ".list.g.cs" : ".component.g.cs").ToString();
+        return builder.Append(model.TypeName).Append(model.IsEvent ? ".event.g.cs" : model.IsSettings ? ".settings.g.cs" : model.IsData ? ".data.g.cs" : model.IsWindowState ? ".window.g.cs" : model.IsImportSettings ? ".import.g.cs" : model.IsList ? ".list.g.cs" : ".component.g.cs").ToString();
     }
 
     // -----------------------------------------------------------------------------------------
@@ -905,6 +914,15 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             writer.Line($"public static global::Abyss.Core.ComponentType<{model.TypeName}> Register(global::Abyss.Core.World world, string? name = null) =>");
             writer.Indent();
             writer.Line($"world.RegisterWindowState<{model.TypeName}>(AbyssFields, AbyssHints, name ?? {Quote(model.GameName)}, new {model.TypeName}());");
+            writer.Outdent();
+            writer.Blank();
+        }
+        else if (model.IsImportSettings)
+        {
+            writer.Line("/// <summary>Registers this importer's settings, field table, hints and all, and what they start as: their fields' initializers, or zero.</summary>");
+            writer.Line($"public static global::Abyss.Core.ComponentType<{model.TypeName}> Register(global::Abyss.Core.World world, string? name = null) =>");
+            writer.Indent();
+            writer.Line($"world.RegisterImportSettings<{model.TypeName}>(AbyssFields, AbyssHints, name ?? {Quote(model.GameName)}, new {model.TypeName}());");
             writer.Outdent();
             writer.Blank();
         }

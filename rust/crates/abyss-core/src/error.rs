@@ -329,6 +329,10 @@ pub enum AbyssError {
     /// it has not, or a platform the engine has no decoder on; the message says which. See
     /// `crate::video`.
     Video(String),
+    /// A font made from pictures of its letters that cannot be made as it is described: a size or
+    /// a picture too large, a page that cannot be read, a letter not on its page; the message says
+    /// which. See `crate::asset::image_font`.
+    InvalidFont(String),
     /// An asset that exists and whose bytes have not arrived yet.
     ///
     /// **A fact about timing rather than a failure.** The id is real and usable - an entity can
@@ -472,6 +476,7 @@ impl AbyssError {
             Self::InvalidEncryption(_) => -105,
             Self::Network(_) => -106,
             Self::Video(_) => -107,
+            Self::InvalidFont(_) => -108,
             Self::AppIsDriving => -28,
             Self::AppExited => -29,
             Self::Panic => -99,
@@ -749,6 +754,7 @@ impl fmt::Display for AbyssError {
             Self::InvalidEncryption(why) => write!(f, "{why}"),
             Self::Network(why) => write!(f, "{why}"),
             Self::Video(why) => write!(f, "{why}"),
+            Self::InvalidFont(why) => write!(f, "{why}"),
             Self::InvalidSortingLayers(why) => write!(f, "{why}"),
             Self::InvalidInputActions(why) => write!(f, "{why}"),
             Self::InvalidPlayerData(why) => write!(f, "{why}"),

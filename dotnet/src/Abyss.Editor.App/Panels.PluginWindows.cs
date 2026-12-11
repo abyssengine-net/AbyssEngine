@@ -83,7 +83,7 @@ internal sealed partial class Panels
         {
             _pluginWindowPlaces[window.Key] = (ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
             ImGui.PushID(window.Key);
-            if (!world.DrawEditorWindow(window, new WindowUi(this, world, window), _editor.PluginWindows.StateOf(window)))
+            if (!world.DrawEditorWindow(window, new WindowUi(this, world, window.Key, _windowFields, _windowFieldsDrawn), _editor.PluginWindows.StateOf(window)))
             {
                 Said($"{window.Name} could not be drawn: the Logs say why.", WarningColor);
             }
@@ -134,21 +134,26 @@ internal sealed partial class Panels
     /// What a plugin's window is drawn with: the Inspector's rows, the editor's buttons and its
     /// rounded rows, each a line under the last. Made for one window's draw, this frame.
     /// </summary>
-    private sealed class WindowUi(Panels panels, World world, EditorWindowItem window) : EditorUi
+    private sealed class WindowUi(
+        Panels panels,
+        World world,
+        string key,
+        Dictionary<(string Window, ComponentId Struct), StructFieldsViewModel> cache,
+        HashSet<(string Window, ComponentId Struct)> drawn) : EditorUi
     {
         public override unsafe bool Fields<T>(ref T state)
         {
             ComponentType<T> type = world.Component<T>();
-            (string, ComponentId) key = (window.Key, type.Id);
-            if (!panels._windowFields.TryGetValue(key, out StructFieldsViewModel? fields))
+            (string, ComponentId) held = (key, type.Id);
+            if (!cache.TryGetValue(held, out StructFieldsViewModel? fields))
             {
                 ComponentLayout layout = world.LayoutOf(type.Id)
-                    ?? throw new InvalidOperationException($"{typeof(T).Name}'s fields are not described: mark it [WindowState], and build the game with the engine's source generator.");
+                    ?? throw new InvalidOperationException($"{typeof(T).Name}'s fields are not described: mark it [WindowState] or [ImportSettings], and build the game with the engine's source generator.");
                 fields = new StructFieldsViewModel(typeof(T).Name, layout.Fields, world.HintsOf(type.Id), ComponentType<T>.Size);
-                panels._windowFields[key] = fields;
+                cache[held] = fields;
             }
 
-            panels._windowFieldsDrawn.Add(key);
+            drawn.Add(held);
             Span<byte> bytes = MemoryMarshal.AsBytes(new Span<T>(ref state));
             fields.Show(bytes);
             ImGui.PushID(typeof(T).Name);
@@ -253,6 +258,6 @@ internal sealed partial class Panels
 
         /// <summary>Keeps where the item just drawn is, by the window and its label, for the tests.</summary>
         private void Placed(string label) =>
-            Panels.Placed(panels._pluginWindowItems, $"{window.Key}/{label}");
+            Panels.Placed(panels._pluginWindowItems, $"{key}/{label}");
     }
 }

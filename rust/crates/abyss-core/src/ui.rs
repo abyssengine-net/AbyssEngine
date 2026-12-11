@@ -66,6 +66,8 @@ pub mod follow;
 #[cfg(feature = "ui")]
 pub mod image;
 #[cfg(feature = "ui")]
+pub mod imported_fonts;
+#[cfg(feature = "ui")]
 pub(crate) mod interpolate;
 #[cfg(feature = "ui")]
 pub mod keyboard;
@@ -115,6 +117,8 @@ pub mod text_effects;
 pub mod text_material;
 #[cfg(feature = "ui")]
 pub mod text_outline;
+#[cfg(feature = "ui")]
+pub mod tinted_letters;
 #[cfg(feature = "ui")]
 pub(crate) mod visibility;
 
@@ -274,6 +278,8 @@ pub(crate) fn install(app: &mut App) {
     text_material::install(app);
     // Outlines and glows around a text's letters, found once it is laid out; see [`text_outline`].
     text_outline::install(app);
+    // Letters of a font made from pictures that the text's color tints; see [`tinted_letters`].
+    tinted_letters::install(app);
     visibility::install(app);
     interpolate::install(app);
     origin::install(app);
@@ -518,6 +524,7 @@ pub(crate) fn install_rendering(app: &mut App) {
     text_material::install_rendering(app);
     // Outlines and glows drawn between a text's shadow and its letters; see [`text_outline`].
     text_outline::install_rendering(app);
+    tinted_letters::install_rendering(app);
     shadow::install_rendering(app);
     scrollbar::install_rendering(app);
     // The interface's boxes and shadows drawn by shaders of the engine's; see [`shaders`].

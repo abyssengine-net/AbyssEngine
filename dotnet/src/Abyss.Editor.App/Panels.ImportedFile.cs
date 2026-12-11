@@ -1,0 +1,91 @@
+using System.Numerics;
+using Abyss.Core;
+using Abyss.Editor.Gui;
+using Abyss.Editor.ViewModels;
+using Abyss.DearImGui;
+
+namespace Abyss.Editor.App;
+
+/// <summary>
+/// The Inspector of a file an importer of the game's or a package's reads: the importer and its
+/// assembly, its settings drawn by the importer with the editor's rows (<see cref="EditorUi"/>), Apply
+/// and Revert, and what the import made, said or failed with.
+/// </summary>
+internal sealed partial class Panels
+{
+    /// <summary>The rows of the settings of the file shown, by its key and the settings' struct.</summary>
+    private readonly Dictionary<(string Window, ComponentId Struct), StructFieldsViewModel> _importFields = [];
+
+    /// <summary>Which of <see cref="_importFields"/> were drawn this frame.</summary>
+    private readonly HashSet<(string Window, ComponentId Struct)> _importFieldsDrawn = [];
+
+    /// <summary>The file whose settings <see cref="_importFields"/> are of.</summary>
+    private string? _importFieldsOf;
+
+    /// <summary>A file an importer of the game's or a package's reads, picked in the Project panel; see <see cref="ImportedFileViewModel"/>.</summary>
+    private void DrawImportedFile(ImportedFileViewModel file)
+    {
+        ImGui.PushID("imported-file");
+
+        ImGui.TextUnformatted(Icons.FileArrowDown);
+        ImGui.SameLine();
+        ImGui.TextUnformatted(file.ShownName);
+        ImGui.SameLine();
+        Said(file.Kind);
+
+        if (file.Importer is { } importer)
+        {
+            Said(importer.Assembly);
+        }
+        else
+        {
+            Wrapped("No importer reads it: its package may be gone, or the game's code may not have built.", WarningColor);
+        }
+
+        if (file.Importing)
+        {
+            Vector2 at = ImGui.GetCursorScreenPos();
+            float size = ImGui.GetTextLineHeight();
+            Turning(ImGui.GetWindowDrawList(), at + new Vector2(size / 2f, size / 2f), size * 0.38f);
+            ImGui.Dummy(new Vector2(size, size));
+            ImGui.SameLine();
+            Said("Importing", WarningColor);
+        }
+        else if (file.Problem is { } problem)
+        {
+            Wrapped($"Could not be imported: {problem}", ErrorColor);
+        }
+
+        BeginSettings(applied: true, previewed: false);
+        if (_importFieldsOf != file.Asset)
+        {
+            _importFields.Clear();
+            _importFieldsOf = file.Asset;
+        }
+
+        if (file is { HasSettings: true, Importer: { } shown } && World is { } world)
+        {
+            _importFieldsDrawn.Clear();
+            var ui = new WindowUi(this, world, "import:" + file.Asset, _importFields, _importFieldsDrawn);
+            world.DrawImportSettings(shown.Name, ui, file.Settings);
+        }
+
+        foreach ((string label, ImportedKind kind) in file.Made)
+        {
+            ImGui.TextUnformatted(kind == ImportedKind.Font ? Icons.TextAa : Icons.File);
+            ImGui.SameLine();
+            ImGui.TextUnformatted(label);
+            ImGui.SameLine();
+            Said(kind.ToString());
+        }
+
+        foreach (string warning in file.Warnings)
+        {
+            Wrapped(warning, WarningColor);
+        }
+
+        ImGui.EndChild();
+        DrawPinnedApply(file);
+        ImGui.PopID();
+    }
+}

@@ -689,6 +689,82 @@ public sealed class AssetDatabase
         return false;
     }
 
+    /// <summary>
+    /// What a package's importer of a file is set to, its settings' fields as a JSON object, as its
+    /// sidecar keeps them; null where nothing is set, which is the settings' own start.
+    /// </summary>
+    /// <param name="path">A path relative to the root, with or without a sub-asset label.</param>
+    public string? ImporterSettingsOf(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return NamesOf(Source(path)).Importer;
+    }
+
+    /// <summary>
+    /// Writes down what a package's importer of a file is set to, keeping everything else its sidecar
+    /// says; nothing is written where it is what it keeps already.
+    /// </summary>
+    /// <param name="path">A path relative to the root.</param>
+    /// <param name="settings">The settings' fields as a JSON object; null for none set.</param>
+    /// <returns>Whether they are written; a complaint is in <see cref="Notes"/> where they could not be.</returns>
+    /// <exception cref="ArgumentException"><paramref name="settings"/> is not a JSON object.</exception>
+    public bool SetImporterSettings(string path, string? settings)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        string? compact = null;
+        if (settings is not null)
+        {
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(settings);
+                if (document.RootElement.ValueKind != JsonValueKind.Object)
+                {
+                    throw new ArgumentException("An importer's settings are a JSON object.", nameof(settings));
+                }
+
+                compact = Compact(document.RootElement);
+            }
+            catch (JsonException refused)
+            {
+                throw new ArgumentException($"An importer's settings are a JSON object: {refused.Message}", nameof(settings), refused);
+            }
+        }
+
+        string source = Source(path);
+        ModelNames was = NamesOf(source);
+        ModelNames names = was with { Importer = compact };
+        if (was.Same(names))
+        {
+            return true;
+        }
+
+        bool held = _named.ContainsKey(source);
+        if (names.SaysNothing)
+        {
+            _named.Remove(source);
+        }
+        else
+        {
+            _named[source] = names;
+        }
+
+        if (Set(source, SettingsOf(source), ClipsOf(source), MaterialsOf(source), AudioOf(source), SpritesOf(source)))
+        {
+            return true;
+        }
+
+        if (held)
+        {
+            _named[source] = was;
+        }
+        else
+        {
+            _named.Remove(source);
+        }
+
+        return false;
+    }
+
     /// <summary>What a model's sidecar keeps of its import, by its path relative to the root.</summary>
     private ModelNames NamesOf(string source) => _named.GetValueOrDefault(source) ?? ModelNames.None;
 
@@ -786,7 +862,7 @@ public sealed class AssetDatabase
         ArgumentNullException.ThrowIfNull(materials);
 
         string source = Source(path);
-        var names = new ModelNames([.. clips], [.. meshes], [.. materials]) { Bakes = NamesOf(source).Bakes, Shapes = [.. shapes ?? []], Tracks = NamesOf(source).Tracks };
+        var names = new ModelNames([.. clips], [.. meshes], [.. materials]) { Bakes = NamesOf(source).Bakes, Shapes = [.. shapes ?? []], Tracks = NamesOf(source).Tracks, Importer = NamesOf(source).Importer };
         if (NamesOf(source).Same(names))
         {
             return true;
@@ -1768,9 +1844,26 @@ public sealed class AssetDatabase
             }
         }
 
-        return clips.Count == 0 && meshes.Count == 0 && materials.Count == 0 && bakes.Count == 0 && shapes.Count == 0 && tracks.Count == 0
+        // Kept as written, without its spaces: the settings' fields, which their importer reads.
+        string? importer = root.TryGetProperty("importer", out JsonElement set) && set.ValueKind == JsonValueKind.Object
+            ? Compact(set)
+            : null;
+
+        return clips.Count == 0 && meshes.Count == 0 && materials.Count == 0 && bakes.Count == 0 && shapes.Count == 0 && tracks.Count == 0 && importer is null
             ? ModelNames.None
-            : new ModelNames(clips, meshes, materials) { Bakes = bakes, Shapes = shapes, Tracks = tracks };
+            : new ModelNames(clips, meshes, materials) { Bakes = bakes, Shapes = shapes, Tracks = tracks, Importer = importer };
+    }
+
+    /// <summary>A JSON value written without its spaces.</summary>
+    private static string Compact(JsonElement element)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            element.WriteTo(writer);
+        }
+
+        return System.Text.Encoding.UTF8.GetString(buffer.ToArray());
     }
 
     /// <summary>The version a sidecar says it is; zero for one that says none.</summary>
@@ -2402,6 +2495,13 @@ public sealed class AssetDatabase
                 }
 
                 writer.WriteEndArray();
+            }
+
+            // And what a package's importer of it is set to.
+            if (named is { Importer: { } importer })
+            {
+                writer.WritePropertyName("importer");
+                writer.WriteRawValue(importer);
             }
 
             // And what packages bake of its meshes as it is imported, by the bakers' names.

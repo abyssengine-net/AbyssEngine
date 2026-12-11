@@ -46,6 +46,9 @@ public sealed class GameGenerator : IIncrementalGenerator
     private const string SettingsAttributeName = "Abyss.Core.ProjectSettingsAttribute";
     private const string DataAttributeName = "Abyss.Core.DataAssetAttribute";
     private const string WindowStateAttributeName = "Abyss.Core.WindowStateAttribute";
+    private const string ImportSettingsAttributeName = "Abyss.Core.ImportSettingsAttribute";
+    private const string ImportsAttributeName = "Abyss.Core.ImportsAttribute";
+    private const string FileImporterName = "Abyss.Core.FileImporter";
 
     private const string PackageAttributeName = "Abyss.Core.AbyssPackageAttribute";
 
@@ -117,24 +120,51 @@ public sealed class GameGenerator : IIncrementalGenerator
             .Where(static name => name is not null)
             .Select(static (name, _) => name!)
             .Collect();
-        IncrementalValueProvider<ImmutableArray<string>> raised = events.Combine(settings).Combine(kinds).Combine(states)
-            .Select(static (all, _) => all.Left.Left.Left.AddRange(all.Left.Left.Right).AddRange(all.Left.Right).AddRange(all.Right));
+        // And its importers' settings.
+        IncrementalValueProvider<ImmutableArray<string>> importSettings = context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                ImportSettingsAttributeName,
+                predicate: static (node, _) => node is StructDeclarationSyntax,
+                transform: static (ctx, _) => Reachable(ctx.TargetSymbol))
+            .Where(static name => name is not null)
+            .Select(static (name, _) => name!)
+            .Collect();
+        IncrementalValueProvider<ImmutableArray<string>> raised = events.Combine(settings).Combine(kinds).Combine(states).Combine(importSettings)
+            .Select(static (all, _) => all.Left.Left.Left.Left.AddRange(all.Left.Left.Left.Right).AddRange(all.Left.Left.Right).AddRange(all.Left.Right).AddRange(all.Right));
+
+        // And its importers of files, which the editor alone registers, by a plugin of their own.
+        IncrementalValueProvider<ImmutableArray<string>> importers = context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                ImportsAttributeName,
+                predicate: static (node, _) => node is ClassDeclarationSyntax,
+                transform: static (ctx, _) => Importer(ctx.TargetSymbol))
+            .Where(static name => name is not null)
+            .Select(static (name, _) => name!)
+            .Collect();
 
         IncrementalValueProvider<ImmutableArray<string>> declaredAll = components.Combine(lists)
             .Select(static (both, _) => both.Left.AddRange(both.Right));
 
-        context.RegisterSourceOutput(project.Combine(packages).Combine(declaredAll.Combine(raised)), static (spc, all) =>
+        context.RegisterSourceOutput(project.Combine(packages).Combine(declaredAll.Combine(raised)).Combine(importers), static (spc, all) =>
         {
-            (((ProjectKind kind, string? ns, string? id, string needs), string referenced), (ImmutableArray<string> declared, ImmutableArray<string> raised)) = all;
+            ((((ProjectKind kind, string? ns, string? id, string needs), string referenced), (ImmutableArray<string> declared, ImmutableArray<string> raised)), ImmutableArray<string> importing) = all;
             ImmutableArray<string> registered = declared.AddRange(raised);
             if (kind == ProjectKind.Game)
             {
                 string[] registrars = referenced.Length == 0 ? [] : referenced.Split(';');
                 spc.AddSource("AbyssGame.g.cs", Emit(registered, registrars));
+                if (!importing.IsEmpty)
+                {
+                    spc.AddSource("AbyssGame.Importers.g.cs", EmitImporters(importing, null, "AbyssGame", "internal static partial class"));
+                }
             }
             else if (kind == ProjectKind.Package && id is not null)
             {
                 spc.AddSource("AbyssPackage.g.cs", EmitPackage(registered, ns, id, needs.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)));
+                if (!importing.IsEmpty)
+                {
+                    spc.AddSource("AbyssPackage.Importers.g.cs", EmitImporters(importing, ns, "AbyssPackage", "public static partial class"));
+                }
             }
         });
     }
@@ -160,6 +190,83 @@ public sealed class GameGenerator : IIncrementalGenerator
         }
 
         return type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    }
+
+    /// <summary>
+    /// An importer's name as code outside it writes it - <c>global::Acme.Fonts.BitmapFontImporter</c> - or
+    /// null for a class that is no importer the editor can make: abstract, generic, without a public
+    /// constructor taking nothing, not derived from <c>FileImporter</c>, or out of reach.
+    /// </summary>
+    private static string? Importer(ISymbol symbol)
+    {
+        if (symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false, IsGenericType: false } type
+            || !type.InstanceConstructors.Any(static made => made.Parameters.IsEmpty && made.DeclaredAccessibility == Accessibility.Public))
+        {
+            return null;
+        }
+
+        bool imports = false;
+        for (INamedTypeSymbol? at = type.BaseType; at is not null && !imports; at = at.BaseType)
+        {
+            imports = at.OriginalDefinition.ToDisplayString() is var name && (name == FileImporterName || name.StartsWith(FileImporterName + "<", StringComparison.Ordinal));
+        }
+
+        if (!imports)
+        {
+            return null;
+        }
+
+        for (INamedTypeSymbol? at = type; at is not null; at = at.ContainingType)
+        {
+            if (at.DeclaredAccessibility is Accessibility.Private or Accessibility.Protected or Accessibility.ProtectedAndInternal)
+            {
+                return null;
+            }
+        }
+
+        return type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    }
+
+    /// <summary>
+    /// The editor-only plugin that registers an assembly's importers, nested in its <c>AbyssGame</c> or
+    /// <c>AbyssPackage</c> and named by the assembly: a built game never builds it, and the editor
+    /// builds it as it builds the game's other editor-only plugins.
+    /// </summary>
+    private static string EmitImporters(ImmutableArray<string> importers, string? ns, string holder, string declared)
+    {
+        string named = ns is null ? $"global::{holder}.AbyssImporters" : $"global::{ns}.{holder}.AbyssImporters";
+        string indent = ns is null ? string.Empty : "    ";
+        var writer = new StringBuilder();
+        writer.Append("// <auto-generated/>\n#nullable enable\n\n");
+        writer.Append("[assembly: global::Abyss.Core.AbyssPlugin<").Append(named).Append(">]\n\n");
+        if (ns is not null)
+        {
+            writer.Append("namespace ").Append(ns).Append("\n{\n");
+        }
+
+        writer.Append(indent).Append(declared).Append(' ').Append(holder).Append('\n');
+        writer.Append(indent).Append("{\n");
+        writer.Append(indent).Append("    /// <summary>Has the editor import files with each importer declared here: written by the engine's source generator.</summary>\n");
+        writer.Append(indent).Append("    [global::Abyss.Core.EditorOnly]\n");
+        writer.Append(indent).Append("    internal sealed class AbyssImporters : global::Abyss.Core.IPlugin\n");
+        writer.Append(indent).Append("    {\n");
+        writer.Append(indent).Append("        /// <inheritdoc/>\n");
+        writer.Append(indent).Append("        public void Build(global::Abyss.Core.Schedule schedule)\n");
+        writer.Append(indent).Append("        {\n");
+        foreach (string importer in importers.Distinct().OrderBy(static name => name, StringComparer.Ordinal))
+        {
+            writer.Append(indent).Append("            schedule.ImportFiles<").Append(importer).Append(">();\n");
+        }
+
+        writer.Append(indent).Append("        }\n");
+        writer.Append(indent).Append("    }\n");
+        writer.Append(indent).Append("}\n");
+        if (ns is not null)
+        {
+            writer.Append("}\n");
+        }
+
+        return writer.ToString();
     }
 
     /// <summary>A settings class's name as code outside it writes it, or null for one its generator gives no <c>Register</c>, or code outside cannot reach.</summary>

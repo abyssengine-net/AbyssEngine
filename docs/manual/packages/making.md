@@ -92,6 +92,40 @@ A package's `[EditorOnly]` plugins can add to the editor (see [Plugins](../conce
 | `schedule.ComponentMenu<T>(...)` | Adds an item to a component's menu in the Inspector. |
 | `schedule.EditorWindow(...)` | Adds a window to the **Window** menu. |
 
+### Importers of files
+
+A package can teach the editor a kind of file: a class marked `[Imports]` reads files of its extension and makes assets of them. The editor imports each such file as it's added or changed, keeps what it made in the game's cache, and a build packs it. The engine's **Bitmap Fonts** package is one, for BMFont's `.fnt`.
+
+```csharp
+[Imports(".fnt", Version = 1, Title = "Bitmap Font")]
+public sealed class BitmapFontImporter : FileImporter<BitmapFontSettings>
+{
+    public override void Import(ImportContext context, in BitmapFontSettings settings)
+    {
+        string text = context.ReadText();
+        var font = new ImageFont("Titans", size: 96, ascent: 72, descent: 18);
+        int page = font.Page(context.Beside("Titans_0.png"));
+        font.Letter('A', page, x: 0, y: 0, width: 40, height: 89, left: 0, top: 72, advance: 41);
+        context.AddFont("Font", font);
+    }
+}
+
+[ImportSettings]
+public partial struct BitmapFontSettings
+{
+    public LetterTint Tint = LetterTint.WhiteLetters;
+    public BitmapFontSettings() { }
+}
+```
+
+- The file's Inspector names the importer and shows its settings, one row per field, with **Apply** and **Revert**. Override `DrawSettings` to draw them your own way with the same `EditorUi` an editor window gets.
+- A file read through `context.Beside` is imported again when it changes.
+- Raise `Version` when the importer changes what it makes: every such file is imported again.
+- An importer of a kind the engine reads itself, such as `.png` or `.ttf`, isn't used. Neither is a second importer of one extension.
+- What `Import` throws is shown in the Logs and in the file's Inspector. `context.Warn` says something and goes on.
+
+An importer can make fonts for now. A font made with `ImageFont` holds pictures of its letters. A sheet names it by the imported file, `src: url("/fonts/Titans.fnt")`, and its text is laid out, moved and outlined as any font's. A letter whose pixels are all white takes the text's color; one in colors, such as a gamepad button, keeps its own. Pictures and the size are at most 255 pixels.
+
 ### NuGet packages
 
 List the NuGet packages your code uses in `package.json`, each at one exact version, such as `"nuget": { "CommunityToolkit.HighPerformance": "8.4.0" }`. A range or a floating version, such as `8.*`, stops the build.

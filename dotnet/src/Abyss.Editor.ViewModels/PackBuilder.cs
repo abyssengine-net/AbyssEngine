@@ -409,10 +409,17 @@ public sealed partial class PackBuilder
         }
 
         List<(string Path, AssetGuid Id)> fonts = [];
+        Dictionary<string, string> importedFonts = new(StringComparer.OrdinalIgnoreCase);
         foreach (string path in _project.Fonts)
         {
             listed.Add(path);
             fonts.Add((path, database.IdOf(path)));
+
+            // A file an importer made a font of is packed as that font, under its own path.
+            if (_project.Files?.FontOf(path) is { } made)
+            {
+                importedFonts[path] = made;
+            }
         }
 
         List<(string Path, AssetGuid Id)> renderTextures = [];
@@ -823,6 +830,7 @@ public sealed partial class PackBuilder
             InputProblem = unbound,
             StyleSheets = styleSheets,
             Fonts = fonts,
+            ImportedFonts = importedFonts,
             RenderTextures = renderTextures,
             Videos = videos,
             Ui = ui,
@@ -1861,14 +1869,16 @@ public sealed partial class PackBuilder
                     }
                 }
 
-                // Each font a sheet names as it is: Bevy's own loader reads it out of the pack as it
+                // Each font a sheet names as it is, or as its import made it: Bevy's own loader, or
+                // the engine's for a kind of file an importer reads, reads it out of the pack as it
                 // would the file.
                 foreach ((string path, AssetGuid id) in plan.Fonts.Where(font => pack.Files.Contains(font.Path)))
                 {
                     Step(path);
                     try
                     {
-                        byte[] font = await File.ReadAllBytesAsync(plan.Database.OnDisk(path)).ConfigureAwait(false);
+                        string made = plan.ImportedFonts.GetValueOrDefault(path) ?? plan.Database.OnDisk(path);
+                        byte[] font = await File.ReadAllBytesAsync(made).ConfigureAwait(false);
                         writer.Add(id, 0, PackEntryKind.Font, path, font);
                         held.Add(path);
                     }
@@ -2486,6 +2496,9 @@ public sealed partial class PackBuilder
 
         /// <summary>Every font, by its path and identity.</summary>
         public List<(string Path, AssetGuid Id)> Fonts { get; init; } = [];
+
+        /// <summary>The font each file an importer made one of was made into, its whole path, by the file's path.</summary>
+        public Dictionary<string, string> ImportedFonts { get; init; } = [];
 
         /// <summary>Every render texture, by its path and identity.</summary>
         public List<(string Path, AssetGuid Id)> RenderTextures { get; init; } = [];

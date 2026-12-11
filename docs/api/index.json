@@ -1,6 +1,29 @@
 {
   "namespaces": [
     {
+      "name": "Abyss.BitmapFonts",
+      "types": [
+        {
+          "page": "abyss.bitmapfonts.bitmapfontimporter",
+          "title": "BitmapFontImporter",
+          "kind": "Class",
+          "summary": "Imports a bitmap font of BMFont's text format, .fnt, and its pages into a font, which a style sheet's @font-face names by the file: what BMFont, Hiero and most font tools export."
+        },
+        {
+          "page": "abyss.bitmapfonts.bitmapfontsettings",
+          "title": "BitmapFontSettings",
+          "kind": "Struct",
+          "summary": "How a bitmap font is imported, as its Inspector shows it."
+        },
+        {
+          "page": "abyss.bitmapfonts.lettertint",
+          "title": "LetterTint",
+          "kind": "Enum",
+          "summary": "Which letters of a bitmap font the text's color tints."
+        }
+      ]
+    },
+    {
       "name": "Abyss.Core",
       "types": [
         {
@@ -1132,6 +1155,30 @@
           "summary": "What a file dragged in from the desktop is doing."
         },
         {
+          "page": "abyss.core.fileimportjob",
+          "title": "FileImportJob",
+          "kind": "Record",
+          "summary": "What the editor asks of an import: the file, its settings, and where what it makes goes."
+        },
+        {
+          "page": "abyss.core.fileimportlanded",
+          "title": "FileImportLanded",
+          "kind": "Record",
+          "summary": "What an import came to: what it made, what it read beside the file, what it said, or why it failed."
+        },
+        {
+          "page": "abyss.core.fileimporter",
+          "title": "FileImporter",
+          "kind": "Class",
+          "summary": "The editor's importer of a kind of file, marked ImportsAttribute, with no settings; one with settings is a FileImporter<TSettings>."
+        },
+        {
+          "page": "abyss.core.fileimporter-1",
+          "title": "FileImporter<TSettings>",
+          "kind": "Class",
+          "summary": "The editor's importer of a kind of file, marked ImportsAttribute, with settings of its own for each file - TSettings, marked ImportSettingsAttribute - kept in the file's sidecar and shown in its Inspector."
+        },
+        {
           "page": "abyss.core.filekindattribute",
           "title": "FileKindAttribute",
           "kind": "Class",
@@ -1480,6 +1527,12 @@
           "summary": "What the numbers in an image made from pixels are."
         },
         {
+          "page": "abyss.core.imagefont",
+          "title": "ImageFont",
+          "kind": "Class",
+          "summary": "A font made of pictures of its letters, as a bitmap font's importer describes it (ImportContext.AddFont): its size, its lines, and each letter's place on a picture."
+        },
+        {
           "page": "abyss.core.imageid",
           "title": "ImageId",
           "kind": "Record struct",
@@ -1520,6 +1573,12 @@
           "title": "ImportCompression",
           "kind": "Enum",
           "summary": "Whether an imported texture is block-compressed, and how well."
+        },
+        {
+          "page": "abyss.core.importcontext",
+          "title": "ImportContext",
+          "kind": "Class",
+          "summary": "What an importer is given of the file it imports, and what it makes of it: where the file is, what it reads beside it, and the assets it makes, each under a label of the file's (font.fnt#Font)."
         },
         {
           "page": "abyss.core.importfilter",
@@ -1570,6 +1629,18 @@
           "summary": "How one file should be imported, as twenty-four numbers."
         },
         {
+          "page": "abyss.core.importsettingsattribute",
+          "title": "ImportSettingsAttribute",
+          "kind": "Class",
+          "summary": "Marks a struct as a FileImporter<TSettings>'s settings: a file's are kept in its sidecar, and its Inspector shows each field as a row, as a component's."
+        },
+        {
+          "page": "abyss.core.importsettingsfile",
+          "title": "ImportSettingsFile",
+          "kind": "Class",
+          "summary": "A file's importer settings as its sidecar keeps them (AssetDatabase.ImporterSettingsOf): their fields as a JSON object, as a project's settings file keeps a struct's."
+        },
+        {
           "page": "abyss.core.importshape",
           "title": "ImportShape",
           "kind": "Enum",
@@ -1618,6 +1689,12 @@
           "summary": "What the GPU is given of an imported texture."
         },
         {
+          "page": "abyss.core.importedkind",
+          "title": "ImportedKind",
+          "kind": "Enum",
+          "summary": "The kind of thing an import makes."
+        },
+        {
           "page": "abyss.core.importedmesh",
           "title": "ImportedMesh",
           "kind": "Record",
@@ -1630,10 +1707,28 @@
           "summary": "What an import of a model made: how many meshes, vertices and triangles, the bytes they take, the textures it carries and its blend shapes."
         },
         {
+          "page": "abyss.core.importedoutput",
+          "title": "ImportedOutput",
+          "kind": "Record",
+          "summary": "Something an import made: its label, its kind, and where it is written."
+        },
+        {
           "page": "abyss.core.importedtexture",
           "title": "ImportedTexture",
           "kind": "Record struct",
           "summary": "What an import made: its size, its mipmaps, its format and what it takes on the GPU."
+        },
+        {
+          "page": "abyss.core.importerinfo",
+          "title": "ImporterInfo",
+          "kind": "Record",
+          "summary": "A package's or a game's importer of a kind of file, as the editor knows it."
+        },
+        {
+          "page": "abyss.core.importsattribute",
+          "title": "ImportsAttribute",
+          "kind": "Class",
+          "summary": "Marks a class as the editor's importer of the files whose extension is ImportsAttribute.Extension: a FileImporter or FileImporter<TSettings> in a game's or a package's code, which the editor runs as such a file is added or changed, or its settings are, and whose ImportContext makes what the file is to the game."
         },
         {
           "page": "abyss.core.inputaction",

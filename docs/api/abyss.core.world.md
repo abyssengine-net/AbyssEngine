@@ -118,6 +118,14 @@ public int EditorWindowsVersion { get; private set; }
 
 Moves on whenever a window is given or taken away: what the editor reads them again at.
 
+### ImportersVersion
+
+```csharp
+public int ImportersVersion { get; }
+```
+
+A number that changes as importers are registered and let go of, for the editor to see they have.
+
 ### Services
 
 ```csharp
@@ -2549,6 +2557,81 @@ What above an entity hides it: the nearest set Hidden, unless one set Visible co
 **Exceptions**
 
 - `AbyssException`: The entity is gone.
+
+### Importers
+
+```csharp
+public IReadOnlyList<ImporterInfo> Importers()
+```
+
+The importers the plugins registered, in the order they were.
+
+### ImportFile
+
+```csharp
+public Task ImportFile(FileImportJob job, Action<FileImportLanded> done)
+```
+
+Imports a file as `job` says, in the background: its importer run, each font it made written where the job says; then `done` told what it came to, on that thread. An importer no plugin registered fails, saying so.
+
+**Parameters**
+
+- `job`
+- `done`
+
+**Returns** The import, under way.
+
+### DrawImportSettings
+
+```csharp
+public bool DrawImportSettings(string importer, EditorUi ui, byte[] settings)
+```
+
+Draws a file's settings for the importer `importer` with `ui`, their bytes `settings`, which are left as they are after. One that throws is said in the logs. Engine thread, while the editor's panels are drawn.
+
+**Parameters**
+
+- `importer`
+- `ui`
+- `settings`
+
+**Returns** Whether they were changed this frame.
+
+### UseImportedFont
+
+```csharp
+public void UseImportedFont(string path, string artifact)
+```
+
+Says the font imported from the project's file `path` is kept at `artifact`: what a sheet's `@font-face` naming the file reads, read again where it has been. The editor's, as each import lands.
+
+**Parameters**
+
+- `path`
+- `artifact`
+
+### RegisterImportSettings\<T\>
+
+```csharp
+public ComponentType<T> RegisterImportSettings<T>(ReadOnlySpan<ComponentFieldSpec> fields, ReadOnlySpan<FieldHint> hints, string name, in T start) where T : unmanaged
+```
+
+Registers an importer's settings struct: as a component nothing carries, so its fields are described, shown and kept as a component's are. What the generator behind [`ImportSettingsAttribute`](abyss.core.importsettingsattribute.md) calls; a game's or a package's registration calls that.
+
+**Type parameters**
+
+- `T`: The struct.
+
+**Parameters**
+
+- `fields`: Where its fields are, measured.
+- `hints`: What its fields' attributes say of showing them.
+- `name`: Its full name, which its component is registered by.
+- `start`: What it starts as.
+
+**Returns** The struct, as a component of this world.
+
+The same struct again is the registration it had.
 
 ### ReadFile
 

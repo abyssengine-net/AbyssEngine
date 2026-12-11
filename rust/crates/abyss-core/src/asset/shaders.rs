@@ -185,9 +185,25 @@ impl AssetRegistry {
             }
         }
 
+        // A font imported from a file of a kind a package's importer reads, read by that kind's
+        // extension (`crate::ui::imported_fonts`).
+        #[cfg(feature = "ui")]
+        let font_kinds: Vec<String> = pack
+            .entries()
+            .iter()
+            .filter(|entry| entry.kind == EntryKind::Font)
+            .filter_map(|entry| {
+                entry.name.rsplit_once('.').map(|(_, extension)| extension.to_owned())
+            })
+            .collect();
+
         self.packs.mount(pack);
         if let Some(shared) = world.get_resource::<crate::pack::reader::SharedPacks>() {
             shared.set(&self.packs);
+        }
+        #[cfg(feature = "ui")]
+        for extension in font_kinds {
+            crate::ui::imported_fonts::read_as_font(world, &extension);
         }
         self.use_compiled_shaders(world, true)?;
         Ok(entries)

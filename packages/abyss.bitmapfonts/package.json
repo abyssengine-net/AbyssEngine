@@ -1,0 +1,14 @@
+{
+  "abyssPackage": 1,
+  "id": "abyss.bitmapfonts",
+  "displayName": "Bitmap Fonts",
+  "namespace": "Abyss.BitmapFonts",
+  "version": "0.1.0",
+  "description": "Bitmap fonts for the engine: an importer of BMFont's .fnt files and their pages, which a style sheet's @font-face names as it names any font.",
+  "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
+  "copyright": "© Null Software LLC, 2026",
+  "license": "MIT OR Apache-2.0",
+  "engine": "^0.16.0",
+  "category": "UI",
+  "keywords": ["font", "bitmap font", "bmfont", "fnt", "text", "importer"]
+}

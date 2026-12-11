@@ -347,6 +347,37 @@ Writes down the bakers a model's meshes are baked by, keeping everything else it
 
 **Returns** Whether they are written; a complaint is in [`AssetDatabase.Notes`](abyss.core.assetdatabase.md#notes) where they could not be.
 
+### ImporterSettingsOf
+
+```csharp
+public string? ImporterSettingsOf(string path)
+```
+
+What a package's importer of a file is set to, its settings' fields as a JSON object, as its sidecar keeps them; null where nothing is set, which is the settings' own start.
+
+**Parameters**
+
+- `path`: A path relative to the root, with or without a sub-asset label.
+
+### SetImporterSettings
+
+```csharp
+public bool SetImporterSettings(string path, string? settings)
+```
+
+Writes down what a package's importer of a file is set to, keeping everything else its sidecar says; nothing is written where it is what it keeps already.
+
+**Parameters**
+
+- `path`: A path relative to the root.
+- `settings`: The settings' fields as a JSON object; null for none set.
+
+**Returns** Whether they are written; a complaint is in [`AssetDatabase.Notes`](abyss.core.assetdatabase.md#notes) where they could not be.
+
+**Exceptions**
+
+- `ArgumentException`: `settings` is not a JSON object.
+
 ### VideoTracksOf
 
 ```csharp

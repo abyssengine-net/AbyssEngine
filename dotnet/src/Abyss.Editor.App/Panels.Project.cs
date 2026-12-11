@@ -2023,8 +2023,8 @@ internal sealed partial class Panels
     /// layout for a UI document, file-css for a stylesheet, file-rs for a crate's Rust, file-js for
     /// a script of the game's page, cpu for a package's native library, blueprint for a data asset,
     /// text-aa for a font, translate for a string table, globe for a localized asset, file-txt for a text
-    /// file - file-md for a <c>.md</c>, <see cref="TextIconOf"/> - and file-dashed for a file the engine
-    /// does not read.
+    /// file - file-md for a <c>.md</c>, <see cref="TextIconOf"/> - file-arrow-down for a file an importer
+    /// of the game's or a package's reads, and file-dashed for a file the engine does not read.
     /// </summary>
     internal static string IconOf(AssetFlavor flavor) => flavor switch
     {
@@ -2050,6 +2050,7 @@ internal sealed partial class Panels
         AssetFlavor.Rust => Icons.FileRs,
         AssetFlavor.WebScript => Icons.FileJs,
         AssetFlavor.NativeLibrary => Icons.Cpu,
+        AssetFlavor.Imported => Icons.FileArrowDown,
         _ => Icons.FileDashed,
     };
 }

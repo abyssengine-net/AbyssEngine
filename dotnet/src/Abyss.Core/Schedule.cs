@@ -927,6 +927,7 @@ public sealed partial class Schedule : IDisposable
         ForgetAddedInEditor();
         ForgetNotedInEditor();
         ForgetBakers();
+        ForgetImporters();
         ForgetEditInScene();
         ForgetMenuItems();
         ForgetEditorWindows();

@@ -275,6 +275,10 @@ public sealed class EditorViewModel
         Clips = new AudioImports(engine);
         Project.Clips = Clips;
 
+        // And the files the game's and packages' importers read, by the world, which runs them.
+        Files = new FileImports(engine);
+        Project.Files = Files;
+
         // And the one clip whose inspector lets it be heard.
         Sounds = new SoundPreview(engine, Clips, () => Project.Database);
         Particles = new ParticlePreview(engine);
@@ -570,6 +574,7 @@ public sealed class EditorViewModel
                 Models.Open(Project.Home, Project.Database, () => Project.ModelFiles);
                 MaterialPictures.Open(Project.Home, Project.Database);
                 Clips.Open(Project.Home, Project.Database, () => Project.AudioClips);
+                Files.Open(Project.Home, Project.Database, () => Project.Database.Files.Select(file => file.Path));
                 Variants.Open(Textures.Cache.Root, Project.Home);
                 VersionControl.Open(Project.Home, look: UsesGit);
                 Services.Open(Project.Home);
@@ -582,6 +587,7 @@ public sealed class EditorViewModel
             Models.Sync();
             MaterialPictures.Sync();
             Clips.Sync();
+            Files.Sync();
             VersionControl.Changed();
         };
     }
@@ -601,7 +607,7 @@ public sealed class EditorViewModel
     /// and time - or an import that went wrong; a file changed while the editor was closed is
     /// imported again as it opens, and one changed while it is open as it changes.
     /// </summary>
-    /// <param name="paths">Models, images and sounds, by their paths under the asset root; anything else is left alone.</param>
+    /// <param name="paths">Models, images, sounds and files an importer reads, by their paths under the asset root; anything else is left alone.</param>
     public void Reimport(IReadOnlyList<string> paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
@@ -618,6 +624,9 @@ public sealed class EditorViewModel
                 case AssetFlavor.Audio:
                     Clips.Reimport(path);
                     break;
+                case AssetFlavor.Imported:
+                    Files.Reimport(path);
+                    break;
             }
         }
 
@@ -629,6 +638,9 @@ public sealed class EditorViewModel
 
     /// <summary>The project's sound clips asked to be Vorbis, ADPCM or PCM, imported into its cache in the background; see <see cref="AudioImports"/>.</summary>
     public AudioImports Clips { get; }
+
+    /// <summary>The project's files of the kinds the game's and packages' importers read, imported into its cache in the background; see <see cref="FileImports"/>.</summary>
+    public FileImports Files { get; }
 
     /// <summary>The sound clip a clip's inspector lets be heard; see <see cref="SoundPreview"/>.</summary>
     public SoundPreview Sounds { get; }
@@ -898,11 +910,12 @@ public sealed class EditorViewModel
     /// <summary>The game's assets written into its packs in the background, by a build or by <see cref="BuildPacks"/>; see <see cref="PackBuilder"/>.</summary>
     public PackBuilder Pack { get; }
 
-    /// <summary>Why Build Packs cannot start now, or null when it can: no game open, or a build under way.</summary>
+    /// <summary>Why Build Packs cannot start now, or null when it can: no game open, a build under way, or files being imported, whose imports it packs.</summary>
     public string? WhyNotBuildPacks =>
         Project.Home.Length == 0 ? "There is no game open"
         : Pack.Busy ? "The packs are being built"
         : Build.Busy ? "The game is being built"
+        : Files.Busy ? "Files are being imported"
         : null;
 
     /// <summary>
@@ -1514,6 +1527,7 @@ public sealed class EditorViewModel
         Models.Pump();
         MaterialPictures.Pump();
         Clips.Pump();
+        Files.Pump();
         Variants.Pump();
         VersionControl.Pump();
         Services.Pump();
@@ -1985,6 +1999,11 @@ public sealed class EditorViewModel
         if (snapshot.Bakers is { } bakers)
         {
             Models.Bakers = bakers;
+        }
+
+        if (snapshot.Importers is { } importers)
+        {
+            Files.Importers = importers;
         }
 
         // A model a plugin asked to be baked - a Mesh Collider 3D added of one of its meshes - ticked

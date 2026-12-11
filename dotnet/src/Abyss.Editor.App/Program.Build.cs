@@ -147,7 +147,8 @@ internal static partial class Program
             world.Tick();
             editor.Show();
 
-            if (!started && editor.Shown > 0)
+            // Once the files the game's and packages' importers read are imported, which it packs.
+            if (!started && editor.Shown > 0 && !editor.Files.Busy)
             {
                 started = true;
                 if (into.Length == 0)

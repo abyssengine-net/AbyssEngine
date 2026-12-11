@@ -1,0 +1,94 @@
+# ImportContext
+
+Class in `Abyss.Core`, from `Abyss.Core`.
+
+What an importer is given of the file it imports, and what it makes of it: where the file is, what it reads beside it, and the assets it makes, each under a label of the file's (`font.fnt#Font`).
+
+```csharp
+public sealed class ImportContext
+```
+
+## Properties
+
+### Path
+
+```csharp
+public string Path { get; }
+```
+
+The file's path, as the project names its assets: `fonts/Titans.fnt`.
+
+### FullPath
+
+```csharp
+public string FullPath { get; }
+```
+
+The file's whole path on the disk.
+
+### Name
+
+```csharp
+public string Name { get; }
+```
+
+The file's name without its extension: `Titans`.
+
+## Methods
+
+### ReadText
+
+```csharp
+public string ReadText()
+```
+
+The file's text, as UTF-8.
+
+### ReadBytes
+
+```csharp
+public byte[] ReadBytes()
+```
+
+The file's bytes.
+
+### Beside
+
+```csharp
+public string Beside(string relative)
+```
+
+The whole path of the file `relative` names beside the one imported - a bitmap font's page, `Titans_0.png` - which the import reads: a change to it, or its being made where it is missing, imports the file again.
+
+**Parameters**
+
+- `relative`: Its path from the imported file's folder.
+
+### AddFont
+
+```csharp
+public void AddFont(string label, ImageFont font)
+```
+
+Makes a font of `font`'s letters, named `file#label`: the file's first is what a sheet's `@font-face` naming the file reads, `url("/fonts/Titans.fnt")`.
+
+**Parameters**
+
+- `label`: What it is called among what the file makes: letters, digits, dashes and underscores.
+- `font`: Its letters.
+
+**Exceptions**
+
+- `ArgumentException`: The label is not one, or the file makes one of that label already.
+
+### Warn
+
+```csharp
+public void Warn(string problem)
+```
+
+Says something of the file the import goes on past, in the editor's logs and its Inspector: a page with no letters.
+
+**Parameters**
+
+- `problem`

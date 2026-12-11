@@ -1,0 +1,142 @@
+using Abyss.Core;
+
+namespace Abyss.Editor.ViewModels;
+
+/// <summary>
+/// The Inspector of a file a package's or the game's importer reads (<see cref="ImportsAttribute"/>): the
+/// importer, its settings for the file with Apply and Revert, Reimport, and what the import made, said
+/// or failed with.
+/// </summary>
+/// <remarks>
+/// The settings are drawn by the importer, through the world (<see cref="World.DrawImportSettings"/>),
+/// over <see cref="Settings"/>, their bytes as edited and not yet applied; Apply writes them into the
+/// file's sidecar, and the file is imported again as they say.
+/// </remarks>
+public sealed class ImportedFileViewModel : InspectedFileViewModel, IImportSettings
+{
+    private readonly AssetDatabase _database;
+    private readonly FileImports _imports;
+    private string? _saved;
+    private byte[] _settings = [];
+    private SettingsType? _type;
+
+    /// <param name="database">The project's files, whose sidecars keep the settings.</param>
+    /// <param name="path">The file, as the panel that picked it names it.</param>
+    /// <param name="asset">The file, by its path under the asset root.</param>
+    /// <param name="imports">The imports, which Apply and Reimport ask of.</param>
+    public ImportedFileViewModel(AssetDatabase database, string path, string asset, FileImports imports)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(asset);
+        ArgumentNullException.ThrowIfNull(imports);
+        _database = database;
+        _imports = imports;
+        Path = path;
+        Asset = asset;
+        Apply = new RelayCommand(() => Save(), () => Changed && Present);
+        Revert = new RelayCommand(Restore, () => Changed);
+        Reimport = new RelayCommand(() => _imports.Reimport(Asset), () => Importer is not null && Present);
+        Restore();
+    }
+
+    /// <inheritdoc/>
+    public override string Path { get; }
+
+    /// <summary>The file, by its path under the asset root.</summary>
+    public string Asset { get; }
+
+    /// <inheritdoc/>
+    public override string Kind => Importer?.Title ?? "Imported File";
+
+    /// <summary>The importer of the file, or null where none is registered now: its package gone, or its code not built.</summary>
+    public ImporterInfo? Importer => _imports.ImporterOf(Asset);
+
+    /// <summary>
+    /// The settings' bytes as edited, which the importer's settings drawing changes in place; empty for
+    /// an importer with none. Read again from the sidecar where the importer's settings are another
+    /// struct now, its package rebuilt.
+    /// </summary>
+    public byte[] Settings
+    {
+        get
+        {
+            if (!ReferenceEquals(Importer?.Settings, _type))
+            {
+                Restore();
+            }
+
+            return _settings;
+        }
+    }
+
+    /// <summary>Whether the importer has settings to show.</summary>
+    public bool HasSettings => Importer?.Settings is not null;
+
+    /// <inheritdoc/>
+    public bool Present => _database.Located(Asset) is (var root, var inside) && File.Exists(System.IO.Path.Combine(root, inside));
+
+    /// <inheritdoc/>
+    public bool Changed => _type is { } type && !string.Equals(ImportSettingsFile.Write(type, _settings), _saved, StringComparison.Ordinal);
+
+    /// <inheritdoc/>
+    public RelayCommand Apply { get; }
+
+    /// <inheritdoc/>
+    public RelayCommand Revert { get; }
+
+    /// <summary>Imports the file again, whatever its import holds.</summary>
+    public RelayCommand Reimport { get; }
+
+    /// <inheritdoc/>
+    public string Note { get; private set; } = string.Empty;
+
+    /// <summary>Whether it is importing now.</summary>
+    public bool Importing => _imports.IsImporting(Asset);
+
+    /// <summary>Why its last import made nothing, or null where it worked.</summary>
+    public string? Problem => _imports.ProblemOf(Asset);
+
+    /// <summary>What its last import made, each by its label - <c>Font</c> - and kind, in order.</summary>
+    public IReadOnlyList<(string Label, ImportedKind Kind)> Made => _imports.Imported(Asset)?.Outputs ?? [];
+
+    /// <summary>What its last import said of it, going on.</summary>
+    public IReadOnlyList<string> Warnings => _imports.Imported(Asset)?.Warnings ?? [];
+
+    /// <summary>Writes the settings as edited into the sidecar, and imports the file as they say; false where the sidecar could not be written, which the note says.</summary>
+    public bool Save()
+    {
+        if (_type is not { } type)
+        {
+            return true;
+        }
+
+        string? wanted = ImportSettingsFile.Write(type, _settings);
+        if (!_database.SetImporterSettings(Asset, wanted))
+        {
+            Note = _database.Notes.LastOrDefault() ?? "could not be written";
+            return false;
+        }
+
+        _saved = wanted;
+        _imports.Applied(Asset);
+        Note = string.Empty;
+        return true;
+    }
+
+    /// <summary>Puts the settings back to what the sidecar says.</summary>
+    private void Restore()
+    {
+        _type = Importer?.Settings;
+        _saved = _database.ImporterSettingsOf(Asset);
+        _settings = _type is { } type ? ImportSettingsFile.Read(type, _saved, Asset).Bytes : [];
+
+        // As written now: what it keeps of fields the struct no longer has is what Apply writes over.
+        if (_type is { } described && _saved is not null)
+        {
+            _saved = ImportSettingsFile.Write(described, ImportSettingsFile.Read(described, _saved, Asset).Bytes);
+        }
+
+        Note = string.Empty;
+    }
+}

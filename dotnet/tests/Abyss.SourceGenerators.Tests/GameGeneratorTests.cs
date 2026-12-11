@@ -92,6 +92,67 @@ public sealed class GameGeneratorTests
         Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
     }
 
+    /// <summary>Importers of files, and their settings, as a game and a package declare them.</summary>
+    private const string Importers = """
+        using Abyss.Core;
+
+        namespace Space.Fonts
+        {
+            [ImportSettings]
+            public partial struct FontSettings { public bool TintAll = false; public FontSettings() { } }
+
+            [Imports(".fnt")]
+            public sealed class FontImporter : FileImporter<FontSettings>
+            {
+                public override void Import(ImportContext context, in FontSettings settings) { }
+            }
+
+            [Imports(".pic", Version = 2)]
+            public sealed class PictureImporter : FileImporter
+            {
+                public override void Import(ImportContext context) { }
+            }
+
+            // No importer the editor can make: abstract, without a constructor taking nothing, or no importer.
+            [Imports(".abs")]
+            public abstract class Unfinished : FileImporter { }
+
+            [Imports(".arg")]
+            public sealed class Argued : FileImporter
+            {
+                public Argued(int count) { }
+                public override void Import(ImportContext context) { }
+            }
+
+            [Imports(".not")]
+            public sealed class NotOne { }
+        }
+        """;
+
+    /// <summary>
+    /// A game's importers are registered by an editor-only plugin written for them, named by its
+    /// assembly, each it can make in the order of their names; their settings registered as its other
+    /// structs are; and the whole compiles. A package's are in its namespace, beside its AbyssPackage.
+    /// </summary>
+    [Fact]
+    public void ImportersAreRegisteredByAnEditorOnlyPlugin()
+    {
+        (Compilation output, string generated) = Run(Importers + "\ninternal static class Program { private static int Main(string[] args) => AbyssGame.Run(args); }", isGame: true);
+        Assert.Contains("[assembly: global::Abyss.Core.AbyssPlugin<global::AbyssGame.AbyssImporters>]", generated, StringComparison.Ordinal);
+        Assert.Contains("[global::Abyss.Core.EditorOnly]", generated, StringComparison.Ordinal);
+        string[] importing = [.. generated.Split('\n').Select(line => line.Trim()).Where(line => line.StartsWith("schedule.ImportFiles<", StringComparison.Ordinal))];
+        Assert.Equal(["schedule.ImportFiles<global::Space.Fonts.FontImporter>();", "schedule.ImportFiles<global::Space.Fonts.PictureImporter>();"], importing);
+        Assert.Contains("global::Space.Fonts.FontSettings.Register(world);", generated, StringComparison.Ordinal);
+        Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
+
+        (Compilation package, string packaged) = Run(Importers, Package("acme.fonts", "Space.Fonts"), "Acme.Fonts", library: true);
+        Assert.Contains("[assembly: global::Abyss.Core.AbyssPlugin<global::Space.Fonts.AbyssPackage.AbyssImporters>]", packaged, StringComparison.Ordinal);
+        Assert.Empty(package.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
+
+        (_, string none) = Run("using Abyss.Core; internal static class Program { private static int Main(string[] args) => AbyssGame.Run(args); }", isGame: true);
+        Assert.DoesNotContain("AbyssImporters", none, StringComparison.Ordinal);
+    }
+
     /// <summary>A project that does not say it is a game - a library of components, a test - gets nothing.</summary>
     [Fact]
     public void WhatIsNotAGameIsWrittenNothing()

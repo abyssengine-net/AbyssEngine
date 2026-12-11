@@ -224,6 +224,9 @@ internal enum DescribedKind
 
     /// <summary>An editor window's state: <c>[WindowState]</c>.</summary>
     WindowState,
+
+    /// <summary>An importer's settings: <c>[ImportSettings]</c>.</summary>
+    ImportSettings,
 }
 
 internal sealed class ComponentModel : IEquatable<ComponentModel>
@@ -319,6 +322,9 @@ internal sealed class ComponentModel : IEquatable<ComponentModel>
 
     /// <summary>Whether it is an editor window's state.</summary>
     internal bool IsWindowState => Kind == DescribedKind.WindowState;
+
+    /// <summary>Whether it is an importer's settings.</summary>
+    internal bool IsImportSettings => Kind == DescribedKind.ImportSettings;
 
     /// <summary>Whether it is a list's item, registered as the list.</summary>
     internal bool IsList => Kind == DescribedKind.List;

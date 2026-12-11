@@ -76,6 +76,9 @@ public enum AssetFlavor
 
     /// <summary>A video, <c>.mp4</c>, which a Video Player plays into a render texture; see <see cref="VideoFiles"/>.</summary>
     Video,
+
+    /// <summary>A file of a kind an importer of the game's or a package's reads, <c>.fnt</c>, which is what its import makes; see <see cref="ImportsAttribute"/>.</summary>
+    Imported,
 }
 
 /// <summary>What the editor knows about one asset it has asked for.</summary>
@@ -257,8 +260,25 @@ public sealed class AssetShelf
             return AssetFlavor.Text;
         }
 
-        return ModelImporter.IsModel(path) ? AssetFlavor.Model : AssetFlavor.Unknown;
+        if (ModelImporter.IsModel(path))
+        {
+            return AssetFlavor.Model;
+        }
+
+        return ImportedExtensions.Contains(Path.GetExtension(path).ToLowerInvariant()) ? AssetFlavor.Imported : AssetFlavor.Unknown;
     }
+
+    /// <summary>
+    /// The extensions, lowercase with their dots, of the files the game's and packages' importers read
+    /// (<see cref="ImportsAttribute"/>): set by the editor as it learns them, one project at a time.
+    /// </summary>
+    public static IReadOnlySet<string> ImportedExtensions
+    {
+        get => Volatile.Read(ref s_imported);
+        set => Volatile.Write(ref s_imported, value ?? throw new ArgumentNullException(nameof(value)));
+    }
+
+    private static IReadOnlySet<string> s_imported = new HashSet<string>();
 
     /// <summary>The label this panel asks for when somebody loads a model.</summary>
     /// <remarks>

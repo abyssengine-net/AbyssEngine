@@ -362,6 +362,9 @@ public sealed class ProjectViewModel
     /// <summary>The project's sound clip imports, which a clip's inspector shows and Apply asks of; null for none.</summary>
     public AudioImports? Clips { get; set; }
 
+    /// <summary>The files the game's and packages' importers read, imported in the background, which the Inspector of one shows; none without an editor.</summary>
+    public FileImports? Files { get; set; }
+
     /// <summary>Pictures of the project's images and their slices, which their tiles show in place of an icon.</summary>
     public ProjectThumbnails Thumbnails { get; } = new();
 
@@ -1781,9 +1784,12 @@ public sealed class ProjectViewModel
         }
     }
 
-    /// <summary>Every font under the assets, by its path there, in order: what a pack holds where a stylesheet names it.</summary>
+    /// <summary>
+    /// Every font under the assets, by its path there, in order: what a pack holds where a stylesheet
+    /// names it. A file an importer made a font of is one (<see cref="FileImports.FontOf"/>).
+    /// </summary>
     public IReadOnlyList<string> Fonts =>
-        AssetsWhere(entry => entry.IsFont);
+        AssetsWhere(entry => entry.IsFont || (entry.Flavor == AssetFlavor.Imported && Files?.FontOf(entry.AssetPath!) is not null));
 
     /// <summary>Every clip file under the assets, by its path there, in order: what a controller's state can play beside a model's clips.</summary>
     public IReadOnlyList<string> AnimationClips =>
@@ -3320,6 +3326,7 @@ public sealed class ProjectViewModel
                 change => DataEdited?.Invoke(change)),
             { IsRust: true } rust => new ScriptViewModel(rust.Path, OnDisk(rust.Path), null, RequestOpen, "Rust"),
             { IsWebScript: true } web => new ScriptViewModel(web.Path, OnDisk(web.Path), null, RequestOpen, "JavaScript"),
+            { Flavor: AssetFlavor.Imported, AssetPath: { } imported } when _database.Root.Length > 0 && Files is { } files => new ImportedFileViewModel(_database, entry.Path, imported, files),
             { IsText: true, AssetPath: { } text } when _database.Root.Length > 0 => new TextFileViewModel(_database, entry.Path, text, OnDisk(entry.Path), RequestOpen),
             { AssetPath: { } asset } when _database.Root.Length > 0 => new ImportViewModel(_database, asset, entry.Flavor, Textures, Models) { EventTypes = () => EventTypes, CurveFields = () => CurveFields, ModelFiles = () => ModelFiles, ClipsRenamed = (model, renamed) => ClipsRenamed?.Invoke(model, renamed) },
             _ => null,

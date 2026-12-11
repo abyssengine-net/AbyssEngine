@@ -1,0 +1,760 @@
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Abyss.Native;
+
+namespace Abyss.Core;
+
+/// <summary>
+/// Marks a class as the editor's importer of the files whose extension is <see cref="Extension"/>: a
+/// <see cref="FileImporter"/> or <see cref="FileImporter{TSettings}"/> in a game's or a package's code,
+/// which the editor runs as such a file is added or changed, or its settings are, and whose
+/// <see cref="ImportContext"/> makes what the file is to the game.
+/// </summary>
+/// <remarks>
+/// The editor's alone: a built game never makes one, and reads what its imports made.
+/// </remarks>
+/// <code>
+/// [Imports(".fnt", Version = 1)]
+/// public sealed class BitmapFontImporter : FileImporter&lt;BitmapFontSettings&gt;
+/// {
+///     public override void Import(ImportContext context, in BitmapFontSettings settings) { ... }
+/// }
+/// </code>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class ImportsAttribute : Attribute
+{
+    /// <summary>An importer of the files whose extension is <paramref name="extension"/>.</summary>
+    /// <param name="extension">The extension, with its dot: <c>.fnt</c>.</param>
+    public ImportsAttribute(string extension) => Extension = extension;
+
+    /// <summary>The extension of the files it imports, with its dot: <c>.fnt</c>.</summary>
+    public string Extension { get; }
+
+    /// <summary>What it imports as: raising it imports every such file again, as a fix to the importer should.</summary>
+    public int Version { get; set; } = 1;
+
+    /// <summary>What the Inspector calls it; its class's name in words where none is given.</summary>
+    public string? Title { get; set; }
+}
+
+/// <summary>
+/// Marks a struct as a <see cref="FileImporter{TSettings}"/>'s settings: a file's are kept in its
+/// sidecar, and its Inspector shows each field as a row, as a component's.
+/// </summary>
+/// <remarks>
+/// <b>Plain values</b>, as a component's are; what its fields' initializers say where a file says nothing,
+/// and a field renamed found by <see cref="FormerlySerializedAsAttribute"/>.
+/// </remarks>
+[AttributeUsage(AttributeTargets.Struct, Inherited = false)]
+public sealed class ImportSettingsAttribute : Attribute;
+
+/// <summary>
+/// The editor's importer of a kind of file, marked <see cref="ImportsAttribute"/>, with no settings;
+/// one with settings is a <see cref="FileImporter{TSettings}"/>.
+/// </summary>
+public abstract class FileImporter
+{
+    /// <summary>For an importer to derive from.</summary>
+    protected FileImporter()
+    {
+    }
+
+    /// <summary>
+    /// Makes what the file <paramref name="context"/> is of is to the game: a font with
+    /// <see cref="ImportContext.AddFont"/>. Run on a thread of its own, never two of one file at once;
+    /// what it throws is said in the editor's logs and the file's Inspector.
+    /// </summary>
+    public abstract void Import(ImportContext context);
+
+    /// <summary>Its settings' struct, or null for none.</summary>
+    internal virtual Type? SettingsType => null;
+
+    /// <summary>Imports with the settings whose bytes are <paramref name="settings"/>.</summary>
+    internal virtual void Run(ImportContext context, ReadOnlySpan<byte> settings) => Import(context);
+
+    /// <summary>Draws the settings whose bytes are <paramref name="settings"/>; whether they changed.</summary>
+    internal virtual bool Draw(EditorUi ui, Span<byte> settings) => false;
+}
+
+/// <summary>
+/// The editor's importer of a kind of file, marked <see cref="ImportsAttribute"/>, with settings of
+/// its own for each file - <typeparamref name="TSettings"/>, marked
+/// <see cref="ImportSettingsAttribute"/> - kept in the file's sidecar and shown in its Inspector.
+/// </summary>
+/// <typeparam name="TSettings">Its settings.</typeparam>
+public abstract class FileImporter<TSettings> : FileImporter
+    where TSettings : unmanaged
+{
+    /// <summary>Imports with the settings as they start, their fields' initializers.</summary>
+    public sealed override void Import(ImportContext context) => Import(context, new TSettings());
+
+    /// <summary>
+    /// Makes what the file <paramref name="context"/> is of is to the game, as <paramref name="settings"/>
+    /// say: a font with <see cref="ImportContext.AddFont"/>. Run on a thread of its own, never two of
+    /// one file at once; what it throws is said in the editor's logs and the file's Inspector.
+    /// </summary>
+    public abstract void Import(ImportContext context, in TSettings settings);
+
+    /// <summary>
+    /// Draws a file's settings in its Inspector, Apply importing the file again as they say: each field
+    /// a row, as a component's, unless an importer draws them its own way with <paramref name="ui"/>.
+    /// </summary>
+    /// <returns>Whether they were changed this frame.</returns>
+    public virtual bool DrawSettings(EditorUi ui, ref TSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        return ui.Fields(ref settings);
+    }
+
+    /// <inheritdoc/>
+    internal override Type SettingsType => typeof(TSettings);
+
+    /// <inheritdoc/>
+    internal override void Run(ImportContext context, ReadOnlySpan<byte> settings) =>
+        Import(context, MemoryMarshal.Read<TSettings>(settings));
+
+    /// <inheritdoc/>
+    internal override bool Draw(EditorUi ui, Span<byte> settings) =>
+        DrawSettings(ui, ref MemoryMarshal.AsRef<TSettings>(settings));
+}
+
+/// <summary>
+/// What an importer is given of the file it imports, and what it makes of it: where the file is, what
+/// it reads beside it, and the assets it makes, each under a label of the file's (<c>font.fnt#Font</c>).
+/// </summary>
+public sealed partial class ImportContext
+{
+    private readonly List<string> _reads = [];
+    private readonly List<(string Label, ImageFont Font)> _fonts = [];
+    private readonly List<string> _warnings = [];
+
+    /// <summary>The file <paramref name="path"/>, on the disk at <paramref name="fullPath"/>.</summary>
+    internal ImportContext(string path, string fullPath)
+    {
+        Path = path;
+        FullPath = fullPath;
+    }
+
+    /// <summary>The file's path, as the project names its assets: <c>fonts/Titans.fnt</c>.</summary>
+    public string Path { get; }
+
+    /// <summary>The file's whole path on the disk.</summary>
+    public string FullPath { get; }
+
+    /// <summary>The file's name without its extension: <c>Titans</c>.</summary>
+    public string Name => System.IO.Path.GetFileNameWithoutExtension(Path);
+
+    /// <summary>The file's text, as UTF-8.</summary>
+    public string ReadText() => File.ReadAllText(FullPath);
+
+    /// <summary>The file's bytes.</summary>
+    public byte[] ReadBytes() => File.ReadAllBytes(FullPath);
+
+    /// <summary>
+    /// The whole path of the file <paramref name="relative"/> names beside the one imported - a bitmap
+    /// font's page, <c>Titans_0.png</c> - which the import reads: a change to it, or its being made
+    /// where it is missing, imports the file again.
+    /// </summary>
+    /// <param name="relative">Its path from the imported file's folder.</param>
+    public string Beside(string relative)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(relative);
+        string folder = System.IO.Path.GetDirectoryName(FullPath) ?? string.Empty;
+        string full = System.IO.Path.GetFullPath(System.IO.Path.Combine(folder, relative));
+        if (!_reads.Contains(full, StringComparer.OrdinalIgnoreCase))
+        {
+            _reads.Add(full);
+        }
+
+        return full;
+    }
+
+    /// <summary>
+    /// Makes a font of <paramref name="font"/>'s letters, named <c>file#label</c>: the file's first is
+    /// what a sheet's <c>@font-face</c> naming the file reads, <c>url("/fonts/Titans.fnt")</c>.
+    /// </summary>
+    /// <param name="label">What it is called among what the file makes: letters, digits, dashes and underscores.</param>
+    /// <param name="font">Its letters.</param>
+    /// <exception cref="ArgumentException">The label is not one, or the file makes one of that label already.</exception>
+    public void AddFont(string label, ImageFont font)
+    {
+        ArgumentNullException.ThrowIfNull(font);
+        Label(label);
+        _fonts.Add((label, font));
+    }
+
+    /// <summary>Says something of the file the import goes on past, in the editor's logs and its Inspector: a page with no letters.</summary>
+    public void Warn(string problem)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(problem);
+        _warnings.Add(problem);
+    }
+
+    /// <summary>The files read beside it, by their whole paths.</summary>
+    internal IReadOnlyList<string> Reads => _reads;
+
+    /// <summary>The fonts made, in order.</summary>
+    internal IReadOnlyList<(string Label, ImageFont Font)> Fonts => _fonts;
+
+    /// <summary>What was said.</summary>
+    internal IReadOnlyList<string> Warnings => _warnings;
+
+    /// <summary>Refuses a label that is none, or one used already.</summary>
+    private void Label(string label)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        if (!LabelPattern().IsMatch(label))
+        {
+            throw new ArgumentException($"'{label}' is no label: letters, digits, dashes and underscores.", nameof(label));
+        }
+
+        if (_fonts.Any(made => made.Label == label))
+        {
+            throw new ArgumentException($"{Path} makes something called {label} already.", nameof(label));
+        }
+    }
+
+    [GeneratedRegex("^[A-Za-z0-9_-]+$")]
+    private static partial Regex LabelPattern();
+}
+
+/// <summary>
+/// A font made of pictures of its letters, as a bitmap font's importer describes it
+/// (<see cref="ImportContext.AddFont"/>): its size, its lines, and each letter's place on a picture.
+/// The text it draws is laid out, wrapped, moved and outlined as any font's.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A letter whose pixels are all white, its shape in its alpha, is drawn in the text's color, as a
+/// font's letters are; one in colors, an icon, is drawn in its own. <see cref="Letter"/>'s
+/// <c>tinted</c> says otherwise of one.
+/// </para>
+/// <para>
+/// Its letters are drawn at <see cref="Size"/> as they are, and scaled to any other size, a pixel art
+/// font best kept at a whole multiple of it. A picture, and the size, are at most 255 pixels.
+/// </para>
+/// </remarks>
+public sealed class ImageFont
+{
+    private readonly List<string> _pages = [];
+    private readonly List<Pictured> _letters = [];
+    private readonly List<(int First, int Second, int Amount)> _kerning = [];
+
+    /// <summary>A font named <paramref name="family"/> whose letters were drawn at <paramref name="size"/> pixels.</summary>
+    /// <param name="family">What a sheet's <c>font-family</c> can call it.</param>
+    /// <param name="size">The size its letters were drawn at, in pixels: a line of its text at that size; 1 to 255.</param>
+    /// <param name="ascent">How far its letters reach above the line they stand on, in its pixels.</param>
+    /// <param name="descent">How far below it.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The size is not 1 to 255.</exception>
+    public ImageFont(string family, int size, int ascent, int descent)
+    {
+        ArgumentNullException.ThrowIfNull(family);
+        ArgumentOutOfRangeException.ThrowIfLessThan(size, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(size, 255);
+        Family = family;
+        Size = size;
+        Ascent = ascent;
+        Descent = descent;
+    }
+
+    /// <summary>What a sheet's <c>font-family</c> can call it.</summary>
+    public string Family { get; }
+
+    /// <summary>The size its letters were drawn at, in pixels.</summary>
+    public int Size { get; }
+
+    /// <summary>How far its letters reach above the line they stand on, in its pixels.</summary>
+    public int Ascent { get; }
+
+    /// <summary>How far below it.</summary>
+    public int Descent { get; }
+
+    /// <summary>The pixels left between one line's descent and the next line's ascent.</summary>
+    public int LineGap { get; set; }
+
+    /// <summary>How many letters it has.</summary>
+    public int Count => _letters.Count;
+
+    /// <summary>
+    /// The picture at <paramref name="fullPath"/> its letters are on, by its index: what
+    /// <see cref="Letter"/> names it by. One named twice is one picture.
+    /// </summary>
+    /// <param name="fullPath">Its whole path: what <see cref="ImportContext.Beside"/> gives.</param>
+    public int Page(string fullPath)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(fullPath);
+        int at = _pages.FindIndex(page => string.Equals(page, fullPath, StringComparison.OrdinalIgnoreCase));
+        if (at >= 0)
+        {
+            return at;
+        }
+
+        _pages.Add(fullPath);
+        return _pages.Count - 1;
+    }
+
+    /// <summary>
+    /// A letter: the character it is and where its picture is on a page, in the page's pixels from its
+    /// top left. One with no picture, a space, has a width or height of 0. A character given twice is
+    /// the first; one a text lays out itself, a control or a line's end, is none.
+    /// </summary>
+    /// <param name="character">The character, its Unicode number: <c>'A'</c>, or <c>0x1F3AE</c>.</param>
+    /// <param name="page">Its page, as <see cref="Page"/> gave it.</param>
+    /// <param name="x">Where its picture starts, from the page's left.</param>
+    /// <param name="y">Where its picture starts, from the page's top.</param>
+    /// <param name="width">How wide its picture is: at most 255.</param>
+    /// <param name="height">How tall: at most 255.</param>
+    /// <param name="left">How far right of where the letter starts its picture starts.</param>
+    /// <param name="top">How far above the line the letter stands on its picture's top is.</param>
+    /// <param name="advance">How far after it the next letter starts.</param>
+    /// <param name="tinted">Whether the text's color tints it; null for all-white pictures to be.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A page it has not, or a size below 0.</exception>
+    public void Letter(int character, int page, int x, int y, int width, int height, int left, int top, int advance, bool? tinted = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(character);
+        if ((uint)page >= (uint)_pages.Count && width > 0 && height > 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(page), $"Page {page} is none of the font's {_pages.Count}: give each with Page first.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegative(x);
+        ArgumentOutOfRangeException.ThrowIfNegative(y);
+        ArgumentOutOfRangeException.ThrowIfNegative(width);
+        ArgumentOutOfRangeException.ThrowIfNegative(height);
+        _letters.Add(new Pictured(character, Math.Max(page, 0), x, y, width, height, left, top, advance, tinted));
+    }
+
+    /// <summary>How much nearer the letter <paramref name="second"/> stands after <paramref name="first"/>, in pixels: below 0 nearer, above it further.</summary>
+    public void Kerning(int first, int second, int amount) => _kerning.Add((first, second, amount));
+
+    /// <summary>What the engine makes the font of, as JSON: <c>abyss_core::asset::image_font::ImageFontSpec</c>.</summary>
+    internal string Spec()
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("family", Family);
+            writer.WriteNumber("size", Size);
+            writer.WriteNumber("ascent", Ascent);
+            writer.WriteNumber("descent", Descent);
+            writer.WriteNumber("lineGap", LineGap);
+            writer.WriteStartArray("pages");
+            foreach (string page in _pages)
+            {
+                writer.WriteStringValue(page);
+            }
+
+            writer.WriteEndArray();
+            writer.WriteStartArray("letters");
+            foreach (Pictured letter in _letters)
+            {
+                writer.WriteStartObject();
+                writer.WriteNumber("character", letter.Character);
+                writer.WriteNumber("page", letter.Page);
+                writer.WriteNumber("x", letter.X);
+                writer.WriteNumber("y", letter.Y);
+                writer.WriteNumber("width", letter.Width);
+                writer.WriteNumber("height", letter.Height);
+                writer.WriteNumber("left", letter.Left);
+                writer.WriteNumber("top", letter.Top);
+                writer.WriteNumber("advance", letter.Advance);
+                if (letter.Tinted is { } tinted)
+                {
+                    writer.WriteBoolean("tint", tinted);
+                }
+
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+            writer.WriteStartArray("kerning");
+            foreach ((int first, int second, int amount) in _kerning)
+            {
+                writer.WriteStartArray();
+                writer.WriteNumberValue(first);
+                writer.WriteNumberValue(second);
+                writer.WriteNumberValue(amount);
+                writer.WriteEndArray();
+            }
+
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
+    /// <summary>A letter, as <see cref="Letter"/> gives one.</summary>
+    private sealed record Pictured(int Character, int Page, int X, int Y, int Width, int Height, int Left, int Top, int Advance, bool? Tinted);
+}
+
+/// <summary>A package's or a game's importer of a kind of file, as the editor knows it.</summary>
+/// <param name="Name">The importer's class, its full name: what it is known by.</param>
+/// <param name="Extension">The extension of the files it imports, lowercase, with its dot: <c>.fnt</c>.</param>
+/// <param name="Version">What it imports as; a change imports every such file again.</param>
+/// <param name="Title">What the Inspector calls it.</param>
+/// <param name="Assembly">The assembly it is in, by its name: the game's, or a package's.</param>
+/// <param name="Settings">Its settings' struct, described; null for an importer with none.</param>
+public sealed record ImporterInfo(string Name, string Extension, int Version, string Title, string Assembly, SettingsType? Settings);
+
+/// <summary>What the editor asks of an import: the file, its settings, and where what it makes goes.</summary>
+/// <param name="Importer">The importer, by its <see cref="ImporterInfo.Name"/>.</param>
+/// <param name="Path">The file's path, as the project names its assets.</param>
+/// <param name="FullPath">The file's whole path on the disk.</param>
+/// <param name="Settings">The bytes of its settings, as long as their struct; empty for an importer with none.</param>
+/// <param name="Artifacts">Where what it makes is written: each as <c>stem.label.ttf</c> there.</param>
+/// <param name="Stem">What what it makes is named after: its identity.</param>
+public sealed record FileImportJob(string Importer, string Path, string FullPath, byte[] Settings, string Artifacts, string Stem);
+
+/// <summary>The kind of thing an import makes.</summary>
+public enum ImportedKind
+{
+    /// <summary>A font, as <see cref="ImportContext.AddFont"/> makes one.</summary>
+    Font,
+}
+
+/// <summary>Something an import made: its label, its kind, and where it is written.</summary>
+/// <param name="Label">What it is called among what the file makes.</param>
+/// <param name="Kind">What it is.</param>
+/// <param name="Artifact">Where it is, its whole path.</param>
+public sealed record ImportedOutput(string Label, ImportedKind Kind, string Artifact);
+
+/// <summary>What an import came to: what it made, what it read beside the file, what it said, or why it failed.</summary>
+/// <param name="Outputs">What it made, in order.</param>
+/// <param name="Reads">The files it read beside the one imported, by their whole paths.</param>
+/// <param name="Warnings">What it said of the file, going on.</param>
+/// <param name="Problem">Why it made nothing: what the importer threw, or the engine refused; null where it worked.</param>
+public sealed record FileImportLanded(IReadOnlyList<ImportedOutput> Outputs, IReadOnlyList<string> Reads, IReadOnlyList<string> Warnings, string? Problem);
+
+/// <remarks>The importers a schedule's plugins registered; see <see cref="ImportFiles{T}"/>.</remarks>
+public sealed partial class Schedule
+{
+    private readonly List<string> _importers = [];
+
+    /// <summary>
+    /// Has the editor import the files <typeparamref name="T"/>'s <see cref="ImportsAttribute"/> names
+    /// with it: what the plugin the engine's source generator writes for a game's or a package's
+    /// importers calls, for an <see cref="EditorOnlyAttribute"/> plugin's <see cref="IPlugin.Build"/>;
+    /// let go of with this schedule.
+    /// </summary>
+    /// <typeparam name="T">The importer.</typeparam>
+    /// <returns>This schedule, for chaining.</returns>
+    /// <exception cref="InvalidOperationException">It is not marked <see cref="ImportsAttribute"/>, or its extension is none.</exception>
+    public Schedule ImportFiles<T>()
+        where T : FileImporter, new()
+    {
+        ImportsAttribute imports = typeof(T).GetCustomAttribute<ImportsAttribute>(inherit: false)
+            ?? throw new InvalidOperationException($"{typeof(T).Name} imports nothing: mark it [Imports(\".ext\")].");
+        string extension = imports.Extension.ToLowerInvariant();
+        if (!World.IsImportedExtension(extension))
+        {
+            throw new InvalidOperationException($"{typeof(T).Name} imports '{imports.Extension}', which is no extension: a dot, then letters and digits.");
+        }
+
+        var importer = new T();
+        string name = typeof(T).FullName ?? typeof(T).Name;
+        SettingsType? settings = importer.SettingsType is { } type
+            ? World.ImportSettingsTypeOf(type)
+                ?? throw new InvalidOperationException($"{type.Name}, {typeof(T).Name}'s settings, is not described: mark it [ImportSettings], and build the game with the engine's source generator.")
+            : null;
+        var info = new ImporterInfo(name, extension, imports.Version, imports.Title ?? World.Words(typeof(T).Name), typeof(T).Assembly.GetName().Name ?? string.Empty, settings);
+        World.Imports(new World.Importer(info, importer, this));
+        _importers.Add(name);
+        return this;
+    }
+
+    /// <summary>Lets go of the importers this schedule registered.</summary>
+    private void ForgetImporters()
+    {
+        foreach (string name in _importers)
+        {
+            World.ForgetImporter(name, this);
+        }
+
+        _importers.Clear();
+    }
+}
+
+/// <remarks>
+/// The importers of files packages and the game declare, which the editor runs; see
+/// <see cref="Schedule.ImportFiles{T}"/>.
+/// </remarks>
+public sealed partial class World
+{
+    private readonly Lock _importing = new();
+    private readonly List<Importer> _importerList = [];
+    private readonly Dictionary<string, RegisteredImportSettings> _importSettings = new(StringComparer.Ordinal);
+    private int _importersVersion;
+
+    /// <summary>A number that changes as importers are registered and let go of, for the editor to see they have.</summary>
+    public int ImportersVersion
+    {
+        get
+        {
+            lock (_importing)
+            {
+                return _importersVersion;
+            }
+        }
+    }
+
+    /// <summary>The importers the plugins registered, in the order they were.</summary>
+    public IReadOnlyList<ImporterInfo> Importers()
+    {
+        lock (_importing)
+        {
+            return [.. _importerList.Select(importer => importer.Info)];
+        }
+    }
+
+    /// <summary>
+    /// Imports a file as <paramref name="job"/> says, in the background: its importer run, each font it
+    /// made written where the job says; then <paramref name="done"/> told what it came to, on that
+    /// thread. An importer no plugin registered fails, saying so.
+    /// </summary>
+    /// <returns>The import, under way.</returns>
+    public Task ImportFile(FileImportJob job, Action<FileImportLanded> done)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(done);
+
+        Importer? importer;
+        lock (_importing)
+        {
+            importer = _importerList.Find(held => held.Info.Name == job.Importer);
+        }
+
+        return Browser.OffFrame(() => done(RunImport(importer, job)));
+    }
+
+    /// <summary>
+    /// Draws a file's settings for the importer <paramref name="importer"/> with <paramref name="ui"/>,
+    /// their bytes <paramref name="settings"/>, which are left as they are after. One that throws is
+    /// said in the logs. Engine thread, while the editor's panels are drawn.
+    /// </summary>
+    /// <returns>Whether they were changed this frame.</returns>
+    public bool DrawImportSettings(string importer, EditorUi ui, byte[] settings)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(importer);
+        ArgumentNullException.ThrowIfNull(ui);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        Importer? found;
+        lock (_importing)
+        {
+            found = _importerList.Find(held => held.Info.Name == importer);
+        }
+
+        if (found?.Info.Settings is not { } type || settings.Length != type.Start.Length)
+        {
+            return false;
+        }
+
+        try
+        {
+            return found.Run.Draw(ui, settings);
+        }
+        catch (Exception failed) when (failed is not OutOfMemoryException)
+        {
+            Log.Write(LogSeverity.Warning, "editor", $"{found.Info.Title}'s settings could not be drawn: {failed.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Says the font imported from the project's file <paramref name="path"/> is kept at
+    /// <paramref name="artifact"/>: what a sheet's <c>@font-face</c> naming the file reads, read again
+    /// where it has been. The editor's, as each import lands.
+    /// </summary>
+    public void UseImportedFont(string path, string artifact)
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        ArgumentException.ThrowIfNullOrEmpty(artifact);
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_font_imported(_handle, path, artifact));
+    }
+
+    /// <summary>
+    /// Registers an importer's settings struct: as a component nothing carries, so its fields are
+    /// described, shown and kept as a component's are. What the generator behind
+    /// <see cref="ImportSettingsAttribute"/> calls; a game's or a package's registration calls that.
+    /// </summary>
+    /// <remarks>The same struct again is the registration it had.</remarks>
+    /// <typeparam name="T">The struct.</typeparam>
+    /// <param name="fields">Where its fields are, measured.</param>
+    /// <param name="hints">What its fields' attributes say of showing them.</param>
+    /// <param name="name">Its full name, which its component is registered by.</param>
+    /// <param name="start">What it starts as.</param>
+    /// <returns>The struct, as a component of this world.</returns>
+    public ComponentType<T> RegisterImportSettings<T>(
+        ReadOnlySpan<ComponentFieldSpec> fields,
+        ReadOnlySpan<FieldHint> hints,
+        string name,
+        in T start)
+        where T : unmanaged
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        if (_importSettings.TryGetValue(name, out RegisteredImportSettings? held) && held.Type == typeof(T))
+        {
+            return new ComponentType<T>(held.Component.Value);
+        }
+
+        ComponentType<T> described = RegisterComponent<T>(fields, hints, name, start);
+        var type = new SettingsType(
+            typeof(T).Name,
+            name,
+            name,
+            LayoutOf(described.Id)?.Fields ?? [],
+            HintsOf(described.Id),
+            StartOf(described.Id));
+        _importSettings[name] = new RegisteredImportSettings(typeof(T), type, described.Id);
+        return described;
+    }
+
+    /// <summary>Whether <paramref name="component"/> names an importer's settings struct, which no entity carries.</summary>
+    internal bool IsImportSettingsComponent(string component) => _importSettings.ContainsKey(component);
+
+    /// <summary><paramref name="type"/> as an importer's settings, described; null where it is none registered here.</summary>
+    internal SettingsType? ImportSettingsTypeOf(Type type) =>
+        _importSettings.Values.FirstOrDefault(held => held.Type == type)?.Described;
+
+    /// <summary>Whether <paramref name="extension"/>, lowercase, is one an importer can read: a dot, then letters and digits.</summary>
+    internal static bool IsImportedExtension(string extension) => ExtensionPattern().IsMatch(extension);
+
+    /// <summary>A class's name in words: <c>Bitmap Font Importer</c> for <c>BitmapFontImporter</c>.</summary>
+    internal static string Words(string name) => WordStart().Replace(name, " $1").Trim();
+
+    /// <summary>Registers an importer, in place of one of its name.</summary>
+    internal void Imports(Importer importer)
+    {
+        lock (_importing)
+        {
+            _importerList.RemoveAll(held => held.Info.Name == importer.Info.Name);
+            _importerList.Add(importer);
+            _importersVersion++;
+        }
+    }
+
+    /// <summary>Lets go of an importer, unless another schedule has registered it since.</summary>
+    internal void ForgetImporter(string name, Schedule by)
+    {
+        lock (_importing)
+        {
+            if (_importerList.RemoveAll(held => held.Info.Name == name && held.By == by) > 0)
+            {
+                _importersVersion++;
+            }
+        }
+    }
+
+    /// <summary>One import, on a thread of its own: the importer run, then each font it made written.</summary>
+    private static FileImportLanded RunImport(Importer? importer, FileImportJob job)
+    {
+        if (importer is null)
+        {
+            return new FileImportLanded([], [], [], $"no importer called {job.Importer} is registered: its package may be gone, or its code may not have built");
+        }
+
+        var context = new ImportContext(job.Path, job.FullPath);
+        try
+        {
+            importer.Run.Run(context, job.Settings);
+            List<ImportedOutput> outputs = [];
+            foreach ((string label, ImageFont font) in context.Fonts)
+            {
+                string artifact = Path.Combine(job.Artifacts, $"{job.Stem}.{label}.ttf");
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_image_font_build(font.Spec(), artifact));
+                outputs.Add(new ImportedOutput(label, ImportedKind.Font, artifact));
+            }
+
+            return new FileImportLanded(outputs, [.. context.Reads], [.. context.Warnings], null);
+        }
+        catch (Exception failed) when (failed is not OutOfMemoryException)
+        {
+            return new FileImportLanded([], [.. context.Reads], [.. context.Warnings], failed.Message);
+        }
+    }
+
+    [GeneratedRegex("^\\.[a-z0-9]+$")]
+    private static partial Regex ExtensionPattern();
+
+    [GeneratedRegex("(?<=[a-z0-9])([A-Z])")]
+    private static partial Regex WordStart();
+
+    /// <summary>An importer, what it runs, and the schedule that registered it.</summary>
+    internal sealed record Importer(ImporterInfo Info, FileImporter Run, Schedule By);
+
+    /// <summary>A registered settings struct: its type, its description, and its component.</summary>
+    private sealed record RegisteredImportSettings(Type Type, SettingsType Described, ComponentId Component);
+}
+
+/// <summary>
+/// A file's importer settings as its sidecar keeps them (<see cref="AssetDatabase.ImporterSettingsOf"/>):
+/// their fields as a JSON object, as a project's settings file keeps a struct's.
+/// </summary>
+public static class ImportSettingsFile
+{
+    /// <summary>
+    /// The settings' bytes, made of what a sidecar keeps: what they start as, each field it names
+    /// written over them. What cannot be read is said, and left as it starts.
+    /// </summary>
+    /// <param name="type">The settings' struct, described.</param>
+    /// <param name="json">What the sidecar keeps, a JSON object; null for nothing set.</param>
+    /// <param name="where">The file, for what is said.</param>
+    public static (byte[] Bytes, IReadOnlyList<string> Problems) Read(SettingsType type, string? json, string where)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(where);
+        byte[] bytes = (byte[])type.Start.Clone();
+        if (json is null)
+        {
+            return (bytes, []);
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return (bytes, [$"{where}'s import settings are no JSON object, so they are as they start"]);
+            }
+
+            List<string> problems = [];
+            StructFields.Read(document.RootElement, type.Fields, type.Hints, bytes, where, problems);
+            return (bytes, problems);
+        }
+        catch (JsonException refused)
+        {
+            return ((byte[])type.Start.Clone(), [$"{where}'s import settings are not JSON, so they are as they start: {refused.Message}"]);
+        }
+    }
+
+    /// <summary>What a sidecar keeps of settings whose bytes are <paramref name="bytes"/>: every field, as a JSON object; null where they are as they start.</summary>
+    /// <param name="type">The settings' struct, described.</param>
+    /// <param name="bytes">Their bytes, as long as the struct.</param>
+    public static string? Write(SettingsType type, ReadOnlySpan<byte> bytes)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        if (bytes.SequenceEqual(type.Start))
+        {
+            return null;
+        }
+
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            writer.WriteStartObject();
+            StructFields.Write(writer, type.Fields, type.Hints, bytes);
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.ToArray());
+    }
+}
