@@ -1974,6 +1974,8 @@ internal sealed partial class Panels
         ImportedPartViewModel { Kind: ImportedKind.Sound } => Icons.FileAudio,
         ImportedPartViewModel { Kind: ImportedKind.Mesh } => Icons.CubeTransparent,
         ImportedPartViewModel { Kind: ImportedKind.Material } => Icons.Sphere,
+        ImportedPartViewModel { Kind: ImportedKind.Clip } => Icons.FilmStrip,
+        ImportedPartViewModel { Kind: ImportedKind.Prefab } => Icons.Cube,
         ImportedPartViewModel => Icons.File,
         _ => Icons.Folder,
     };

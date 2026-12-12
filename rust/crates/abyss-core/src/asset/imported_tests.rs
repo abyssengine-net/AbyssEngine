@@ -1,6 +1,7 @@
-//! Meshes and materials a package's or the game's importer made: a mesh written to a mesh file of
-//! its own, read where the editor says it is kept and read again as it is imported again, or out of
-//! a pack by its own name and its file's; a material read as the material file the editor keeps.
+//! Meshes, materials and clips a package's or the game's importer made: a mesh written to a mesh
+//! file of its own, read where the editor says it is kept and read again as it is imported again,
+//! or out of a pack by its own name and its file's; a material read as the material file the
+//! editor keeps; a clip read as the clip file the editor keeps, and out of a pack.
 
 use bevy_mesh::{Mesh, VertexAttributeValues};
 
@@ -181,4 +182,60 @@ fn a_packed_material_names_an_image_an_importer_made_by_its_file_and_label() {
     let stone = world.load_packed_material(&bytes).unwrap();
     let image = world.material_spec(stone).unwrap().base_color_texture;
     assert_eq!(world.asset_path(image).unwrap(), "rocks.vox#Atlas");
+}
+
+/// Writes a clip file whose one event, half a second in, is of `kind`.
+fn clip(file: &std::path::Path, kind: &str) {
+    let text = format!(
+        r#"{{ "abyssClip": 1, "samples": 12, "events": [ {{ "time": 0.5, "type": "{kind}", "fields": {{}} }} ] }}"#
+    );
+    std::fs::write(file, text).unwrap();
+}
+
+/// A clip an importer made is read as the clip file the editor keeps it as - by its path, named as
+/// a model's clip is, and by its file's own - and read again as it is imported again.
+#[test]
+fn an_importers_clip_is_read_as_the_file_the_editor_keeps_and_read_again() {
+    let root = folder("clip");
+    let kept = root.join("walk.anim");
+    clip(&kept, "Step");
+
+    let mut world = world(&root);
+    world.use_imported_clip("hero.ase#Walk", &kept).unwrap();
+    world.use_imported_clip("hero.ase", &kept).unwrap();
+    let by_label = world.load_clip("hero.ase#Walk").unwrap();
+    let by_file = world.load_clip("hero.ase").unwrap();
+    assert!(world.clip_events(by_label).unwrap().contains("\"Step\""));
+    assert!(world.clip_events(by_file).unwrap().contains("\"Step\""));
+
+    clip(&kept, "Leap");
+    world.use_imported_clip("hero.ase#Walk", &kept).unwrap();
+    assert!(world.clip_events(by_label).unwrap().contains("\"Leap\""));
+}
+
+/// A clip an importer made is packed as a clip file is, under its own name, `hero.ase#Walk`, and the
+/// file's own path stands for it: a game reads it by either.
+#[test]
+fn an_importers_clip_is_read_from_a_pack_by_its_name_and_its_file() {
+    let root = folder("packed-clip");
+    let kept = root.join("walk.anim");
+    clip(&kept, "Step");
+    let mut editor = world(&root);
+    editor.use_imported_clip("hero.ase#Walk", &kept).unwrap();
+    let packed = editor.pack_clip_file("hero.ase#Walk").unwrap();
+
+    let path = root.join(MAIN);
+    let mut writer = PackWriter::create(&path, [9; 16]).unwrap();
+    writer
+        .add(FileId([1; 16]), 0, EntryKind::AnimationClip, "hero.ase#Walk", &packed, &[])
+        .unwrap();
+    writer.add(FileId([2; 16]), 0, EntryKind::Alias, "hero.ase", b"hero.ase#Walk", &[]).unwrap();
+    writer.finish().unwrap();
+
+    let mut game = world(&root);
+    game.mount_pack(&path).unwrap();
+    let walk = game.load_clip("hero.ase#Walk").unwrap();
+    let own = game.load_clip("hero.ase").unwrap();
+    assert!(game.clip_events(walk).unwrap().contains("\"Step\""));
+    assert!(game.clip_events(own).unwrap().contains("\"Step\""));
 }

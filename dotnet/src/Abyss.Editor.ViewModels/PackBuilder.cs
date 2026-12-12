@@ -828,11 +828,14 @@ public sealed partial class PackBuilder
             }
         }
 
-        // What each file is found by in a built game, read here with the rest; each pack lists what
-        // it holds of it.
+        // What each file is found by in a built game, read here with the rest, and what an importer
+        // made that has an identity of its own; each pack lists what it holds of it.
         AssetCatalog catalog = AssetCatalog.Of(database, database.Files.Select(file => file.Path)
             .Concat(data.Where(asset => asset.Own is not null || asset.Path.Contains('#')).Select(asset => asset.Path))
-            .Concat(importedFiles.SelectMany(file => file.Sounds).Select(sound => sound.Path)));
+            .Concat(importedFiles.SelectMany(file => file.Sounds).Select(sound => sound.Path))
+            .Concat(importedFiles.SelectMany(file => file.ModelParts
+                .Where(part => part.Kind is ImportedKind.Clip or ImportedKind.Prefab)
+                .Select(part => $"{file.Path}#{part.Label}"))));
         var repeated = database.Addresses
             .GroupBy(held => held.Address.Address, StringComparer.Ordinal)
             .Where(group => group.Count() > 1)
@@ -1292,18 +1295,46 @@ public sealed partial class PackBuilder
                         }
 
                         break;
-                    // What each material an importer made of it names, as a material file's does.
+                    // What each material an importer made of it names, as a material file's does; the
+                    // images each clip shows, as a clip file's; and what each prefab is drawn with
+                    // and instances, as a prefab file's. What it made itself is packed with it.
                     case AssetKind.Imported when imports.TryGetValue(path, out ImportedFile? made):
-                        foreach (ImportedModelPart material in made.ModelParts.Where(part => part.Kind == ImportedKind.Material && File.Exists(part.Artifact)))
+                        foreach (ImportedModelPart part in made.ModelParts.Where(part => File.Exists(part.Artifact)))
                         {
-                            (IEnumerable<string> named, string? running) = SceneReferences.Named(File.ReadAllText(material.Artifact), database);
-                            found.Files.AddRange(named.Select(AssetDatabase.Source));
-                            if (running is not null && shaderPaths.Contains(running))
+                            switch (part.Kind)
                             {
-                                found.Shaders.Add(running);
+                                case ImportedKind.Material:
+                                    (IEnumerable<string> named, string? running) = SceneReferences.Named(File.ReadAllText(part.Artifact), database);
+                                    found.Files.AddRange(named.Select(AssetDatabase.Source));
+                                    if (running is not null && shaderPaths.Contains(running))
+                                    {
+                                        found.Shaders.Add(running);
+                                    }
+
+                                    break;
+                                case ImportedKind.Clip:
+                                    foreach (ClipFrame frame in AnimationClipDocument.Parse(File.ReadAllText(part.Artifact)).Frames)
+                                    {
+                                        if (database.Resolve(frame.Guid, frame.Image) is { } image)
+                                        {
+                                            found.Files.Add(AssetDatabase.Source(image));
+                                        }
+                                    }
+
+                                    break;
+                                case ImportedKind.Prefab:
+                                    SceneDocument prefab = SceneJson.Parse(File.ReadAllText(part.Artifact));
+                                    found.Files.AddRange(SceneReferences.Reached(prefab, database).Select(AssetDatabase.Source));
+                                    foreach (string kept in SceneReferences.FilesNamed(prefab, database))
+                                    {
+                                        kinds.TryAdd(kept, AssetKind.File);
+                                    }
+
+                                    break;
                             }
                         }
 
+                        found.Files.RemoveAll(file => string.Equals(file, path, StringComparison.OrdinalIgnoreCase));
                         break;
                     // The model of each clip its states play, and their blend spaces, whose clips are packed
                     // with it; or the clip file.
@@ -1825,8 +1856,9 @@ public sealed partial class PackBuilder
                         }
                     }
 
-                    // Each mesh and material as the editor keeps it, a material packed as the engine
-                    // reads it, under an identity of its own; a scene names each by its path.
+                    // Each mesh, material, clip and prefab as the editor keeps it, a material and a clip
+                    // packed as the engine reads one of their files and a prefab as a prefab file's
+                    // image, under an identity of its own; a scene names each by its path.
                     foreach (ImportedModelPart made in imported.ModelParts)
                     {
                         string name = $"{imported.Path}#{made.Label}";
@@ -1838,16 +1870,44 @@ public sealed partial class PackBuilder
 
                         try
                         {
-                            byte[] bytes = made.Kind == ImportedKind.Mesh
-                                ? await File.ReadAllBytesAsync(made.Artifact).ConfigureAwait(false)
-                                : await OnEngine(world => world.PackMaterial(name)).ConfigureAwait(false);
-                            writer.Add(AssetGuid.OfPart(imported.Id, made.Label), 0, made.Kind == ImportedKind.Mesh ? PackEntryKind.Mesh : PackEntryKind.Material, name, bytes);
+                            AssetGuid partId = AssetGuid.OfPart(imported.Id, made.Label);
+                            switch (made.Kind)
+                            {
+                                case ImportedKind.Mesh:
+                                    writer.Add(partId, 0, PackEntryKind.Mesh, name, await File.ReadAllBytesAsync(made.Artifact).ConfigureAwait(false));
+                                    break;
+                                case ImportedKind.Material:
+                                    writer.Add(partId, 0, PackEntryKind.Material, name, await OnEngine(world => world.PackMaterial(name)).ConfigureAwait(false));
+                                    break;
+                                case ImportedKind.Clip:
+                                    writer.Add(partId, 0, PackEntryKind.AnimationClip, name, await OnEngine(world => world.PackAnimationClip(name)).ConfigureAwait(false));
+                                    held.Add(name);
+                                    break;
+                                case ImportedKind.Prefab:
+                                    SceneDocument document = SceneJson.Parse(await File.ReadAllTextAsync(made.Artifact).ConfigureAwait(false));
+                                    var said = new List<string>();
+                                    byte[] image = await OnEngine(world =>
+                                    {
+                                        using var output = new MemoryStream();
+                                        SceneImage.Write(world, document, new PrefabFolder(plan.Database), output, packed =>
+                                        {
+                                            modules.UnionWith(EngineModules.OfScene(packed));
+                                            Packing(packed, plan.Database, layout.Imported, said);
+                                        });
+                                        return output.ToArray();
+                                    }).ConfigureAwait(false);
+                                    writer.Add(partId, 0, PackEntryKind.Prefab, name, image, [.. document.Assets.Select(asset => asset.Guid).Where(guid => guid.Known).Distinct()]);
+                                    held.Add(name);
+                                    notes.AddRange(said.Distinct().Select(note => $"{name}: {note}"));
+                                    break;
+                            }
+
                             if (made.Own)
                             {
                                 writer.AddAlias(imported.Id, 0, imported.Path, name);
                             }
                         }
-                        catch (Exception refused) when (refused is AbyssException or IOException or UnauthorizedAccessException)
+                        catch (Exception refused) when (refused is AbyssException or IOException or UnauthorizedAccessException or SceneFormatException or System.Text.Json.JsonException)
                         {
                             notes.Add($"{name} could not be packed, so it is not in {pack.File}: {refused.Message}");
                         }

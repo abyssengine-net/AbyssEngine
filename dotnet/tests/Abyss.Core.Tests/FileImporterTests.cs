@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Text.Json;
 using Abyss.Core;
+using Abyss.Core.Scenes;
 using Abyss.Native;
 
 namespace Abyss.Core.Tests;
@@ -152,6 +153,57 @@ public sealed class RockImporter : FileImporter
         glow.Set(ShaderParameter<float>.Of("speed"), 2f);
         glow.SetTexture(ShaderTexture.Of("noise"), context.Path + "#Noise");
         context.AddMaterial("Glow", glow);
+    }
+}
+
+/// <summary>A hero's crest, a component of a test's game a prefab an importer makes carries.</summary>
+[AbyssComponent]
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+public partial struct Crest
+{
+    /// <summary>How high it ranks.</summary>
+    public int Rank;
+
+    /// <summary>How brightly it shines.</summary>
+    public float Shine;
+}
+
+/// <summary>
+/// An importer of a test's heroes: a sheet of two frames, a walk of them that loops and steps
+/// halfway, and the hero as a prefab - a body under its root and a badge on it, an instance of a
+/// prefab of the game's carrying a crest.
+/// </summary>
+[Imports(".heroes", Title = "Heroes")]
+public sealed class HeroImporter : FileImporter
+{
+    /// <inheritdoc/>
+    public override void Import(ImportContext context)
+    {
+        var sheet = new ImportedImage(4, 2, new byte[4 * 2 * 4]);
+        sheet.Slice("Walk0", 0, 0, 2, 2);
+        sheet.Slice("Walk1", 2, 0, 2, 2);
+        context.AddImage("Sheet", sheet);
+
+        var walk = new AnimationClipDocument { Samples = 10, Loop = true };
+        walk.Frames.Add(context.Frame(0f, "Sheet", "Walk0"));
+        walk.Frames.Add(context.Frame(0.1f, "Sheet", "Walk1"));
+        walk.Events.Add(new ClipEvent(0.1f, "Step", "{}"));
+        context.AddClip("Walk", walk);
+
+        context.AddPrefab("Hero", Hero());
+    }
+
+    /// <summary>The hero: its body, placed and drawn with the file's own mesh, a badge on it carrying a crest, and a second body.</summary>
+    public static ImportedPrefab Hero()
+    {
+        var hero = new ImportedPrefab("Hero");
+        PrefabEntity body = hero.Spawn("Body");
+        hero.Set(body, new Transform { Translation = new Vector3(0f, 1f, 0f), Rotation = Quaternion.Identity, Scale = Vector3.One });
+        hero.SetMesh(body, "#Body");
+        PrefabEntity badge = hero.Instance("props/badge.prefab", body);
+        hero.Set(badge, new Crest { Rank = 3, Shine = 0.5f });
+        hero.Spawn("Body");
+        return hero;
     }
 }
 
@@ -395,6 +447,76 @@ public sealed class FileImporterTests : IDisposable
         var uneven = new ImportedMeshData([Vector3.Zero, Vector3.UnitX, Vector3.UnitY], [0, 1, 2]) { Uvs = [Vector2.Zero] };
         Assert.Throws<ArgumentException>(() => uneven.Write("Uneven", Path.Combine(_root, "uneven.abymesh")));
         Assert.Throws<InvalidOperationException>(() => new ImportedMaterial(RockImporter.Glow).SetTexture(StandardTexture.Color, "textures/stone.png"));
+    }
+
+    /// <summary>
+    /// A file is imported into a clip and a prefab: the clip a clip file whose frames name the import's
+    /// own image and its slices by their names' identities; the prefab not written as the import runs,
+    /// but handed back to be built where the game's components are.
+    /// </summary>
+    [Fact]
+    public void AFileIsImportedIntoAClipAndAPrefab()
+    {
+        File.WriteAllText(Path.Combine(_root, "assets", "fonts", "test.heroes"), "a hero\n");
+        using World world = World.Create();
+        using var schedule = new Schedule(world);
+        schedule.ImportFiles<HeroImporter>();
+        string cache = Path.Combine(_root, "cache", "imports", "he");
+
+        FileImportLanded landed = Imported(world, typeof(HeroImporter).FullName!, "fonts/test.heroes", [], cache);
+        Assert.Null(landed.Problem);
+        Assert.Equal(
+            [("Sheet", ImportedKind.Image, "stem.Sheet.ktx2"), ("Walk", ImportedKind.Clip, "stem.Walk.anim"), ("Hero", ImportedKind.Prefab, "stem.Hero.prefab")],
+            landed.Outputs.Select(made => (made.Label, made.Kind, Path.GetFileName(made.Artifact))));
+
+        AnimationClipDocument walk = AnimationClipDocument.Parse(File.ReadAllText(Path.Combine(cache, "stem.Walk.anim")));
+        Assert.True(walk.Loop);
+        Assert.Equal(
+            [(0f, "fonts/test.heroes#Sheet", (ulong?)ImportedImage.IdOf("Walk0")), (0.1f, "fonts/test.heroes#Sheet", ImportedImage.IdOf("Walk1"))],
+            walk.Frames.Select(frame => (frame.Time, frame.Image, frame.Slice)));
+        Assert.Equal("Step", Assert.Single(walk.Events).Type);
+
+        Assert.False(File.Exists(Path.Combine(cache, "stem.Hero.prefab")));
+        Assert.Equal(["Hero"], landed.Prefabs.Keys);
+    }
+
+    /// <summary>
+    /// A prefab an importer made is built in a world as game code makes entities and written as a prefab's
+    /// file: its root, what is under it, each placed, drawn and carrying what it was given, an instance a
+    /// reference to its prefab with what was set on it laid over it. Its entities' identities come of the
+    /// names on the way to them, the same however often it is built, and nothing built is left in the world.
+    /// </summary>
+    [Fact]
+    public void APrefabAnImporterMadeIsBuiltAsGameCodeMakesEntities()
+    {
+        string assets = Path.Combine(_root, "assets");
+        File.WriteAllText(Path.Combine(assets, "fonts", "test.heroes"), "a hero\n");
+        AssetDatabase database = AssetDatabase.Open(assets);
+        Assert.True(database.SetMade("fonts/test.heroes", [new MadeAsset("Hero", ImportedKind.Prefab)]));
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(assets) });
+        Crest.Register(world);
+        int before = world.EntityCount;
+
+        string artifact = Path.Combine(_root, "cache", "imports", "he", "hero.prefab");
+        Assert.Equal(4, world.WriteImportedPrefab(HeroImporter.Hero(), "fonts/test.heroes", "Hero", artifact, database));
+        Assert.Equal(before, world.EntityCount);
+        SceneDocument hero = SceneFile.Read(artifact);
+
+        Assert.Equal(
+            [("Hero", (int?)null), ("Body", 0), ("badge", 1), ("Body", 0)],
+            hero.Entities.Select(entity => (entity.Name, entity.Parent)).Take(4));
+        SceneEntity body = hero.Entities[1];
+        Assert.Equal(1.0, body.Components.Single(component => component.Name == "Transform").Fields.Single(field => field.Name == "translation.y").Values[0].Number);
+        Assert.Equal("fonts/test.heroes#Body", hero.Assets.Single(asset => asset.Name == body.Mesh).Path);
+
+        SceneEntity badge = hero.Entities[2];
+        SceneAsset instanced = hero.Assets.Single(asset => asset.Name == badge.Prefab);
+        Assert.Equal((SceneAssetKind.Prefab, "props/badge.prefab"), (instanced.Kind, instanced.Path));
+        Assert.Contains(badge.Components, component => component.Name == nameof(Crest));
+
+        Assert.Equal(hero.Entities.Count, hero.Entities.Select(entity => entity.Id).Distinct().Count());
+        world.WriteImportedPrefab(HeroImporter.Hero(), "fonts/test.heroes", "Hero", artifact, database);
+        Assert.Equal(hero.Entities.Select(entity => entity.Id), SceneFile.Read(artifact).Entities.Select(entity => entity.Id));
     }
 
     /// <summary>

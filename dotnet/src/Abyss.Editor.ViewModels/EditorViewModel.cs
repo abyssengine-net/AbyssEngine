@@ -2732,7 +2732,7 @@ public sealed class EditorViewModel
 
     /// <summary>
     /// Every clip a state can play: each model's under the assets, by what its import found in it,
-    /// read again only when its import has; then each clip file's.
+    /// read again only when its import has; then each clip file's; then each an importer made.
     /// </summary>
     private IReadOnlyList<ClipChoice> ClipChoices()
     {
@@ -2750,6 +2750,14 @@ public sealed class EditorViewModel
         }
 
         choices.AddRange(Project.AnimationClips.Select(clip => new ClipChoice(clip, Project.Database.IdOf(clip), System.IO.Path.GetFileNameWithoutExtension(clip))));
+
+        // And each one an importer made, named as a model's clip is, by its file and its label.
+        foreach (string made in Project.ImportedClipParts)
+        {
+            string file = AssetDatabase.Source(made);
+            choices.Add(new ClipChoice(made, Project.Database.IdOf(file), AssetDatabase.Label(made) ?? made) { For = file });
+        }
+
         return choices;
     }
 

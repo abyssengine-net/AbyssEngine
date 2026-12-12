@@ -213,6 +213,25 @@ public sealed class PrefabFolder : IPrefabSource
                 return null;
             }
         }
+        else if (_database.MadeOf(found) is [var first, ..] made)
+        {
+            // What a package's or the game's importer made, by its own path, or by the file's for
+            // the first thing its import made.
+            string label = AssetDatabase.Label(found) ?? first.Label;
+            if (!made.Any(part => part.Label == label && part.Kind == ImportedKind.Prefab))
+            {
+                why = $"'{found}' is no prefab: its importer made no prefab called {label}";
+                return null;
+            }
+
+            string source = AssetDatabase.Source(found);
+            file = ImportedOutput.ArtifactOf(_cache, _database.IdOf(source), label, ImportedKind.Prefab);
+            if (!File.Exists(file))
+            {
+                why = $"'{found}' has not been imported yet, so it has no prefab to build";
+                return null;
+            }
+        }
 
         try
         {

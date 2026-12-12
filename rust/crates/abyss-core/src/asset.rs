@@ -850,6 +850,10 @@ pub struct AssetRegistry {
     /// Materials a package's or the game's importer made, by the path they are loaded by, in the
     /// editor: the material file each is kept as. See [`AssetRegistry::use_imported_material`].
     material_imports: HashMap<String, PathBuf>,
+    /// Clips a package's or the game's importer made, by the path they are loaded by -
+    /// `hero.ase#Walk`, or the file's own path for its first - in the editor: the clip file each is
+    /// kept as. See [`AssetRegistry::use_imported_clip`].
+    clip_imports: HashMap<String, PathBuf>,
     /// What each imported model's import says of it, by the path of its source, read the first
     /// time one of its materials is asked for after the import landed.
     model_descriptions: HashMap<String, Arc<crate::model::scene::Description>>,
@@ -991,6 +995,7 @@ impl Default for AssetRegistry {
             model_imports: HashMap::default(),
             mesh_imports: HashMap::default(),
             material_imports: HashMap::default(),
+            clip_imports: HashMap::default(),
             model_descriptions: HashMap::default(),
             described_models: Vec::new(),
             mesh_reads: HashMap::default(),

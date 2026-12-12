@@ -58,3 +58,11 @@ public string? Problem { get; init; }
 ```
 
 Why it made nothing: what the importer threw, or the engine refused; null where it worked.
+
+### Prefabs
+
+```csharp
+public IReadOnlyDictionary<string, ImportedPrefab> Prefabs { get; init; }
+```
+
+The prefabs it made, by their labels, not written yet: each is built in the editor's world, where the game's components are, with [`World.WriteImportedPrefab`](abyss.core.world.md#writeimportedprefab).

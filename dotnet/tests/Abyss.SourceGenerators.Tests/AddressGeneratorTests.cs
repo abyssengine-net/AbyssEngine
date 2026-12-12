@@ -761,6 +761,46 @@ public sealed class AddressGeneratorTests
     }
 
     /// <summary>
+    /// The clips an importer made have keys on the file's own, as a model's do, and its prefabs under
+    /// <c>Prefabs</c>; a file whose import made a prefab first is a <c>PrefabAddress</c> itself, one
+    /// that made a clip first a <c>ClipAddress</c>, and a clip is never named what the rest are under.
+    /// </summary>
+    [Fact]
+    public void ClipsAndPrefabsAnImporterMadeHaveKeys()
+    {
+        const string code = """
+            namespace Space.Game;
+
+            public static class Probe
+            {
+                public static string Keys()
+                {
+                    global::Abyss.Core.PrefabAddress camp = Addresses.Props.Camp;
+                    global::Abyss.Core.PrefabAddress ember = Addresses.Props.Camp.Prefabs.Ember;
+                    global::Abyss.Core.ClipAddress flicker = Addresses.Props.Camp.Flicker;
+                    global::Abyss.Core.ClipAddress images = Addresses.Props.Camp.ImagesClip;
+                    global::Abyss.Core.ImageAddress atlas = Addresses.Props.Camp.Images.Atlas;
+                    global::Abyss.Core.ClipAddress hero = Addresses.Props.Hero;
+                    global::Abyss.Core.ClipAddress run = Addresses.Props.Hero.Run;
+                    return string.Join("|", new[] { camp.Address, ember.Address, flicker.Address, images.Address, atlas.Address, hero.Address, run.Address, ember.Id.ToString() });
+                }
+            }
+            """;
+        (Compilation output, _, IReadOnlyList<Diagnostic> diagnostics) = Run(
+            code,
+            [
+                Sidecar("props/camp.camp", "f7000000000000000000000000000001", """ "made": [{ "label": "Camp", "kind": "Prefab" }, { "label": "Atlas", "kind": "Image" }, { "label": "Flicker", "kind": "Clip" }, { "label": "Images", "kind": "Clip" }, { "label": "Ember", "kind": "Prefab" }], "address": "props/camp" """),
+                Sidecar("props/hero.ase", "f7000000000000000000000000000002", """ "made": [{ "label": "Walk", "kind": "Clip" }, { "label": "Run", "kind": "Clip" }], "address": "props/hero" """),
+            ]);
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
+        Assert.Equal(
+            "props/camp|props/camp#Ember|props/camp#Flicker|props/camp#Images|props/camp#Atlas|props/hero|props/hero#Run|f7000000000000000000000000000001",
+            Call(output, "Keys"));
+    }
+
+    /// <summary>
     /// A model's meshes have keys under <c>Meshes</c> on its own, each part's by its label: a mesh
     /// drawn with one material by the mesh's name, each part of one drawn with several by the mesh's
     /// and the material's - the part's own label where it is drawn with the default - and a mesh named

@@ -151,7 +151,9 @@ public static class AddressesSource
                 continue;
             }
 
-            if (entry.Kind is AddressKind.Data or AddressKind.Audio or AddressKind.Font or AddressKind.Mesh or AddressKind.Material)
+            // What an importer made first, a model's prefab apart.
+            if (entry.Kind is AddressKind.Data or AddressKind.Audio or AddressKind.Font or AddressKind.Mesh or AddressKind.Material or AddressKind.Clip
+                || (entry.Kind == AddressKind.Prefab && entry.Word != "Model"))
             {
                 Imported(writer, key, access);
                 continue;
@@ -166,13 +168,7 @@ public static class AddressesSource
             writer.Outdent();
             writer.Open();
             writer.Close();
-            foreach ((string clip, string name) in key.Clips)
-            {
-                writer.Blank();
-                writer.Line($"/// <summary>{Escape(clip)}: {Escape(entry.Address)}#{Escape(clip)}.</summary>");
-                writer.Line($"{access} global::Abyss.Core.ClipAddress {name} {{ get; }} = new({Literal(entry.Address + "#" + clip)}, {Literal(entry.Id)});");
-            }
-
+            ClipParts(writer, key, access);
             if (key.Meshes.Count > 0)
             {
                 Meshes(writer, key, access);
@@ -227,7 +223,51 @@ public static class AddressesSource
         ImageParts(writer, key, access);
         DataParts(writer, key, access);
         SoundParts(writer, key, access);
+        PrefabParts(writer, key, access);
+        ClipParts(writer, key, access);
         MadeModelParts(writer, key, access);
+        writer.Close();
+    }
+
+    /// <summary>The keys of a model's clips, or those an import made, on the file's own: <c>Addresses.Fox.Walk</c>.</summary>
+    private static void ClipParts(IndentedWriter writer, AddressKey key, string access)
+    {
+        AddressEntry entry = key.Entry;
+        foreach ((string clip, string name) in key.Clips)
+        {
+            writer.Blank();
+            writer.Line($"/// <summary>{Escape(clip)}: {Escape(entry.Address)}#{Escape(clip)}.</summary>");
+            writer.Line($"{access} global::Abyss.Core.ClipAddress {name} {{ get; }} = new({Literal(entry.Address + "#" + clip)}, {Literal(entry.Id)});");
+        }
+    }
+
+    /// <summary>The keys of the prefabs an import made, under <c>Prefabs</c> on the file's own.</summary>
+    private static void PrefabParts(IndentedWriter writer, AddressKey key, string access)
+    {
+        if (key.Prefabs.Count == 0)
+        {
+            return;
+        }
+
+        AddressEntry entry = key.Entry;
+        writer.Blank();
+        writer.Line($"/// <summary>The prefabs the import of {Escape(entry.Address)} made, a key each: <c>context.Assets.LoadPrefab({key.Name}.{AddressCodeNames.PrefabParts}.{key.Prefabs[0].Name})</c>.</summary>");
+        writer.Line($"{access} {AddressCodeNames.PrefabKeys} {AddressCodeNames.PrefabParts} {{ get; }} = new();");
+        writer.Blank();
+        writer.Line($"/// <summary>The keys of the prefabs the import of {Escape(entry.Address)} made.</summary>");
+        writer.Line($"{access} sealed class {AddressCodeNames.PrefabKeys}");
+        writer.Open();
+        writer.Line($"internal {AddressCodeNames.PrefabKeys}()");
+        writer.Open();
+        writer.Close();
+        foreach ((string label, string name) in key.Prefabs)
+        {
+            string address = entry.Address + "#" + label;
+            writer.Blank();
+            writer.Line($"/// <summary>{Escape(label)}: {Escape(address)}.</summary>");
+            writer.Line($"{access} global::Abyss.Core.PrefabAddress {name} {{ get; }} = new({Literal(address)}, {Literal(entry.Id)});");
+        }
+
         writer.Close();
     }
 
@@ -246,9 +286,9 @@ public static class AddressesSource
     }
 
     /// <summary>
-    /// An imported file's own type whose import made a data asset, a sound, a mesh, a material or a
-    /// font first: a key of that kind itself, with a key for each image, data asset, sound, mesh and
-    /// material the import made.
+    /// An imported file's own type whose import made a data asset, a sound, a mesh, a material, a
+    /// clip, a prefab or a font first: a key of that kind itself, with a key for each image, data
+    /// asset, sound, prefab, clip, mesh and material the import made.
     /// </summary>
     private static void Imported(IndentedWriter writer, AddressKey key, string access)
     {
@@ -265,6 +305,8 @@ public static class AddressesSource
         ImageParts(writer, key, access);
         DataParts(writer, key, access);
         SoundParts(writer, key, access);
+        PrefabParts(writer, key, access);
+        ClipParts(writer, key, access);
         MadeModelParts(writer, key, access);
         writer.Close();
     }

@@ -327,9 +327,9 @@ fn what_no_pack_holds_is_the_folder_s() {
     ));
 }
 
-/// A sound and a data asset an importer made are named by their labels under identities of their
-/// own, which a source's clip and a reference name them by: mounted, each identity is known; a
-/// piece of a file named by its label under the file's identity is not.
+/// A sound, a data asset, a clip and a prefab an importer made are named by their labels under
+/// identities of their own, which a slot, a reference and a key name them by: mounted, each identity
+/// is known; a piece of a file named by its label under the file's identity is not.
 #[test]
 fn what_an_importer_made_is_known_by_its_own_identity() {
     let root = folder("importer-parts");
@@ -346,6 +346,12 @@ fn what_an_importer_made_is_known_by_its_own_identity() {
     writer
         .add(FileId([3; 16]), 0, EntryKind::Image, "sprites/hero.ase#Sheet", b"image", &[])
         .unwrap();
+    writer
+        .add(FileId([4; 16]), 0, EntryKind::AnimationClip, "sprites/hero.ase#Walk", b"clip", &[])
+        .unwrap();
+    writer
+        .add(FileId([5; 16]), 0, EntryKind::Prefab, "levels/one.tmx#Level", b"prefab", &[])
+        .unwrap();
     writer.finish().unwrap();
 
     let assets = root.join("assets");
@@ -355,6 +361,8 @@ fn what_an_importer_made_is_known_by_its_own_identity() {
     assert_eq!(index.path_of(FileId([1; 16])), Some("sfx/ui.bleeps#High"));
     assert_eq!(index.path_of(FileId([2; 16])), Some("items/shop.items#Axe"));
     assert_eq!(index.path_of(FileId([3; 16])), None);
+    assert_eq!(index.path_of(FileId([4; 16])), Some("sprites/hero.ase#Walk"));
+    assert_eq!(index.path_of(FileId([5; 16])), Some("levels/one.tmx#Level"));
 }
 
 /// A pack's catalog, which the engine's C# reads for addresses, is no asset: mounted at the first

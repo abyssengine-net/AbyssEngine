@@ -5,7 +5,7 @@ Class in `Abyss.Core`, from `Abyss.Core`.
 A clip's key, a model's or a clip file's, which [`AssetAccess.LoadClip`](abyss.core.assetaccess.md#loadclip) takes.
 
 ```csharp
-public sealed class ClipAddress : AssetKey
+public class ClipAddress : AssetKey
 ```
 
 ## Constructors

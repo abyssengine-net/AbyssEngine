@@ -1755,6 +1755,12 @@
           "summary": "Something an import made: its label, its kind, and where it is written."
         },
         {
+          "page": "abyss.core.importedprefab",
+          "title": "ImportedPrefab",
+          "kind": "Class",
+          "summary": "A prefab an importer makes (ImportContext.AddPrefab), described as game code makes entities: a root and what is under it, each with its name, its place, the components it carries and what it is drawn with, or an instance of another prefab."
+        },
+        {
           "page": "abyss.core.importedsound",
           "title": "ImportedSound",
           "kind": "Class",
@@ -2635,6 +2641,12 @@
           "title": "PrefabAddress",
           "kind": "Class",
           "summary": "A prefab's or a model's key, which AssetAccess.LoadPrefab takes."
+        },
+        {
+          "page": "abyss.core.prefabentity",
+          "title": "PrefabEntity",
+          "kind": "Record struct",
+          "summary": "An entity of an ImportedPrefab, as it gives one."
         },
         {
           "page": "abyss.core.prefabid",

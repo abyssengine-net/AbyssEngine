@@ -72,7 +72,7 @@ public class PrefabAddress : AssetKey
 }
 
 /// <summary>A clip's key, a model's or a clip file's, which <see cref="AssetAccess.LoadClip(ClipAddress)"/> takes.</summary>
-public sealed class ClipAddress : AssetKey
+public class ClipAddress : AssetKey
 {
     /// <inheritdoc cref="AssetKey(string, string?)"/>
     public ClipAddress(string address, string? id = null)

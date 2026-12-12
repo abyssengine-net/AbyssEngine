@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Abyss.Core;
+using Abyss.Core.Scenes;
 
 namespace Abyss.Editor.ViewModels;
 
@@ -57,7 +58,7 @@ public sealed class FileImportCache
     public const string ManifestName = "files.json";
 
     /// <summary>The folder of the imports, in the cache folder.</summary>
-    public const string FolderName = "imports";
+    public const string FolderName = ImportedOutput.Folder;
 
     private const int ManifestVersion = 1;
 
@@ -89,15 +90,10 @@ public sealed class FileImportCache
     }
 
     /// <summary>The folder a file's imports are written to, its whole path.</summary>
-    public string FolderOf(AssetGuid id)
-    {
-        string name = id.ToString();
-        return Path.Combine(Root, FolderName, name[..2]);
-    }
+    public string FolderOf(AssetGuid id) => ImportedOutput.FolderOf(Root, id);
 
     /// <summary>Where what a file's import made under <paramref name="label"/> is, its whole path, whether or not it is there.</summary>
-    public string ArtifactOf(AssetGuid id, string label, ImportedKind kind) =>
-        Path.Combine(FolderOf(id), $"{id}.{label}{ImportedOutput.ExtensionOf(kind)}");
+    public string ArtifactOf(AssetGuid id, string label, ImportedKind kind) => ImportedOutput.ArtifactOf(Root, id, label, kind);
 
     /// <summary>Where an image a file's import made is kept before it is imported, a PNG: what a build imports again for each platform.</summary>
     public string SourceOf(AssetGuid id, string label) =>
@@ -147,6 +143,40 @@ public sealed class FileImportCache
             return File.Exists(info) ? ImportedMeshInfo.Read(File.ReadAllText(info)) : null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A clip a file's import made, read; null where it is not there, or cannot be read.</summary>
+    public AnimationClipDocument? ClipOf(AssetGuid id, string label)
+    {
+        try
+        {
+            string clip = ArtifactOf(id, label, ImportedKind.Clip);
+            return File.Exists(clip) ? AnimationClipDocument.Parse(File.ReadAllText(clip)) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>How many entities a prefab a file's import made has, as it was built; null where it is not there, or cannot be read.</summary>
+    public int? EntitiesOf(AssetGuid id, string label)
+    {
+        try
+        {
+            string prefab = ArtifactOf(id, label, ImportedKind.Prefab);
+            if (!File.Exists(prefab))
+            {
+                return null;
+            }
+
+            using var stream = new FileStream(prefab, FileMode.Open, FileAccess.Read);
+            return SceneJson.Read(stream).Entities.Count;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or SceneFormatException)
         {
             return null;
         }

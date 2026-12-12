@@ -1809,15 +1809,25 @@ public sealed class ProjectViewModel
     public IReadOnlyList<string> ImportedImages =>
         AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind == ImportedKind.Image) == true);
 
-    /// <summary>Every file an importer made meshes or materials of, by its path under the assets, in order: what a pack holds each of.</summary>
+    /// <summary>Every file an importer made meshes, materials, clips or prefabs of, by its path under the assets, in order: what a pack holds each of.</summary>
     public IReadOnlyList<string> ImportedModels =>
-        AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind is ImportedKind.Mesh or ImportedKind.Material) == true);
+        AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind is ImportedKind.Mesh or ImportedKind.Material or ImportedKind.Clip or ImportedKind.Prefab) == true);
 
     /// <summary>Each mesh an importer made, by its path, <c>props/rocks.vox#Rock</c>: what an entity's Mesh slot offers beside models' meshes.</summary>
     public IReadOnlyList<string> ImportedMeshParts => PartsOf(Abyss.Core.ImportedKind.Mesh);
 
     /// <summary>Each material an importer made, by its path, <c>props/rocks.vox#Stone</c>: what an entity's Material slot offers beside material files.</summary>
     public IReadOnlyList<string> ImportedMaterialParts => PartsOf(Abyss.Core.ImportedKind.Material);
+
+    /// <summary>Each clip an importer made, by its path, <c>sprites/hero.ase#Walk</c>: what a controller's state offers beside models' clips and clip files.</summary>
+    public IReadOnlyList<string> ImportedClipParts => PartsOf(Abyss.Core.ImportedKind.Clip);
+
+    /// <summary>Each prefab an importer made, by its path, <c>levels/one.tmx#Arena</c>: what a prefab slot offers beside prefab files and models.</summary>
+    public IReadOnlyList<string> ImportedPrefabParts => PartsOf(Abyss.Core.ImportedKind.Prefab);
+
+    /// <summary>Whether the file at <paramref name="path"/> is one an importer made a prefab of first, which the file's own path names: instanced as a model is.</summary>
+    public bool MadeAPrefabFirst(string path) =>
+        Files?.Imported(path)?.Outputs is [{ Kind: ImportedKind.Prefab }, ..];
 
     /// <summary>Each thing of <paramref name="kind"/> an importer made, by its path, in the order of the files and of what each made.</summary>
     private IReadOnlyList<string> PartsOf(Abyss.Core.ImportedKind kind) =>
@@ -3320,6 +3330,8 @@ public sealed class ProjectViewModel
                 DataType = kind == Abyss.Core.ImportedKind.Data ? data.FirstOrDefault(made => made.Label == label)?.Type : null,
                 Sound = kind == Abyss.Core.ImportedKind.Sound ? imports.Cache.SoundOf(id, label) : null,
                 Mesh = kind == Abyss.Core.ImportedKind.Mesh ? imports.Cache.MeshOf(id, label) : null,
+                Clip = kind == Abyss.Core.ImportedKind.Clip ? imports.Cache.ClipOf(id, label) : null,
+                Entities = kind == Abyss.Core.ImportedKind.Prefab ? imports.Cache.EntitiesOf(id, label) : null,
             };
             _partItems[part.Path] = part;
             items.Add(part);

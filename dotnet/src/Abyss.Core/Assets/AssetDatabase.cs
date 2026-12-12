@@ -573,7 +573,7 @@ public sealed class AssetDatabase
     }
 
     /// <summary>
-    /// Where a file is now, or a data asset or a sound an importer made of one, <c>items.csv#Sword</c>;
+    /// Where a file is now, or a data asset, a sound, a clip or a prefab an importer made of one, <c>items.csv#Sword</c>;
     /// <c>null</c> if nothing here carries that identity.
     /// </summary>
     /// <param name="id">The identity a file, a data asset or a sound was written down under.</param>
@@ -602,7 +602,7 @@ public sealed class AssetDatabase
     }
 
     /// <summary>
-    /// Everything importers made that has an identity of its own - each data asset and sound, by its
+    /// Everything importers made that has an identity of its own - each data asset, sound, clip and prefab, by its
     /// path, <c>items.csv#Sword</c>, and its identity - as the sidecars say: what the engine is told
     /// beside <see cref="Files"/>, so a slot naming one finds it.
     /// </summary>
@@ -626,8 +626,8 @@ public sealed class AssetDatabase
         }
     }
 
-    /// <summary>Whether what an importer makes of <paramref name="kind"/> has an identity of its own, which a slot names it by: a data asset and a sound.</summary>
-    private static bool Owned(ImportedKind kind) => kind is ImportedKind.Data or ImportedKind.Sound;
+    /// <summary>Whether what an importer makes of <paramref name="kind"/> has an identity of its own, which a slot names it by: a data asset, a sound, a clip and a prefab.</summary>
+    private static bool Owned(ImportedKind kind) => kind is ImportedKind.Data or ImportedKind.Sound or ImportedKind.Clip or ImportedKind.Prefab;
 
     /// <summary>Whether an importer made something with an identity of its own called <paramref name="label"/> of the file at <paramref name="source"/>, as its sidecar says.</summary>
     private bool MadeOwned(string source, string label)
@@ -1784,8 +1784,10 @@ public sealed class AssetDatabase
         if (id.Known && PathOf(id) is string found)
         {
             // A label survives the move: the identity names the file and `#Mesh0/Primitive0` names
-            // which piece of it, so only the part before the hash is what moved.
-            return Label(path) is string label ? $"{found}#{label}" : found;
+            // which piece of it, so only the part before the hash is what moved. A part with an
+            // identity of its own - a data asset, a sound, a clip or a prefab an importer made - is
+            // found by it label and all.
+            return Label(found) is null && Label(path) is string label ? $"{found}#{label}" : found;
         }
 
         return path;

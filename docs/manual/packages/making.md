@@ -126,9 +126,9 @@ public partial struct BitmapFontSettings
 
 Each thing an import makes has a label, such as `Font` or `Sheet`, and is named `file#label`: `sprites/hero.ase#Sheet`. The first thing it makes is the file's own, so the file's path names it too. The Project panel shows what an import made under its file, with an image's slices after it.
 
-A file an importer reads can be ticked **Addressable** in its Inspector like any asset. Its key is of the kind its import made first, such as `FontAddress`, each image it made has a key under `Images`, each data asset one under `Data`, each sound one under `Sounds`, and each mesh and material one under `Meshes` and `Materials`, as a model's do. The editor writes what an import made into the file's sidecar, so a build on another computer writes the same keys.
+A file an importer reads can be ticked **Addressable** in its Inspector like any asset. Its key is of the kind its import made first, such as `FontAddress`, each image it made has a key under `Images`, each data asset one under `Data`, each sound one under `Sounds`, each prefab one under `Prefabs`, each mesh and material one under `Meshes` and `Materials`, and each clip one on the file's own key, as a model's do. The editor writes what an import made into the file's sidecar, so a build on another computer writes the same keys.
 
-An importer can make fonts, images, data assets, sounds, meshes and materials for now.
+An importer can make fonts, images, data assets, sounds, meshes, materials, animation clips and prefabs.
 
 **Fonts.** A font made with `ImageFont` holds pictures of its letters. A sheet names it by the imported file, `src: url("/fonts/Titans.fnt")`, and its text is laid out, moved and outlined as any font's. A letter whose pixels are all white takes the text's color; one in colors, such as a gamepad button, keeps its own. Pictures and the size are at most 255 pixels.
 
@@ -208,6 +208,34 @@ public sealed class VoxelImporter : FileImporter
 ```
 
 A mesh `Model` of `props/tree.vox` is then `Addresses.Props.Tree.Meshes.Model`, a `MeshAddress`, and its material `Addresses.Props.Tree.Materials.Paint`. The Inspector shows how many corners and triangles each mesh has, and the shader each material runs. Bones, skinning and blend shapes aren't made by importers yet.
+
+**Clips and prefabs.** `AddClip` makes an animation clip of an `AnimationClipDocument`, the same thing a `.anim` file holds: a sprite's frames, curves on any field, rotations, events and sync markers. `context.Frame` gives a frame showing an image the same import made, or one of its slices. A controller's state plays it, as it plays a model's clip.
+
+`AddPrefab` makes a prefab of an `ImportedPrefab`, described the way game code makes entities. `Spawn` adds an entity under the root or another. `Set` gives it a component, yours or a package's, or places it with a `Transform`. `SetMesh`, `SetMaterial` and `SetSprite` draw it, with `#Label` naming what the same import made. `Instance` puts an instance of another prefab or model there. The editor builds it as the import lands, where your components are, and keeps it as a prefab file. A scene makes instances of it and a game loads it as any prefab. A file whose import made a prefab first is dragged into a scene as a model is.
+
+```csharp
+[Imports(".level", Title = "Level")]
+public sealed class LevelImporter : FileImporter
+{
+    public override void Import(ImportContext context)
+    {
+        var level = new ImportedPrefab("Level");
+        foreach (Tile wall in Walls(context.ReadText()))
+        {
+            PrefabEntity block = level.Spawn("Wall");
+            level.Set(block, new Transform { Translation = wall.At, Rotation = Quaternion.Identity, Scale = Vector3.One });
+            level.SetMesh(block, "#Wall");
+        }
+
+        PrefabEntity door = level.Instance(Addresses.Props.Door);
+        level.Set(door, new Door { Key = 2 });
+        context.AddPrefab("Level", level);
+        context.AddMesh("Wall", WallMesh());
+    }
+}
+```
+
+A prefab `Level` of `levels/one.level` is then `Addresses.Levels.One`, a `PrefabAddress`, and a second prefab would be under `Prefabs`. A clip `Walk` of `sprites/hero.ase` is `Addresses.Sprites.Hero.Walk`, a `ClipAddress`, as a model's clip is. Each entity's identity in the prefab comes from the names on the way to it, so changes a scene makes to an instance's parts keep applying as the file is imported again. The Inspector shows how long each clip is and how many entities each prefab has. A scene already open shows a prefab's new import once it's opened again.
 
 ### NuGet packages
 

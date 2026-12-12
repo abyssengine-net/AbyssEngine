@@ -170,6 +170,54 @@ Makes a data asset of `data`, named `file#label`: one as a `.asset` file of `T` 
 
 - `ArgumentException`: The label is not one, or the file makes one of that label already.
 
+### AddClip
+
+```csharp
+public void AddClip(string label, AnimationClipDocument clip)
+```
+
+Makes an animation clip of `clip`, named `file#label`: what a clip file says - a sprite's frames, curves on fields, rotations, events and sync markers - played as any clip is, by an animator's state or from code. The file's first is what the file's path names.
+
+**Parameters**
+
+- `label`: What it is called among what the file makes: letters, digits, dashes and underscores.
+- `clip`: The clip, as it is when it is added; a frame of an image this import makes is given by [`ImportContext.Frame`](abyss.core.importcontext.md#frame).
+
+**Exceptions**
+
+- `ArgumentException`: The label is not one, or the file makes one of that label already.
+
+### Frame
+
+```csharp
+public ClipFrame Frame(float time, string image, string? slice = null)
+```
+
+A clip's frame showing an image this import makes, or one of its slices: what [`AnimationClipDocument.Frames`](abyss.core.animationclipdocument.md#frames) takes.
+
+**Parameters**
+
+- `time`: When it is shown from, in seconds from the clip's start.
+- `image`: The image's label.
+- `slice`: The slice's name, as [`ImportedImage.Slice`](abyss.core.importedimage.md#slice) named it; null for the whole image.
+
+### AddPrefab
+
+```csharp
+public void AddPrefab(string label, ImportedPrefab prefab)
+```
+
+Makes a prefab of `prefab`, named `file#label`: built by the editor as the import lands, then instanced by a scene and loaded by a game as any prefab is. The file's first is what the file's path names, so the file dragged into a scene is an instance of it.
+
+**Parameters**
+
+- `label`: What it is called among what the file makes: letters, digits, dashes and underscores.
+- `prefab`: Its entities, as they are when the import ends.
+
+**Exceptions**
+
+- `ArgumentException`: The label is not one, or the file makes one of that label already.
+
 ### Warn
 
 ```csharp

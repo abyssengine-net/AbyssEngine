@@ -55,6 +55,14 @@ public sealed class ImportedFileViewModel : InspectedFileViewModel, IImportSetti
     public ImportedMeshInfo? MeshOf(string label) =>
         _database.IdOf(Asset) is { Known: true } id ? _imports.Cache.MeshOf(id, label) : null;
 
+    /// <summary>A clip the import made, as it is kept; null for none of that label, or one not kept.</summary>
+    public AnimationClipDocument? ClipOf(string label) =>
+        _database.IdOf(Asset) is { Known: true } id ? _imports.Cache.ClipOf(id, label) : null;
+
+    /// <summary>How many entities a prefab the import made has, as it was built; null for none of that label, or one not built.</summary>
+    public int? EntitiesOf(string label) =>
+        _database.IdOf(Asset) is { Known: true } id ? _imports.Cache.EntitiesOf(id, label) : null;
+
     /// <summary>The shader a material the import made runs, by its path in its shaders folder, <c>voxel.wesl</c>; null for the standard material, or one not kept.</summary>
     public string? ShaderOf(string label)
     {

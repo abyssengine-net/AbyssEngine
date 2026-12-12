@@ -130,6 +130,27 @@ public sealed class AssetDatabaseTests : IDisposable
     }
 
     /// <summary>
+    /// What an importer made with an identity of its own - a prefab, a clip, a data asset, a sound - is
+    /// found by that identity, label and all, wherever its file has moved: the label it was written
+    /// with is not put after it a second time.
+    /// </summary>
+    [Fact]
+    public void APartWithAnIdentityOfItsOwnIsFoundLabelAndAll()
+    {
+        Write("night.camp");
+        AssetDatabase database = AssetDatabase.Open(_root);
+        Assert.True(database.SetMade("night.camp", [new MadeAsset("Camp", ImportedKind.Prefab), new MadeAsset("Ember", ImportedKind.Prefab)]));
+        AssetGuid ember = AssetGuid.OfPart(database.IdOf("night.camp"), "Ember");
+
+        Directory.CreateDirectory(Path.Combine(_root, "props"));
+        File.Move(Path.Combine(_root, "night.camp"), Path.Combine(_root, "props/night.camp"));
+        File.Move(Path.Combine(_root, "night.camp.abyss"), Path.Combine(_root, "props/night.camp.abyss"));
+        database.Refresh();
+
+        Assert.Equal("props/night.camp#Ember", database.Resolve(ember, "night.camp#Ember"));
+    }
+
+    /// <summary>
     /// A file that has moved is still known by where it was, as long as nothing else is there: a
     /// file made in its old place is the answer for that place, and a file that has gone takes its
     /// old places with it.

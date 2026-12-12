@@ -58,10 +58,38 @@ Where it is, its whole path.
 public static string ExtensionOf(ImportedKind kind)
 ```
 
-What a thing of `kind` an import made is kept as, with its dot: `.ttf`, `.ktx2`, `.asset`, `.abymesh`, `.mat`, and `.sound` for a sound in whichever format it is kept, which is read by what it holds.
+What a thing of `kind` an import made is kept as, with its dot: `.ttf`, `.ktx2`, `.asset`, `.abymesh`, `.mat`, `.anim`, `.prefab`, and `.sound` for a sound in whichever format it is kept, which is read by what it holds.
 
 **Parameters**
 
+- `kind`
+
+### FolderOf
+
+```csharp
+public static string FolderOf(string cache, AssetGuid id)
+```
+
+The folder a file's imports are written to in the cache folder `cache`, its whole path.
+
+**Parameters**
+
+- `cache`
+- `id`
+
+### ArtifactOf
+
+```csharp
+public static string ArtifactOf(string cache, AssetGuid id, string label, ImportedKind kind)
+```
+
+Where what a file's import made under `label` is in the cache folder `cache`, its whole path, whether or not it is there.
+
+**Parameters**
+
+- `cache`
+- `id`
+- `label`
 - `kind`
 
 ## Constants
@@ -97,3 +125,11 @@ public const string MeshInfoExtension = ".mesh.json"
 ```
 
 What is kept beside a mesh an import made: its [`ImportedMeshInfo`](abyss.core.importedmeshinfo.md), `stem.label.mesh.json`.
+
+### Folder
+
+```csharp
+public const string Folder = "imports"
+```
+
+The folder of the imports, in a project's cache folder.

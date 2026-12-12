@@ -114,6 +114,8 @@ internal sealed partial class Panels
                     ImportedKind.Data => Icons.Blueprint,
                     ImportedKind.Mesh => Icons.CubeTransparent,
                     ImportedKind.Material => Icons.Sphere,
+                    ImportedKind.Clip => Icons.FilmStrip,
+                    ImportedKind.Prefab => Icons.Cube,
                     _ => Icons.File,
                 });
                 ImGui.SameLine();
@@ -124,6 +126,10 @@ internal sealed partial class Panels
                     ImportedKind.Sound when file.SoundOf(label) is { } sound => $"Sound, {sound.Length.TotalSeconds:0.##} s, {sound.SampleRate} Hz, {(sound.Channels == 1 ? "mono" : "stereo")} · {Words.Of(sound.Compression.ToString())} · {Words.Of(sound.LoadType.ToString())}",
                     ImportedKind.Mesh when file.MeshOf(label) is { } mesh => $"Mesh, {mesh.Vertices} vertices, {mesh.Triangles} triangles",
                     ImportedKind.Material => $"Material, {file.ShaderOf(label) ?? "Standard"}",
+                    ImportedKind.Clip when file.ClipOf(label) is { } clip => clip.Frames.Count > 0
+                        ? $"Clip, {clip.Length:0.##} s, {clip.Frames.Count} frames{(clip.Loop ? ", looping" : string.Empty)}"
+                        : $"Clip, {clip.Length:0.##} s{(clip.Loop ? ", looping" : string.Empty)}",
+                    ImportedKind.Prefab when file.EntitiesOf(label) is { } entities => $"Prefab, {entities} {(entities == 1 ? "entity" : "entities")}",
                     _ => data?.Kind ?? kind.ToString(),
                 });
             }

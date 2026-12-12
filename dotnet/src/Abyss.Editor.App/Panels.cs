@@ -2046,9 +2046,18 @@ internal sealed partial class Panels
         ImGui.End();
     }
 
-    /// <summary>The one prefab or model being dragged from the Project panel, by its path under the asset root; null for anything else.</summary>
-    private string? DraggedPrefab =>
-        _dragging is [AssetEntryViewModel { Flavor: AssetFlavor.Prefab or AssetFlavor.Model, AssetPath: { } path }] ? path : null;
+    /// <summary>
+    /// The one prefab or model being dragged from the Project panel, by its path under the asset root: a
+    /// prefab an importer made too, unfolded beside its file, or the file whose import made one first;
+    /// null for anything else.
+    /// </summary>
+    private string? DraggedPrefab => _dragging switch
+    {
+        [AssetEntryViewModel { Flavor: AssetFlavor.Prefab or AssetFlavor.Model, AssetPath: { } path }] => path,
+        [ImportedPartViewModel { Kind: ImportedKind.Prefab, Reference: { } made }] => made,
+        [AssetEntryViewModel { Flavor: AssetFlavor.Imported, AssetPath: { } imported }] when _editor.Project.MadeAPrefabFirst(imported) => imported,
+        _ => null,
+    };
 
     /// <summary>The one model being dragged from the Project panel, by its path under the asset root; null for anything else.</summary>
     private string? DraggedModel =>
@@ -2061,6 +2070,7 @@ internal sealed partial class Panels
     private string? DraggedClip => _dragging switch
     {
         [ModelPartViewModel { Kind: ModelPartKind.Clip, Reference: { } clip }] => clip,
+        [ImportedPartViewModel { Kind: ImportedKind.Clip, Reference: { } made }] => made,
         [AssetEntryViewModel { IsAnimationClip: true, AssetPath: { } path }] => path,
         [AssetEntryViewModel { Flavor: AssetFlavor.Model } model] when _editor.Project.PartsOf(model).Where(part => part.Kind == ModelPartKind.Clip).ToList() is [{ Reference: { } only }] => only,
         _ => null,

@@ -110,6 +110,16 @@ impl AbyssWorld {
         self.with_registry(|world, registry| registry.use_imported_material(world, path, file))
     }
 
+    /// Says a clip an importer made is kept as the clip file `file`; see
+    /// [`crate::asset::AssetRegistry::use_imported_clip`].
+    ///
+    /// # Errors
+    ///
+    /// As that says.
+    pub fn use_imported_clip(&mut self, path: &str, file: &std::path::Path) -> AbyssResult<()> {
+        self.with_registry(|world, registry| registry.use_imported_clip(world, path, file))
+    }
+
     /// How far along the load of an asset is.
     pub fn asset_state(&self, id: u64) -> AbyssResult<crate::asset::AssetState> {
         self.asset_registry.state(self.try_bevy_world()?, id)

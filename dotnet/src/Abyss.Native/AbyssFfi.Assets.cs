@@ -607,6 +607,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_material_use_imported(nint world, string path, string file);
 
+    /// <summary>Says the clip an importer made, loaded by <c>path</c>, is kept as the clip file <c>file</c>, read from it from now on.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_clip_use_imported(nint world, string path, string file);
+
     /// <summary>Writes a mesh an importer made, its vertex data crossing as <see cref="abyss_mesh_create"/>'s does, to the mesh file <c>artifact</c> under <c>label</c>. No world; any thread.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

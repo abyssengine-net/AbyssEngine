@@ -51,6 +51,12 @@ internal static class AddressSidecars
 
         /// <summary>The materials an importer made of the file, by their labels in order.</summary>
         internal List<string> MadeMaterials { get; init; } = [];
+
+        /// <summary>The clips an importer made of the file, by their labels in order.</summary>
+        internal List<string> MadeClips { get; init; } = [];
+
+        /// <summary>The prefabs an importer made of the file, by their labels in order.</summary>
+        internal List<string> MadePrefabs { get; init; } = [];
     }
 
     /// <summary>A data asset's file's extension, whose text says its kind.</summary>
@@ -146,7 +152,10 @@ internal static class AddressSidecars
             // the game's made something of, which its address loads.
             if ((AddressCodeNames.KindOf(item.Path, defaults.TryGetValue(item.Path, out string? localizes) ? localizes : null) ?? AddressCodeNames.KindOfMade(item.Made)) is { } kind)
             {
-                IReadOnlyList<string> clips = kind.Word == "Model" ? item.Clips : Array.Empty<string>();
+                // A model's clips, or those an importer made of the file, on its own key as a model's are.
+                IReadOnlyList<string> clips = kind.Word == "Model" ? item.Clips
+                    : item.Made is not null ? item.MadeClips
+                    : Array.Empty<string>();
                 // A model's meshes and materials, or those an importer made of the file, each named by its label.
                 IReadOnlyList<AddressMesh> meshes = kind.Word == "Model" ? item.Meshes
                     : item.Made is not null ? [.. item.MadeMeshes.Select(label => new AddressMesh(label, label, null))]
@@ -155,7 +164,7 @@ internal static class AddressSidecars
                     : item.Made is not null ? [.. item.MadeMaterials.Select(label => new AddressMaterial(label, label))]
                     : Array.Empty<AddressMaterial>();
                 // An imported file's own key is the first thing its import made, its slices with it,
-                // and the images, data assets and sounds it made are on it; a data asset's is typed by
+                // and the images, data assets, sounds and prefabs it made are on it; a data asset's is typed by
                 // its kind, and one of no kind a type can name has none.
                 bool imported = item.Made is not null;
                 IReadOnlyList<AddressImage> images = imported ? item.Images : Array.Empty<AddressImage>();
@@ -181,6 +190,7 @@ internal static class AddressSidecars
                     Data = data,
                     DataType = typed,
                     Sounds = sounds,
+                    Prefabs = imported ? item.MadePrefabs : Array.Empty<string>(),
                 });
             }
         }
@@ -265,6 +275,8 @@ internal static class AddressSidecars
                 Sounds = MadeLabels(sidecar, "Sound"),
                 MadeMeshes = MadeLabels(sidecar, "Mesh"),
                 MadeMaterials = MadeLabels(sidecar, "Material"),
+                MadeClips = MadeLabels(sidecar, "Clip"),
+                MadePrefabs = MadeLabels(sidecar, "Prefab"),
             };
         }
         catch (FormatException)

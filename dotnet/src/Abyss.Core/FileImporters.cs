@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Abyss.Core.Scenes;
 using Abyss.Native;
 
 namespace Abyss.Core;
@@ -265,6 +266,54 @@ public sealed partial class ImportContext
         _made.Add((label, ImportedKind.Data, new ImportedData(typeof(T), bytes)));
     }
 
+    /// <summary>
+    /// Makes an animation clip of <paramref name="clip"/>, named <c>file#label</c>: what a clip file
+    /// says - a sprite's frames, curves on fields, rotations, events and sync markers - played as any
+    /// clip is, by an animator's state or from code. The file's first is what the file's path names.
+    /// </summary>
+    /// <param name="label">What it is called among what the file makes: letters, digits, dashes and underscores.</param>
+    /// <param name="clip">The clip, as it is when it is added; a frame of an image this import makes is given by <see cref="Frame"/>.</param>
+    /// <exception cref="ArgumentException">The label is not one, or the file makes one of that label already.</exception>
+    public void AddClip(string label, AnimationClipDocument clip)
+    {
+        ArgumentNullException.ThrowIfNull(clip);
+        Label(label);
+        _made.Add((label, ImportedKind.Clip, clip.Copy()));
+    }
+
+    /// <summary>
+    /// A clip's frame showing an image this import makes, or one of its slices: what
+    /// <see cref="AnimationClipDocument.Frames"/> takes.
+    /// </summary>
+    /// <param name="time">When it is shown from, in seconds from the clip's start.</param>
+    /// <param name="image">The image's label.</param>
+    /// <param name="slice">The slice's name, as <see cref="ImportedImage.Slice"/> named it; null for the whole image.</param>
+    public ClipFrame Frame(float time, string image, string? slice = null)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(image);
+        if (!LabelPattern().IsMatch(image))
+        {
+            throw new ArgumentException($"'{image}' is no label: letters, digits, dashes and underscores.", nameof(image));
+        }
+
+        return new ClipFrame(time, $"{Path}#{image}", AssetGuid.None, slice is null ? null : ImportedImage.IdOf(slice));
+    }
+
+    /// <summary>
+    /// Makes a prefab of <paramref name="prefab"/>, named <c>file#label</c>: built by the editor as the
+    /// import lands, then instanced by a scene and loaded by a game as any prefab is. The file's first
+    /// is what the file's path names, so the file dragged into a scene is an instance of it.
+    /// </summary>
+    /// <param name="label">What it is called among what the file makes: letters, digits, dashes and underscores.</param>
+    /// <param name="prefab">Its entities, as they are when the import ends.</param>
+    /// <exception cref="ArgumentException">The label is not one, or the file makes one of that label already.</exception>
+    public void AddPrefab(string label, ImportedPrefab prefab)
+    {
+        ArgumentNullException.ThrowIfNull(prefab);
+        Label(label);
+        _made.Add((label, ImportedKind.Prefab, prefab));
+    }
+
     /// <summary>Says something of the file the import goes on past, in the editor's logs and its Inspector: a page with no letters.</summary>
     public void Warn(string problem)
     {
@@ -509,6 +558,12 @@ public enum ImportedKind
 
     /// <summary>A material, as <see cref="ImportContext.AddMaterial"/> makes one.</summary>
     Material,
+
+    /// <summary>An animation clip, as <see cref="ImportContext.AddClip"/> makes one.</summary>
+    Clip,
+
+    /// <summary>A prefab, as <see cref="ImportContext.AddPrefab"/> makes one.</summary>
+    Prefab,
 }
 
 /// <summary>A data asset an importer made: its struct's type and its bytes.</summary>
@@ -532,10 +587,13 @@ public sealed record ImportedOutput(string Label, ImportedKind Kind, string Arti
     /// <summary>What is kept beside a mesh an import made: its <see cref="ImportedMeshInfo"/>, <c>stem.label.mesh.json</c>.</summary>
     public const string MeshInfoExtension = ".mesh.json";
 
+    /// <summary>The folder of the imports, in a project's cache folder.</summary>
+    public const string Folder = "imports";
+
     /// <summary>
     /// What a thing of <paramref name="kind"/> an import made is kept as, with its dot: <c>.ttf</c>,
-    /// <c>.ktx2</c>, <c>.asset</c>, <c>.abymesh</c>, <c>.mat</c>, and <c>.sound</c> for a sound in
-    /// whichever format it is kept, which is read by what it holds.
+    /// <c>.ktx2</c>, <c>.asset</c>, <c>.abymesh</c>, <c>.mat</c>, <c>.anim</c>, <c>.prefab</c>, and
+    /// <c>.sound</c> for a sound in whichever format it is kept, which is read by what it holds.
     /// </summary>
     public static string ExtensionOf(ImportedKind kind) => kind switch
     {
@@ -545,8 +603,20 @@ public sealed record ImportedOutput(string Label, ImportedKind Kind, string Arti
         ImportedKind.Sound => ".sound",
         ImportedKind.Mesh => ".abymesh",
         ImportedKind.Material => MaterialFiles.Extension,
+        ImportedKind.Clip => AnimationClipFiles.Extension,
+        ImportedKind.Prefab => SceneFile.PrefabExtension,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no kind an import makes"),
     };
+
+    /// <summary>The folder a file's imports are written to in the cache folder <paramref name="cache"/>, its whole path.</summary>
+    public static string FolderOf(string cache, AssetGuid id) => System.IO.Path.Combine(cache, Folder, id.ToString()[..2]);
+
+    /// <summary>
+    /// Where what a file's import made under <paramref name="label"/> is in the cache folder
+    /// <paramref name="cache"/>, its whole path, whether or not it is there.
+    /// </summary>
+    public static string ArtifactOf(string cache, AssetGuid id, string label, ImportedKind kind) =>
+        System.IO.Path.Combine(FolderOf(cache, id), $"{id}.{label}{ExtensionOf(kind)}");
 }
 
 /// <summary>
@@ -581,7 +651,14 @@ public sealed record MadeAsset(string Label, ImportedKind Kind, IReadOnlyList<st
 /// <param name="Reads">The files it read beside the one imported, by their whole paths.</param>
 /// <param name="Warnings">What it said of the file, going on.</param>
 /// <param name="Problem">Why it made nothing: what the importer threw, or the engine refused; null where it worked.</param>
-public sealed record FileImportLanded(IReadOnlyList<ImportedOutput> Outputs, IReadOnlyList<string> Reads, IReadOnlyList<string> Warnings, string? Problem);
+public sealed record FileImportLanded(IReadOnlyList<ImportedOutput> Outputs, IReadOnlyList<string> Reads, IReadOnlyList<string> Warnings, string? Problem)
+{
+    /// <summary>
+    /// The prefabs it made, by their labels, not written yet: each is built in the editor's world, where
+    /// the game's components are, with <see cref="World.WriteImportedPrefab"/>.
+    /// </summary>
+    public IReadOnlyDictionary<string, ImportedPrefab> Prefabs { get; init; } = new Dictionary<string, ImportedPrefab>();
+}
 
 /// <remarks>The importers a schedule's plugins registered; see <see cref="ImportFiles{T}"/>.</remarks>
 public sealed partial class Schedule
@@ -770,6 +847,57 @@ public sealed partial class World
     }
 
     /// <summary>
+    /// Says the clip an import made, loaded by <paramref name="path"/> - <c>hero.ase#Walk</c>, or the
+    /// file's own path for the first thing its import made - is kept as the clip file
+    /// <paramref name="file"/>: read from it from now on, and read again where it is loaded. The
+    /// editor's, as each import lands.
+    /// </summary>
+    public void UseImportedClip(string path, string file)
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        ArgumentException.ThrowIfNullOrEmpty(file);
+        lock (_assets)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_clip_use_imported(_handle, path, file));
+        }
+    }
+
+    /// <summary>
+    /// Builds the prefab the import of <paramref name="path"/> made under <paramref name="label"/> in
+    /// this world, where the game's components are registered, and writes it as a prefab's file to
+    /// <paramref name="artifact"/>: what <see cref="PrefabFolder"/> reads for <c>path#label</c>. What is
+    /// built is taken away again within the call, so no frame sees it. The editor's, as each import
+    /// lands, after it has said where the import's meshes, materials and images are. Engine thread.
+    /// </summary>
+    /// <param name="prefab">The prefab, as the importer described it.</param>
+    /// <param name="path">The imported file's path.</param>
+    /// <param name="label">The prefab's label.</param>
+    /// <param name="artifact">Where its file is written.</param>
+    /// <param name="database">What every file under the asset root is called.</param>
+    /// <returns>How many entities it has.</returns>
+    /// <exception cref="InvalidOperationException">A component it carries is not registered in this world.</exception>
+    /// <exception cref="AbyssException">What it is drawn with cannot be loaded, or an image has no slice of a name it gives.</exception>
+    public int WriteImportedPrefab(ImportedPrefab prefab, string path, string label, string artifact, AssetDatabase database)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(prefab);
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        ArgumentException.ThrowIfNullOrEmpty(artifact);
+        ArgumentNullException.ThrowIfNull(database);
+
+        SceneDocument document = prefab.Build(this, path, database.IdOf(path), label, database);
+        Directory.CreateDirectory(Path.GetDirectoryName(artifact) ?? ".");
+        using (var stream = new FileStream(artifact, FileMode.Create, FileAccess.Write))
+        {
+            SceneJson.Write(document, stream);
+        }
+
+        return document.Entities.Count;
+    }
+
+    /// <summary>
     /// Registers an importer's settings struct: as a component nothing carries, so its fields are
     /// described, shown and kept as a component's are. What the generator behind
     /// <see cref="ImportSettingsAttribute"/> calls; a game's or a package's registration calls that.
@@ -856,6 +984,7 @@ public sealed partial class World
         {
             importer.Run.Run(context, job.Settings);
             List<ImportedOutput> outputs = [];
+            Dictionary<string, ImportedPrefab> prefabs = [];
             Directory.CreateDirectory(job.Artifacts);
             foreach ((string label, ImportedKind kind, object made) in context.Made)
             {
@@ -885,6 +1014,15 @@ public sealed partial class World
                     case ImportedMaterial material:
                         File.WriteAllText(artifact, material.ToJson());
                         break;
+                    case AnimationClipDocument clip:
+                        File.WriteAllText(artifact, clip.Text());
+                        break;
+
+                    // Built in the editor's world as the import lands, where the game's components
+                    // are: see World.WriteImportedPrefab.
+                    case ImportedPrefab prefab:
+                        prefabs[label] = prefab;
+                        break;
                     case ImportedData data:
                         DataAssetType described = kinds.GetValueOrDefault(data.Type)
                             ?? throw new InvalidOperationException($"{data.Type.Name} is no kind of data asset: mark it [DataAsset], and build the code with the engine's source generator.");
@@ -895,7 +1033,7 @@ public sealed partial class World
                 outputs.Add(new ImportedOutput(label, kind, artifact));
             }
 
-            return new FileImportLanded(outputs, [.. context.Reads], [.. context.Warnings], null);
+            return new FileImportLanded(outputs, [.. context.Reads], [.. context.Warnings], null) { Prefabs = prefabs };
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
         {

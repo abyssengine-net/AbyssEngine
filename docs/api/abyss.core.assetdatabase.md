@@ -72,7 +72,7 @@ An empty database, for a caller with no folder to scan: scenes read and written 
 public IEnumerable<(string Path, AssetGuid Id)> Parts { get; }
 ```
 
-Everything importers made that has an identity of its own - each data asset and sound, by its path, `items.csv#Sword`, and its identity - as the sidecars say: what the engine is told beside [`AssetDatabase.Files`](abyss.core.assetdatabase.md#files), so a slot naming one finds it.
+Everything importers made that has an identity of its own - each data asset, sound, clip and prefab, by its path, `items.csv#Sword`, and its identity - as the sidecars say: what the engine is told beside [`AssetDatabase.Files`](abyss.core.assetdatabase.md#files), so a slot naming one finds it.
 
 ### Files
 
@@ -235,7 +235,7 @@ A file that moved, as a [`AssetDatabase.Refresh`](abyss.core.assetdatabase.md#re
 public string? PathOf(AssetGuid id)
 ```
 
-Where a file is now, or a data asset or a sound an importer made of one, `items.csv#Sword`; `null` if nothing here carries that identity.
+Where a file is now, or a data asset, a sound, a clip or a prefab an importer made of one, `items.csv#Sword`; `null` if nothing here carries that identity.
 
 **Parameters**
 

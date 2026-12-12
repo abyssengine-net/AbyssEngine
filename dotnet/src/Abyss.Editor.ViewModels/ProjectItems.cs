@@ -149,6 +149,12 @@ public sealed class ImportedPartViewModel : FilePartViewModel
     /// <summary>A mesh's corners and triangles, as its import kept them; null for anything else, or one not kept.</summary>
     public Abyss.Core.ImportedMeshInfo? Mesh { get; init; }
 
+    /// <summary>A clip, as its import kept it; null for anything else, or one not kept.</summary>
+    public Abyss.Core.AnimationClipDocument? Clip { get; init; }
+
+    /// <summary>How many entities a prefab has, as its import built it; null for anything else, or one not built.</summary>
+    public int? Entities { get; init; }
+
     /// <summary>What a slot names it by: <c>sprites/hero.ase#Sheet</c>.</summary>
     public override string? Reference => File.AssetPath is { } file ? $"{file}#{Label}" : null;
 
@@ -158,6 +164,8 @@ public sealed class ImportedPartViewModel : FilePartViewModel
         : Kind == Abyss.Core.ImportedKind.Data ? $"{Name}, a data asset of {File.Name}"
         : Sound is { } sound ? $"{Name}, a sound of {File.Name}, {sound.Length.TotalSeconds:0.##} seconds"
         : Mesh is { } mesh ? $"{Name}, a mesh of {File.Name}, {mesh.Triangles} triangles"
+        : Clip is { } clip ? $"{Name}, a clip of {File.Name}, {clip.Length:0.##} seconds"
+        : Entities is { } entities ? $"{Name}, a prefab of {File.Name}, {entities} {(entities == 1 ? "entity" : "entities")}"
         : $"{Name}, a {Kind.ToString().ToLowerInvariant()} of {File.Name}";
 }
 

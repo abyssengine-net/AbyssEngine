@@ -254,7 +254,7 @@ public sealed class FileImports
     }
 
     /// <summary>
-    /// The meshes and materials a file's import made, in order: each its label, its kind, where it is
+    /// The meshes, materials, clips and prefabs a file's import made, in order: each its label, its kind, where it is
     /// kept, and whether it is the file's own, the first thing the import made; none where the import
     /// made none, or is not there.
     /// </summary>
@@ -269,7 +269,7 @@ public sealed class FileImports
         for (int at = 0; at < held.Outputs.Count; at++)
         {
             (string label, ImportedKind kind) = held.Outputs[at];
-            if (kind is ImportedKind.Mesh or ImportedKind.Material)
+            if (kind is ImportedKind.Mesh or ImportedKind.Material or ImportedKind.Clip or ImportedKind.Prefab)
             {
                 parts.Add(new ImportedModelPart(label, kind, Cache.ArtifactOf(id, label, kind), at == 0));
             }
@@ -370,6 +370,35 @@ public sealed class FileImports
 
             _used.Remove(job.Path);
             Use(job.Path, job.Id, landed.Entry!);
+            Build(job.Path, job.Id, landed.Prefabs);
+        }
+    }
+
+    /// <summary>
+    /// Builds each prefab an import made in the world and writes it to the cache, after the meshes,
+    /// materials and images it is drawn with have been told (<see cref="Use"/>, posted before it): the
+    /// game's components it carries are registered there alone. One that cannot be built is said in the
+    /// logs, and the prefab before it is kept.
+    /// </summary>
+    private void Build(string path, AssetGuid id, IReadOnlyDictionary<string, ImportedPrefab> prefabs)
+    {
+        foreach ((string label, ImportedPrefab prefab) in prefabs)
+        {
+            string artifact = Cache.ArtifactOf(id, label, ImportedKind.Prefab);
+            string temporary = artifact + ".new";
+            AssetDatabase database = _database;
+            _engine.Post(world =>
+            {
+                try
+                {
+                    world.WriteImportedPrefab(prefab, path, label, temporary, database);
+                    File.Move(temporary, artifact, overwrite: true);
+                }
+                catch (Exception refused) when (refused is AbyssException or InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException)
+                {
+                    Log.Write(LogSeverity.Error, Source, $"{path}#{label}, a prefab its import made, could not be built: {refused.Message}");
+                }
+            });
         }
     }
 
@@ -455,7 +484,7 @@ public sealed class FileImports
                 [.. made.Reads.Select(FileImportCache.ReadNow)],
                 [.. made.Outputs.Select(output => (output.Label, output.Kind))],
                 made.Warnings);
-            return new Landed(job, entry, null);
+            return new Landed(job, entry, null) { Prefabs = made.Prefabs };
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -470,7 +499,7 @@ public sealed class FileImports
     /// where the sidecar says so already.
     /// </summary>
     /// <remarks>
-    /// Each image, data asset, sound, mesh and material is told under <c>file#label</c>, an image's
+    /// Each image, data asset, sound, mesh, material and clip is told under <c>file#label</c>, an image's
     /// slices and a sound's settings with it; the first thing the import made is the file's own, told
     /// under the file's path too. A font is read by the
     /// file's path alone, as a sheet's <c>@font-face</c> names it, so only a font made first is.
@@ -573,6 +602,16 @@ public sealed class FileImports
                         }
                     });
                     break;
+                case ImportedKind.Clip:
+                    string clip = $"{path}#{label}";
+                    Post(clip, "clip", world =>
+                    {
+                        foreach (string name in own ? [clip, path] : (string[])[clip])
+                        {
+                            world.UseImportedClip(name, artifact);
+                        }
+                    });
+                    break;
             }
         }
     }
@@ -611,7 +650,11 @@ public sealed class FileImports
 
     private sealed record Job(string Path, AssetGuid Id, string Source, ImporterInfo Importer, string Settings, long Generation);
 
-    private sealed record Landed(Job Job, CachedImport? Entry, string? Problem);
+    private sealed record Landed(Job Job, CachedImport? Entry, string? Problem)
+    {
+        /// <summary>The prefabs the import made, by their labels, built once it has landed; see <see cref="Build"/>.</summary>
+        public IReadOnlyDictionary<string, ImportedPrefab> Prefabs { get; init; } = new Dictionary<string, ImportedPrefab>();
+    }
 }
 
 /// <summary>An image a file's import made, as the editor keeps it: what a build packs it from.</summary>
@@ -622,10 +665,10 @@ public sealed class FileImports
 /// <param name="Own">Whether it is the first thing the import made, which the file's own path names.</param>
 public sealed record ImportedImageFile(string Label, string Artifact, string Source, ImportedImageInfo Info, bool Own);
 
-/// <summary>A mesh or a material a file's import made, as the editor keeps it: what a build packs it from.</summary>
+/// <summary>A mesh, a material, a clip or a prefab a file's import made, as the editor keeps it: what a build packs it from.</summary>
 /// <param name="Label">What the import calls it.</param>
-/// <param name="Kind">A mesh or a material.</param>
-/// <param name="Artifact">Where it is kept, its whole path: a mesh file, or a material file.</param>
+/// <param name="Kind">A mesh, a material, a clip or a prefab.</param>
+/// <param name="Artifact">Where it is kept, its whole path: a mesh file, a material file, a clip file or a prefab file.</param>
 /// <param name="Own">Whether it is the first thing the import made, which the file's own path names.</param>
 public sealed record ImportedModelPart(string Label, ImportedKind Kind, string Artifact, bool Own);
 

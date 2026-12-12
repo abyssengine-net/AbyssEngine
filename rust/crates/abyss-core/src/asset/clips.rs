@@ -132,7 +132,7 @@ impl AssetRegistry {
 
     fn load_clip_as(&mut self, world: &mut World, path: &str, relative: bool) -> AbyssResult<u64> {
         validate_path(path)?;
-        if clip_file::is_clip_file(path) {
+        if self.names_clip_file(path) {
             return self.load_clip_file(world, path, relative);
         }
         let Some((file, name)) = path.split_once('#').filter(|(_, name)| !name.is_empty()) else {
@@ -207,13 +207,47 @@ impl AssetRegistry {
         Ok(id)
     }
 
+    /// Whether `path` names a clip file's clip rather than a model's: a `.anim`, a clip an importer
+    /// made (`hero.ase#Walk`, which is named as a model's clip is), told by the editor or packed as a
+    /// clip file under its path.
+    fn names_clip_file(&self, path: &str) -> bool {
+        clip_file::is_clip_file(path)
+            || self.clip_imports.contains_key(path)
+            || self
+                .packs
+                .named(path)
+                .is_some_and(|(_, entry)| entry.kind == EntryKind::AnimationClip)
+    }
+
+    /// Says the clip an import made, loaded by `path` - `hero.ase#Walk`, or the file's own path for
+    /// the first thing its import made - is kept as the clip file `file`: read from it from now on,
+    /// and read again where it is loaded. The editor's, as each import lands.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidAssetPath`] for a path outside the asset root; what reading the file
+    /// says, for a clip loaded already that cannot be read.
+    pub fn use_imported_clip(
+        &mut self,
+        world: &mut World,
+        path: &str,
+        file: &std::path::Path,
+    ) -> AbyssResult<()> {
+        validate_path(path)?;
+        self.clip_imports.insert(path.to_owned(), file.to_owned());
+        self.reload_clip_file(world, path)
+    }
+
     /// What the clip file at `path` says: its pack entry where a pack the game reads has one, else
-    /// its file.
+    /// its file, the one an import made it as in the editor.
     fn read_clip_file(&self, path: &str) -> AbyssResult<ClipFile> {
         if let Some(bytes) = self.packs.read(path, EntryKind::AnimationClip)? {
             return clip_file::read_packed(path, &bytes);
         }
-        let file = self.roots.asset_file(path)?;
+        let file = match self.clip_imports.get(path) {
+            Some(kept) => kept.clone(),
+            None => self.roots.asset_file(path)?,
+        };
         let text = std::fs::read_to_string(&file).map_err(|error| {
             AbyssError::InvalidAnimation(format!(
                 "the clip `{path}` cannot be read from {}: {error}",
@@ -236,10 +270,10 @@ impl AssetRegistry {
         let Ok(handle) = self.clips.handle(id) else {
             return;
         };
-        let name = std::path::Path::new(path)
-            .file_stem()
-            .and_then(std::ffi::OsStr::to_str)
-            .unwrap_or(path);
+        // An imported clip is called by its label, a clip file by its file's name.
+        let name = path.rsplit_once('#').map(|(_, label)| label).unwrap_or_else(|| {
+            std::path::Path::new(path).file_stem().and_then(std::ffi::OsStr::to_str).unwrap_or(path)
+        });
         self.land_parts(world, id, &handle, &file.to_clip(name), None, relative);
 
         let mut placed = file.clone();
@@ -299,7 +333,7 @@ impl AssetRegistry {
     /// what reading it says; the clip read before is kept.
     pub fn reload_clip_file(&mut self, world: &mut World, path: &str) -> AbyssResult<()> {
         validate_path(path)?;
-        if !clip_file::is_clip_file(path) {
+        if !self.names_clip_file(path) {
             return Err(AbyssError::InvalidAssetPath(format!(
                 "`{path}` is not a clip file, `.{}`",
                 clip_file::EXTENSION
@@ -332,7 +366,7 @@ impl AssetRegistry {
     /// file that cannot be read.
     pub fn pack_clip_file(&self, path: &str) -> AbyssResult<Vec<u8>> {
         validate_path(path)?;
-        if !clip_file::is_clip_file(path) {
+        if !self.names_clip_file(path) {
             return Err(AbyssError::InvalidAssetPath(format!(
                 "`{path}` is not a clip file, `.{}`",
                 clip_file::EXTENSION

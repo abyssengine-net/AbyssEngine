@@ -2707,6 +2707,42 @@ Says the material an import made, loaded by `path`, is kept as the material file
 - `path`
 - `file`
 
+### UseImportedClip
+
+```csharp
+public void UseImportedClip(string path, string file)
+```
+
+Says the clip an import made, loaded by `path` - `hero.ase#Walk`, or the file's own path for the first thing its import made - is kept as the clip file `file`: read from it from now on, and read again where it is loaded. The editor's, as each import lands.
+
+**Parameters**
+
+- `path`
+- `file`
+
+### WriteImportedPrefab
+
+```csharp
+public int WriteImportedPrefab(ImportedPrefab prefab, string path, string label, string artifact, AssetDatabase database)
+```
+
+Builds the prefab the import of `path` made under `label` in this world, where the game's components are registered, and writes it as a prefab's file to `artifact`: what [`PrefabFolder`](abyss.core.scenes.prefabfolder.md) reads for `path#label`. What is built is taken away again within the call, so no frame sees it. The editor's, as each import lands, after it has said where the import's meshes, materials and images are. Engine thread.
+
+**Parameters**
+
+- `prefab`: The prefab, as the importer described it.
+- `path`: The imported file's path.
+- `label`: The prefab's label.
+- `artifact`: Where its file is written.
+- `database`: What every file under the asset root is called.
+
+**Returns** How many entities it has.
+
+**Exceptions**
+
+- `InvalidOperationException`: A component it carries is not registered in this world.
+- `AbyssException`: What it is drawn with cannot be loaded, or an image has no slice of a name it gives.
+
 ### RegisterImportSettings\<T\>
 
 ```csharp
