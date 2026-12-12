@@ -90,7 +90,7 @@ public static class Fields
     /// <summary>What a UI element does to the picture behind it: its backdrop filter.</summary>
     public static class BackdropFilter
     {
-        /// <summary>How far the picture behind is blurred, in the interface's pixels: 0 not at all.</summary>
+        /// <summary>How far the picture behind is blurred, in the interface's pixels, as far as a browser's <c>blur()</c> of the same length: 0 not at all.</summary>
         public static Field<float> Blur { get; } = Field<float>.Of("BackdropFilter.blur");
 
         /// <summary>How colorful the picture behind is: 1 as it is, 0 gray.</summary>

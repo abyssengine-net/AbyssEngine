@@ -16,7 +16,7 @@ public static class Fields.BackdropFilter
 public static Field<float> Blur { get; }
 ```
 
-How far the picture behind is blurred, in the interface's pixels: 0 not at all.
+How far the picture behind is blurred, in the interface's pixels, as far as a browser's `blur()` of the same length: 0 not at all.
 
 ### Saturation
 

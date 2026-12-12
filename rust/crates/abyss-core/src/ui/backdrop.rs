@@ -40,7 +40,8 @@ pub(crate) mod layers;
 #[reflect(Component, Default, Clone)]
 #[properties(auto_insert_remove)]
 pub struct BackdropFilter {
-    /// How far the picture behind is blurred, its spread in the interface's pixels: 0 not at all.
+    /// How far the picture behind is blurred: the standard deviation of a Gaussian, in the
+    /// interface's pixels, as CSS's `blur()` names it; 0 not at all.
     pub blur: f32,
     /// How colorful it is: 1 as it is, 0 gray, more than 1 more colorful.
     pub saturation: f32,

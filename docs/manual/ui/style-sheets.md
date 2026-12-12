@@ -70,7 +70,7 @@ A scrollbar's color is its thumb's, then its track's. Its width is `auto` (6 pix
 
 | Function | What it does |
 | --- | --- |
-| `blur(16px)` | Blurs what's behind. More pixels, more frost. |
+| `blur(16px)` | Blurs what's behind, as far as a browser's `blur()` of the same length. More pixels, more frost. |
 | `saturate(180%)` | Makes it more colorful, or less below 100%. A number such as `1.8` works too. |
 | `brightness(80%)` | Darkens it below 100%, brightens it above. |
 | `liquid(20px)` | Liquid glass: a rim this wide bends the picture like the rounded edge of a slab of glass, splits its colors at the edge and catches the light. |

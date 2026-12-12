@@ -24,8 +24,8 @@
 //! Drawn among the interface as Bevy draws its box shadows (`src/box_shadow.rs`): an item of the
 //! interface's sorted phase, between the element's shadow and its background, so its own color,
 //! border, picture and text are drawn over it (`glass.wesl`). Its blur reads the two pictures of
-//! the chain it falls between, mixed: picture `n` holds about `0.75 x 2^n` pixels of spread, the
-//! copy none ([`level`]).
+//! the chain it falls between, mixed: picture `n` spreads about `2^n` pixels, as a Gaussian of that
+//! standard deviation does, the copy none ([`SPREADS`], [`level`]).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -81,7 +81,7 @@ use crate::shading::ShaderMaterial;
 use crate::ui::opacity::Faded;
 
 /// How many pictures a camera's chain holds at most: its copy and seven halves, the last 1/128 of
-/// its size across, which holds about 96 pixels of spread ([`level`]).
+/// its size across, which spreads about 126 pixels ([`SPREADS`]).
 pub(crate) const LEVELS: usize = 8;
 
 /// The smallest a half may be across, in pixels: one smaller holds nothing a larger one does not.
@@ -104,12 +104,31 @@ const SORT: f32 = (stack_z_offsets::BOX_SHADOW + stack_z_offsets::BACKGROUND_COL
 const CORNERS: [Vec2; 4] =
     [Vec2::new(-0.5, -0.5), Vec2::new(0.5, -0.5), Vec2::new(0.5, 0.5), Vec2::new(-0.5, 0.5)];
 
-/// Which picture of a chain a blur of `spread` screen pixels reads, between two: picture `n`
-/// holds about `0.75 x 2^n` pixels of spread, from the copy's none; a spread smaller than the
-/// first half's is a mix of the copy and it.
+/// How far each picture of a chain spreads what is behind, in screen pixels, from the copy's none:
+/// a step drawn through picture `n` rises from 15.9% to 84.1% of the way over twice this, as one
+/// blurred by a Gaussian of this standard deviation does - which is what CSS's `blur()` names, and
+/// what a browser draws. About `2^n`, as each picture is half the one before; measured through
+/// `chain.wesl`'s halving and `glass.wesl`'s read, as `a_blur_spreads_as_far_as_a_browsers` does.
+pub(crate) const SPREADS: [f32; LEVELS] = [0.0, 1.88, 3.89, 7.85, 15.74, 31.51, 63.03, 126.07];
+
+/// Which picture of a chain a blur whose Gaussian's standard deviation is `spread` screen pixels
+/// reads, between two ([`SPREADS`]): a spread smaller than the first half's is a mix of the copy
+/// and it; past it, the two pictures it falls between are mixed by how many doublings it is past
+/// the first, which a step drawn so rises over within about a percent of the spread asked for
+/// (mixed by their spreads alone, it was 6% short between two, and by their variances 12%).
 pub(crate) fn level(spread: f32) -> f32 {
-    const FIRST: f32 = 1.5;
-    if spread <= FIRST { (spread / FIRST).max(0.0) } else { (spread / (FIRST * 0.5)).log2() }
+    let spread = spread.max(0.0);
+    if spread <= SPREADS[1] {
+        return spread / SPREADS[1];
+    }
+
+    let last = LEVELS - 1;
+    let below = SPREADS.iter().rposition(|&each| each <= spread).unwrap_or(1).min(last);
+    if below == last {
+        return last as f32 + (spread / SPREADS[last]).log2();
+    }
+
+    below as f32 + (spread / SPREADS[below]).log2() / (SPREADS[below + 1] / SPREADS[below]).log2()
 }
 
 /// How many pictures a chain needs for an element whose blur reads `level`: up to the one past it.

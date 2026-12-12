@@ -3,21 +3,147 @@
 use super::*;
 
 /// No blur reads the camera's own picture; up to the first half's spread, a mix of it and the
-/// first half; past it, one picture more each time the spread doubles.
+/// first half; each picture alone at its own spread, and one picture more each time the spread
+/// doubles past the last.
 #[test]
 fn a_blur_reads_the_picture_its_spread_falls_in() {
     assert_eq!(level(0.0), 0.0);
-    assert_eq!(level(0.75), 0.5);
-    assert_eq!(level(1.5), 1.0);
-    assert!((level(3.0) - 2.0).abs() < 1e-6);
-    assert!((level(12.0) - 4.0).abs() < 1e-6);
-    assert!((level(96.0) - 7.0).abs() < 1e-6);
+    assert_eq!(level(SPREADS[1] * 0.5), 0.5);
+    for (n, &spread) in SPREADS.iter().enumerate() {
+        assert!((level(spread) - n as f32).abs() < 1e-5, "picture {n} alone at its own spread");
+    }
+    assert!((level(SPREADS[LEVELS - 1] * 2.0) - LEVELS as f32).abs() < 1e-5);
     assert_eq!(level(-4.0), 0.0, "no blur below none");
     let mut before = level(0.0);
-    for tenth in 1..1000 {
+    for tenth in 1..2000 {
         let now = level(tenth as f32 * 0.1);
         assert!(now > before, "more blur reads further down the chain, with no jump back");
         before = now;
+    }
+}
+
+/// How wide a picture [`Row`] reckons the chain of: wide enough that its last half is 64 across.
+const WIDE: usize = 8192;
+
+/// The chain's math along one row of a picture of a step from black to white, as `chain.wesl`
+/// halves a picture and `glass.wesl` reads one back: the step is the same down every row, so one
+/// row is the whole of it.
+struct Row {
+    chain: Vec<Vec<f64>>,
+}
+
+impl Row {
+    fn step() -> Self {
+        let first: Vec<f64> = (0..WIDE).map(|x| if x >= WIDE / 2 { 1.0 } else { 0.0 }).collect();
+        let mut chain = vec![first];
+        while chain.len() < LEVELS {
+            let halved = halved(chain.last().expect("the copy is there"));
+            chain.push(halved);
+        }
+        Self { chain }
+    }
+
+    /// Picture `level` at screen pixel `x`, as `smoothed` reads it: through a cubic B-spline, the
+    /// copy as it is.
+    fn smoothed(&self, level: usize, x: usize) -> f64 {
+        let picture = &self.chain[level];
+        if level == 0 {
+            return picture[x];
+        }
+        let at = (x as f64 + 0.5) / WIDE as f64 * picture.len() as f64 - 0.5;
+        let corner = at.floor();
+        let weights = spline(at - corner);
+        let corner = corner as i64;
+        (0..4).map(|each| weights[each] * texel(picture, corner - 1 + each as i64)).sum()
+    }
+
+    /// What an element blurred to `level` shows at screen pixel `x`, as `behind` mixes two pictures.
+    fn behind(&self, x: usize, level: f32) -> f64 {
+        let level = level.clamp(0.0, (LEVELS - 1) as f32);
+        let below = level.floor();
+        let low = self.smoothed(below as usize, x);
+        let between = f64::from(level - below);
+        if between <= 0.0 {
+            return low;
+        }
+        low * (1.0 - between) + self.smoothed(below as usize + 1, x) * between
+    }
+
+    /// Half the distance between where the step drawn at `level` is 15.87% and 84.13% of the way
+    /// up: a Gaussian's standard deviation, in screen pixels.
+    fn spread(&self, level: f32) -> f64 {
+        let cross = |wanted: f64| {
+            (1..WIDE)
+                .find_map(|x| {
+                    let (before, here) = (self.behind(x - 1, level), self.behind(x, level));
+                    (before < wanted && here >= wanted)
+                        .then(|| (x - 1) as f64 + (wanted - before) / (here - before))
+                })
+                .expect("the step crosses every height")
+        };
+        (cross(0.8413) - cross(0.1587)) / 2.0
+    }
+}
+
+/// The texel `index` of a row, the edge's for one past it, as the chain's sampler clamps.
+fn texel(row: &[f64], index: i64) -> f64 {
+    row[index.clamp(0, row.len() as i64 - 1) as usize]
+}
+
+/// A row read at `at` texels from its start, blending the two texels whose middles it falls
+/// between, as the chain's linear sampler does.
+fn bilinear(row: &[f64], at: f64) -> f64 {
+    let from = at - 0.5;
+    let left = from.floor();
+    let past = from - left;
+    texel(row, left as i64) * (1.0 - past) + texel(row, left as i64 + 1) * past
+}
+
+/// A row at half its size, as `halve`'s thirteen reads make it: along a row they fall in five
+/// columns, two texels and one either side of the new texel's middle and on it.
+fn halved(row: &[f64]) -> Vec<f64> {
+    const READS: [(f64, f64); 5] =
+        [(-2.0, 0.125), (-1.0, 0.25), (0.0, 0.25), (1.0, 0.25), (2.0, 0.125)];
+    (0..row.len() / 2)
+        .map(|half| {
+            let middle = 2.0 * half as f64 + 1.0;
+            READS.iter().map(|&(off, weight)| weight * bilinear(row, middle + off)).sum()
+        })
+        .collect()
+}
+
+/// `glass.wesl`'s `spline`: a cubic B-spline's four weights for a point `past` the texel before it.
+fn spline(past: f64) -> [f64; 4] {
+    let cube = |each: f64| (each - past).powi(3);
+    let (one, two, three) = (cube(1.0), cube(2.0), cube(3.0));
+    let x = one;
+    let y = two - 4.0 * one;
+    let z = three - 4.0 * two + 6.0 * one;
+    [x / 6.0, y / 6.0, z / 6.0, (6.0 - x - y - z) / 6.0]
+}
+
+/// A blur spreads what is behind as far as a browser's `blur()` of the same length does: CSS names
+/// a Gaussian's standard deviation, and Edge measured 4.28, 15.63 and 46.77 pixels for `blur(4px)`,
+/// `blur(16px)` and `blur(48px)` over a step. Through the chain's own math, each picture spreads as
+/// far as [`SPREADS`] says, and a blur from 2 pixels up within 2% of its length (the chain once
+/// spread every one about 30% further).
+#[test]
+fn a_blur_spreads_as_far_as_a_browsers() {
+    let row = Row::step();
+    for (n, &spread) in SPREADS.iter().enumerate().skip(1) {
+        let measured = row.spread(n as f32);
+        assert!(
+            (measured / f64::from(spread) - 1.0).abs() < 0.005,
+            "picture {n} spreads {measured}, not {spread}"
+        );
+    }
+
+    for blur in [2.0, 3.0, 4.0, 6.0, 10.0, 12.0, 16.0, 20.0, 24.0, 28.0, 40.0, 48.0, 64.0, 100.0] {
+        let measured = row.spread(level(blur));
+        assert!(
+            (measured / f64::from(blur) - 1.0).abs() < 0.02,
+            "blur({blur}px) spreads {measured}"
+        );
     }
 }
 
