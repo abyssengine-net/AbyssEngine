@@ -126,6 +126,18 @@ public sealed class FileImports
             Log.Write(LogSeverity.Warning, Source, problem);
         }
 
+        // A font an earlier import made is told at once, before the game's code is built and says what
+        // reads what: a sheet the first scene shows names it as the scene opens, and with no loader of
+        // its kind yet, Bevy's asset server reads it with another font loader, which fails. Told again
+        // as its import is used.
+        foreach (string path in files())
+        {
+            if (FontOf(path) is { } artifact)
+            {
+                Post(path, "font", world => world.UseImportedFont(path, artifact));
+            }
+        }
+
         Sync();
     }
 

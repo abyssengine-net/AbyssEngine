@@ -140,6 +140,33 @@ public sealed class FileImportsTests : IDisposable
     }
 
     /// <summary>
+    /// A font an earlier import made is told to the world as the cache opens, before the game's code
+    /// says what reads what: a sheet the first scene shows names it as the scene opens. Nothing is
+    /// told where nothing was imported.
+    /// </summary>
+    [Fact]
+    public void AFontAnEarlierImportMadeIsToldAsTheCacheOpens()
+    {
+        const string Font = "fonts/test.picfont";
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(Path.Combine(_home, "assets")) });
+        using var schedule = new Schedule(world);
+        schedule.ImportFiles<PictureFontFileImporter>();
+        AssetDatabase database = AssetDatabase.Open(Path.Combine(_home, "assets"));
+        var fresh = new Counting(world);
+        var first = new FileImports(fresh);
+        first.Open(_home, database, () => database.Files.Select(file => file.Path));
+        Assert.Equal(0, fresh.Posted);
+        first.Importers = world.Importers();
+        first.Finish(() => { });
+        Assert.NotNull(first.FontOf(Font));
+
+        var opened = new Counting(world);
+        var again = new FileImports(opened);
+        again.Open(_home, AssetDatabase.Open(Path.Combine(_home, "assets")), () => database.Files.Select(file => file.Path));
+        Assert.Equal(1, opened.Posted);
+    }
+
+    /// <summary>
     /// What files were imported from is kept apart from what textures were: each record written, the
     /// other's written after it, both are there when the cache is opened again.
     /// </summary>
@@ -224,6 +251,18 @@ public sealed class FileImportsTests : IDisposable
     private sealed class Immediately(World world) : IEngineGateway
     {
         public void Post(Action<World> work) => work(world);
+    }
+
+    /// <summary>A gateway doing what is posted at once, counting it.</summary>
+    private sealed class Counting(World world) : IEngineGateway
+    {
+        public int Posted { get; private set; }
+
+        public void Post(Action<World> work)
+        {
+            Posted++;
+            work(world);
+        }
     }
 }
 
