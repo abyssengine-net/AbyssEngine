@@ -17,6 +17,7 @@ public sealed class ImportedFileViewModel : InspectedFileViewModel, IImportSetti
     private readonly AssetDatabase _database;
     private readonly FileImports _imports;
     private readonly Dictionary<string, (DateTime Written, DataAssetFileViewModel Shown)> _data = new(StringComparer.Ordinal);
+    private (string Label, int Version, ImportedImagePreview Preview)? _image;
     private string? _saved;
     private byte[] _settings = [];
     private SettingsType? _type;
@@ -46,6 +47,64 @@ public sealed class ImportedFileViewModel : InspectedFileViewModel, IImportSetti
 
     /// <summary>What it made that is picked out, by its label, as picking it or a slice of it in the Project panel does; null for none.</summary>
     public string? Focused { get; set; }
+
+    /// <summary>
+    /// What its Inspector's preview shows, by its label and kind: what is picked out, or with nothing
+    /// picked out what it made first, which the file's own path stands for - where that is an image,
+    /// a sound, a mesh or a material, as a file of each of those kinds has a preview. Null for anything
+    /// else, or nothing made.
+    /// </summary>
+    public (string Label, ImportedKind Kind)? Previewed
+    {
+        get
+        {
+            IReadOnlyList<(string Label, ImportedKind Kind)> made = Made;
+            string? shown = Focused ?? (made.Count > 0 ? made[0].Label : null);
+            foreach ((string label, ImportedKind kind) in made)
+            {
+                if (label == shown)
+                {
+                    return kind is ImportedKind.Image or ImportedKind.Sound or ImportedKind.Mesh or ImportedKind.Material ? (label, kind) : null;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>What it made called <paramref name="label"/>, as the world loads it: <c>art/hero.ase#Walk</c>.</summary>
+    public string PathOf(string label) => $"{Asset}#{label}";
+
+    /// <summary>Which import of it is kept: a number that changes each time it is imported again.</summary>
+    public int Version => _imports.VersionOf(Asset);
+
+    /// <summary>
+    /// The picture of an image the import made, at the Inspector's foot (<see cref="ImportedImagePreview"/>):
+    /// made again as the file is imported again, the mipmap and channel shown kept. Null for none of
+    /// that label, or one not kept.
+    /// </summary>
+    public ImportedImagePreview? ImagePreviewOf(string label)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+        int version = Version;
+        if (_image is { } kept && kept.Label == label && kept.Version == version)
+        {
+            return kept.Preview;
+        }
+
+        if (_database.IdOf(Asset) is not { Known: true } id || ImageOf(label) is not { } image)
+        {
+            return null;
+        }
+
+        var preview = new ImportedImagePreview(_imports.Cache.ArtifactOf(id, label, ImportedKind.Image), image, _image?.Label == label ? _image.Value.Preview : null);
+        _image = (label, version, preview);
+        return preview;
+    }
+
+    /// <summary>The file a sound the import made is played from, in the cache, its whole path; null where the file has no identity yet.</summary>
+    public string? SoundFileOf(string label) =>
+        _database.IdOf(Asset) is { Known: true } id ? _imports.Cache.ArtifactOf(id, label, ImportedKind.Sound) : null;
 
     /// <summary>An image the import made, its size, settings and slices as kept beside it; null for none of that label, or one not kept.</summary>
     public ImportedImageInfo? ImageOf(string label) =>

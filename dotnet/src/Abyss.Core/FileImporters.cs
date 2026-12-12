@@ -999,8 +999,8 @@ public sealed partial class World
                         // Kept as a PNG, which a build imports again for each platform as it does any
                         // image file; imported here for this computer's GPUs, as the editor draws it.
                         image.WritePng(stem + ImportedOutput.SourceExtension);
-                        TextureImporter.Import(stem + ImportedOutput.SourceExtension, image.Settings, artifact);
-                        File.WriteAllText(stem + ImportedOutput.InfoExtension, new ImportedImageInfo(image.Width, image.Height, image.Settings, image.Sheet).ToJson());
+                        ImportedTexture texture = TextureImporter.Import(stem + ImportedOutput.SourceExtension, image.Settings, artifact);
+                        File.WriteAllText(stem + ImportedOutput.InfoExtension, new ImportedImageInfo(image.Width, image.Height, image.Settings, image.Sheet, texture).ToJson());
                         break;
                     case ImportedSound sound:
                         sound.Write(artifact);

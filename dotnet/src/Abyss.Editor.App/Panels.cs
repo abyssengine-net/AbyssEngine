@@ -481,8 +481,8 @@ internal sealed partial class Panels
     /// <summary>The Project panel's textures drawn importing this frame, by their paths; see <see cref="ShowsImporting"/>.</summary>
     private readonly HashSet<string> _importing = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The texture importer whose preview was uploaded last, and which picture of it.</summary>
-    private ImportViewModel? _previewOf;
+    /// <summary>The texture importer, or the importer's image, whose preview was uploaded last, and which picture of it.</summary>
+    private object? _previewOf;
     private int _previewVersion;
     private bool _previewShown;
 

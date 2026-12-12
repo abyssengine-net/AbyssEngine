@@ -1681,8 +1681,10 @@ internal sealed partial class Panels
     /// across at <paramref name="min"/>, a shade lighter than the panel - giving the picture a paint
     /// texture of its own first: whether there was one to draw. A picture no larger than the square
     /// is enlarged by whole pixels and drawn crisp, as pixel art is; a larger one is made to fit, drawn
-    /// smooth. The textures are handed out again, the one drawn longest ago first, once there are more
-    /// pictures than <see cref="ThumbnailSlots"/>.
+    /// smooth - one of pixel art from a copy as small as the square's pixels, as the same picture is
+    /// drawn larger on a tile than in an Inspector's row (<see cref="ProjectThumbnails.Shrunk"/>). The
+    /// textures are handed out again, the one drawn longest ago first, once there are more pictures
+    /// than <see cref="ThumbnailSlots"/>.
     /// </summary>
     private bool Thumbnail(ImDrawListPtr draw, ProjectViewModel project, ProjectItemViewModel item, Vector2 min, float side, bool cut)
     {
@@ -1691,8 +1693,13 @@ internal sealed partial class Panels
             return false;
         }
 
+        // Each size it is shrunk to a texture of its own, so a tile and a row drawing it in one frame do not upload it in turn.
+        int pixels = (int)MathF.Round(side * MathF.Max(1f, ImGui.GetIO().DisplayFramebufferScale.X));
+        bool shrunk = picture.Exact && (picture.Width > pixels || picture.Height > pixels);
+        string key = shrunk ? $"{item.Path}\n{pixels}" : item.Path;
+
         int frame = ImGui.GetFrameCount();
-        if (!_thumbnails.TryGetValue(item.Path, out (uint Texture, int Version, int Drawn) given) || given.Version != picture.Version)
+        if (!_thumbnails.TryGetValue(key, out (uint Texture, int Version, int Drawn) given) || given.Version != picture.Version)
         {
             uint texture = given.Texture;
             if (texture == 0 && _thumbnails.Count < ThumbnailSlots)
@@ -1706,10 +1713,11 @@ internal sealed partial class Panels
                 texture = oldest.Value.Texture;
             }
 
-            Action<uint, uint, uint, byte[]> upload = picture.Exact ? UploadNearestTexture ?? UploadTexture : UploadTexture;
+            Thumbnail uploaded = (shrunk ? ProjectThumbnails.Shrunk(picture, pixels) : null) ?? picture;
+            Action<uint, uint, uint, byte[]> upload = uploaded.Exact ? UploadNearestTexture ?? UploadTexture : UploadTexture;
             try
             {
-                upload(texture, (uint)picture.Width, (uint)picture.Height, picture.Pixels);
+                upload(texture, (uint)uploaded.Width, (uint)uploaded.Height, uploaded.Pixels);
             }
             catch (AbyssException refused)
             {
@@ -1720,7 +1728,7 @@ internal sealed partial class Panels
             given = (texture, picture.Version, frame);
         }
 
-        _thumbnails[item.Path] = given with { Drawn = frame };
+        _thumbnails[key] = given with { Drawn = frame };
 
         // Whole pixels larger where it fits, so each of the image's pixels is a square on screen.
         float scale = picture.Exact && picture.Width <= side && picture.Height <= side

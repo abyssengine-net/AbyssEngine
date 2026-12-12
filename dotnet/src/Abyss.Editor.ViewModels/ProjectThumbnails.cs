@@ -115,18 +115,38 @@ public sealed class ProjectThumbnails
     /// <see cref="Largest"/>: kept as they are where they fit, exact; otherwise made smaller, each new
     /// pixel the average of those under it weighed by their alpha.
     /// </summary>
-    public static (int Width, int Height, byte[] Pixels, bool Exact) Fit(byte[] pixels, int width, int height)
+    public static (int Width, int Height, byte[] Pixels, bool Exact) Fit(byte[] pixels, int width, int height) => FitInto(pixels, width, height, Largest);
+
+    /// <summary>
+    /// <paramref name="picture"/> made to fit a square <paramref name="pixels"/> across on the screen,
+    /// where it is exact and larger than that: each new pixel the average of those under it, drawn
+    /// smooth. Drawn smaller by its nearest pixels, it would lose whole rows and columns - a sheet's
+    /// one-pixel lines and dots among them, some kept and some gone. Null where it is drawn as it is.
+    /// </summary>
+    public static Thumbnail? Shrunk(Thumbnail picture, int pixels)
+    {
+        ArgumentNullException.ThrowIfNull(picture);
+        if (!picture.Exact || pixels < 1 || (picture.Width <= pixels && picture.Height <= pixels))
+        {
+            return null;
+        }
+
+        (int width, int height, byte[] made, _) = FitInto(picture.Pixels, picture.Width, picture.Height, pixels);
+        return new Thumbnail(width, height, made, false, picture.Version);
+    }
+
+    private static (int Width, int Height, byte[] Pixels, bool Exact) FitInto(byte[] pixels, int width, int height, int largest)
     {
         ArgumentNullException.ThrowIfNull(pixels);
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
 
-        if (width <= Largest && height <= Largest)
+        if (width <= largest && height <= largest)
         {
             return (width, height, pixels, true);
         }
 
-        double scale = (double)Largest / Math.Max(width, height);
+        double scale = (double)largest / Math.Max(width, height);
         int across = Math.Max(1, (int)Math.Round(width * scale));
         int down = Math.Max(1, (int)Math.Round(height * scale));
         byte[] made = new byte[across * down * 4];

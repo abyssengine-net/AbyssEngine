@@ -171,16 +171,30 @@ public sealed class SoundPreview
             return;
         }
 
+        // The file the world plays it from now, read again as it, or its import, changes.
         string path = clip.Asset;
+        Follow(path, _imports.ArtifactOf(path) ?? Path.Combine(_database().Root, path.Replace('/', Path.DirectorySeparatorChar)), _imports.VersionOf(path));
+    }
+
+    /// <summary>
+    /// Shows the sound the world loads by <paramref name="path"/> - a sound an importer made,
+    /// <c>sfx/ui.bleeps#High</c>, say - once a frame while it is drawn, as <see cref="Follow(AudioClipViewModel?)"/>
+    /// shows a clip's: its waveform read from <paramref name="file"/>, which the world plays it from,
+    /// and read again as <paramref name="version"/> changes.
+    /// </summary>
+    /// <param name="path">The sound, as the world loads it.</param>
+    /// <param name="file">The file it is played from, its whole path.</param>
+    /// <param name="version">Which version of that file it is: changed, it is read again.</param>
+    public void Follow(string path, string file, int version)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(file);
         if (_path != path)
         {
             Release();
             _path = path;
         }
 
-        // The file the world plays it from now, read again as it, or its import, changes.
-        string file = _imports.ArtifactOf(path) ?? Path.Combine(_database().Root, path.Replace('/', Path.DirectorySeparatorChar));
-        int version = _imports.VersionOf(path);
         if (file != _file || version != _version)
         {
             _file = file;
@@ -206,7 +220,7 @@ public sealed class SoundPreview
         Poll();
     }
 
-    /// <summary>Waits for the waveform being read, for <see cref="Follow"/> to take: what a test does.</summary>
+    /// <summary>Waits for the waveform being read, for <see cref="Follow(string, string, int)"/> to take: what a test does.</summary>
     public void Finish()
     {
         if (_reading is { } reading)

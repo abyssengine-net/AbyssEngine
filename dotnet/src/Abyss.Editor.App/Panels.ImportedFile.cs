@@ -9,7 +9,8 @@ namespace Abyss.Editor.App;
 /// <summary>
 /// The Inspector of a file an importer of the game's or a package's reads: the importer and its
 /// assembly, its settings drawn by the importer with the editor's rows (<see cref="EditorUi"/>), Apply
-/// and Revert, and what the import made, said or failed with.
+/// and Revert, what the import made, said or failed with, and the preview of what it made that is
+/// picked out.
 /// </summary>
 internal sealed partial class Panels
 {
@@ -56,7 +57,8 @@ internal sealed partial class Panels
             Wrapped($"Could not be imported: {problem}", ErrorColor);
         }
 
-        BeginSettings(applied: true, previewed: false);
+        (string Label, ImportedKind Kind)? previewed = file.Previewed;
+        BeginSettings(applied: true, previewed: previewed is not null);
         if (_importFieldsOf != file.Asset)
         {
             _importFields.Clear();
@@ -96,14 +98,22 @@ internal sealed partial class Panels
                 }
 
                 ImGui.Dummy(new Vector2(side, side));
+                Placed(_inspectorPlaces, $"made-picture:{label}");
                 ImGui.SameLine();
+
+                // Its three lines meet, so they are as tall as its picture and its highlight.
+                ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(ImGui.GetStyle().ItemSpacing.X, 0f));
                 ImGui.BeginGroup();
                 ImGui.TextUnformatted(label);
                 Said(image.Sheet.Slices.Count > 0
                     ? $"Image, {image.Width} x {image.Height}, {image.Sheet.Slices.Count} slices"
                     : $"Image, {image.Width} x {image.Height}");
                 Said($"{image.Settings.TextureType} · {image.Settings.Filter} filter · {image.Settings.Color} · {image.Settings.Wrap} wrap");
+
+                // Taken off before the group ends, which spaces the next row from this one by it.
+                ImGui.PopStyleVar();
                 ImGui.EndGroup();
+                Placed(_inspectorPlaces, $"made-text:{label}");
             }
             else
             {
@@ -152,6 +162,79 @@ internal sealed partial class Panels
 
         ImGui.EndChild();
         DrawPinnedApply(file);
+        if (previewed is { } picked)
+        {
+            DrawImportedPreview(file, picked.Label, picked.Kind);
+        }
+
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// The preview at the Inspector's foot of what an importer made that is picked out, as a file of
+    /// its kind has one: an image's picture, a sound's waveform and Play, a mesh and a material turned
+    /// round by dragging. See <see cref="ImportedFileViewModel.Previewed"/>.
+    /// </summary>
+    private void DrawImportedPreview(ImportedFileViewModel file, string label, ImportedKind kind)
+    {
+        int version = file.Version;
+        string path = file.PathOf(label);
+        switch (kind)
+        {
+            case ImportedKind.Image:
+                DrawImportedImage(path, file.ImagePreviewOf(label));
+                break;
+            case ImportedKind.Sound when file.SoundFileOf(label) is { } sound:
+                DrawSound(preview => preview.Follow(path, sound, version));
+                break;
+            case ImportedKind.Mesh:
+                DrawMaterialPreview(preview => preview.FollowMesh(path, version));
+                break;
+            case ImportedKind.Material:
+                DrawMaterialPreview(preview => preview.FollowImported(path, file.ShaderOf(label), version));
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The picture of an image an importer made, at its Inspector's foot, as a texture's is shown
+    /// (<see cref="DrawPreview"/>): its row - which channel, and the mipmap - the picture fitted into
+    /// the rest, and what it is in words under the picture.
+    /// </summary>
+    private void DrawImportedImage(string path, ImportedImagePreview? image)
+    {
+        ImGui.PushID("texture-preview");
+        if (!PreviewRow() || image is null)
+        {
+            ImGui.PopID();
+            return;
+        }
+
+        foreach (PreviewChannel channel in ImportViewModel.ChannelOptions)
+        {
+            if (PreviewChoice(channel == PreviewChannel.Rgb ? "RGB" : channel.ToString()[..1], image.Channel == channel))
+            {
+                image.Channel = channel;
+            }
+        }
+
+        if (image.Levels > 1)
+        {
+            int level = (int)image.Level;
+            if (PreviewSlider("##mip", "preview:mip", ref level, (int)image.Levels - 1, "mip %d"))
+            {
+                image.Level = (uint)level;
+            }
+        }
+
+        // Asked for after the buttons and the slider, which may have just made a new picture.
+        if (image.Picture is { } picture && UploadPreview(image, image.Version, picture, path))
+        {
+            ImGui.Image((IntPtr)PreviewTexture, FittedPicture(picture.Width, picture.Height, ImGui.GetTextLineHeightWithSpacing()));
+            Placed(_inspectorPlaces, "preview");
+        }
+
+        PreviewLine(image.Info, "preview-info");
         ImGui.PopID();
     }
 }

@@ -24,8 +24,9 @@ public enum PreviewShape
 }
 
 /// <summary>
-/// The material a material file's Inspector previews: one of the engine's shapes drawn with it, in
-/// the engine's preview, turned by dragging.
+/// The material a material file's Inspector previews, or an importer's: one of the engine's shapes
+/// drawn with it, in the engine's preview, turned by dragging; and an importer's mesh, drawn with the
+/// engine's own material.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -48,6 +49,10 @@ public enum PreviewShape
 /// draws nothing but a UI element, so it is shown on a square one (<see cref="Element"/>), which the
 /// engine's preview draws over its picture, as large as the sprite.
 /// </para>
+/// <para>
+/// What an importer made is built again each time its file is imported again, as the file it is read
+/// from is another.
+/// </para>
 /// </remarks>
 public sealed class MaterialPreview
 {
@@ -66,8 +71,9 @@ public sealed class MaterialPreview
 
     // Touched only by work posted to the engine.
     private ulong _entity;
+    private MaterialId? _plain;
 
-    private (string Path, string Shader, PreviewShape Shape)? _shown;
+    private Showing? _shown;
 
     internal MaterialPreview(IEngineGateway engine, PreviewStage stage, Func<EditorPreferences> preferences, Func<AssetDatabase> database, Func<string, ShaderKind?> drawing)
     {
@@ -83,6 +89,9 @@ public sealed class MaterialPreview
     /// sprite or an element, which no shape or light changes.
     /// </summary>
     public bool ShowsFlat { get; private set; }
+
+    /// <summary>Whether what is shown is an importer's mesh, which no shape changes.</summary>
+    public bool ShowsMesh => _shown?.Mesh == true;
 
     /// <summary>The engine's preview, which a model's Inspector shares, and its light.</summary>
     public PreviewStage Stage { get; }
@@ -148,7 +157,37 @@ public sealed class MaterialPreview
             return;
         }
 
-        (string, string, PreviewShape) wanted = (file.AssetPath, file.Shader, Shape);
+        Show(new Showing(file.AssetPath, file.Shader, Shape, Mesh: false, Version: 0));
+    }
+
+    /// <summary>
+    /// Shows a material an importer made, once a frame while its picture is drawn, as
+    /// <see cref="Follow(MaterialFileViewModel?)"/> shows a material file's.
+    /// </summary>
+    /// <param name="material">The material, as the world loads it: <c>art/rocks.vox#Moss</c>.</param>
+    /// <param name="shader">The shader it runs, by its path in its shaders folder; null for the standard material.</param>
+    /// <param name="version">Which import of its file it is: changed, it is built again.</param>
+    public void FollowImported(string material, string? shader, int version)
+    {
+        ArgumentNullException.ThrowIfNull(material);
+        Show(new Showing(material, shader ?? MaterialFiles.Standard, Shape, Mesh: false, version));
+    }
+
+    /// <summary>
+    /// Shows a mesh an importer made, once a frame while its picture is drawn, drawn with the engine's
+    /// own material.
+    /// </summary>
+    /// <param name="mesh">The mesh, as the world loads it: <c>art/rocks.vox#Boulder</c>.</param>
+    /// <param name="version">Which import of its file it is: changed, it is built again.</param>
+    public void FollowMesh(string mesh, int version)
+    {
+        ArgumentNullException.ThrowIfNull(mesh);
+        Show(new Showing(mesh, string.Empty, PreviewShape.Sphere, Mesh: true, version));
+    }
+
+    /// <summary>Builds <paramref name="wanted"/> where it is another than shown.</summary>
+    private void Show(Showing wanted)
+    {
         if (_shown != wanted)
         {
             Build(wanted);
@@ -265,8 +304,8 @@ public sealed class MaterialPreview
         _ => null,
     };
 
-    /// <summary>Builds the shape afresh with the material, letting go of the one before.</summary>
-    private void Build((string Path, string Shader, PreviewShape Shape) wanted)
+    /// <summary>Builds the shape afresh with the material, or the mesh, letting go of the one before.</summary>
+    private void Build(Showing wanted)
     {
         if (_shown is not null)
         {
@@ -276,11 +315,16 @@ public sealed class MaterialPreview
         _shown = wanted;
         AssetDatabase database = _database();
         var document = new SceneDocument();
-        SceneEntity? flat = Flat(_drawing(wanted.Path), "Material Preview", wanted.Path);
+        SceneEntity? flat = wanted.Mesh ? null : Flat(_drawing(wanted.Path), "Material Preview", wanted.Path);
         ShowsFlat = flat is not null;
         if (flat is not null)
         {
             document.Entities.Add(flat);
+        }
+        else if (wanted.Mesh)
+        {
+            document.Assets.Add(new SceneAsset { Name = "mesh", Kind = SceneAssetKind.Mesh, Path = wanted.Path, Guid = database.IdOf(wanted.Path) });
+            document.Entities.Add(new SceneEntity { Name = "Mesh Preview", Mesh = "mesh" });
         }
         else
         {
@@ -318,6 +362,17 @@ public sealed class MaterialPreview
             }
 
             _entity = load.Entities[0];
+
+            // A mesh given no material is not drawn: an importer's is drawn white, as Bevy's own
+            // default material is, made for it and let go of with it.
+            if (wanted.Mesh)
+            {
+                _plain = world.CreateMaterial(MaterialSpec.Default);
+                CommandBuffer painted = world.CreateCommandBuffer();
+                painted.SetMaterial(_entity, _plain.Value);
+                world.Apply(painted);
+            }
+
             world.AdoptPreview(_entity);
             Stage.Holder = this;
             world.OrbitPreview(yaw, pitch, zoom);
@@ -337,10 +392,23 @@ public sealed class MaterialPreview
                 _entity = 0;
             }
 
+            if (_plain is { } plain)
+            {
+                world.Release(plain);
+                _plain = null;
+            }
+
             if (Stage.Holder == this)
             {
                 world.AdoptPreview(0);
                 Stage.Holder = null;
             }
         });
+
+    /// <summary>
+    /// What is shown: a material, on a shape, its shader telling it apart from the same file running
+    /// another; or a mesh, which <paramref name="Mesh"/> says; <paramref name="Version"/> the import of
+    /// the file an importer made it of, zero for a material file.
+    /// </summary>
+    private readonly record struct Showing(string Path, string Shader, PreviewShape Shape, bool Mesh, int Version);
 }

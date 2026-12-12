@@ -185,7 +185,8 @@ public sealed class ImportedImage
 /// <param name="Height">How many down.</param>
 /// <param name="Settings">How it was imported.</param>
 /// <param name="Sheet">Its Pixels Per Unit and its slices.</param>
-public sealed record ImportedImageInfo(int Width, int Height, ImportSettings Settings, SpriteSheet Sheet)
+/// <param name="Made">What its import for this computer's GPUs made - its size, mipmaps and format - which its preview says; null where it was not kept.</param>
+public sealed record ImportedImageInfo(int Width, int Height, ImportSettings Settings, SpriteSheet Sheet, ImportedTexture? Made = null)
 {
     /// <summary>It as JSON, as <see cref="Read"/> reads it.</summary>
     public string ToJson() => JsonFiles.Text(writer =>
@@ -200,6 +201,16 @@ public sealed record ImportedImageInfo(int Width, int Height, ImportSettings Set
         writer.WriteNumber("maxSize", Settings.MaxSize);
         writer.WriteString("compression", Settings.Compression.ToString());
         writer.WriteString("type", Settings.TextureType.ToString());
+        if (Made is { } made)
+        {
+            writer.WriteStartObject("made");
+            writer.WriteNumber("width", made.Width);
+            writer.WriteNumber("height", made.Height);
+            writer.WriteNumber("levels", made.Levels);
+            writer.WriteString("format", made.Format.ToString());
+            writer.WriteNumber("bytes", made.Bytes);
+            writer.WriteEndObject();
+        }
 
         // As a sidecar's import block keeps it, so a sheet reads it as it reads any.
         writer.WriteStartObject("import");
@@ -227,7 +238,19 @@ public sealed record ImportedImageInfo(int Width, int Height, ImportSettings Set
                 TextureType: Enum.Parse<ImportTextureType>(root.GetProperty("type").GetString()!),
                 Compression: Enum.Parse<ImportCompression>(root.GetProperty("compression").GetString()!));
             SpriteSheet sheet = SpriteSheet.Read(root, path, []);
-            return new ImportedImageInfo(root.GetProperty("width").GetInt32(), root.GetProperty("height").GetInt32(), settings, sheet);
+            int width = root.GetProperty("width").GetInt32();
+            int height = root.GetProperty("height").GetInt32();
+            ImportedTexture? made = root.TryGetProperty("made", out JsonElement texture)
+                ? new ImportedTexture(
+                    texture.GetProperty("width").GetUInt32(),
+                    texture.GetProperty("height").GetUInt32(),
+                    texture.GetProperty("levels").GetUInt32(),
+                    Enum.Parse<ImportedFormat>(texture.GetProperty("format").GetString()!),
+                    texture.GetProperty("bytes").GetUInt64(),
+                    (uint)width,
+                    (uint)height)
+                : null;
+            return new ImportedImageInfo(width, height, settings, sheet, made);
         }
         catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException or FormatException)
         {

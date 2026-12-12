@@ -13,7 +13,7 @@ public record ImportedImageInfo
 ### ImportedImageInfo
 
 ```csharp
-public ImportedImageInfo(int Width, int Height, ImportSettings Settings, SpriteSheet Sheet)
+public ImportedImageInfo(int Width, int Height, ImportSettings Settings, SpriteSheet Sheet, ImportedTexture? Made = null)
 ```
 
 What the editor keeps of an image an importer made, beside it in the cache: its size, the settings it was imported with, and what a sprite draws of it - what the world is told, the Inspector shows and a build packs it with.
@@ -24,6 +24,7 @@ What the editor keeps of an image an importer made, beside it in the cache: its 
 - `Height`: How many down.
 - `Settings`: How it was imported.
 - `Sheet`: Its Pixels Per Unit and its slices.
+- `Made`: What its import for this computer's GPUs made - its size, mipmaps and format - which its preview says; null where it was not kept.
 
 ## Properties
 
@@ -58,6 +59,14 @@ public SpriteSheet Sheet { get; init; }
 ```
 
 Its Pixels Per Unit and its slices.
+
+### Made
+
+```csharp
+public ImportedTexture? Made { get; init; }
+```
+
+What its import for this computer's GPUs made - its size, mipmaps and format - which its preview says; null where it was not kept.
 
 ### SheetJson
 

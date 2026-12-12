@@ -70,6 +70,35 @@ public sealed class ProjectThumbnailsTests : IDisposable
     }
 
     /// <summary>
+    /// Pixel art drawn smaller than its own pixels, as a sheet's picture is in a row of an importer's
+    /// Inspector, is drawn from a copy that small, each pixel the average of those under it: every
+    /// one-pixel line of the sheet still shows, where its nearest pixels would leave some out. One
+    /// that fits, or one already made smaller, is drawn as it is.
+    /// </summary>
+    [Fact]
+    public void PixelArtDrawnSmallerKeepsEveryLine()
+    {
+        // 128 by 64, clear but for a white line down every eighth column.
+        byte[] lined = new byte[128 * 64 * 4];
+        for (int y = 0; y < 64; y++)
+        {
+            for (int x = 3; x < 128; x += 8)
+            {
+                lined.AsSpan(((y * 128) + x) * 4, 4).Fill(255);
+            }
+        }
+
+        var sheet = new Thumbnail(128, 64, lined, Exact: true, Version: 7);
+        Thumbnail shrunk = Assert.IsType<Thumbnail>(ProjectThumbnails.Shrunk(sheet, 48));
+        Assert.Equal((48, 24, false, 7), (shrunk.Width, shrunk.Height, shrunk.Exact, shrunk.Version));
+        int lit = Enumerable.Range(0, 48).Count(x => shrunk.Pixels[(((10 * 48) + x) * 4) + 3] > 0);
+        Assert.Equal(16, lit);
+
+        Assert.Null(ProjectThumbnails.Shrunk(sheet, 128));
+        Assert.Null(ProjectThumbnails.Shrunk(sheet with { Exact = false }, 48));
+    }
+
+    /// <summary>
     /// A picture is read in the background: none at first, the image's once it is read; a slice's is
     /// its rectangle of the image as it is; a new version of the file is read again, the last picture
     /// shown meanwhile; and a file that is no image has none.

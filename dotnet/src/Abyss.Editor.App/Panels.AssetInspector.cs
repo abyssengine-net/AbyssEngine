@@ -2500,10 +2500,11 @@ internal sealed partial class Panels
     /// A material's picture, at its inspector's foot: one of the engine's shapes drawn with it, picked
     /// by the buttons beside its name and kept for every material, turned round by dragging and moved
     /// in and out by the wheel; and its light, which off leaves the studio alone lighting it. A sprite's
-    /// material on a sprite, with neither shapes nor light. Its caret folds it away to its row, giving
-    /// the material's rows the room, and showing nothing meanwhile.
+    /// material on a sprite, with neither shapes nor light; an importer's mesh with no shapes. Its caret
+    /// folds it away to its row, giving the material's rows the room, and showing nothing meanwhile.
+    /// <paramref name="follow"/> tells the preview what it shows.
     /// </summary>
-    private void DrawMaterialPreview(MaterialFileViewModel file)
+    private void DrawMaterialPreview(Action<MaterialPreview> follow)
     {
         _materialPreviewFollowed = true;
         MaterialPreview preview = _editor.MaterialPreview;
@@ -2516,12 +2517,13 @@ internal sealed partial class Panels
             return;
         }
 
-        preview.Follow(file);
+        follow(preview);
 
-        // A sprite's or a UI element's material is shown flat on one, which no shape or light changes.
+        // A sprite's or a UI element's material is shown flat on one, which no shape or light changes;
+        // a mesh is its own shape.
         if (!preview.ShowsFlat)
         {
-            foreach (PreviewShape shape in MaterialPreview.Shapes)
+            foreach (PreviewShape shape in preview.ShowsMesh ? Array.Empty<PreviewShape>() : MaterialPreview.Shapes)
             {
                 PreviewFlow();
                 if (PreviewButton($"preview-shape:{shape}", ShapeIcon(shape), preview.Shape == shape, shape.ToString()))
@@ -3245,26 +3247,7 @@ internal sealed partial class Panels
             return;
         }
 
-        // Uploaded once for each picture, and drawn only once it has been: a frame naming a texture
-        // that was never set is refused whole.
-        if (!ReferenceEquals(_previewOf, import) || _previewVersion != import.PreviewVersion)
-        {
-            _previewOf = import;
-            _previewVersion = import.PreviewVersion;
-            _previewShown = false;
-
-            try
-            {
-                UploadTexture?.Invoke(PreviewTexture, preview.Width, preview.Height, preview.Pixels);
-                _previewShown = UploadTexture is not null;
-            }
-            catch (AbyssException refused)
-            {
-                Log.Write(LogSeverity.Warning, "texture", $"{import.Path}'s preview could not be shown: {refused.Message}");
-            }
-        }
-
-        if (_previewShown)
+        if (UploadPreview(import, import.PreviewVersion, preview, import.Path))
         {
             Vector2 size = FittedPicture(preview.Width, preview.Height, ImGui.GetTextLineHeightWithSpacing());
             Vector2 corner = ImGui.GetCursorScreenPos();
@@ -3286,6 +3269,33 @@ internal sealed partial class Panels
 
         PreviewLine(import.PreviewInfo, "preview-info");
         ImGui.PopID();
+    }
+
+    /// <summary>
+    /// Puts a texture's preview, <paramref name="picture"/>, in <see cref="PreviewTexture"/>: once for
+    /// each picture, told apart by what it is of and its <paramref name="version"/>. Whether it is
+    /// there to be drawn: a frame naming a texture that was never set is refused whole.
+    /// </summary>
+    private bool UploadPreview(object of, int version, TexturePreview picture, string path)
+    {
+        if (!ReferenceEquals(_previewOf, of) || _previewVersion != version)
+        {
+            _previewOf = of;
+            _previewVersion = version;
+            _previewShown = false;
+
+            try
+            {
+                UploadTexture?.Invoke(PreviewTexture, picture.Width, picture.Height, picture.Pixels);
+                _previewShown = UploadTexture is not null;
+            }
+            catch (AbyssException refused)
+            {
+                Log.Write(LogSeverity.Warning, "texture", $"{path}'s preview could not be shown: {refused.Message}");
+            }
+        }
+
+        return _previewShown;
     }
 
     /// <summary>
@@ -3424,7 +3434,7 @@ internal sealed partial class Panels
         Placed(_inspectorPlaces, "sizes");
         ImGui.EndChild();
         DrawPinnedApply(clip);
-        DrawSound(clip);
+        DrawSound(sound => sound.Follow(clip));
         ImGui.PopID();
     }
 
@@ -3548,9 +3558,10 @@ internal sealed partial class Panels
     /// A sound clip heard in its inspector, at its foot: its row of Play - Stop while it plays - and
     /// Loop, lit while it is on, and where it is and how long it is at the row's right end; a line of
     /// what its file holds; and its waveform filling the rest, a row a channel, the playhead a white
-    /// line, a click on it playing from there. Folded away, nothing is heard. See <see cref="SoundPreview"/>.
+    /// line, a click on it playing from there. Folded away, nothing is heard. See <see cref="SoundPreview"/>,
+    /// which <paramref name="follow"/> tells what it is of.
     /// </summary>
-    private void DrawSound(AudioClipViewModel clip)
+    private void DrawSound(Action<SoundPreview> follow)
     {
         // The row's right end, from its start.
         float right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
@@ -3562,7 +3573,7 @@ internal sealed partial class Panels
         }
 
         SoundPreview sound = _editor.Sounds;
-        sound.Follow(clip);
+        follow(sound);
         _soundFollowed = true;
 
         bool playing = sound.Playing;

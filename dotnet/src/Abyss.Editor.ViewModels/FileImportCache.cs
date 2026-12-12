@@ -60,7 +60,7 @@ public sealed class FileImportCache
     /// <summary>The folder of the imports, in the cache folder.</summary>
     public const string FolderName = ImportedOutput.Folder;
 
-    private const int ManifestVersion = 1;
+    private const int ManifestVersion = 2;
 
     private readonly Dictionary<AssetGuid, CachedImport> _entries = [];
 

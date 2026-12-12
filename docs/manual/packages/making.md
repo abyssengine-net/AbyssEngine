@@ -126,6 +126,8 @@ public partial struct BitmapFontSettings
 
 Each thing an import makes has a label, such as `Font` or `Sheet`, and is named `file#label`: `sprites/hero.ase#Sheet`. The first thing it makes is the file's own, so the file's path names it too. The Project panel shows what an import made under its file, with an image's slices after it.
 
+Pick one of them, or the file itself for its first, and the foot of the Inspector previews it as a file of its kind is previewed: an image's picture a mipmap and a channel at a time, a sound's waveform with **Play**, and a mesh or a material turned round by dragging.
+
 A file an importer reads can be ticked **Addressable** in its Inspector like any asset. Its key is of the kind its import made first, such as `FontAddress`, each image it made has a key under `Images`, each data asset one under `Data`, each sound one under `Sounds`, each prefab one under `Prefabs`, each mesh and material one under `Meshes` and `Materials`, and each clip one on the file's own key, as a model's do. The editor writes what an import made into the file's sidecar, so a build on another computer writes the same keys.
 
 An importer can make fonts, images, data assets, sounds, meshes, materials, animation clips and prefabs.

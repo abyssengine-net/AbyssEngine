@@ -138,7 +138,7 @@ internal sealed partial class Panels
 
             if (previewed is not null)
             {
-                DrawMaterialPreview(previewed);
+                DrawMaterialPreview(preview => preview.Follow(previewed));
             }
 
             ImGui.End();

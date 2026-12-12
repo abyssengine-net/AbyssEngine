@@ -294,8 +294,10 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// An image's tile in the Project panel is a picture of it once it is read, uploaded as a paint
-    /// texture of the panel's pictures, crisp for an image no larger than a picture is kept at; as a
-    /// line of the list too, where the same texture is drawn again.
+    /// texture of the panel's pictures, crisp for an image no larger than its tile. Where it is drawn
+    /// smaller than its pixels - on a smaller tile, or a line of the list - it is drawn from a copy
+    /// that small, smooth, in a texture of its own, so none of its pixels' rows is left out; each is
+    /// kept, and uploaded again by none.
     /// </summary>
     [Fact]
     public void AnImagesTileIsAPictureOfIt()
@@ -323,15 +325,28 @@ public sealed partial class PanelsTests
             },
         };
         editor.Project.OpenFolder(editor.Project.FolderAt("assets/sprites")!);
+        editor.Project.IconSize = 50;
+        Assert.Equal(64f, editor.Project.IconPixels);
         Settle(gui, panels);
         editor.Project.Thumbnails.Finish();
         Settle(gui, panels);
 
         Assert.Equal([(Panels.ThumbnailTextures, 64u, 64u, true)], uploads);
 
+        editor.Project.IconSize = ProjectViewModel.DefaultIconSize;
+        Settle(gui, panels);
+        Assert.Equal((Panels.ThumbnailTextures + 1, 48u, 48u, false), uploads[^1]);
+        uploads.Clear();
+
         editor.Project.IconSize = 0;
         Settle(gui, panels);
         Assert.True(editor.Project.IsList);
+        (uint texture, uint width, uint height, bool nearest) = Assert.Single(uploads);
+        Assert.Equal((Panels.ThumbnailTextures + 2, false), (texture, nearest));
+        Assert.True(width < 48 && width == height, $"a {width} by {height} copy, as small as the line");
+
+        editor.Project.IconSize = 50;
+        Settle(gui, panels);
         Assert.Single(uploads);
     }
 

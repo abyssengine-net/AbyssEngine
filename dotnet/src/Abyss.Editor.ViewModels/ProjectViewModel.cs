@@ -1541,7 +1541,7 @@ public sealed class ProjectViewModel
     {
         try
         {
-            if (_database.FileOf(material) is not { } file)
+            if ((ImportedMaterialFile(material) ?? _database.FileOf(material)) is not { } file)
             {
                 return null;
             }
@@ -1562,6 +1562,18 @@ public sealed class ProjectViewModel
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// The file in the cache a material an importer made is kept in, by its path as the world loads it
+    /// - <c>file#label</c>, or the file's own where it made a material first; null for any other path.
+    /// </summary>
+    private string? ImportedMaterialFile(string material)
+    {
+        string? label = AssetDatabase.Label(material);
+        return Files?.ModelPartsOf(AssetDatabase.Source(material))
+            .FirstOrDefault(part => part.Kind == Abyss.Core.ImportedKind.Material && (label is null ? part.Own : part.Label == label))?
+            .Artifact;
     }
 
     /// <summary>Every sound clip under the assets, by its path there, in order: what a build packs as one.</summary>
