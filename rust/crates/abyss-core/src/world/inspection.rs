@@ -635,6 +635,14 @@ impl AbyssWorld {
             values.push((crate::volumetric::DENSITY_CHOICE.to_owned(), json));
         }
 
+        // And a Particle Force Field's Vector Field; see `crate::particles::field`.
+        if crate::particles::field::is_force_field(world, id)
+            && let Some(json) =
+                crate::particles::field::vector_field_choice(world, &self.asset_registry, entity)
+        {
+            values.push((crate::particles::field::VECTOR_FIELD_CHOICE.to_owned(), json));
+        }
+
         // And a UI element's, which it keeps as it keeps a sprite's; see `crate::ui::image`.
         #[cfg(feature = "ui")]
         if crate::ui::image::is_image_node(world, id)
@@ -814,6 +822,16 @@ impl AbyssWorld {
         {
             let chosen = self.with_registry(|world, registry| {
                 crate::volumetric::choose_density(world, registry, entity, json)
+            });
+            return chosen;
+        }
+
+        // And a Particle Force Field's Vector Field.
+        if path == crate::particles::field::VECTOR_FIELD_CHOICE
+            && crate::particles::field::is_force_field(world, id)
+        {
+            let chosen = self.with_registry(|world, registry| {
+                crate::particles::field::choose_vector_field(world, registry, entity, json)
             });
             return chosen;
         }

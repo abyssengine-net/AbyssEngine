@@ -118,6 +118,24 @@ pub(super) fn made_of_gray(
     written(size, data, format, (size[0], size[1]), artifact)
 }
 
+/// [`made`] for texels made rather than cut from an image, four bytes of color each, `size` texels
+/// wide, tall and deep: a Curl noise texture's ways. Its red alone where its settings keep one
+/// channel.
+///
+/// # Errors
+///
+/// As [`made`].
+pub(super) fn made_of_colors(
+    colors: Vec<u8>,
+    size: [u32; 3],
+    wanted: &ImageImport,
+    artifact: &Path,
+) -> AbyssResult<ImportedTexture> {
+    let (single, format) = format_of(wanted);
+    let data = if single { colors.iter().step_by(4).copied().collect() } else { colors };
+    written(size, data, format, (size[0], size[1]), artifact)
+}
+
 /// Whether a 3D texture imported as `wanted` says keeps one channel, and the format it is in: R8,
 /// or four bytes of color, sRGB or not as its settings say.
 fn format_of(wanted: &ImageImport) -> (bool, ImportedFormat) {

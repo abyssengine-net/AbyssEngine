@@ -33,6 +33,23 @@ Each force can be a constant, a curve over the particle's life, or random (see [
 | | **Randomness** | Random tilt of each particle's swirl axis, from 0 to 1. |
 | **Drag** | **Strength** | Share of speed particles lose each second. |
 | | **Multiply by Size**, **Multiply by Velocity** | Slow bigger or faster particles more. |
+| **Vector Field** | **Volume Texture** | A [3D texture](../graphics/textures.md#3d-textures) of directions particles flow along. See [Vector fields](#vector-fields). |
+| | **Speed** | How hard the field pushes particles along its directions, in units per second squared. |
+| | **Attraction** | How strongly particles are made to follow the directions at **Speed**, from 0 to 1. At 1 they flow exactly along them. |
+
+## Vector fields
+
+A vector field makes particles flow, such as smoke curling through a room or sparks streaming around a magic circle. It's a 3D texture whose red, green and blue are a direction along the field's X, Y and Z: 0 is -1, 128 is about 0 and 255 is 1, as in a normal map. A texture of a single channel pushes along X only.
+
+The texture is stretched over the box around the field's reach: the cube around a sphere or a box, the upper half of it for a hemisphere, and a cylinder's length along Y. Its first row is at the bottom, as a Fog Volume's density texture lies. It turns and scales with the field.
+
+To make one without other tools:
+
+1. In the Project panel, choose **+ ▸ Texture ▸ Noise Texture**.
+2. Set **Kind** to **Curl**, which also sets **Texture Type** to **Default** to keep red, green and blue. Set **Texture Shape** to **3D** and click **Apply**.
+3. Drop the texture on the field's **Volume Texture**.
+
+Curl noise swirls without gathering particles in one place or emptying another. Its **Frequency** sets how many swirls fit across the field.
 
 ## External Forces
 

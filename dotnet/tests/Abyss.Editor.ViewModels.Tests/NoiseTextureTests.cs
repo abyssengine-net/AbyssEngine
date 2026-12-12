@@ -82,6 +82,7 @@ public sealed class NoiseTextureTests : IDisposable
         }
 
         Assert.Contains("\"kind\": \"perlinCellular\"", new NoiseFile { Kind = NoiseTextureKind.PerlinCellular }.ToJson(), StringComparison.Ordinal);
+        Assert.Contains("\"kind\": \"curl\"", new NoiseFile { Kind = NoiseTextureKind.Curl }.ToJson(), StringComparison.Ordinal);
         Assert.Equal(new NoiseFile(), NoiseFile.Read("""{ "abyssNoise": 1 }"""));
         Assert.Equal(new NoiseFile(), NoiseFile.Read(NoiseFile.New));
         Assert.Null(NoiseFile.Read("""{ "abyssNoise": 2 }"""));
@@ -154,6 +155,15 @@ public sealed class NoiseTextureTests : IDisposable
         Assert.Equal((0.5f, 0.5f), (noise.BlackPoint, noise.WhitePoint));
         noise.Fractal = NoiseTextureFractal.None;
         Assert.False(noise.HasOctaves);
+        Assert.True(noise.IsShaped);
+        ImportTextureType kept = import.TextureType;
+        import.TextureType = ImportTextureType.SingleChannel;
+        import.SetNoiseKind(NoiseTextureKind.Curl);
+        Assert.Equal(NoiseTextureKind.Curl, noise.Kind);
+        Assert.Equal(ImportTextureType.Default, import.TextureType);
+        Assert.False(noise.IsShaped, "Curl noise's ways are not shaped by its black and white points or Invert");
+        import.SetNoiseKind(NoiseTextureKind.Cellular);
+        import.TextureType = kept;
 
         // Applied: its file written, and imported again.
         Assert.True(import.Save());

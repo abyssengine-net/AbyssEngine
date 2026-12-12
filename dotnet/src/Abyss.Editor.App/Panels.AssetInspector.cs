@@ -2730,7 +2730,7 @@ internal sealed partial class Panels
         BeginSettings(applied: true, previewed: true);
         if (import.Noise is { } noise)
         {
-            DrawNoise(noise, import.IsVolume);
+            DrawNoise(noise, import);
         }
 
         if (import.Packed is { } packed)
@@ -2750,8 +2750,9 @@ internal sealed partial class Panels
     /// as well where it is a 3D texture - and how it is shaped, held until Apply as the import settings
     /// below them are.
     /// </summary>
-    private void DrawNoise(NoiseViewModel noise, bool deep)
+    private void DrawNoise(NoiseViewModel noise, ImportViewModel import)
     {
+        bool deep = import.IsVolume;
         if (!ImGui.CollapsingHeader("Noise", ImGuiTreeNodeFlags.DefaultOpen))
         {
             return;
@@ -2762,7 +2763,7 @@ internal sealed partial class Panels
             Wrapped(problem, WarningColor);
         }
 
-        Choose("Kind", NoiseViewModel.KindOptions, noise.Kind, chosen => noise.Kind = chosen, NoiseKindName);
+        Choose("Kind", NoiseViewModel.KindOptions, noise.Kind, import.SetNoiseKind, NoiseKindName);
         Placed(_inspectorPlaces, "noise:Kind");
         uint largest = deep ? NoiseFile.MostVolumeSide : NoiseFile.MostFlatSide;
         NoiseNumber("Width", "How wide it is, in texels", noise.Width, 1, largest, value => noise.Width = (uint)value);
@@ -2783,6 +2784,7 @@ internal sealed partial class Panels
         NoiseNumber("Gain", "How much fainter each octave is than the last, from 0 to 1", noise.Gain, 0, 1, value => noise.Gain = (float)value, fraction: true);
         ImGui.EndDisabled();
 
+        ImGui.BeginDisabled(!noise.IsShaped);
         NoiseNumber("Black Point", "The value at and below which it is black, from 0 to 1", noise.BlackPoint, 0, 1, value => noise.BlackPoint = (float)value, fraction: true);
         NoiseNumber("White Point", "The value at and above which it is white, from 0 to 1", noise.WhitePoint, 0, 1, value => noise.WhitePoint = (float)value, fraction: true);
         bool invert = noise.Invert;
@@ -2792,6 +2794,7 @@ internal sealed partial class Panels
         }
 
         Placed(_inspectorPlaces, "noise:Invert");
+        ImGui.EndDisabled();
     }
 
     /// <summary>

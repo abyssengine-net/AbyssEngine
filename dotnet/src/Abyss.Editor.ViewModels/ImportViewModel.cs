@@ -1380,6 +1380,25 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     /// <summary>A noise texture's own settings, which its file holds; null for any other image.</summary>
     public NoiseViewModel? Noise { get; }
 
+    /// <summary>
+    /// Makes its noise of <paramref name="kind"/>, where it is a noise texture: Curl noise's ways are
+    /// its red, green and blue, which a texture kept as one channel would lose, so one is kept as
+    /// color from then on.
+    /// </summary>
+    public void SetNoiseKind(NoiseTextureKind kind)
+    {
+        if (Noise is null)
+        {
+            return;
+        }
+
+        Noise.Kind = kind;
+        if (kind == NoiseTextureKind.Curl && TextureType == ImportTextureType.SingleChannel)
+        {
+            TextureType = ImportTextureType.Default;
+        }
+    }
+
     /// <summary>A packed texture's channels, which its file holds; null for any other image.</summary>
     public PackedTextureViewModel? Packed { get; }
 

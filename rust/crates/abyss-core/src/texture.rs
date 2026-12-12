@@ -1599,19 +1599,27 @@ pub fn source(source: &Path, largest: u32) -> AbyssResult<Source> {
     }
 
     // A noise texture's picture is its noise, flat, made at the size shown: a lattice is as many
-    // cells across at any size.
+    // cells across at any size; Curl noise's, its ways as colors.
     if source.to_str().is_some_and(is_noise) {
         let made = noise::Noise::read(source)?;
         let (width, height) = fit(made.width, made.height, largest);
-        let gray = made.texels(width, height, 1);
+        let pixels = if made.kind == noise::NoiseKind::Curl {
+            made.ways(width, height, 1)
+        } else {
+            made.texels(width, height, 1)
+                .iter()
+                .flat_map(|&value| [value, value, value, u8::MAX])
+                .collect()
+        };
         return Ok(Source {
             width,
             height,
             source_width: made.width,
             source_height: made.height,
-            pixels: gray.iter().flat_map(|&value| [value, value, value, u8::MAX]).collect(),
+            pixels,
         });
     }
+
     if source.to_str().is_some_and(is_packed) {
         return Err(refused(source, PACKED_ALONE));
     }

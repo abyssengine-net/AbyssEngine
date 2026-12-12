@@ -116,8 +116,86 @@ fn every_kind_is_seamless() {
     }
 }
 
+/// Curl noise's ways, decoded as a Vector Field reads them.
+fn ways_of(colors: &[u8]) -> Vec<[f32; 3]> {
+    let way = |byte: u8| f32::from(byte) / 127.5 - 1.0;
+    colors
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|texel| [way(texel[0]), way(texel[1]), way(texel[2])])
+        .collect()
+}
+
+/// Curl noise swirls: its ways spread and gather a small part of how much they change, as a
+/// curl's do not at all, running on across every seam; the strongest is about a unit long, each
+/// texel opaque; and a flat one's ways lie in its plane. A file of it imports as a 3D texture of
+/// color, and its picture is its ways as colors.
+#[test]
+fn curl_noise_swirls_and_neither_gathers_nor_spreads() {
+    let side = 24u32;
+    let noise = Noise { kind: NoiseKind::Curl, frequency: 2, octaves: 2, ..Noise::default() };
+    let colors = noise.ways(side, side, side);
+    assert!(colors.as_chunks::<4>().0.iter().all(|texel| texel[3] == u8::MAX));
+    let ways = ways_of(&colors);
+    let longest = ways
+        .iter()
+        .map(|way| way.iter().map(|part| part * part).sum::<f32>().sqrt())
+        .fold(0.0, f32::max);
+    assert!((longest - 1.0).abs() < 0.02, "the strongest a unit long: {longest}");
+
+    // How much they spread, and how much they change, from each texel's neighbors, wrapping.
+    let n = side as i64;
+    let at = |x: i64, y: i64, z: i64| {
+        let wrap = |side: i64| side.rem_euclid(n) as usize;
+        ways[(wrap(z) * n as usize + wrap(y)) * n as usize + wrap(x)]
+    };
+    let (mut spread, mut change) = (0.0f32, 0.0f32);
+    for z in 0..n {
+        for y in 0..n {
+            for x in 0..n {
+                let d = |axis: usize, part: usize| {
+                    let step = |s: i64| match axis {
+                        0 => at(x + s, y, z),
+                        1 => at(x, y + s, z),
+                        _ => at(x, y, z + s),
+                    };
+                    (step(1)[part] - step(-1)[part]) / 2.0
+                };
+                spread += (d(0, 0) + d(1, 1) + d(2, 2)).abs();
+                change += (0..3)
+                    .map(|axis| (0..3).map(|part| d(axis, part).abs()).sum::<f32>())
+                    .sum::<f32>();
+            }
+        }
+    }
+    assert!(spread < change * 0.05, "spreads {spread} of {change}");
+
+    let flat = ways_of(&noise.ways(32, 32, 1));
+    assert!(flat.iter().all(|way| way[2].abs() < 0.01), "a flat one's ways in its plane");
+    assert!(flat.iter().any(|way| way[0] < -0.3) && flat.iter().any(|way| way[1] > 0.3));
+
+    let root = folder("curl");
+    let file = written(
+        &root,
+        "swirl",
+        r#"{ "abyssNoise": 1, "kind": "curl", "width": 16, "height": 16, "depth": 8 }"#,
+    );
+    let volume = ImportSettings {
+        shape: ImportShape::Volume as u32,
+        compression: ImportCompression::Uncompressed as u32,
+        ..Default::default()
+    };
+    let deep = import(&file, &volume, &root.join("swirl.ktx2")).unwrap();
+    assert_eq!((deep.width, deep.height, deep.depth), (16, 16, 8));
+    assert_ne!(deep.format, ImportedFormat::R8 as u32, "a 3D texture of color");
+    let picture = source(&file, 16).unwrap();
+    assert!(picture.pixels.chunks(4).any(|pixel| pixel[0] != pixel[1]), "its ways as colors");
+}
+
 /// The kinds are each their own; turned over, each texel is white's other side; and black and
 /// white points that meet leave black and white alone.
+
 #[test]
 fn a_noise_is_shaped_by_its_settings() {
     let of = |kind| Noise { kind, ..Noise::default() }.texels(32, 32, 1);

@@ -90,6 +90,9 @@ public sealed class NoiseViewModel
     /// <summary>Whether its octaves, lacunarity and gain mean anything: unless it is one octave.</summary>
     public bool HasOctaves => _noise.Fractal != NoiseTextureFractal.None;
 
+    /// <summary>Whether its black and white points and Invert shape it: not Curl noise's ways, which they would bend.</summary>
+    public bool IsShaped => _noise.Kind != NoiseTextureKind.Curl;
+
     /// <summary>How many octaves add up.</summary>
     public uint Octaves
     {

@@ -6,8 +6,8 @@ namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// The Particle Force Field's Inspector: its shape and reach, a cylinder's Length while it is one;
-/// then Direction, Gravity, Rotation and Drag, each a group of its own, their numbers a constant, a
-/// curve or random between two as the emitter's are.
+/// then Direction, Gravity, Rotation, Drag and Vector Field, each a group of its own, their numbers a
+/// constant, a curve or random between two as the emitter's are.
 /// </summary>
 public sealed class ForceFieldEditorTests
 {
@@ -49,6 +49,9 @@ public sealed class ForceFieldEditorTests
                 Number("rotation_speed"),
                 Number("rotation_attraction", """{"Constant":0.5}"""),
                 Number("drag"),
+                new(new ComponentChoice(ForceFieldEditor.VectorField, []), "null"),
+                Number("vector_field_speed", """{"Constant":1.0}"""),
+                Number("vector_field_attraction", """{"Constant":0.5}"""),
             ],
         };
     }
@@ -58,15 +61,16 @@ public sealed class ForceFieldEditorTests
         var inspector = new InspectorViewModel();
         inspector.Apply(Snapshots.Of(1, [Snapshots.Entity(1)], selected: 1, components: [Field(shape)]));
         IReadOnlyList<InspectorRow> rows = inspector.Sections.Single(section => section.Title == "Particle Force Field").Rows!;
-        Assert.Equal(["Direction", "Gravity", "Rotation", "Drag"], rows.OfType<GroupRow>().Select(group => group.Label));
-        Assert.Equal(7, rows.OfType<ParticleNumberRow>().Count());
+        Assert.Equal(["Direction", "Gravity", "Rotation", "Drag", "Vector Field"], rows.OfType<GroupRow>().Select(group => group.Label));
+        Assert.Equal(9, rows.OfType<ParticleNumberRow>().Count());
         return [.. rows.Where(row => row is not ShownWhileRow { Shown: false }).Select(row => row.Code)];
     }
 
     /// <summary>
     /// Its shape and reach first, a cylinder's Length while it is one; then each force in its group:
     /// Direction's X, Y and Z, Gravity's Strength and Focus, Rotation's Speed, Attraction and
-    /// Randomness, and Drag's Strength, by size and by speed.
+    /// Randomness, Drag's Strength, by size and by speed, and Vector Field's 3D texture, Speed and
+    /// Attraction.
     /// </summary>
     [Fact]
     public void ItsShapeAndEachForceAreShownInTheirGroups()
@@ -77,6 +81,7 @@ public sealed class ForceFieldEditorTests
             "Gravity", "gravity", "gravity_focus",
             "Rotation", "rotation_speed", "rotation_attraction", "rotation_randomness",
             "Drag", "drag", "drag_by_size", "drag_by_speed",
+            "Vector Field", ForceFieldEditor.VectorField, "vector_field_speed", "vector_field_attraction",
         ];
         Assert.Equal(["shape", "start_range", "end_range", .. forces], Shown("Sphere"));
         Assert.Equal(["shape", "start_range", "end_range", "length", .. forces], Shown("Cylinder"));
@@ -113,7 +118,11 @@ public sealed class ForceFieldEditorTests
 
         IReadOnlyList<InspectorRow> field = RowsOf(loaded.Entities[0], "Particle Force Field");
         Assert.Contains(field, row => row.Code == "length" && row is ShownWhileRow { Shown: true });
-        Assert.Equal(7, field.OfType<ParticleNumberRow>().Count());
+        Assert.Equal(9, field.OfType<ParticleNumberRow>().Count());
+        SpriteImageRow vectors = field.OfType<SpriteImageRow>().Single();
+        Assert.Equal(("Volume Texture", ForceFieldEditor.VectorField, "None"), (vectors.Label, vectors.Code, vectors.Empty));
+        Assert.True(vectors.Volumes);
+        Assert.False(vectors.OffersShapes || vectors.Cubemaps);
 
         IReadOnlyList<InspectorRow> emitter = RowsOf(loaded.Entities[1], "Particle Emitter");
         ParticleModuleRow forces = emitter.OfType<ParticleModuleRow>().Single(row => row.Code == "external_forces");

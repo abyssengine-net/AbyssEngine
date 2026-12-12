@@ -58,6 +58,11 @@ pub enum NoiseKind {
     Cellular,
     /// Perlin noise lifted by Cellular's cells: billows, as clouds have (Perlin-Worley noise).
     PerlinCellular,
+    /// Ways that swirl and never gather or spread: the curl of three Perlin noises (Robert
+    /// Bridson's curl noise), a way a texel - red, green and blue from 0 to 255 a way from -1 to
+    /// 1 - which a Particle Force Field's Vector Field carries particles along. A flat one's ways
+    /// lie in its plane, its blue none. Its black and white points and Invert do not shape it.
+    Curl,
 }
 
 /// How its octaves add up.
@@ -185,16 +190,8 @@ impl Noise {
     /// slice by slice from the first: the noise as deep as `depth` where it is more than one, a
     /// flat slice of it where it is one.
     pub fn texels(&self, width: u32, height: u32, depth: u32) -> Vec<u8> {
-        // A flat texture's texels are square, so its cells are as wide along its shorter side; a 3D
-        // one fills a box, which stretches it to the box's own shape, so each of its sides holds as
-        // many cells whatever its texels.
         let deep = depth > 1;
-        let longest = width.max(height);
-        let cells = |side: u32| {
-            ((self.frequency as f32 * side as f32 / longest as f32).round() as u32).max(1)
-        };
-        let lattice = if deep { [self.frequency; 3] } else { [cells(width), cells(height), 1] };
-
+        let lattice = self.lattice(width, height, deep);
         let mut texels = vec![0u8; (width * height * depth) as usize];
         let rows = (height * depth) as usize;
         let threads = std::thread::available_parallelism().map_or(1, usize::from).min(rows);
@@ -221,6 +218,98 @@ impl Noise {
         texels
     }
 
+    /// Its texels as Curl noise's ways, four bytes each - red, green and blue from 0 to 255 a way
+    /// from -1 to 1, the strongest a unit long - in the order [`texels`](Self::texels) gives them:
+    /// the curl of three of its octaves' Perlin noises, as deep as `depth` where it is more than
+    /// one; a flat one's the curl of one, in its plane.
+    pub fn ways(&self, width: u32, height: u32, depth: u32) -> Vec<u8> {
+        let deep = depth > 1;
+        let lattice = self.lattice(width, height, deep);
+        // A quarter of a texel either way, across which the noise is smooth.
+        let step = 0.25 / width.max(height).max(depth) as f32;
+        let mut ways = vec![[0.0f32; 3]; (width * height * depth) as usize];
+        let rows = (height * depth) as usize;
+        let threads = std::thread::available_parallelism().map_or(1, usize::from).min(rows);
+        let band = rows.div_ceil(threads);
+        std::thread::scope(|scope| {
+            for (first, out) in ways.chunks_mut(band * width as usize).enumerate() {
+                scope.spawn(move || {
+                    for (row, line) in out.chunks_mut(width as usize).enumerate() {
+                        let row = (first * band + row) as u32;
+                        let (y, z) = (row % height, row / height);
+                        let at_z = if deep { (z as f32 + 0.5) / depth as f32 } else { FLAT_DEPTH };
+                        for (x, way) in line.iter_mut().enumerate() {
+                            let at = [
+                                (x as f32 + 0.5) / width as f32,
+                                (y as f32 + 0.5) / height as f32,
+                                at_z,
+                            ];
+                            // How potential `which` slopes along `axis`, from either side.
+                            let slope = |which: u32, axis: usize| {
+                                let (mut ahead, mut behind) = (at, at);
+                                ahead[axis] += step;
+                                behind[axis] -= step;
+                                (self.potential(ahead, lattice, deep, which)
+                                    - self.potential(behind, lattice, deep, which))
+                                    / (2.0 * step)
+                            };
+                            *way = if deep {
+                                [
+                                    slope(2, 1) - slope(1, 2),
+                                    slope(0, 2) - slope(2, 0),
+                                    slope(1, 0) - slope(0, 1),
+                                ]
+                            } else {
+                                [slope(0, 1), -slope(0, 0), 0.0]
+                            };
+                        }
+                    }
+                });
+            }
+        });
+
+        let length = |way: &[f32; 3]| way.iter().map(|part| part * part).sum::<f32>().sqrt();
+        let longest = ways.iter().map(length).fold(0.0, f32::max);
+        let scale = if longest > 0.0 { 1.0 / longest } else { 0.0 };
+        let byte = |part: f32| ((part * scale).clamp(-1.0, 1.0) * 127.5 + 127.5).round() as u8;
+        ways.iter().flat_map(|way| [byte(way[0]), byte(way[1]), byte(way[2]), u8::MAX]).collect()
+    }
+
+    /// How many cells of its first octave lie across a texture `width` by `height`, and as deep as
+    /// it is where `deep`. A flat texture's texels are square, so its cells are as wide along its
+    /// shorter side; a 3D one fills a box, which stretches it to the box's own shape, so each of its
+    /// sides holds as many cells whatever its texels.
+    fn lattice(&self, width: u32, height: u32, deep: bool) -> [u32; 3] {
+        let longest = width.max(height);
+        let cells = |side: u32| {
+            ((self.frequency as f32 * side as f32 / longest as f32).round() as u32).max(1)
+        };
+        if deep { [self.frequency; 3] } else { [cells(width), cells(height), 1] }
+    }
+
+    /// Curl noise's potential `which`, of three, at `at`: its octaves' Perlin noise summed as fBm,
+    /// each potential of its own seed, not shaped or clamped, so it slopes everywhere.
+    fn potential(&self, at: [f32; 3], lattice: [u32; 3], deep: bool, which: u32) -> f32 {
+        let octaves = if self.fractal == Fractal::None { 1 } else { self.octaves };
+        let (mut sum, mut amplitude) = (0.0, 1.0);
+        let mut cells = lattice;
+        for octave in 0..octaves {
+            let seed = self
+                .seed
+                .wrapping_add(octave.wrapping_mul(0x9E37_79B9))
+                .wrapping_add(which.wrapping_mul(0x632B_E5AB));
+            let point = core::array::from_fn(|axis| {
+                if axis == 2 && !deep { at[axis] } else { at[axis] * cells[axis] as f32 }
+            });
+            sum += amplitude * gradients(point, cells, seed);
+            amplitude *= self.gain;
+            cells = core::array::from_fn(|axis| {
+                if axis == 2 && !deep { 1 } else { cells[axis].saturating_mul(self.lacunarity) }
+            });
+        }
+        sum
+    }
+
     /// Its value at `at`, each side from 0 to 1 across the texture, on a first lattice of
     /// `lattice` cells: its octaves added up, shaped by its black and white points, turned over
     /// where it says. From 0 to 1.
@@ -234,7 +323,7 @@ impl Noise {
                 if axis == 2 && !deep { at[axis] } else { at[axis] * cells[axis] as f32 }
             });
             let mut here = match self.kind {
-                NoiseKind::Perlin => perlin(point, cells, seed),
+                NoiseKind::Perlin | NoiseKind::Curl => perlin(point, cells, seed),
                 NoiseKind::Value => value(point, cells, seed),
                 NoiseKind::Cellular => cellular(point, cells, seed),
                 NoiseKind::PerlinCellular => {
@@ -293,8 +382,19 @@ pub(super) fn made(
                 &format!("a 3D noise texture is at most {MOST_VOLUME_SIDE} texels a side"),
             ));
         }
+        let size = [width, height, noise.depth];
+        if noise.kind == NoiseKind::Curl {
+            let ways = noise.ways(width, height, noise.depth);
+            return super::volume::made_of_colors(ways, size, wanted, artifact);
+        }
         let gray = noise.texels(width, height, noise.depth);
-        return super::volume::made_of_gray(gray, [width, height, noise.depth], wanted, artifact);
+        return super::volume::made_of_gray(gray, size, wanted, artifact);
+    }
+
+    if noise.kind == NoiseKind::Curl {
+        let colors = image::RgbaImage::from_raw(width, height, noise.ways(width, height, 1))
+            .ok_or_else(|| refused(source, "its texels are not as many as its size says"))?;
+        return super::made(image::DynamicImage::ImageRgba8(colors), wanted, target, artifact);
     }
 
     let gray = image::GrayImage::from_raw(width, height, noise.texels(width, height, 1))
@@ -356,6 +456,13 @@ fn split(point: [f32; 3]) -> ([i64; 3], [f32; 3]) {
 
 /// Gradient noise at `point`, in cells, on a lattice wrapping round `cells`: from 0 to 1.
 fn perlin(point: [f32; 3], cells: [u32; 3], seed: u32) -> f32 {
+    // Most of it lies within +/-0.75, which is spread over the whole range.
+    (0.5 + gradients(point, cells, seed) / 1.5).clamp(0.0, 1.0)
+}
+
+/// Perlin's gradient noise at `point`, in cells, on a lattice wrapping round `cells`, as it is:
+/// about -1 to 1, and none at each lattice point.
+fn gradients(point: [f32; 3], cells: [u32; 3], seed: u32) -> f32 {
     let (cell, into) = split(point);
     let blend = into.map(fade);
     let mut total = 0.0;
@@ -371,9 +478,7 @@ fn perlin(point: [f32; 3], cells: [u32; 3], seed: u32) -> f32 {
             .product();
         total += weight * reach;
     }
-
-    // Most of it lies within +/-0.75, which is spread over the whole range.
-    (0.5 + total / 1.5).clamp(0.0, 1.0)
+    total
 }
 
 /// Value noise at `point`, in cells, on a lattice wrapping round `cells`: from 0 to 1.

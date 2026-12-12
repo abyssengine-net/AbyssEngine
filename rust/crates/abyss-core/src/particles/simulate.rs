@@ -9,7 +9,10 @@
 //! goes as play starts and as it stops: while the game is edited the runs are the editor's preview's
 //! ([`super::ParticlePreview`]), and the game's begin afresh.
 
+use bevy_asset::{AssetEvent, Assets};
+use bevy_ecs::message::Messages;
 use bevy_ecs::prelude::*;
+use bevy_image::Image;
 use bevy_math::{Affine3A, Vec3, Vec4};
 use bevy_platform::collections::{HashMap, HashSet};
 use bevy_time::Time;
@@ -19,7 +22,7 @@ use super::colliders::{ColliderProvider, ParticleCast, ParticleColliders, Partic
 use super::collision::{
     CollisionPlane, ParticleCollisionMode, ParticlePlane, met_plane, planes_of, radius_of, respond,
 };
-use super::field::{FieldAt, ParticleForceField, fields_of, pushed};
+use super::field::{FieldAt, ParticleForceField, VectorGrids, fields_of, pushed};
 use super::subemitter::{Fired, Firing, ParticleSubEmitter, SubEmitterTrigger};
 use super::trails::{Trail, TrailMode, follow};
 use super::{
@@ -1101,7 +1104,16 @@ pub(crate) fn simulate(
     colliders: Option<Res<ParticleColliders>>,
     mut runs: ResMut<ParticleRuns>,
     emitters: Query<(Entity, &ParticleEmitter, &GlobalTransform), GamesOrPrepared>,
+    images: Option<Res<Assets<Image>>>,
+    image_events: Option<Res<Messages<AssetEvent<Image>>>>,
+    mut grids: Local<VectorGrids>,
 ) {
+    // Every frame, whatever plays: a texture changed while nothing read it is read again once
+    // something does.
+    if let Some(events) = image_events.as_deref() {
+        grids.forget_changed(events);
+    }
+
     let mode = play.map_or(GameMode::Playing, |play| play.mode());
     let editing = mode == GameMode::Editing;
     let asked = requests.take();
@@ -1165,7 +1177,7 @@ pub(crate) fn simulate(
         Vec::new()
     };
     let fields = if emitters.iter().any(|(_, emitter, _)| emitter.external_forces.is_some()) {
-        fields_of(&forces)
+        fields_of(&forces, images.as_deref(), &mut grids)
     } else {
         Vec::new()
     };

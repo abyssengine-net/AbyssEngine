@@ -299,6 +299,16 @@ fn kept_choices(type_id: TypeId) -> Vec<Choice> {
         });
     }
 
+    // A Particle Force Field's Vector Field, kept as a Fog Volume's density texture is; see
+    // `crate::particles::field`.
+    if type_id == TypeId::of::<crate::particles::field::ParticleForceField>() {
+        choices.push(Choice {
+            path: crate::particles::field::VECTOR_FIELD_CHOICE.to_owned(),
+            type_id: TypeId::of::<bevy_asset::Handle<bevy_image::Image>>(),
+            variants: Vec::new(),
+        });
+    }
+
     // A UI element's material, which the engine keeps as it keeps an image; see
     // `crate::ui::material`.
     #[cfg(feature = "ui")]

@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>What a noise texture is made of: the kinds of <see cref="Abyss.Core.Noise"/> that tile, by its names.</summary>
+/// <summary>What a noise texture is made of: the kinds of <see cref="Abyss.Core.Noise"/> that tile, by its names, and Curl noise's ways.</summary>
 public enum NoiseTextureKind
 {
     /// <summary>Smooth hills and hollows: gradients at a lattice's points, blended.</summary>
@@ -17,6 +17,9 @@ public enum NoiseTextureKind
 
     /// <summary>Perlin noise lifted by Cellular's cells: billows, as clouds have (Perlin-Worley noise).</summary>
     PerlinCellular,
+
+    /// <summary>Ways that swirl and never gather or spread, a way a texel as its red, green and blue: what a Particle Force Field's Vector Field carries particles along.</summary>
+    Curl,
 }
 
 /// <summary>How a noise texture's octaves add up, as <see cref="Abyss.Core.NoiseFractal"/>'s do.</summary>
