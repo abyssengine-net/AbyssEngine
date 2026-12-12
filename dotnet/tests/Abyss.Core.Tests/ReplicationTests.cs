@@ -102,7 +102,7 @@ public sealed class ReplicationTests : IDisposable
         return world;
     }
 
-    /// <summary>Frames of every world, as the engine runs them, until <paramref name="done"/> says so; five seconds at most.</summary>
+    /// <summary>Frames of every world, as the engine runs them, until <paramref name="done"/> says so; twenty seconds at most.</summary>
     private static void Frames(World[] worlds, Func<bool> done)
     {
         var clock = Stopwatch.StartNew();
@@ -117,7 +117,8 @@ public sealed class ReplicationTests : IDisposable
                 world.Tick();
             }
 
-            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), "it never came");
+            // A second alone; every test project at once on one machine has taken more than five.
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), "it never came");
             Thread.Sleep(2);
         }
     }
