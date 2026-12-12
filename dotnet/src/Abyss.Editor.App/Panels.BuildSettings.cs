@@ -598,7 +598,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup(DeleteProfileTitle);
         }
 
-        if (!ImGui.BeginPopupModal(DeleteProfileTitle, ImGuiWindowFlags.AlwaysAutoResize))
+        if (!Dialogs.Begin(DeleteProfileTitle, ImGuiWindowFlags.AlwaysAutoResize))
         {
             return;
         }
@@ -647,7 +647,7 @@ internal sealed partial class Panels
         float em = ImGui.GetFontSize();
         bool open = true;
         ImGui.SetNextWindowSize(new Vector2(em * 36f, em * 28f), ImGuiCond.Appearing);
-        if (!ImGui.BeginPopupModal(Id, ref open))
+        if (!Dialogs.Begin(Id, ref open))
         {
             return;
         }

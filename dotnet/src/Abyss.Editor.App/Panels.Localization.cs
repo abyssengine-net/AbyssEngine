@@ -547,7 +547,7 @@ internal sealed partial class Panels
 
         bool open = true;
         ImGui.SetNextWindowSizeConstraints(new Vector2(ImGui.GetFontSize() * 24f, 0f), new Vector2(ImGui.GetFontSize() * 48f, float.MaxValue));
-        if (!ImGui.BeginPopupModal("Import Spreadsheets", ref open, ImGuiWindowFlags.AlwaysAutoResize))
+        if (!Dialogs.Begin("Import Spreadsheets", ref open, ImGuiWindowFlags.AlwaysAutoResize))
         {
             if (!open)
             {

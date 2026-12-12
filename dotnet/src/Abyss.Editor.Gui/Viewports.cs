@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using Abyss.Core;
 using Abyss.DearImGui;
 
@@ -536,6 +537,7 @@ public sealed unsafe partial class GuiRuntime
     {
         ImGui.UpdatePlatformWindows();
         Rethrow();
+        HoldBehindDialog();
 
         uint drawn = 0;
 
@@ -574,6 +576,7 @@ public sealed unsafe partial class GuiRuntime
             return;
         }
 
+        LetGo();
         ImGui.DestroyPlatformWindows();
 
         if (ReferenceEquals(s_platform, this))
@@ -590,6 +593,200 @@ public sealed unsafe partial class GuiRuntime
         ExceptionDispatchInfo? failure = _failure;
         _failure = null;
         failure?.Throw();
+    }
+
+    // -------------------------------------------------------------------------------------------
+    // A dialog's window
+    // -------------------------------------------------------------------------------------------
+
+    /// <summary>The window the dialog open now is in; see <see cref="DialogWindow"/>.</summary>
+    private WindowId? _dialog;
+
+    /// <summary>The dialog's window once it has been brought in front of the rest, which is once per dialog.</summary>
+    private WindowId? _raised;
+
+    /// <summary>The editor's windows behind the dialog open now; see <see cref="IsBehindDialog"/>.</summary>
+    private readonly HashSet<WindowId> _behind = [];
+
+    /// <summary>The windows the system was told to take no input, by their handles, to be let go of again: Windows only.</summary>
+    private readonly HashSet<ulong> _disabled = [];
+
+    /// <summary>Whether one of the windows behind the dialog had the keyboard as the last frame began.</summary>
+    private bool _behindHadFocus;
+
+    /// <summary>
+    /// The window the dialog open now is in (see <see cref="Dialogs"/>), or null while none is open, or while it
+    /// is drawn in the main window, where panels are not torn off.
+    /// </summary>
+    public WindowId? DialogWindow => _dialog;
+
+    /// <summary>
+    /// Whether a window of the editor's waits behind the dialog open now: the main window, as
+    /// <see cref="WindowId.Primary"/>, and every panel's, but not a list or a tooltip the dialog itself opened.
+    /// </summary>
+    /// <param name="window">One of the editor's windows.</param>
+    public bool IsBehindDialog(WindowId window) => _behind.Contains(window);
+
+    /// <summary>
+    /// Keeps the dialog open now above every window of the editor's and the rest behind it, as the platform's
+    /// own dialogs are. After the library has made this frame's windows.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The library already takes the pointer from everything behind a dialog and dims it
+    /// (<c>imgui.cpp:6434-6446</c> at <c>v1.93.1-docking</c>), but cannot stop the platform bringing a panel's
+    /// window in front of the dialog's when it is clicked, or moving and sizing it by its frame. On Windows the
+    /// windows behind are disabled, as a system message box disables its program's: a click on one flashes the
+    /// dialog and brings it forward. A Mac and X11 have nothing like it for windows that go on drawing; there
+    /// the dialog floats above the rest (<see cref="MacDesktop.KeepAboveAll"/>, <see cref="X11Desktop.MakeModal"/>)
+    /// and is given the keyboard back whenever one of them takes it.
+    /// </para>
+    /// <para>
+    /// The dialog's window is the one whose viewport the topmost dialog owns. A list or a tooltip it opens in a
+    /// window of its own is above it, and stays usable.
+    /// </para>
+    /// </remarks>
+    private void HoldBehindDialog()
+    {
+        ImGuiWindow* modal = ImGuiNative.igGetTopMostAndVisiblePopupModal();
+        ImGuiPlatformIO* platform = ImGuiNative.igGetPlatformIO_Nil();
+        var viewports = (ImGuiViewport**)platform->Viewports.Data;
+
+        // From one: the main viewport is no dialog's own.
+        WindowId? dialog = null;
+        for (int at = 1; modal != null && at < platform->Viewports.Size; at++)
+        {
+            if (((ImGuiViewportP*)viewports[at])->Window == modal)
+            {
+                dialog = WindowIn(viewports[at]);
+                break;
+            }
+        }
+
+        if (dialog != _dialog)
+        {
+            LetGo();
+            _dialog = dialog;
+        }
+
+        if (dialog is not { } shown)
+        {
+            return;
+        }
+
+        _behind.Clear();
+        _behind.Add(WindowId.Primary);
+        for (int at = 1; at < platform->Viewports.Size; at++)
+        {
+            ImGuiWindow* host = ((ImGuiViewportP*)viewports[at])->Window;
+            if (WindowIn(viewports[at]) is { } window
+                && window != shown
+                && (host == null || ImGuiNative.igIsWindowAbove(host, modal) == 0))
+            {
+                _behind.Add(window);
+            }
+        }
+
+        // Nothing is asked of the platform until the dialog's window is there to take the keyboard.
+        if (State(shown) is not { Created: true } made)
+        {
+            return;
+        }
+
+        Own(shown, made);
+        if (_raised != shown)
+        {
+            _raised = shown;
+            Raise(shown);
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            DisableBehind();
+        }
+        else
+        {
+            ReturnKeyboard(shown);
+        }
+    }
+
+    /// <summary>Brings a dialog's window in front of every window of the editor's and gives it the keyboard.</summary>
+    private void Raise(WindowId dialog)
+    {
+        if (OperatingSystem.IsWindows() && _world.HandleOf(dialog) is (WindowHandleKind.Win32, ulong window))
+        {
+            Desktop.Activate(window);
+        }
+        else if (OperatingSystem.IsMacOS() && _world.HandleOf(dialog) is (WindowHandleKind.AppKit, ulong view))
+        {
+            MacDesktop.KeepAboveAll(view);
+            MacDesktop.Activate(view);
+        }
+        else if (OperatingSystem.IsLinux() && _world.HandleOf(dialog) is (WindowHandleKind.Xlib, ulong shown))
+        {
+            X11Desktop.MakeModal(shown);
+            X11Desktop.Activate(shown);
+        }
+    }
+
+    /// <summary>Disables the windows behind the dialog, and enables again any that is no longer behind it.</summary>
+    [SupportedOSPlatform("windows")]
+    private void DisableBehind()
+    {
+        var handles = new HashSet<ulong>();
+        foreach (WindowId window in _behind)
+        {
+            (WindowHandleKind Kind, ulong Handle)? handle = window.IsPrimary ? _world.WindowHandle() : _world.HandleOf(window);
+            if (handle is (WindowHandleKind.Win32, ulong found))
+            {
+                handles.Add(found);
+            }
+        }
+
+        foreach (ulong gone in _disabled.Except(handles).ToArray())
+        {
+            Desktop.Enable(gone, true);
+            _disabled.Remove(gone);
+        }
+
+        foreach (ulong held in handles)
+        {
+            if (_disabled.Add(held))
+            {
+                Desktop.Enable(held, false);
+            }
+        }
+    }
+
+    /// <summary>Gives the dialog the keyboard back as one of the windows behind it takes it: a Mac and X11.</summary>
+    private void ReturnKeyboard(WindowId dialog)
+    {
+        bool taken = _primary is { Focused: true }
+            || _behind.Any(window => !window.IsPrimary && _states.TryGetValue(window, out WindowState state) && state.Focused);
+        if (taken && !_behindHadFocus)
+        {
+            Raise(dialog);
+        }
+
+        _behindHadFocus = taken;
+    }
+
+    /// <summary>Lets go of the windows behind the dialog that was open: as it closes, or another takes its place.</summary>
+    private void LetGo()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            foreach (ulong held in _disabled)
+            {
+                Desktop.Enable(held, true);
+            }
+        }
+
+        _disabled.Clear();
+        _behind.Clear();
+        _dialog = null;
+        _raised = null;
+        _behindHadFocus = false;
     }
 
     // -------------------------------------------------------------------------------------------
@@ -722,6 +919,13 @@ public sealed unsafe partial class GuiRuntime
 
         if (kept is { } window && _made.Remove(window))
         {
+            // A dialog's windows behind it let go of before it closes, so the main window can take the
+            // keyboard below, which a disabled window cannot.
+            if (window == _dialog)
+            {
+                LetGo();
+            }
+
             // The main window given the keyboard first, where this one had it: Windows gives it to
             // whatever is under the window going otherwise, another program's as often as not, and
             // the editor went behind it as a torn-off panel closed or was docked back.

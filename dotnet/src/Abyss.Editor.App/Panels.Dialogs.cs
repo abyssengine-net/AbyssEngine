@@ -18,7 +18,7 @@ internal sealed partial class Panels
     /// Escape and the close button are Cancel.
     /// </summary>
     /// <remarks>
-    /// In the main window, centered, whichever panel asked: what it is about is the whole scene. See
+    /// Centered over the main window, whichever panel asked: what it is about is the whole scene. See
     /// <see cref="EditorQuestions.Leave"/>.
     /// </remarks>
     private void DrawSaveQuestion()
@@ -38,12 +38,8 @@ internal sealed partial class Panels
             ImGui.OpenPopup(SaveTitle);
         }
 
-        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-
         bool open = true;
-        if (!ImGui.BeginPopupModal(SaveTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
+        if (!Dialogs.Begin(SaveTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
             if (!open)
             {
@@ -135,12 +131,8 @@ internal sealed partial class Panels
             ImGui.OpenPopup(LocalizedTitle);
         }
 
-        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-
         bool open = true;
-        if (!ImGui.BeginPopupModal(LocalizedTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
+        if (!Dialogs.Begin(LocalizedTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
             if (!open)
             {
@@ -200,7 +192,7 @@ internal sealed partial class Panels
     /// asks. Enter is Apply, and Escape and the close button are Cancel.
     /// </summary>
     /// <remarks>
-    /// In the main window, centered, as that question is; see <see cref="EditorQuestions.ApplyQuestion"/>.
+    /// Centered over the main window, as that question is; see <see cref="EditorQuestions.ApplyQuestion"/>.
     /// </remarks>
     private void DrawApplyQuestion()
     {
@@ -219,12 +211,8 @@ internal sealed partial class Panels
             ImGui.OpenPopup(ApplyTitle);
         }
 
-        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-
         bool open = true;
-        if (!ImGui.BeginPopupModal(ApplyTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
+        if (!Dialogs.Begin(ApplyTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
             if (!open)
             {
@@ -295,7 +283,7 @@ internal sealed partial class Panels
     /// the close button are Cancel. See <see cref="EditorQuestions.AskNewScene"/>.
     /// </summary>
     /// <remarks>
-    /// In the main window, centered, as the question about saving is, which Create may put up next.
+    /// Centered over the main window, as the question about saving is, which Create may put up next.
     /// </remarks>
     private void DrawNewScene()
     {
@@ -310,12 +298,8 @@ internal sealed partial class Panels
             ImGui.OpenPopup(NewSceneTitle);
         }
 
-        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-
         bool open = true;
-        if (!ImGui.BeginPopupModal(NewSceneTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
+        if (!Dialogs.Begin(NewSceneTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
             if (!open)
             {
@@ -400,7 +384,7 @@ internal sealed partial class Panels
     /// Open, which writes this version into it, or Quit. See <see cref="EditorQuestions.Stamp"/>.
     /// </summary>
     /// <remarks>
-    /// In the main window, centered, as the question about saving is, and with no close button:
+    /// Centered over the main window, as the question about saving is, and with no close button:
     /// closing it would be neither answer. Enter opens; there is no key for Quit, which a stray
     /// Escape should not be.
     /// </remarks>
@@ -439,7 +423,7 @@ internal sealed partial class Panels
     /// <see cref="EditorQuestions.AskRestart"/>.
     /// </summary>
     /// <remarks>
-    /// In the main window, centered, as the question about the engine's version is, with no close
+    /// Centered over the main window, as the question about the engine's version is, with no close
     /// button: Enter restarts, and Escape is Later, which leaves everything as it is.
     /// </remarks>
     private void DrawRestartQuestion()
@@ -477,7 +461,7 @@ internal sealed partial class Panels
     /// <see cref="EditorQuestions.AskBackup"/>.
     /// </summary>
     /// <remarks>
-    /// In the main window, centered, as the other questions are, with no close button, and Escape
+    /// Centered over the main window, as the other questions are, with no close button, and Escape
     /// answers nothing: either answer does something that cannot be taken back, and the backup is what
     /// the question is there to keep.
     /// </remarks>
@@ -516,7 +500,7 @@ internal sealed partial class Panels
     /// <see cref="EditorQuestions.AskSceneChanged"/>.
     /// </summary>
     /// <remarks>
-    /// In the main window, centered, as the other questions are, with no close button. Keep Mine is the
+    /// Centered over the main window, as the other questions are, with no close button. Keep Mine is the
     /// one the keys give, as it loses nothing now; Reload throws the changes away, so it takes a click.
     /// </remarks>
     private void DrawSceneChangedQuestion()
@@ -549,7 +533,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A question of two answers in the main window, centered, with no close button, as closing it would be
+    /// A question of two answers centered over the main window, with no close button, as closing it would be
     /// neither: its text wrapped at 30 em, then the two buttons on the right, the second lit; each button's
     /// place written under its key. Whether it was drawn, and what was answered, null while nothing was.
     /// </summary>
@@ -578,18 +562,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup(popup);
         }
 
-        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-
-        // Natively, which takes no close button where the wrapper's overload with flags has one.
-        bool begun;
-        fixed (byte* bytes = System.Text.Encoding.UTF8.GetBytes($"{title}{popup}\0"))
-        {
-            begun = ImGuiNative.igBeginPopupModal(bytes, null, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings) != 0;
-        }
-
-        if (!begun)
+        if (!Dialogs.Begin($"{title}{popup}", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
             return (false, null);
         }
@@ -646,7 +619,7 @@ internal sealed partial class Panels
     /// lit, which Enter gives, Original, or Cancel, which Escape and the close button give. See
     /// <see cref="EditorViewModel.DropForPrefabs"/>.
     /// </summary>
-    /// <remarks>In the main window, centered, as the other questions are.</remarks>
+    /// <remarks>Centered over the main window, as the other questions are.</remarks>
     private void DrawPrefabQuestion()
     {
         if (_editor.Prefabs.PrefabQuestion is not { } question)
@@ -665,12 +638,8 @@ internal sealed partial class Panels
             ImGui.OpenPopup(title);
         }
 
-        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-
         bool open = true;
-        if (!ImGui.BeginPopupModal(title, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
+        if (!Dialogs.Begin(title, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
             if (!open)
             {

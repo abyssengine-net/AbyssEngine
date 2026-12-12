@@ -164,6 +164,39 @@ internal static unsafe partial class X11Desktop
         XFlush(display);
     }
 
+    /// <summary>
+    /// Marks a dialog's window modal (<c>_NET_WM_STATE_MODAL</c>), so the window manager keeps it above the
+    /// window it is transient for (<see cref="KeepAbove"/>) and gives that one no keyboard while it is open.
+    /// </summary>
+    /// <remarks>
+    /// The window is shown as it is made here, so its state is asked of the window manager, as a change to a
+    /// window already shown is, rather than written before it is shown.
+    /// </remarks>
+    public static void MakeModal(ulong window)
+    {
+        nint display = Display();
+        nuint state = display == 0 ? 0 : XInternAtom(display, "_NET_WM_STATE", 1);
+        nuint modal = display == 0 ? 0 : XInternAtom(display, "_NET_WM_STATE_MODAL", 1);
+        if (state == 0 || modal == 0)
+        {
+            return;
+        }
+
+        // Added (1), the one state, none second, asked by an application (1).
+        var message = new Message
+        {
+            Type = ClientMessage,
+            Window = (nuint)window,
+            MessageType = state,
+            Format = 32,
+        };
+        message.Data[0] = 1;
+        message.Data[1] = (long)modal;
+        message.Data[3] = 1;
+        XSendEvent(display, XDefaultRootWindow(display), 0, ToWindowManager, &message);
+        XFlush(display);
+    }
+
     /// <summary>Gives a window the keyboard, bringing it to the front, by asking the window manager to.</summary>
     public static void Activate(ulong window)
     {

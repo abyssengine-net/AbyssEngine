@@ -1089,10 +1089,8 @@ internal sealed partial class Panels
     /// Cancel, Escape or the close button, no.
     /// </summary>
     /// <remarks>
-    /// <b>In the Project panel's own window.</b> With a window for every panel that floats, the
-    /// library gives a modal question a window of its own (<c>imgui.cpp:17110-17115</c> and <c>:17692</c>
-    /// at <c>v1.93.1-docking</c>), with no frame and wherever it lands; told which window it is in, it
-    /// is drawn over the panel's.
+    /// Over the middle of the main window, in a window of its own above the panels, as every dialog is
+    /// (<see cref="Dialogs"/>), wherever the Project panel is.
     /// </remarks>
     private void DrawDeleteQuestion(ProjectViewModel project)
     {
@@ -1106,12 +1104,8 @@ internal sealed partial class Panels
             ImGui.OpenPopup(DeleteTitle);
         }
 
-        ImGuiViewportPtr viewport = ImGui.GetWindowViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-
         bool open = true;
-        if (!ImGui.BeginPopupModal(DeleteTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
+        if (!Dialogs.Begin(DeleteTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
             if (!open)
             {

@@ -408,6 +408,102 @@ public sealed class GuiViewportTests
         Assert.IsType<WindowId>(gui.WindowOf(viewport));
     }
 
+    /// <summary>
+    /// A dialog is a window of its own over the middle of the main window, not drawn in the main window
+    /// under a torn-off panel, and the main window and the panel's wait behind it until it closes.
+    /// </summary>
+    /// <remarks>
+    /// Headless, no window is held by the platform itself: the test sees which the runtime holds, the
+    /// driving script what holding them does.
+    /// </remarks>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ADialogIsAWindowOfItsOwnAboveTheRest(bool floatingAreWindows)
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world, viewports: true, floatingAreWindows);
+
+        uint panelViewport = Settle(gui, new Vector2(1100f, 100f));
+        WindowId panel = Assert.IsType<WindowId>(gui.WindowOf(panelViewport));
+        Assert.Null(gui.DialogWindow);
+
+        uint? dialogViewport = null;
+        for (int frame = 0; frame < 6; frame++)
+        {
+            dialogViewport = Asked(gui, asking: true);
+        }
+
+        uint main = ImGui.GetMainViewport().ID;
+        Assert.NotNull(dialogViewport);
+        Assert.NotEqual(main, dialogViewport);
+        Assert.NotEqual(panelViewport, dialogViewport);
+
+        WindowId dialog = Assert.IsType<WindowId>(gui.WindowOf(dialogViewport.Value));
+        Assert.Equal(dialog, gui.DialogWindow);
+        Assert.True(gui.IsBehindDialog(WindowId.Primary));
+        Assert.True(gui.IsBehindDialog(panel));
+        Assert.False(gui.IsBehindDialog(dialog));
+
+        // Over the middle of the main window, which is 1280 by 720 from the desktop's corner here.
+        WindowState shown = Assert.IsType<WindowState>(world.WindowStateOf(dialog));
+        Assert.InRange(shown.X + (shown.Width / 2f), 638f, 642f);
+        Assert.InRange(shown.Y + (shown.Height / 2f), 358f, 362f);
+
+        for (int frame = 0; frame < 4; frame++)
+        {
+            Asked(gui, asking: false);
+        }
+
+        Assert.Null(gui.DialogWindow);
+        Assert.Null(world.WindowStateOf(dialog));
+        Assert.False(gui.IsBehindDialog(WindowId.Primary));
+        Assert.False(gui.IsBehindDialog(panel));
+    }
+
+    /// <summary>One frame of the panel torn off, with a dialog over it while asking: the dialog's viewport, or null with none.</summary>
+    private static uint? Asked(GuiRuntime gui, bool asking)
+    {
+        gui.BeginFrame(1f / 60f, 1280f, 720f, default);
+        ImGui.Begin("Torn off", ImGuiWindowFlags.NoSavedSettings);
+        ImGui.TextUnformatted("a panel somebody dragged");
+        ImGui.End();
+
+        uint? viewport = null;
+        if (asking && !ImGui.IsPopupOpen("Question"))
+        {
+            ImGui.OpenPopup("Question");
+        }
+
+        if (asking && Dialogs.Begin("Question", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
+        {
+            ImGui.TextUnformatted("Save the changes to the scene?");
+            viewport = ImGui.GetWindowViewport().ID;
+            ImGui.EndPopup();
+        }
+
+        gui.EndFrame();
+        return viewport;
+    }
+
+    /// <summary>Without viewports, a dialog is drawn in the main window, the only one there is, and nothing is held behind it.</summary>
+    [Fact]
+    public void WithoutViewportsADialogIsInTheMainWindow()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world, viewports: false);
+
+        uint? viewport = null;
+        for (int frame = 0; frame < 4; frame++)
+        {
+            viewport = Asked(gui, asking: true);
+        }
+
+        Assert.Equal(ImGui.GetMainViewport().ID, viewport);
+        Assert.Null(gui.DialogWindow);
+        Assert.False(gui.IsBehindDialog(WindowId.Primary));
+    }
+
     /// <summary>Closing the interface closes every window it opened.</summary>
     [Fact]
     public void DisposingTheInterfaceClosesItsWindows()

@@ -63,6 +63,12 @@ internal static unsafe partial class Desktop
     /// </summary>
     public static void Activate(ulong window) => SetForegroundWindow((nint)window);
 
+    /// <summary>
+    /// Lets a window take the pointer and the keyboard again, or stops it, as a system dialog does to the
+    /// windows of its program behind it: a click on one held so brings the dialog forward and flashes it.
+    /// </summary>
+    public static void Enable(ulong window, bool enabled) => EnableWindow((nint)window, enabled ? 1 : 0);
+
     /// <summary><c>GetAncestor</c>'s answer for a window's top-level one.</summary>
     private const uint RootAncestor = 2;
 
@@ -74,6 +80,9 @@ internal static unsafe partial class Desktop
 
     [LibraryImport("user32.dll")]
     private static partial int SetForegroundWindow(nint window);
+
+    [LibraryImport("user32.dll")]
+    private static partial int EnableWindow(nint window, int enable);
 
     /// <summary>
     /// The work area of the monitor nearest a point on the desktop, in physical pixels: the monitor

@@ -382,7 +382,7 @@ internal sealed partial class Panels
 
         bool open = true;
         ImGui.SetNextWindowSize(new Vector2(ImGui.GetFontSize() * 30f, 0f), ImGuiCond.Appearing);
-        if (!ImGui.BeginPopupModal("New Keystore##android", ref open, ImGuiWindowFlags.NoResize))
+        if (!Dialogs.Begin("New Keystore##android", ref open, ImGuiWindowFlags.NoResize))
         {
             return;
         }

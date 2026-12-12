@@ -47,7 +47,7 @@ internal sealed partial class Panels
     /// Version Info and Close. See <see cref="AboutViewModel"/>.
     /// </summary>
     /// <remarks>
-    /// In the main window, centered, as the editor's other questions are, opaque where the theme's
+    /// Centered over the main window, as the editor's other questions are, opaque where the theme's
     /// popups are not quite, with no close button of its own: Close, Enter and Escape take it away. It
     /// opens on its Version tab each time.
     /// </remarks>
@@ -72,20 +72,10 @@ internal sealed partial class Panels
             ImGui.OpenPopup(AboutTitle);
         }
 
-        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-
         // Opaque, where the theme's popups let a little of what is under them through.
         ImGui.SetNextWindowBgAlpha(1f);
 
-        bool begun;
-        fixed (byte* title = System.Text.Encoding.UTF8.GetBytes($"{Icons.Info} {AboutTitle}\0"))
-        {
-            begun = ImGuiNative.igBeginPopupModal(title, null, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings) != 0;
-        }
-
-        if (!begun)
+        if (!Dialogs.Begin($"{Icons.Info} {AboutTitle}", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
             return;
         }
@@ -104,7 +94,6 @@ internal sealed partial class Panels
             foreach ((AboutTab tab, string name) in (ReadOnlySpan<(AboutTab, string)>)[(AboutTab.Version, "Version"), (AboutTab.ThirdParty, "Third-Party"), (AboutTab.License, "License")])
             {
                 ImGuiTabItemFlags flags = opening && tab == about.Tab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
-                // Natively, which takes no close button where the wrapper's overload with flags has one.
                 bool shown;
                 fixed (byte* label = System.Text.Encoding.UTF8.GetBytes(name + "\0"))
                 {

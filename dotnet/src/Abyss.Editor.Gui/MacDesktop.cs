@@ -36,6 +36,9 @@ internal static unsafe partial class MacDesktop
     /// <summary><c>NSFloatingWindowLevel</c>: above every ordinary window, as a palette is.</summary>
     private const nint FloatingLevel = 3;
 
+    /// <summary><c>NSModalPanelWindowLevel</c>: above the floating level, as a dialog is above an application's palettes.</summary>
+    private const nint ModalPanelLevel = 8;
+
     /// <summary><c>NSWindowCollectionBehaviorFullScreenAuxiliary</c>: shown over the editor's window when it fills the screen.</summary>
     private const nuint FullScreenAuxiliary = 1 << 8;
 
@@ -89,7 +92,21 @@ internal static unsafe partial class MacDesktop
     }
 
     /// <summary>Keeps a panel's window above the editor's, and out of sight while another application is in front.</summary>
-    public static void KeepAbove(ulong view)
+    public static void KeepAbove(ulong view) => Float(view, FloatingLevel);
+
+    /// <summary>
+    /// Keeps a dialog's window above every window of the editor's, the panels' too, and out of sight while
+    /// another application is in front.
+    /// </summary>
+    /// <remarks>
+    /// AppKit's own modal windows run a loop of their own until they close (<c>runModalForWindow:</c>), which
+    /// would stop the editor's frames, so the dialog is a window above the rest instead; the runtime gives it
+    /// the keyboard back whenever another of the editor's windows takes it.
+    /// </remarks>
+    public static void KeepAboveAll(ulong view) => Float(view, ModalPanelLevel);
+
+    /// <summary>Puts a window at a level above ordinary windows, hidden while another application is in front.</summary>
+    private static void Float(ulong view, nint level)
     {
         nint window = WindowOf(view);
         if (window == 0)
@@ -97,7 +114,7 @@ internal static unsafe partial class MacDesktop
             return;
         }
 
-        Send(window, Selector("setLevel:"), FloatingLevel);
+        Send(window, Selector("setLevel:"), level);
         Send(window, Selector("setHidesOnDeactivate:"), 1);
         nint behavior = Send(window, Selector("collectionBehavior"));
         Send(window, Selector("setCollectionBehavior:"), behavior | (nint)FullScreenAuxiliary);

@@ -1318,7 +1318,7 @@ internal sealed partial class Panels
     /// <summary>Whether the last frame asked about a scene's backup; see <see cref="DrawBackupQuestion"/>.</summary>
     internal bool BackupShown { get; private set; }
 
-    // Whether a question in the main window has been drawn this frame, or is about to be; see Waits.
+    // Whether a question has been drawn this frame, or is about to be; see Waits.
     private bool _asked;
 
     /// <summary>
@@ -1559,7 +1559,7 @@ internal sealed partial class Panels
         Guarded("plugins' windows", DrawPluginWindows);
         Guarded("status line", Status);
 
-        // Over everything, in the main window, as the question it is: nothing else is clicked until
+        // Over everything, each in a window of its own, as the question it is: nothing else is clicked until
         // it is answered. The New Scene window first, as its Create asks about the open scene's changes.
         Guarded("New Scene", DrawNewScene);
         _asked = false;

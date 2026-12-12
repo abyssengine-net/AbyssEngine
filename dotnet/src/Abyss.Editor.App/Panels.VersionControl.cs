@@ -478,8 +478,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Opens a dialog of the window drawn now, in the middle of its screen, and begins it; whether it
-    /// is drawn this frame, and through <paramref name="closed"/> whether its close button was pressed.
+    /// Opens a dialog over the middle of the main window and begins it; whether it is drawn this frame,
+    /// and through <paramref name="closed"/> whether its close button was pressed.
     /// </summary>
     private static bool BeginGitDialog(string title, out bool closed)
     {
@@ -488,11 +488,8 @@ internal sealed partial class Panels
             ImGui.OpenPopup(title);
         }
 
-        ImGuiViewportPtr viewport = ImGui.GetWindowViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
         bool open = true;
-        bool shown = ImGui.BeginPopupModal(title, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings);
+        bool shown = Dialogs.Begin(title, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings);
         closed = !open;
         return shown;
     }

@@ -36,7 +36,7 @@ internal sealed partial class Panels
     /// See <see cref="CrashReportViewModel"/>.
     /// </summary>
     /// <remarks>
-    /// In the main window, centered and opaque, as Help > About is. Escape is Don't Send, but not while the note is
+    /// Centered over the main window and opaque, as Help > About is. Escape is Don't Send, but not while the note is
     /// typed in, where it leaves the note.
     /// </remarks>
     private unsafe void DrawCrashReport()
@@ -58,18 +58,9 @@ internal sealed partial class Panels
             ImGui.OpenPopup(CrashReportTitle);
         }
 
-        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
         ImGui.SetNextWindowBgAlpha(1f);
 
-        bool begun;
-        fixed (byte* title = System.Text.Encoding.UTF8.GetBytes($"{Icons.Warning} {CrashReportTitle}\0"))
-        {
-            begun = ImGuiNative.igBeginPopupModal(title, null, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings) != 0;
-        }
-
-        if (!begun)
+        if (!Dialogs.Begin($"{Icons.Warning} {CrashReportTitle}", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
             return;
         }

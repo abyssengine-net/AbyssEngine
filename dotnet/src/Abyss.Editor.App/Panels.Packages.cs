@@ -1318,8 +1318,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup(ExportPopup);
         }
 
-        ImGui.SetNextWindowPos(ImGui.GetMainViewport().GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f));
-        if (!ImGui.BeginPopupModal(ExportPopup, ImGuiWindowFlags.AlwaysAutoResize))
+        if (!Dialogs.Begin(ExportPopup, ImGuiWindowFlags.AlwaysAutoResize))
         {
             return;
         }
@@ -1377,8 +1376,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup(RemovePopup);
         }
 
-        ImGui.SetNextWindowPos(ImGui.GetMainViewport().GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f));
-        if (!ImGui.BeginPopupModal(RemovePopup, ImGuiWindowFlags.AlwaysAutoResize))
+        if (!Dialogs.Begin(RemovePopup, ImGuiWindowFlags.AlwaysAutoResize))
         {
             return;
         }
@@ -1467,8 +1465,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup(RevertPopup);
         }
 
-        ImGui.SetNextWindowPos(ImGui.GetMainViewport().GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f));
-        if (!ImGui.BeginPopupModal(RevertPopup, ImGuiWindowFlags.AlwaysAutoResize))
+        if (!Dialogs.Begin(RevertPopup, ImGuiWindowFlags.AlwaysAutoResize))
         {
             return;
         }
@@ -1532,8 +1529,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup(UpdatePopup);
         }
 
-        ImGui.SetNextWindowPos(ImGui.GetMainViewport().GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f));
-        if (!ImGui.BeginPopupModal(UpdatePopup, ImGuiWindowFlags.AlwaysAutoResize))
+        if (!Dialogs.Begin(UpdatePopup, ImGuiWindowFlags.AlwaysAutoResize))
         {
             return;
         }
@@ -1687,8 +1683,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup(NewPackagePopup);
         }
 
-        ImGui.SetNextWindowPos(ImGui.GetMainViewport().GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f));
-        if (!ImGui.BeginPopupModal(NewPackagePopup, ImGuiWindowFlags.AlwaysAutoResize))
+        if (!Dialogs.Begin(NewPackagePopup, ImGuiWindowFlags.AlwaysAutoResize))
         {
             return;
         }

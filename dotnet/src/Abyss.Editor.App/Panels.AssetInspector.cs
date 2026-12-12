@@ -3722,12 +3722,8 @@ internal sealed partial class Panels
             ImGui.OpenPopup(ApplyFirstTitle);
         }
 
-        ImGuiViewportPtr viewport = ImGui.GetWindowViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-
         bool open = true;
-        if (!ImGui.BeginPopupModal(ApplyFirstTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
+        if (!Dialogs.Begin(ApplyFirstTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
             if (!open)
             {

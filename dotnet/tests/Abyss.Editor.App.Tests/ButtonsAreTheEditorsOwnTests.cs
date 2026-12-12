@@ -8,7 +8,8 @@ namespace Abyss.Editor.App.Tests;
 /// instead of its picture. And to its one way of highlighting a row: no library selectable, menu
 /// item, menu or tree node, whose highlight is square, where the editor's has rounded corners. And to
 /// its one way of dragging a number: no library drag, whose pointer stops at the window's edge where
-/// the editor's comes back at the opposite one.
+/// the editor's comes back at the opposite one. And to its one way of beginning a dialog, in a window of
+/// its own, where the library's is drawn in the window it was opened from and a torn-off panel can cover it.
 /// </summary>
 /// <remarks>
 /// It checks the source, not the screen, because a library-drawn button cannot be found on screen to
@@ -43,6 +44,10 @@ public sealed partial class ButtonsAreTheEditorsOwnTests
     /// <summary>A number drag of the library's own, whose pointer stops at the window's edge.</summary>
     [GeneratedRegex(@"\bImGui\.Drag(Float|Int|Scalar)\w*\(")]
     private static partial Regex LibraryDrag();
+
+    /// <summary>A dialog of the library's own, drawn in whichever window it was opened from, where a torn-off panel can cover it.</summary>
+    [GeneratedRegex(@"\b(ImGui\.BeginPopupModal|ImGuiNative\.igBeginPopupModal)\(")]
+    private static partial Regex LibraryDialog();
 
     /// <summary>
     /// No source of the editor's makes a button with the library itself, but the one place that is
@@ -92,6 +97,11 @@ public sealed partial class ButtonsAreTheEditorsOwnTests
                     found.Add($"{name}:{at + 1}: a number drag of the library's own, whose pointer stops at the window's edge; use Drags.Float, Drags.Int or Drags.Scalar, which wrap it");
                 }
 
+                if (name != "Dialogs.cs" && LibraryDialog().IsMatch(line))
+                {
+                    found.Add($"{name}:{at + 1}: a dialog of the library's own, in the window it was opened from, which a torn-off panel can cover; use Dialogs.Begin, which gives it a window of its own above the rest");
+                }
+
                 if (IconByAdvance().IsMatch(line))
                 {
                     found.Add($"{name}:{at + 1}: an icon centered by its advance; use GuiRuntime.DrawTextIcon, which centers its picture");
@@ -135,6 +145,15 @@ public sealed partial class ButtonsAreTheEditorsOwnTests
     [InlineData("if (Drags.Scalar(id, ImGuiDataType.Double, (IntPtr)(&value)))", false)]
     public void TheDragRuleFindsTheLibrarysDrags(string line, bool library) =>
         Assert.Equal(library, LibraryDrag().IsMatch(line));
+
+    /// <summary>The rule for dialogs finds the library's, and not the editor's own or the library's other popups.</summary>
+    [Theory]
+    [InlineData("if (!ImGui.BeginPopupModal(SaveTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize))", true)]
+    [InlineData("begun = ImGuiNative.igBeginPopupModal(title, null, flags) != 0;", true)]
+    [InlineData("if (!Dialogs.Begin(SaveTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize))", false)]
+    [InlineData("if (ImGui.BeginPopup(\"##menu\"))", false)]
+    public void TheDialogRuleFindsTheLibrarysDialogs(string line, bool library) =>
+        Assert.Equal(library, LibraryDialog().IsMatch(line));
 
     /// <summary>Every C# file of the editor's application and of its interface's library.</summary>
     private static IEnumerable<string> Sources()
