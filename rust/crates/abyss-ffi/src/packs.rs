@@ -271,6 +271,60 @@ pub unsafe extern "C" fn abyss_model_use_imported(
     })
 }
 
+/// Says the mesh a package's or the game's importer made, loaded by `path` - `rocks.vox#Rock`, or
+/// the file's own path for its first - is kept in the `.abymesh` file `artifact` under `label`,
+/// and read out of it from now on, in place where it is loaded. See
+/// `abyss_core::asset::AssetRegistry::use_imported_mesh`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `path`, `artifact` and `label` must be null-terminated UTF-8 strings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_mesh_use_imported(
+    world: *mut AbyssWorldHandle,
+    path: *const c_char,
+    artifact: *const c_char,
+    label: *const c_char,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let path = unsafe { text_arg(path, "path") }?;
+        // SAFETY: as above.
+        let artifact = unsafe { text_arg(artifact, "artifact") }?;
+        // SAFETY: as above.
+        let label = unsafe { text_arg(label, "label") }?;
+
+        handle.world.use_imported_mesh(path, std::path::Path::new(artifact), label)
+    })
+}
+
+/// Says the material a package's or the game's importer made, loaded by `path`, is kept as the
+/// material file `file`, and read as it says from now on, in place where it is loaded. See
+/// `abyss_core::asset::AssetRegistry::use_imported_material`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `path` and `file` must be null-terminated UTF-8 strings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_material_use_imported(
+    world: *mut AbyssWorldHandle,
+    path: *const c_char,
+    file: *const c_char,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let path = unsafe { text_arg(path, "path") }?;
+        // SAFETY: as above.
+        let file = unsafe { text_arg(file, "file") }?;
+
+        handle.world.use_imported_material(path, std::path::Path::new(file))
+    })
+}
+
 /// Mounts the pack at `path` over any mounted already, so every load looks in it before the
 /// world's folder, and writes how many entries it holds to `out_entries`. See
 /// `abyss_core::asset::AssetRegistry::mount_pack`.

@@ -721,6 +721,46 @@ public sealed class AddressGeneratorTests
     }
 
     /// <summary>
+    /// The meshes and materials an importer made of a file have keys under <c>Meshes</c> and
+    /// <c>Materials</c> on the file's own, each by its label, as a model's do; the file's own key is a
+    /// <c>MeshAddress</c> or a <c>MaterialAddress</c> where it made one first.
+    /// </summary>
+    [Fact]
+    public void MeshesAndMaterialsAnImporterMadeHaveKeys()
+    {
+        const string code = """
+            namespace Space.Game;
+
+            public static class Probe
+            {
+                public static string Keys()
+                {
+                    global::Abyss.Core.MeshAddress rocks = Addresses.Props.Rocks;
+                    global::Abyss.Core.MeshAddress rock = Addresses.Props.Rocks.Meshes.Rock;
+                    global::Abyss.Core.MeshAddress pebble = Addresses.Props.Rocks.Meshes.Pebble;
+                    global::Abyss.Core.MaterialAddress stone = Addresses.Props.Rocks.Materials.Stone;
+                    global::Abyss.Core.ImageAddress atlas = Addresses.Props.Rocks.Images.Atlas;
+                    global::Abyss.Core.MaterialAddress paint = Addresses.Props.Paint;
+                    global::Abyss.Core.MaterialAddress red = Addresses.Props.Paint.Materials.Red;
+                    return string.Join("|", new[] { rocks.Address, rock.Address, pebble.Address, stone.Address, atlas.Address, paint.Address, red.Address, rock.Id.ToString() });
+                }
+            }
+            """;
+        (Compilation output, _, IReadOnlyList<Diagnostic> diagnostics) = Run(
+            code,
+            [
+                Sidecar("props/rocks.vox", "f6000000000000000000000000000001", """ "made": [{ "label": "Rock", "kind": "Mesh" }, { "label": "Pebble", "kind": "Mesh" }, { "label": "Stone", "kind": "Material" }, { "label": "Atlas", "kind": "Image" }], "address": "props/rocks" """),
+                Sidecar("props/paint.pal", "f6000000000000000000000000000002", """ "made": [{ "label": "Red", "kind": "Material" }], "address": "props/paint" """),
+            ]);
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
+        Assert.Equal(
+            "props/rocks|props/rocks#Rock|props/rocks#Pebble|props/rocks#Stone|props/rocks#Atlas|props/paint|props/paint#Red|f6000000000000000000000000000001",
+            Call(output, "Keys"));
+    }
+
+    /// <summary>
     /// A model's meshes have keys under <c>Meshes</c> on its own, each part's by its label: a mesh
     /// drawn with one material by the mesh's name, each part of one drawn with several by the mesh's
     /// and the material's - the part's own label where it is drawn with the default - and a mesh named

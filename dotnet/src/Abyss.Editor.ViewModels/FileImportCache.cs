@@ -136,6 +136,22 @@ public sealed class FileImportCache
         }
     }
 
+    /// <summary>What is kept of a mesh a file's import made, read; null where it is not there, or cannot be read.</summary>
+    /// <param name="id">The file's identity.</param>
+    /// <param name="label">The mesh's label.</param>
+    public ImportedMeshInfo? MeshOf(AssetGuid id, string label)
+    {
+        try
+        {
+            string info = Path.Combine(FolderOf(id), $"{id}.{label}{ImportedOutput.MeshInfoExtension}");
+            return File.Exists(info) ? ImportedMeshInfo.Read(File.ReadAllText(info)) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>What the cache holds of a file, current or not; null for nothing.</summary>
     public CachedImport? Of(AssetGuid id) => _entries.GetValueOrDefault(id);
 

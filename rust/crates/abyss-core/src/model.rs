@@ -707,6 +707,40 @@ fn contents_in(
     Contents::read(&start, length)
 }
 
+/// How flat an edge must be for an imported mesh's normals worked out here to be smoothed across
+/// it, in degrees: what a model's Normals Smoothing Angle starts at.
+#[cfg(feature = "editor")]
+const MADE_SMOOTHING: u32 = 60;
+
+/// Writes the mesh `data` describes, which a package's or the game's importer made, to `artifact`
+/// as a mesh file holding it alone under `label`, read as a model's import is: its normals worked
+/// out where it gives none, smoothed across edges flatter than 60 degrees.
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidMesh`] for data that cannot describe a mesh, and for a file that cannot be
+/// written, naming it and why.
+#[cfg(feature = "editor")]
+pub fn write_made(
+    label: &str,
+    data: &crate::asset::MeshData<'_>,
+    artifact: &Path,
+) -> AbyssResult<()> {
+    data.validate()?;
+    let mut mesh = data.build();
+    if data.normals.is_none() {
+        normals::calculate(&mut mesh, MADE_SMOOTHING);
+    }
+
+    let shapes = source::Shapes::default();
+    let written =
+        file::Written { label, name: label, mesh: &mesh, shapes: &shapes, shape_names: Vec::new() };
+    let bytes = file::write(IMPORTER_VERSION, &[written])?;
+    crate::texture::write_whole(artifact, &bytes).map_err(|why| {
+        AbyssError::InvalidMesh(format!("`{}` could not be written: {why}", artifact.display()))
+    })
+}
+
 /// The meshes labeled `labels` out of an imported file, each as Bevy keeps it, or why it could
 /// not be read; its tables read first, then only those meshes' streams and indices, each straight
 /// into the array Bevy keeps.

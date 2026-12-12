@@ -151,7 +151,7 @@ public static class AddressesSource
                 continue;
             }
 
-            if (entry.Kind is AddressKind.Data or AddressKind.Audio or AddressKind.Font)
+            if (entry.Kind is AddressKind.Data or AddressKind.Audio or AddressKind.Font or AddressKind.Mesh or AddressKind.Material)
             {
                 Imported(writer, key, access);
                 continue;
@@ -227,12 +227,28 @@ public static class AddressesSource
         ImageParts(writer, key, access);
         DataParts(writer, key, access);
         SoundParts(writer, key, access);
+        MadeModelParts(writer, key, access);
         writer.Close();
     }
 
+    /// <summary>The keys of the meshes and the materials an import made, under <c>Meshes</c> and <c>Materials</c> on the file's own, as a model's are.</summary>
+    private static void MadeModelParts(IndentedWriter writer, AddressKey key, string access)
+    {
+        if (key.Meshes.Count > 0)
+        {
+            Meshes(writer, key, access);
+        }
+
+        if (key.Materials.Count > 0)
+        {
+            Materials(writer, key, access);
+        }
+    }
+
     /// <summary>
-    /// An imported file's own type whose import made a data asset, a sound or a font first: a key of
-    /// that kind itself, with a key for each image, data asset and sound the import made.
+    /// An imported file's own type whose import made a data asset, a sound, a mesh, a material or a
+    /// font first: a key of that kind itself, with a key for each image, data asset, sound, mesh and
+    /// material the import made.
     /// </summary>
     private static void Imported(IndentedWriter writer, AddressKey key, string access)
     {
@@ -249,6 +265,7 @@ public static class AddressesSource
         ImageParts(writer, key, access);
         DataParts(writer, key, access);
         SoundParts(writer, key, access);
+        MadeModelParts(writer, key, access);
         writer.Close();
     }
 

@@ -187,6 +187,8 @@ internal static class AddressCodeNames
         "Image" => (AddressKind.Image, "Image"),
         "Data" => (AddressKind.Data, "Data"),
         "Sound" => (AddressKind.Audio, "Sound"),
+        "Mesh" => (AddressKind.Mesh, "Mesh"),
+        "Material" => (AddressKind.Material, "Material"),
         _ => null,
     };
 
@@ -243,6 +245,7 @@ internal static class AddressCodeNames
         AddressKind.Video => "VideoAddress",
         AddressKind.Font => "FontAddress",
         AddressKind.Data => "DataAddress",
+        AddressKind.Mesh => "MeshAddress",
         _ => "SceneAddress",
     };
 
@@ -737,6 +740,9 @@ internal enum AddressKind
 
     /// <summary>A data asset, a <c>.asset</c> file's or what an importer made, its key typed by its kind: <c>World.Data</c>.</summary>
     Data,
+
+    /// <summary>A mesh an importer made first, which its file's own key loads: <c>LoadMesh</c>.</summary>
+    Mesh,
 }
 
 /// <summary>An addressable file, as the build reads it from its sidecar.</summary>
@@ -909,7 +915,7 @@ internal sealed class AddressClass
         var sounds = new System.Collections.Generic.List<(string Label, string Name)>();
         if ((entry.Kind == AddressKind.Image && entry.Slices.Count > 0) || entry.MadeParts)
         {
-            type = AddressCodeNames.Free(name + AddressCodeNames.ModelType, _taken);
+            type ??= AddressCodeNames.Free(name + AddressCodeNames.ModelType, _taken);
             slices = AddressCodeNames.InOrder(entry.Slices, AddressCodeNames.SliceKeys);
             sounds = AddressCodeNames.InOrder(entry.Sounds, AddressCodeNames.SoundKeys);
             foreach ((string label, string member) in AddressCodeNames.InOrder(System.Linq.Enumerable.Select(entry.Data, made => made.Label), AddressCodeNames.DataKeys))

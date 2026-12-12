@@ -16,3 +16,5 @@ public enum ImportedKind
 | `Image` | 1 | An image, as [`ImportContext.AddImage`](abyss.core.importcontext.md#addimage) makes one. |
 | `Data` | 2 | A data asset, as [`ImportContext.AddData`](abyss.core.importcontext.md#adddatat) makes one. |
 | `Sound` | 3 | A sound, as [`ImportContext.AddSound`](abyss.core.importcontext.md#addsound) makes one. |
+| `Mesh` | 4 | A mesh, as [`ImportContext.AddMesh`](abyss.core.importcontext.md#addmesh) makes one. |
+| `Material` | 5 | A material, as [`ImportContext.AddMaterial`](abyss.core.importcontext.md#addmaterial) makes one. |

@@ -146,6 +146,9 @@ public sealed class ImportedPartViewModel : FilePartViewModel
     /// <summary>A sound's length, rate, channels and settings, as its import kept them; null for anything else, or one not kept.</summary>
     public Abyss.Core.ImportedSoundInfo? Sound { get; init; }
 
+    /// <summary>A mesh's corners and triangles, as its import kept them; null for anything else, or one not kept.</summary>
+    public Abyss.Core.ImportedMeshInfo? Mesh { get; init; }
+
     /// <summary>What a slot names it by: <c>sprites/hero.ase#Sheet</c>.</summary>
     public override string? Reference => File.AssetPath is { } file ? $"{file}#{Label}" : null;
 
@@ -154,6 +157,7 @@ public sealed class ImportedPartViewModel : FilePartViewModel
         ? $"{Name}, an image of {File.Name}, {image.Width} by {image.Height}"
         : Kind == Abyss.Core.ImportedKind.Data ? $"{Name}, a data asset of {File.Name}"
         : Sound is { } sound ? $"{Name}, a sound of {File.Name}, {sound.Length.TotalSeconds:0.##} seconds"
+        : Mesh is { } mesh ? $"{Name}, a mesh of {File.Name}, {mesh.Triangles} triangles"
         : $"{Name}, a {Kind.ToString().ToLowerInvariant()} of {File.Name}";
 }
 

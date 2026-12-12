@@ -1719,10 +1719,28 @@
           "summary": "The kind of thing an import makes."
         },
         {
+          "page": "abyss.core.importedmaterial",
+          "title": "ImportedMaterial",
+          "kind": "Class",
+          "summary": "A material an importer makes (ImportContext.AddMaterial): what a material file can be - Bevy's own surface, the standard material, or one running a game's or a package's shader - with its values set by their keys and its textures by the images' paths, an image the same import made among them."
+        },
+        {
           "page": "abyss.core.importedmesh",
           "title": "ImportedMesh",
           "kind": "Record",
           "summary": "One mesh of an imported model, as its file's tables describe it."
+        },
+        {
+          "page": "abyss.core.importedmeshdata",
+          "title": "ImportedMeshData",
+          "kind": "Class",
+          "summary": "A mesh an importer makes (ImportContext.AddMesh): its corners, the triangles between them, and what else each corner holds - its normal, worked out where none is given, its texture coordinate and its color."
+        },
+        {
+          "page": "abyss.core.importedmeshinfo",
+          "title": "ImportedMeshInfo",
+          "kind": "Record",
+          "summary": "What the editor keeps of a mesh an importer made, beside it in the cache: what its Inspector row says."
         },
         {
           "page": "abyss.core.importedmodel",
@@ -3325,6 +3343,12 @@
           "title": "SpriteSlice",
           "kind": "Record struct",
           "summary": "One slice of an image cut into sprites: what finds it, what it is called, its rectangle of the image in pixels from its top left corner, its pivot and its border."
+        },
+        {
+          "page": "abyss.core.standardtexture",
+          "title": "StandardTexture",
+          "kind": "Enum",
+          "summary": "A texture slot of Bevy's own surface, the standard material, which an ImportedMaterial of it fills."
         },
         {
           "page": "abyss.core.staterun",

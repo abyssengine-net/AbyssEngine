@@ -79,7 +79,7 @@ internal sealed partial class Panels
             string named = slot.Mixed ? "—"
                 : _editor.Inspector.Material is { IsMissing: true } missing && missing.Name == slot.Key ? $"Missing ({MaterialShown(slot.Key)})"
                 : MaterialShown(slot.Key);
-            IReadOnlyList<string> listed = element ? _editor.Project.UiMaterials : _editor.Project.Materials;
+            IReadOnlyList<string> listed = element ? _editor.Project.UiMaterials : [.. _editor.Project.Materials, .. _editor.Project.ImportedMaterialParts];
             if (AssetSlot(element ? "ui-material-slot" : "material-slot", wide, Icons.Sphere, MaterialFiles.Is(slot.Key) ? MaterialColor : null, named, element ? DraggedMaterial : DraggedMaterial ?? DraggedModelMaterial, listed, empty: null, held: slot.Mixed ? null : slot.Key) is { Length: > 0 } file)
             {
                 _editor.Assign(picked, file);
@@ -97,7 +97,7 @@ internal sealed partial class Panels
             names[choice.Key] = choice.Shown;
         }
 
-        if (AssetSlot("mesh-slot", width, Icons.CubeTransparent, null, shown, DraggedMesh ?? DraggedModel, [.. names.Keys], empty: null, key => names.GetValueOrDefault(key, key), key => key.Contains('#', StringComparison.Ordinal) ? "Models" : "Built In", held: slot.Mixed ? null : slot.Key) is { Length: > 0 } picked2)
+        if (AssetSlot("mesh-slot", width, Icons.CubeTransparent, null, shown, DraggedMesh ?? DraggedModel, [.. names.Keys], empty: null, key => names.GetValueOrDefault(key, key), key => !key.Contains('#', StringComparison.Ordinal) ? "Built In" : ModelImporter.IsModel(AssetDatabase.Source(key)) ? "Models" : "Imported", held: slot.Mixed ? null : slot.Key) is { Length: > 0 } picked2)
         {
             // A model dropped is its first mesh; a built-in one's name has no extension, a model's path has.
             bool mesh = picked2.Contains('#', StringComparison.Ordinal) || !picked2.Contains('.', StringComparison.Ordinal);

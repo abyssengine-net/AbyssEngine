@@ -2067,12 +2067,24 @@ internal sealed partial class Panels
     };
 
     /// <summary>The one mesh of a model being dragged from the Project panel, unfolded beside it, as a Mesh slot names it (<c>models/dino.fbx#Mesh0/Primitive0</c>); null for anything else.</summary>
-    private string? DraggedMesh =>
-        _dragging is [ModelPartViewModel { Kind: ModelPartKind.Mesh, Reference: { } mesh }] ? mesh : null;
+    private string? DraggedMesh => _dragging switch
+    {
+        [ModelPartViewModel { Kind: ModelPartKind.Mesh, Reference: { } mesh }] => mesh,
+        [ImportedPartViewModel { Kind: ImportedKind.Mesh, Reference: { } made }] => made,
+        _ => null,
+    };
 
-    /// <summary>The one material of a model being dragged from the Project panel, unfolded beside it, as a material slot names it (<c>models/dino.fbx#Material0</c>); null for anything else.</summary>
-    private string? DraggedModelMaterial =>
-        _dragging is [ModelPartViewModel { Kind: ModelPartKind.Material, Reference: { } material }] ? material : null;
+    /// <summary>
+    /// The one material of a model being dragged from the Project panel, unfolded beside it, as a
+    /// material slot names it (<c>models/dino.fbx#Material0</c>), or one an importer made of a file
+    /// (<c>props/rocks.vox#Stone</c>); null for anything else.
+    /// </summary>
+    private string? DraggedModelMaterial => _dragging switch
+    {
+        [ModelPartViewModel { Kind: ModelPartKind.Material, Reference: { } material }] => material,
+        [ImportedPartViewModel { Kind: ImportedKind.Material, Reference: { } made }] => made,
+        _ => null,
+    };
 
     /// <summary>The one sound clip being dragged from the Project panel, by its path under the asset root - a sound file's, a localized one's, or one an importer made's, <c>sfx/bank.sfx#Jump</c>; null for anything else.</summary>
     private string? DraggedAudio => _dragging switch

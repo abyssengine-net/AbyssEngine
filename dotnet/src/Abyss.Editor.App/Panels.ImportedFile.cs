@@ -112,14 +112,20 @@ internal sealed partial class Panels
                     ImportedKind.Font => Icons.TextAa,
                     ImportedKind.Image => Icons.Image,
                     ImportedKind.Data => Icons.Blueprint,
+                    ImportedKind.Mesh => Icons.CubeTransparent,
+                    ImportedKind.Material => Icons.Sphere,
                     _ => Icons.File,
                 });
                 ImGui.SameLine();
                 ImGui.TextUnformatted(label);
                 ImGui.SameLine();
-                Said(kind == ImportedKind.Sound && file.SoundOf(label) is { } sound
-                    ? $"Sound, {sound.Length.TotalSeconds:0.##} s, {sound.SampleRate} Hz, {(sound.Channels == 1 ? "mono" : "stereo")} · {Words.Of(sound.Compression.ToString())} · {Words.Of(sound.LoadType.ToString())}"
-                    : data?.Kind ?? kind.ToString());
+                Said(kind switch
+                {
+                    ImportedKind.Sound when file.SoundOf(label) is { } sound => $"Sound, {sound.Length.TotalSeconds:0.##} s, {sound.SampleRate} Hz, {(sound.Channels == 1 ? "mono" : "stereo")} · {Words.Of(sound.Compression.ToString())} · {Words.Of(sound.LoadType.ToString())}",
+                    ImportedKind.Mesh when file.MeshOf(label) is { } mesh => $"Mesh, {mesh.Vertices} vertices, {mesh.Triangles} triangles",
+                    ImportedKind.Material => $"Material, {file.ShaderOf(label) ?? "Standard"}",
+                    _ => data?.Kind ?? kind.ToString(),
+                });
             }
 
             // A data asset picked out shows its fields, which its next import makes again.

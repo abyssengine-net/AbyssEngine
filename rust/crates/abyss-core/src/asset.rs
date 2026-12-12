@@ -51,6 +51,8 @@ use shaders::default_prepass;
 
 #[cfg(test)]
 mod clip_rename_tests;
+#[cfg(all(test, feature = "editor"))]
+mod imported_tests;
 #[cfg(test)]
 mod lifetime_tests;
 #[cfg(test)]
@@ -164,7 +166,7 @@ impl MeshData<'_> {
     /// naming nothing of the caller's, and an index past the vertices as a GPU out-of-bounds read
     /// (a garbled triangle, a device loss). Both are cheap to find here, where the caller is still
     /// known.
-    fn validate(&self) -> AbyssResult<()> {
+    pub(crate) fn validate(&self) -> AbyssResult<()> {
         if self.positions.is_empty() {
             return Err(AbyssError::InvalidMesh("a mesh needs at least one vertex".into()));
         }
@@ -217,7 +219,7 @@ impl MeshData<'_> {
     }
 
     /// Builds the Bevy mesh this data describes.
-    fn build(&self) -> Mesh {
+    pub(crate) fn build(&self) -> Mesh {
         // `RenderAssetUsages::default()` keeps the data in the main world as well as uploading it,
         // which is what lets anything later read a mesh back - picking, collision, an inspector.
         // Dropping the main-world copy saves memory and is a decision for whoever has a reason.
@@ -841,6 +843,13 @@ pub struct AssetRegistry {
     /// the file every mesh of the path is read out of instead. See
     /// [`AssetRegistry::use_imported_model`] and [`crate::model`].
     model_imports: HashMap<String, PathBuf>,
+    /// Meshes a package's or the game's importer made, by the path they are loaded by -
+    /// `rocks.vox#Rock`, or the file's own path for its first - in the editor: the file each is
+    /// kept in, and its label there. See [`AssetRegistry::use_imported_mesh`].
+    mesh_imports: HashMap<String, (PathBuf, String)>,
+    /// Materials a package's or the game's importer made, by the path they are loaded by, in the
+    /// editor: the material file each is kept as. See [`AssetRegistry::use_imported_material`].
+    material_imports: HashMap<String, PathBuf>,
     /// What each imported model's import says of it, by the path of its source, read the first
     /// time one of its materials is asked for after the import landed.
     model_descriptions: HashMap<String, Arc<crate::model::scene::Description>>,
@@ -980,6 +989,8 @@ impl Default for AssetRegistry {
             waiting_imports: HashMap::default(),
             awaiting_images: Default::default(),
             model_imports: HashMap::default(),
+            mesh_imports: HashMap::default(),
+            material_imports: HashMap::default(),
             model_descriptions: HashMap::default(),
             described_models: Vec::new(),
             mesh_reads: HashMap::default(),
@@ -1048,6 +1059,15 @@ fn known_path(index: &AssetIndex, id: index::FileId) -> AbyssResult<String> {
             id.text()
         ))
     })
+}
+
+/// The piece `label` of the file at `path` an importer made, `rocks.vox#Atlas`, as a packed
+/// material names it beside its file's identity; the file itself for none.
+fn piece_of(path: String, label: Option<&str>) -> String {
+    match label {
+        Some(label) => format!("{path}#{label}"),
+        None => path,
+    }
 }
 
 /// Whether an asset's source is still being read by the asset server: never, for one it was

@@ -58,7 +58,7 @@ Where it is, its whole path.
 public static string ExtensionOf(ImportedKind kind)
 ```
 
-What a thing of `kind` an import made is kept as, with its dot: `.ttf`, `.ktx2`, `.asset`, and `.sound` for a sound in whichever format it is kept, which is read by what it holds.
+What a thing of `kind` an import made is kept as, with its dot: `.ttf`, `.ktx2`, `.asset`, `.abymesh`, `.mat`, and `.sound` for a sound in whichever format it is kept, which is read by what it holds.
 
 **Parameters**
 
@@ -89,3 +89,11 @@ public const string SoundInfoExtension = ".sound.json"
 ```
 
 What is kept beside a sound an import made: its [`ImportedSoundInfo`](abyss.core.importedsoundinfo.md), `stem.label.sound.json`.
+
+### MeshInfoExtension
+
+```csharp
+public const string MeshInfoExtension = ".mesh.json"
+```
+
+What is kept beside a mesh an import made: its [`ImportedMeshInfo`](abyss.core.importedmeshinfo.md), `stem.label.mesh.json`.

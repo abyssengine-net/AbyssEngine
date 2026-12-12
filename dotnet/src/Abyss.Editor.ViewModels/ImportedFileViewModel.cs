@@ -51,6 +51,30 @@ public sealed class ImportedFileViewModel : InspectedFileViewModel, IImportSetti
     public ImportedImageInfo? ImageOf(string label) =>
         _database.IdOf(Asset) is { Known: true } id ? _imports.Cache.ImageOf(id, label, $"{Asset}#{label}") : null;
 
+    /// <summary>A mesh the import made, its corners and triangles as kept beside it; null for none of that label, or one not kept.</summary>
+    public ImportedMeshInfo? MeshOf(string label) =>
+        _database.IdOf(Asset) is { Known: true } id ? _imports.Cache.MeshOf(id, label) : null;
+
+    /// <summary>The shader a material the import made runs, by its path in its shaders folder, <c>voxel.wesl</c>; null for the standard material, or one not kept.</summary>
+    public string? ShaderOf(string label)
+    {
+        if (_imports.ModelPartsOf(Asset).FirstOrDefault(part => part.Kind == ImportedKind.Material && part.Label == label) is not { } material)
+        {
+            return null;
+        }
+
+        try
+        {
+            return File.Exists(material.Artifact) && MaterialFiles.ShaderOf(File.ReadAllText(material.Artifact)).Path is { } shader
+                ? PackagePath.ShaderIn(shader) ?? shader
+                : null;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>A sound the import made, its length, rate, channels and settings as kept beside it; null for none of that label, or one not kept.</summary>
     public ImportedSoundInfo? SoundOf(string label) =>
         _database.IdOf(Asset) is { Known: true } id ? _imports.Cache.SoundOf(id, label) : null;

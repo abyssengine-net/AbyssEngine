@@ -126,9 +126,9 @@ public partial struct BitmapFontSettings
 
 Each thing an import makes has a label, such as `Font` or `Sheet`, and is named `file#label`: `sprites/hero.ase#Sheet`. The first thing it makes is the file's own, so the file's path names it too. The Project panel shows what an import made under its file, with an image's slices after it.
 
-A file an importer reads can be ticked **Addressable** in its Inspector like any asset. Its key is of the kind its import made first, such as `FontAddress`, each image it made has a key under `Images`, each data asset one under `Data`, and each sound one under `Sounds`. The editor writes what an import made into the file's sidecar, so a build on another computer writes the same keys.
+A file an importer reads can be ticked **Addressable** in its Inspector like any asset. Its key is of the kind its import made first, such as `FontAddress`, each image it made has a key under `Images`, each data asset one under `Data`, each sound one under `Sounds`, and each mesh and material one under `Meshes` and `Materials`, as a model's do. The editor writes what an import made into the file's sidecar, so a build on another computer writes the same keys.
 
-An importer can make fonts, images, data assets and sounds for now.
+An importer can make fonts, images, data assets, sounds, meshes and materials for now.
 
 **Fonts.** A font made with `ImageFont` holds pictures of its letters. A sheet names it by the imported file, `src: url("/fonts/Titans.fnt")`, and its text is laid out, moved and outlined as any font's. A letter whose pixels are all white takes the text's color; one in colors, such as a gamepad button, keeps its own. Pictures and the size are at most 255 pixels.
 
@@ -188,6 +188,26 @@ public sealed class SoundBankImporter : FileImporter
 ```
 
 A sound `Jump` of `sfx/ui.bank` is then `Addresses.Sfx.Ui.Sounds.Jump`, an `AudioAddress`. The Inspector shows how long each sound is, its sample rate and channels, and how it's kept, but has no settings of its own.
+
+**Meshes and materials.** An `ImportedMeshData` is a mesh's corners and the triangles between them, with a normal, a texture coordinate and a color for each corner if you have them. Normals you don't give are worked out, smoothed across edges flatter than 60 degrees. Each mesh is drawn with one material, as a model's mesh is, and an entity's Mesh slot offers it under **Imported**. An `ImportedMaterial` is whatever a material file can be: the standard material, its values set by `Shaders.Standard` keys, or one running your shader, by its key. Its textures name images by path, including images the same import made. An entity's Material slot offers it.
+
+```csharp
+[Imports(".vox", Title = "Voxel Model")]
+public sealed class VoxelImporter : FileImporter
+{
+    public override void Import(ImportContext context)
+    {
+        (Vector3[] corners, uint[] triangles, Vector4[] colors) = Cubes(context.ReadBytes());
+        context.AddMesh("Model", new ImportedMeshData(corners, triangles) { Colors = colors });
+
+        var paint = new ImportedMaterial();
+        paint.Set(Shaders.Standard.Roughness, 0.9f);
+        context.AddMaterial("Paint", paint);
+    }
+}
+```
+
+A mesh `Model` of `props/tree.vox` is then `Addresses.Props.Tree.Meshes.Model`, a `MeshAddress`, and its material `Addresses.Props.Tree.Materials.Paint`. The Inspector shows how many corners and triangles each mesh has, and the shader each material runs. Bones, skinning and blend shapes aren't made by importers yet.
 
 ### NuGet packages
 

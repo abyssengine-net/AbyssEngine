@@ -1978,6 +1978,8 @@ internal sealed partial class Panels
         ImportedPartViewModel { Kind: ImportedKind.Font } => Icons.TextAa,
         ImportedPartViewModel { Kind: ImportedKind.Data } => Icons.Blueprint,
         ImportedPartViewModel { Kind: ImportedKind.Sound } => Icons.FileAudio,
+        ImportedPartViewModel { Kind: ImportedKind.Mesh } => Icons.CubeTransparent,
+        ImportedPartViewModel { Kind: ImportedKind.Material } => Icons.Sphere,
         ImportedPartViewModel => Icons.File,
         _ => Icons.Folder,
     };

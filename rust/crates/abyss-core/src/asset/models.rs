@@ -56,6 +56,25 @@ impl AssetRegistry {
 
         settings.read()?;
 
+        // Made by a package's or the game's importer, kept in a file of its own in the editor's
+        // cache, and read out of it as a model's import is.
+        if let Some((artifact, label)) = self.mesh_imports.get(path).cloned() {
+            let handle = world
+                .get_resource::<Assets<Mesh>>()
+                .ok_or(AbyssError::AssetsNotEnabled)?
+                .reserve_handle();
+            let id = self.meshes.insert(handle);
+            self.loaded_meshes.insert(path.to_owned(), id);
+            self.paths.insert(id, path.to_owned());
+            self.reading_meshes.insert(id);
+            self.mesh_reads
+                .entry(MeshFile::Imported(artifact))
+                .or_default()
+                .wanted
+                .push((id, label));
+            return Ok(id);
+        }
+
         // Imported into the project's cache: a handle to fill in, and its mesh read out of the
         // import on Bevy's IO threads, with whatever else is asked for of the same file this frame.
         let (file, label) = path.split_once('#').unwrap_or((path, ""));
@@ -75,6 +94,30 @@ impl AssetRegistry {
                 .wanted
                 .push((id, label.to_owned()));
             self.want_skins(file);
+            return Ok(id);
+        }
+
+        // One an importer made, in a pack a built game reads under its own name, `rocks.vox#Rock`,
+        // or the file's own path standing for it: read out of its entry by the label it was
+        // packed under.
+        if let Some((_, entry)) = self.packs.named(path)
+            && entry.kind == EntryKind::Mesh
+            && let Some((_, packed)) = entry.name.split_once('#')
+        {
+            let label = packed.to_owned();
+            let handle = world
+                .get_resource::<Assets<Mesh>>()
+                .ok_or(AbyssError::AssetsNotEnabled)?
+                .reserve_handle();
+            let id = self.meshes.insert(handle);
+            self.loaded_meshes.insert(path.to_owned(), id);
+            self.paths.insert(id, path.to_owned());
+            self.reading_meshes.insert(id);
+            self.mesh_reads
+                .entry(MeshFile::Packed(path.to_owned()))
+                .or_default()
+                .wanted
+                .push((id, label));
             return Ok(id);
         }
 
@@ -193,7 +236,8 @@ impl AssetRegistry {
 
         // A material file of the game's own, which the engine reads itself, and no setting
         // touches; see `material_file`. In a pack a built game reads, it is packed.
-        if material_file::is_material_file(path) {
+        // One an importer made, which the editor keeps as a material file, is read as one.
+        if material_file::is_material_file(path) || self.material_imports.contains_key(path) {
             if let Some(bytes) = self.packs.read(path, EntryKind::Material)? {
                 let id = self.load_packed_material(world, &bytes)?;
                 self.loaded_materials.insert(path.to_owned(), id);

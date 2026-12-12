@@ -2456,6 +2456,8 @@ public sealed class EditorViewModel
             choices.AddRange(MeshesOf(model) ?? []);
         }
 
+        // And each an importer made, as its file and its label name it.
+        choices.AddRange(Project.ImportedMeshParts.Select(made => new MeshChoice(made, MeshShown(made))));
         return choices;
     }
 

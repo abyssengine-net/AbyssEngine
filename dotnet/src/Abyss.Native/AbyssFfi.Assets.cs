@@ -597,6 +597,33 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_model_use_imported(nint world, string path, string artifact);
 
+    /// <summary>Says the mesh an importer made, loaded by <c>path</c>, is kept in the mesh file <c>artifact</c> under <c>label</c>, read out of it from now on.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_mesh_use_imported(nint world, string path, string artifact, string label);
+
+    /// <summary>Says the material an importer made, loaded by <c>path</c>, is kept as the material file <c>file</c>, read as it says from now on.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_material_use_imported(nint world, string path, string file);
+
+    /// <summary>Writes a mesh an importer made, its vertex data crossing as <see cref="abyss_mesh_create"/>'s does, to the mesh file <c>artifact</c> under <c>label</c>. No world; any thread.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_mesh_file_write(
+        string label,
+        float* positions,
+        uint positionCount,
+        float* normals,
+        uint normalCount,
+        float* uvs,
+        uint uvCount,
+        float* colors,
+        uint colorCount,
+        uint* indices,
+        uint indexCount,
+        string artifact);
+
     /// <summary>Mounts a pack over any mounted already, so every load looks in it before the world's folder; writes how many entries it holds.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

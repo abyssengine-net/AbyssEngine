@@ -2680,6 +2680,33 @@ Says the font imported from the project's file `path` is kept at `artifact`: wha
 - `path`
 - `artifact`
 
+### UseImportedMesh
+
+```csharp
+public void UseImportedMesh(string path, string artifact, string label)
+```
+
+Says the mesh an import made, loaded by `path` - `rocks.vox#Rock`, or the file's own path for the first thing its import made - is kept in the mesh file `artifact` under `label`: read out of it from now on, and read again where it is loaded. The editor's, as each import lands.
+
+**Parameters**
+
+- `path`
+- `artifact`
+- `label`
+
+### UseImportedMaterial
+
+```csharp
+public void UseImportedMaterial(string path, string file)
+```
+
+Says the material an import made, loaded by `path`, is kept as the material file `file`: read as it says from now on, and read again where it is loaded. The editor's, as each import lands.
+
+**Parameters**
+
+- `path`
+- `file`
+
 ### RegisterImportSettings\<T\>
 
 ```csharp

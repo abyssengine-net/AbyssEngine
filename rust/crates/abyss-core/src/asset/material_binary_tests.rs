@@ -225,7 +225,7 @@ fn bevy_s_own_surface_packs_and_comes_back_as_its_file_says() {
     );
 
     let bytes = world.pack_material("materials/red.mat").unwrap();
-    let PackedMaterial::Standard { spec, textures } = read(&bytes).unwrap() else {
+    let PackedMaterial::Standard { spec, textures, .. } = read(&bytes).unwrap() else {
         panic!("Bevy's own surface");
     };
     assert_eq!(textures, [Some(id(STONE)), None, None, None, None]);

@@ -93,7 +93,7 @@ public sealed class ClipAddress : AssetKey
 /// The key of a part of a model's mesh - what is drawn with one of its materials - on the model's
 /// key, <c>Addresses.Models.Door.Meshes.Frame</c>, which <see cref="AssetAccess.LoadMesh(MeshAddress)"/> takes.
 /// </summary>
-public sealed class MeshAddress : AssetKey
+public class MeshAddress : AssetKey
 {
     /// <inheritdoc cref="AssetKey(string, string?)"/>
     public MeshAddress(string address, string? id = null)
@@ -111,7 +111,7 @@ public sealed class MeshAddress : AssetKey
 }
 
 /// <summary>A material's key, which <see cref="AssetAccess.LoadMaterial(MaterialAddress)"/> takes.</summary>
-public sealed class MaterialAddress : AssetKey
+public class MaterialAddress : AssetKey
 {
     /// <inheritdoc cref="AssetKey(string, string?)"/>
     public MaterialAddress(string address, string? id = null)

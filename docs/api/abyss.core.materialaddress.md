@@ -5,7 +5,7 @@ Class in `Abyss.Core`, from `Abyss.Core`.
 A material's key, which [`AssetAccess.LoadMaterial`](abyss.core.assetaccess.md#loadmaterial) takes.
 
 ```csharp
-public sealed class MaterialAddress : AssetKey
+public class MaterialAddress : AssetKey
 ```
 
 ## Constructors

@@ -22,7 +22,9 @@
 //!
 //! A reference is a slot's name and an id: `base_color` and an image's id for Bevy's standard
 //! material; a texture's name in the shader and an image's id, and [`SHADER_ID`] and the shader's
-//! id, for a game's shader.
+//! id, for a game's shader. An image a package's or the game's importer made of a file,
+//! `rocks.vox#Atlas`, has no identity of its own: its file's is the reference's, and its label
+//! follows the slot's name after `#`, `base_color#Atlas`.
 //!
 //! A game shader's values are its block as the GPU takes it, with its layout beside it. The block
 //! is copied whole when the shader is the one it was packed with, which its layout's fingerprint
@@ -65,6 +67,9 @@ pub enum PackedMaterial {
         spec: MaterialSpec,
         /// The image each slot names, by identity.
         textures: [Option<FileId>; 5],
+        /// The piece of its file each slot's image is, where an importer made it: `Atlas` of
+        /// `rocks.vox#Atlas`; none for an image file's.
+        labels: Box<[Option<String>; 5]>,
     },
     /// A game's shader.
     Shaded {
@@ -81,7 +86,8 @@ pub enum PackedMaterial {
         /// Each value the block holds, as the shader laid it out when it was packed: its name, its
         /// offset, its kind and how many numbers. Enough to carry it into another layout.
         params: Vec<ShaderParam>,
-        /// The image each texture the shader names is given, by the texture's name.
+        /// The image each texture the shader names is given, by the texture's name, followed by
+        /// `#` and the piece of its file the image is where an importer made it: `noise#Atlas`.
         textures: Vec<(String, FileId)>,
     },
 }
@@ -123,15 +129,21 @@ pub fn pack(
     index: &AssetIndex,
     layout: Option<&ShaderLayout>,
 ) -> AbyssResult<Vec<u8>> {
-    let id_of = |slot: &str, named: Option<String>| -> AbyssResult<Option<FileId>> {
+    let id_of = |slot: &str, named: Option<String>| -> AbyssResult<Option<(String, FileId)>> {
         let Some(named) = named else {
             return Ok(None);
         };
+        // A piece of a file an importer made, `rocks.vox#Atlas`, is its file's identity with its
+        // label after the slot's name.
+        let (file, slot) = match named.split_once('#') {
+            Some((file, label)) => (file, format!("{slot}#{label}")),
+            None => (named.as_str(), slot.to_owned()),
+        };
         // Where the file is now, which its identity has found already: what it was given by is
         // known to the index by that path.
-        index.id_of(&named).map(Some).ok_or_else(|| {
+        index.id_of(file).map(|id| Some((slot, id))).ok_or_else(|| {
             AbyssError::InvalidMaterial(format!(
-                "`{path}` names `{named}` for `{slot}`, which has no identity to be packed by"
+                "`{path}` names `{named}`, which has no identity to be packed by"
             ))
         })
     };
@@ -146,8 +158,8 @@ pub fn pack(
         None => {
             let (spec, textures) = file.standard(path, index)?;
             for (slot, named) in STANDARD_TEXTURES.into_iter().zip(textures) {
-                if let Some(id) = id_of(slot, named)? {
-                    references.push((slot.to_owned(), id));
+                if let Some(reference) = id_of(slot, named)? {
+                    references.push(reference);
                 }
             }
             for number in spec_numbers(&spec) {
@@ -163,7 +175,7 @@ pub fn pack(
             })?;
             let shader_id = id_of(SHADER_ID, Some(crate::packages::shader_named(&shader)))?
                 .expect("a shader named is a reference");
-            references.push((SHADER_ID.to_owned(), shader_id));
+            references.push(shader_id);
 
             let given = file.shader_values(path, &layout.params)?;
             alpha = file.shader_alpha(path)?;
@@ -175,8 +187,8 @@ pub fn pack(
                 }
             }
             for name in layout.textures.iter().flatten() {
-                if let Some(id) = id_of(name, file.texture_in(name, index))? {
-                    references.push((name.clone(), id));
+                if let Some(reference) = id_of(name, file.texture_in(name, index))? {
+                    references.push(reference);
                 }
             }
 
@@ -285,13 +297,23 @@ pub fn read(bytes: &[u8]) -> AbyssResult<PackedMaterial> {
         let numbers: Vec<u32> =
             (0..STANDARD_NUMBERS).map(|lane| u32_at(bytes, HEADER + lane * 4)).collect();
         let mut textures = [None; 5];
+        let mut labels: [Option<String>; 5] = Default::default();
         for (slot, id) in references {
-            let at = STANDARD_TEXTURES.iter().position(|name| *name == slot).ok_or_else(|| {
-                broken(&format!("a slot `{slot}` Bevy's own surface does not have"))
+            let (named, label) = match slot.split_once('#') {
+                Some((named, label)) => (named, Some(label.to_owned())),
+                None => (slot.as_str(), None),
+            };
+            let at = STANDARD_TEXTURES.iter().position(|name| *name == named).ok_or_else(|| {
+                broken(&format!("a slot `{named}` Bevy's own surface does not have"))
             })?;
             textures[at] = Some(id);
+            labels[at] = label;
         }
-        return Ok(PackedMaterial::Standard { spec: spec_of(&numbers), textures });
+        return Ok(PackedMaterial::Standard {
+            spec: spec_of(&numbers),
+            textures,
+            labels: Box::new(labels),
+        });
     }
 
     let mut fingerprint = [0u8; 16];

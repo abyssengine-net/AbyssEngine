@@ -422,11 +422,12 @@ public sealed partial class PackBuilder
             }
         }
 
-        // Each file an importer made images or sounds of, each image as an image file is, named
-        // file#label: the platform's own import of it made from the PNG the editor keeps it as; and
-        // each sound as the editor keeps it, under an identity of its label's.
+        // Each file an importer made images, sounds, meshes or materials of, each image as an image
+        // file is, named file#label: the platform's own import of it made from the PNG the editor
+        // keeps it as; and each sound, mesh and material as the editor keeps it, under an identity of
+        // its label's.
         List<ImportedFile> importedFiles = [];
-        foreach (string path in _project.ImportedImages.Union(_project.ImportedSounds, StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase))
+        foreach (string path in _project.ImportedImages.Union(_project.ImportedSounds, StringComparer.OrdinalIgnoreCase).Union(_project.ImportedModels, StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase))
         {
             listed.Add(path);
             AssetGuid id = database.IdOf(path);
@@ -445,6 +446,7 @@ public sealed partial class PackBuilder
             importedFiles.Add(new ImportedFile(path, id, made, pictures is [{ Own: true }, ..])
             {
                 Sounds = [.. (_project.Files?.SoundsOf(path) ?? []).Select(sound => new ImportedSoundPart($"{path}#{sound.Label}", AssetGuid.OfPart(id, sound.Label), sound.Artifact, sound.Info.Settings, sound.Own))],
+                ModelParts = _project.Files?.ModelPartsOf(path) ?? [],
             });
         }
 
@@ -1244,6 +1246,7 @@ public sealed partial class PackBuilder
         }
 
         var data = plan.DataAssets.ToDictionary(asset => asset.Path, StringComparer.OrdinalIgnoreCase);
+        var imports = plan.ImportedFiles.ToDictionary(file => file.Path, StringComparer.OrdinalIgnoreCase);
         foreach (DataAssetFileRead asset in plan.DataAssets)
         {
             kinds[asset.Path] = AssetKind.Data;
@@ -1286,6 +1289,19 @@ public sealed partial class PackBuilder
                         if (shader is not null && shaderPaths.Contains(shader))
                         {
                             found.Shaders.Add(shader);
+                        }
+
+                        break;
+                    // What each material an importer made of it names, as a material file's does.
+                    case AssetKind.Imported when imports.TryGetValue(path, out ImportedFile? made):
+                        foreach (ImportedModelPart material in made.ModelParts.Where(part => part.Kind == ImportedKind.Material && File.Exists(part.Artifact)))
+                        {
+                            (IEnumerable<string> named, string? running) = SceneReferences.Named(File.ReadAllText(material.Artifact), database);
+                            found.Files.AddRange(named.Select(AssetDatabase.Source));
+                            if (running is not null && shaderPaths.Contains(running))
+                            {
+                                found.Shaders.Add(running);
+                            }
                         }
 
                         break;
@@ -1806,6 +1822,34 @@ public sealed partial class PackBuilder
                             {
                                 writer.AddAlias(imported.Id, (uint)(1 + (2 * imported.Images.Count)), imported.Path + SheetSuffix, image.Path + SheetSuffix);
                             }
+                        }
+                    }
+
+                    // Each mesh and material as the editor keeps it, a material packed as the engine
+                    // reads it, under an identity of its own; a scene names each by its path.
+                    foreach (ImportedModelPart made in imported.ModelParts)
+                    {
+                        string name = $"{imported.Path}#{made.Label}";
+                        if (!File.Exists(made.Artifact))
+                        {
+                            notes.Add($"{name} is not imported, so it is not in {pack.File}");
+                            continue;
+                        }
+
+                        try
+                        {
+                            byte[] bytes = made.Kind == ImportedKind.Mesh
+                                ? await File.ReadAllBytesAsync(made.Artifact).ConfigureAwait(false)
+                                : await OnEngine(world => world.PackMaterial(name)).ConfigureAwait(false);
+                            writer.Add(AssetGuid.OfPart(imported.Id, made.Label), 0, made.Kind == ImportedKind.Mesh ? PackEntryKind.Mesh : PackEntryKind.Material, name, bytes);
+                            if (made.Own)
+                            {
+                                writer.AddAlias(imported.Id, 0, imported.Path, name);
+                            }
+                        }
+                        catch (Exception refused) when (refused is AbyssException or IOException or UnauthorizedAccessException)
+                        {
+                            notes.Add($"{name} could not be packed, so it is not in {pack.File}: {refused.Message}");
                         }
                     }
 
@@ -2511,6 +2555,9 @@ public sealed partial class PackBuilder
     {
         /// <summary>The sounds the importer made of it, in order.</summary>
         public IReadOnlyList<ImportedSoundPart> Sounds { get; init; } = [];
+
+        /// <summary>The meshes and materials the importer made of it, in order.</summary>
+        public IReadOnlyList<ImportedModelPart> ModelParts { get; init; } = [];
     }
 
     /// <summary>A sound an importer made of a file, as a pack holds it: named <c>file#label</c>, with an identity of its label's.</summary>

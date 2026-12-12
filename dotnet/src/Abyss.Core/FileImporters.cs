@@ -204,6 +204,35 @@ public sealed partial class ImportContext
     }
 
     /// <summary>
+    /// Makes a mesh of <paramref name="mesh"/>, named <c>file#label</c>: drawn as a model's mesh is,
+    /// with one material, which an entity's Mesh slot takes. The file's first is what the file's path
+    /// names.
+    /// </summary>
+    /// <param name="label">What it is called among what the file makes: letters, digits, dashes and underscores.</param>
+    /// <param name="mesh">Its corners, triangles, and what each corner holds, as they are when the import ends.</param>
+    /// <exception cref="ArgumentException">The label is not one, or the file makes one of that label already.</exception>
+    public void AddMesh(string label, ImportedMeshData mesh)
+    {
+        ArgumentNullException.ThrowIfNull(mesh);
+        Label(label);
+        _made.Add((label, ImportedKind.Mesh, mesh));
+    }
+
+    /// <summary>
+    /// Makes a material of <paramref name="material"/>, named <c>file#label</c>: what a material file
+    /// says, which an entity's Material slot takes. The file's first is what the file's path names.
+    /// </summary>
+    /// <param name="label">What it is called among what the file makes: letters, digits, dashes and underscores.</param>
+    /// <param name="material">Its shader, values and textures, as they are when the import ends.</param>
+    /// <exception cref="ArgumentException">The label is not one, or the file makes one of that label already.</exception>
+    public void AddMaterial(string label, ImportedMaterial material)
+    {
+        ArgumentNullException.ThrowIfNull(material);
+        Label(label);
+        _made.Add((label, ImportedKind.Material, material));
+    }
+
+    /// <summary>
     /// Makes a sound of <paramref name="sound"/>, named <c>file#label</c>: a clip as any sound file is,
     /// which a sound's slot takes and a game plays; kept and played as its settings say. The file's
     /// first is what the file's path names.
@@ -474,6 +503,12 @@ public enum ImportedKind
 
     /// <summary>A sound, as <see cref="ImportContext.AddSound"/> makes one.</summary>
     Sound,
+
+    /// <summary>A mesh, as <see cref="ImportContext.AddMesh"/> makes one.</summary>
+    Mesh,
+
+    /// <summary>A material, as <see cref="ImportContext.AddMaterial"/> makes one.</summary>
+    Material,
 }
 
 /// <summary>A data asset an importer made: its struct's type and its bytes.</summary>
@@ -494,10 +529,13 @@ public sealed record ImportedOutput(string Label, ImportedKind Kind, string Arti
     /// <summary>What is kept beside a sound an import made: its <see cref="ImportedSoundInfo"/>, <c>stem.label.sound.json</c>.</summary>
     public const string SoundInfoExtension = ".sound.json";
 
+    /// <summary>What is kept beside a mesh an import made: its <see cref="ImportedMeshInfo"/>, <c>stem.label.mesh.json</c>.</summary>
+    public const string MeshInfoExtension = ".mesh.json";
+
     /// <summary>
     /// What a thing of <paramref name="kind"/> an import made is kept as, with its dot: <c>.ttf</c>,
-    /// <c>.ktx2</c>, <c>.asset</c>, and <c>.sound</c> for a sound in whichever format it is kept, which
-    /// is read by what it holds.
+    /// <c>.ktx2</c>, <c>.asset</c>, <c>.abymesh</c>, <c>.mat</c>, and <c>.sound</c> for a sound in
+    /// whichever format it is kept, which is read by what it holds.
     /// </summary>
     public static string ExtensionOf(ImportedKind kind) => kind switch
     {
@@ -505,6 +543,8 @@ public sealed record ImportedOutput(string Label, ImportedKind Kind, string Arti
         ImportedKind.Image => ".ktx2",
         ImportedKind.Data => DataAssetFile.Extension,
         ImportedKind.Sound => ".sound",
+        ImportedKind.Mesh => ".abymesh",
+        ImportedKind.Material => MaterialFiles.Extension,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no kind an import makes"),
     };
 }
@@ -696,6 +736,40 @@ public sealed partial class World
     }
 
     /// <summary>
+    /// Says the mesh an import made, loaded by <paramref name="path"/> - <c>rocks.vox#Rock</c>, or the
+    /// file's own path for the first thing its import made - is kept in the mesh file
+    /// <paramref name="artifact"/> under <paramref name="label"/>: read out of it from now on, and
+    /// read again where it is loaded. The editor's, as each import lands.
+    /// </summary>
+    public void UseImportedMesh(string path, string artifact, string label)
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        ArgumentException.ThrowIfNullOrEmpty(artifact);
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        lock (_assets)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_mesh_use_imported(_handle, path, artifact, label));
+        }
+    }
+
+    /// <summary>
+    /// Says the material an import made, loaded by <paramref name="path"/>, is kept as the material
+    /// file <paramref name="file"/>: read as it says from now on, and read again where it is loaded.
+    /// The editor's, as each import lands.
+    /// </summary>
+    public void UseImportedMaterial(string path, string file)
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        ArgumentException.ThrowIfNullOrEmpty(file);
+        lock (_assets)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_material_use_imported(_handle, path, file));
+        }
+    }
+
+    /// <summary>
     /// Registers an importer's settings struct: as a component nothing carries, so its fields are
     /// described, shown and kept as a component's are. What the generator behind
     /// <see cref="ImportSettingsAttribute"/> calls; a game's or a package's registration calls that.
@@ -803,6 +877,13 @@ public sealed partial class World
                         sound.Write(artifact);
                         AudioShape shape = AudioImporter.Peaks(artifact, 1).Shape;
                         File.WriteAllText(stem + ImportedOutput.SoundInfoExtension, new ImportedSoundInfo(shape.Frames, shape.SampleRate, shape.Channels, sound.LoadType, sound.Compression).ToJson());
+                        break;
+                    case ImportedMeshData mesh:
+                        mesh.Write(label, artifact);
+                        File.WriteAllText(stem + ImportedOutput.MeshInfoExtension, new ImportedMeshInfo(mesh.Positions.Length, mesh.Triangles).ToJson());
+                        break;
+                    case ImportedMaterial material:
+                        File.WriteAllText(artifact, material.ToJson());
                         break;
                     case ImportedData data:
                         DataAssetType described = kinds.GetValueOrDefault(data.Type)

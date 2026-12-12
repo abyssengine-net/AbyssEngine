@@ -45,6 +45,12 @@ internal static class AddressSidecars
 
         /// <summary>The sounds an importer made of the file, by their labels in order.</summary>
         internal List<string> Sounds { get; init; } = [];
+
+        /// <summary>The meshes an importer made of the file, by their labels in order.</summary>
+        internal List<string> MadeMeshes { get; init; } = [];
+
+        /// <summary>The materials an importer made of the file, by their labels in order.</summary>
+        internal List<string> MadeMaterials { get; init; } = [];
     }
 
     /// <summary>A data asset's file's extension, whose text says its kind.</summary>
@@ -141,8 +147,13 @@ internal static class AddressSidecars
             if ((AddressCodeNames.KindOf(item.Path, defaults.TryGetValue(item.Path, out string? localizes) ? localizes : null) ?? AddressCodeNames.KindOfMade(item.Made)) is { } kind)
             {
                 IReadOnlyList<string> clips = kind.Word == "Model" ? item.Clips : Array.Empty<string>();
-                IReadOnlyList<AddressMesh> meshes = kind.Word == "Model" ? item.Meshes : Array.Empty<AddressMesh>();
-                IReadOnlyList<AddressMaterial> materials = kind.Word == "Model" ? item.Materials : Array.Empty<AddressMaterial>();
+                // A model's meshes and materials, or those an importer made of the file, each named by its label.
+                IReadOnlyList<AddressMesh> meshes = kind.Word == "Model" ? item.Meshes
+                    : item.Made is not null ? [.. item.MadeMeshes.Select(label => new AddressMesh(label, label, null))]
+                    : Array.Empty<AddressMesh>();
+                IReadOnlyList<AddressMaterial> materials = kind.Word == "Model" ? item.Materials
+                    : item.Made is not null ? [.. item.MadeMaterials.Select(label => new AddressMaterial(label, label))]
+                    : Array.Empty<AddressMaterial>();
                 // An imported file's own key is the first thing its import made, its slices with it,
                 // and the images, data assets and sounds it made are on it; a data asset's is typed by
                 // its kind, and one of no kind a type can name has none.
@@ -252,6 +263,8 @@ internal static class AddressSidecars
                 Images = MadeImages(sidecar),
                 Data = MadeData(sidecar),
                 Sounds = MadeLabels(sidecar, "Sound"),
+                MadeMeshes = MadeLabels(sidecar, "Mesh"),
+                MadeMaterials = MadeLabels(sidecar, "Material"),
             };
         }
         catch (FormatException)

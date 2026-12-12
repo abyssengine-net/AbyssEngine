@@ -98,6 +98,40 @@ Makes an image of `image`, named `file#label`: a texture as any image file is, i
 
 - `ArgumentException`: The label is not one, or the file makes one of that label already.
 
+### AddMesh
+
+```csharp
+public void AddMesh(string label, ImportedMeshData mesh)
+```
+
+Makes a mesh of `mesh`, named `file#label`: drawn as a model's mesh is, with one material, which an entity's Mesh slot takes. The file's first is what the file's path names.
+
+**Parameters**
+
+- `label`: What it is called among what the file makes: letters, digits, dashes and underscores.
+- `mesh`: Its corners, triangles, and what each corner holds, as they are when the import ends.
+
+**Exceptions**
+
+- `ArgumentException`: The label is not one, or the file makes one of that label already.
+
+### AddMaterial
+
+```csharp
+public void AddMaterial(string label, ImportedMaterial material)
+```
+
+Makes a material of `material`, named `file#label`: what a material file says, which an entity's Material slot takes. The file's first is what the file's path names.
+
+**Parameters**
+
+- `label`: What it is called among what the file makes: letters, digits, dashes and underscores.
+- `material`: Its shader, values and textures, as they are when the import ends.
+
+**Exceptions**
+
+- `ArgumentException`: The label is not one, or the file makes one of that label already.
+
 ### AddSound
 
 ```csharp

@@ -1809,6 +1809,21 @@ public sealed class ProjectViewModel
     public IReadOnlyList<string> ImportedImages =>
         AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind == ImportedKind.Image) == true);
 
+    /// <summary>Every file an importer made meshes or materials of, by its path under the assets, in order: what a pack holds each of.</summary>
+    public IReadOnlyList<string> ImportedModels =>
+        AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind is ImportedKind.Mesh or ImportedKind.Material) == true);
+
+    /// <summary>Each mesh an importer made, by its path, <c>props/rocks.vox#Rock</c>: what an entity's Mesh slot offers beside models' meshes.</summary>
+    public IReadOnlyList<string> ImportedMeshParts => PartsOf(Abyss.Core.ImportedKind.Mesh);
+
+    /// <summary>Each material an importer made, by its path, <c>props/rocks.vox#Stone</c>: what an entity's Material slot offers beside material files.</summary>
+    public IReadOnlyList<string> ImportedMaterialParts => PartsOf(Abyss.Core.ImportedKind.Material);
+
+    /// <summary>Each thing of <paramref name="kind"/> an importer made, by its path, in the order of the files and of what each made.</summary>
+    private IReadOnlyList<string> PartsOf(Abyss.Core.ImportedKind kind) =>
+        [.. Entries.Where(entry => entry.Flavor == AssetFlavor.Imported).SelectMany(ImportedOf).OfType<ImportedPartViewModel>()
+            .Where(part => part.Kind == kind && part.Reference is not null).Select(part => part.Reference!)];
+
     /// <summary>Every file an importer made sounds of, by its path under the assets, in order: what a pack holds each sound of.</summary>
     public IReadOnlyList<string> ImportedSounds =>
         AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind == ImportedKind.Sound) == true);
@@ -3304,6 +3319,7 @@ public sealed class ProjectViewModel
             {
                 DataType = kind == Abyss.Core.ImportedKind.Data ? data.FirstOrDefault(made => made.Label == label)?.Type : null,
                 Sound = kind == Abyss.Core.ImportedKind.Sound ? imports.Cache.SoundOf(id, label) : null,
+                Mesh = kind == Abyss.Core.ImportedKind.Mesh ? imports.Cache.MeshOf(id, label) : null,
             };
             _partItems[part.Path] = part;
             items.Add(part);

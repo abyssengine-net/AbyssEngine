@@ -48,11 +48,15 @@ impl AssetRegistry {
         Ok(id)
     }
 
-    /// What the material file at `path` under the asset root says.
+    /// What the material file at `path` under the asset root says, or, for a material an importer
+    /// made, the file the editor keeps it as.
     pub(super) fn read_material_file(&self, path: &str) -> AbyssResult<MaterialFile> {
         validate_path(path)?;
 
-        let file = self.roots.asset_file(path)?;
+        let file = match self.material_imports.get(path) {
+            Some(kept) => kept.clone(),
+            None => self.roots.asset_file(path)?,
+        };
         let text = std::fs::read_to_string(&file).map_err(|error| {
             AbyssError::InvalidMaterial(format!(
                 "`{path}` cannot be read from {}: {error}",
@@ -180,7 +184,7 @@ impl AssetRegistry {
     /// As [`load_material`](Self::load_material) for a material file. A file that cannot be read
     /// leaves the material as it was, since a half-typed file is a moment in someone's editing.
     pub fn reload_material(&mut self, world: &mut World, path: &str) -> AbyssResult<Option<u64>> {
-        if !material_file::is_material_file(path) {
+        if !material_file::is_material_file(path) && !self.material_imports.contains_key(path) {
             return Ok(None);
         }
 
@@ -340,10 +344,16 @@ impl AssetRegistry {
         let packed = material_binary::read(bytes)?;
 
         match &packed {
-            material_binary::PackedMaterial::Standard { spec, textures } => {
+            material_binary::PackedMaterial::Standard { spec, textures, labels } => {
                 let paths = textures
                     .iter()
-                    .map(|id| id.map(|id| known_path(&self.index, id)).transpose())
+                    .zip(labels.iter())
+                    .map(|(id, label)| {
+                        id.map(|id| {
+                            known_path(&self.index, id).map(|path| piece_of(path, label.as_deref()))
+                        })
+                        .transpose()
+                    })
                     .collect::<AbyssResult<Vec<_>>>()?;
                 let [base, emissive, metallic_roughness, normal_map, occlusion] =
                     <[Option<String>; 5]>::try_from(paths).expect("five slots");
@@ -382,9 +392,13 @@ impl AssetRegistry {
                     *vector = bevy_math::UVec4::new(four[0], four[1], four[2], four[3]);
                 }
 
-                for (name, id) in textures {
+                for (named, id) in textures {
+                    let (name, label) = match named.split_once('#') {
+                        Some((name, label)) => (name, Some(label)),
+                        None => (named.as_str(), None),
+                    };
                     if let Some(slot) = layout.texture(name) {
-                        let path = known_path(&self.index, *id)?;
+                        let path = piece_of(known_path(&self.index, *id)?, label);
                         let image = self.fetch_image(world, &path, ImportSettings::NOTHING_SAID)?;
                         let handle = self.image(image)?;
                         if let Some(texture) = built.texture_mut(slot) {

@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Numerics;
 using System.Text.Json;
 using Abyss.Core;
 using Abyss.Native;
@@ -122,6 +123,35 @@ public sealed class ToneImporter : FileImporter
         context.AddSound("Beep", new ImportedSound(8000, 1, Tone(880f, 1)));
         context.AddSound("Hum", new ImportedSound(8000, 2, Tone(110f, 2)) { Compression = AudioCompression.Vorbis, Quality = 40, LoadType = AudioLoadType.Streaming });
         context.AddSound("Copied", ImportedSound.Read(context.Beside(context.ReadText().Trim())));
+    }
+}
+
+/// <summary>
+/// An importer of a test's rocks: a quad made a mesh with its normals worked out and its corners
+/// colored; a triangle given its own normals; a stone material of the standard surface, its color
+/// and roughness set and its color texture an image beside it; and a material running a game's shader.
+/// </summary>
+[Imports(".rocks", Title = "Rocks")]
+public sealed class RockImporter : FileImporter
+{
+    /// <summary>The shader the second material runs.</summary>
+    public static readonly ShaderAddress Glow = new("glow.wesl", "0123456789abcdef0123456789abcdef");
+
+    /// <inheritdoc/>
+    public override void Import(ImportContext context)
+    {
+        Vector3[] quad = [new(0, 0, 0), new(1, 0, 0), new(1, 1, 0), new(0, 1, 0)];
+        context.AddMesh("Slab", new ImportedMeshData(quad, [0, 1, 2, 0, 2, 3]) { Colors = [Vector4.One, Vector4.One, Vector4.One, Vector4.One] });
+        context.AddMesh("Shard", new ImportedMeshData(quad[..3], [0, 1, 2]) { Normals = [Vector3.UnitZ, Vector3.UnitZ, Vector3.UnitZ], Uvs = [Vector2.Zero, Vector2.UnitX, Vector2.One] });
+        var stone = new ImportedMaterial();
+        stone.Set(Shaders.Standard.Color, new Vector4(0.5f, 0.25f, 0f, 1f));
+        stone.Set(Shaders.Standard.Roughness, 0.75f);
+        stone.SetTexture(StandardTexture.Color, "textures/stone.png");
+        context.AddMaterial("Stone", stone);
+        var glow = new ImportedMaterial(Glow);
+        glow.Set(ShaderParameter<float>.Of("speed"), 2f);
+        glow.SetTexture(ShaderTexture.Of("noise"), context.Path + "#Noise");
+        context.AddMaterial("Glow", glow);
     }
 }
 
@@ -306,6 +336,65 @@ public sealed class FileImporterTests : IDisposable
         Assert.Null(again.Problem);
         Assert.Equal(sheet.Sheet.Slices.Select(slice => slice.Id), reimported.Sheet.Slices.Select(slice => slice.Id));
         Assert.Null(ImportedImageInfo.Read("{}", "fonts/test.sheet#Sheet"));
+    }
+
+    /// <summary>
+    /// A file is imported into meshes and materials: each mesh a mesh file holding it alone under its
+    /// label, its normals worked out where it gave none, with its corners and triangles kept beside
+    /// it; each material a material file of the standard surface, by the file's names for its values
+    /// and textures, or of the shader its key names, by the shader's.
+    /// </summary>
+    [Fact]
+    public void AFileIsImportedIntoMeshesAndMaterials()
+    {
+        File.WriteAllText(Path.Combine(_root, "assets", "fonts", "test.rocks"), "two rocks\n");
+        using World world = World.Create();
+        using var schedule = new Schedule(world);
+        schedule.ImportFiles<RockImporter>();
+        string cache = Path.Combine(_root, "cache", "imports", "me");
+
+        FileImportLanded landed = Imported(world, typeof(RockImporter).FullName!, "fonts/test.rocks", [], cache);
+        Assert.Null(landed.Problem);
+        Assert.Equal(
+            [("Slab", ImportedKind.Mesh, "stem.Slab.abymesh"), ("Shard", ImportedKind.Mesh, "stem.Shard.abymesh"), ("Stone", ImportedKind.Material, "stem.Stone.mat"), ("Glow", ImportedKind.Material, "stem.Glow.mat")],
+            landed.Outputs.Select(made => (made.Label, made.Kind, Path.GetFileName(made.Artifact))));
+
+        ImportedMesh slab = Assert.Single(ModelImporter.Contents(Path.Combine(cache, "stem.Slab.abymesh")));
+        Assert.Equal("Slab", slab.Label);
+        Assert.Contains("normal", slab.Streams);
+        Assert.Contains("color", slab.Streams);
+        Assert.Equal(new ImportedMeshInfo(4, 2), ImportedMeshInfo.Read(File.ReadAllText(Path.Combine(cache, "stem.Slab.mesh.json"))));
+        ImportedMesh shard = Assert.Single(ModelImporter.Contents(Path.Combine(cache, "stem.Shard.abymesh")));
+        Assert.Equal(3U, shard.Vertices);
+
+        using (JsonDocument stone = JsonDocument.Parse(File.ReadAllText(Path.Combine(cache, "stem.Stone.mat"))))
+        {
+            JsonElement root = stone.RootElement;
+            Assert.Equal("standard", root.GetProperty("shader").GetString());
+            Assert.Equal([0.5, 0.25, 0, 1], root.GetProperty("values").GetProperty("base_color").EnumerateArray().Select(part => part.GetDouble()));
+            Assert.Equal(0.75, root.GetProperty("values").GetProperty("perceptual_roughness").GetDouble());
+            Assert.Equal("textures/stone.png", root.GetProperty("textures").GetProperty("base_color").GetString());
+        }
+
+        using (JsonDocument glow = JsonDocument.Parse(File.ReadAllText(Path.Combine(cache, "stem.Glow.mat"))))
+        {
+            JsonElement root = glow.RootElement;
+            Assert.Equal(("shaders/glow.wesl", "0123456789abcdef0123456789abcdef"), (root.GetProperty("shader").GetString(), root.GetProperty("ids").GetProperty("shader").GetString()));
+            Assert.Equal(2, root.GetProperty("values").GetProperty("speed").GetDouble());
+            Assert.Equal("fonts/test.rocks#Noise", root.GetProperty("textures").GetProperty("noise").GetString());
+        }
+    }
+
+    /// <summary>A mesh is refused no corners, indices that are not whole triangles or that name no corner, and normals, texture coordinates or colors not one for each corner; a material running a shader refuses the standard surface's textures.</summary>
+    [Fact]
+    public void AMeshAndAMaterialAnImporterMakesAreRefusedWhatTheyCannotBe()
+    {
+        Assert.Throws<ArgumentException>(() => new ImportedMeshData([], []));
+        Assert.Throws<ArgumentException>(() => new ImportedMeshData([Vector3.Zero], [0, 0]));
+        Assert.Throws<ArgumentException>(() => new ImportedMeshData([Vector3.Zero], [0, 0, 1]));
+        var uneven = new ImportedMeshData([Vector3.Zero, Vector3.UnitX, Vector3.UnitY], [0, 1, 2]) { Uvs = [Vector2.Zero] };
+        Assert.Throws<ArgumentException>(() => uneven.Write("Uneven", Path.Combine(_root, "uneven.abymesh")));
+        Assert.Throws<InvalidOperationException>(() => new ImportedMaterial(RockImporter.Glow).SetTexture(StandardTexture.Color, "textures/stone.png"));
     }
 
     /// <summary>

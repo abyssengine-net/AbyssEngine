@@ -254,6 +254,31 @@ public sealed class FileImports
     }
 
     /// <summary>
+    /// The meshes and materials a file's import made, in order: each its label, its kind, where it is
+    /// kept, and whether it is the file's own, the first thing the import made; none where the import
+    /// made none, or is not there.
+    /// </summary>
+    public IReadOnlyList<ImportedModelPart> ModelPartsOf(string path)
+    {
+        if (Cache.Root.Length == 0 || _database.IdOf(path) is not { Known: true } id || Cache.Of(id) is not { } held)
+        {
+            return [];
+        }
+
+        List<ImportedModelPart> parts = [];
+        for (int at = 0; at < held.Outputs.Count; at++)
+        {
+            (string label, ImportedKind kind) = held.Outputs[at];
+            if (kind is ImportedKind.Mesh or ImportedKind.Material)
+            {
+                parts.Add(new ImportedModelPart(label, kind, Cache.ArtifactOf(id, label, kind), at == 0));
+            }
+        }
+
+        return parts;
+    }
+
+    /// <summary>
     /// The sounds a file's import made, in order: each its label, where it is kept, what is kept of it,
     /// and whether it is the file's own, the first thing the import made; none where the import made
     /// none, or is not there.
@@ -445,9 +470,9 @@ public sealed class FileImports
     /// where the sidecar says so already.
     /// </summary>
     /// <remarks>
-    /// Each image, data asset and sound is told under <c>file#label</c>, an image's slices and a
-    /// sound's settings with it; the first thing the import made is the file's own, told under the
-    /// file's path too. A font is read by the
+    /// Each image, data asset, sound, mesh and material is told under <c>file#label</c>, an image's
+    /// slices and a sound's settings with it; the first thing the import made is the file's own, told
+    /// under the file's path too. A font is read by the
     /// file's path alone, as a sheet's <c>@font-face</c> names it, so only a font made first is.
     /// </remarks>
     private void Use(string path, AssetGuid id, CachedImport held)
@@ -518,6 +543,26 @@ public sealed class FileImports
                         }
                     });
                     break;
+                case ImportedKind.Mesh:
+                    string mesh = $"{path}#{label}";
+                    Post(mesh, "mesh", world =>
+                    {
+                        foreach (string name in own ? [mesh, path] : (string[])[mesh])
+                        {
+                            world.UseImportedMesh(name, artifact, label);
+                        }
+                    });
+                    break;
+                case ImportedKind.Material:
+                    string material = $"{path}#{label}";
+                    Post(material, "material", world =>
+                    {
+                        foreach (string name in own ? [material, path] : (string[])[material])
+                        {
+                            world.UseImportedMaterial(name, artifact);
+                        }
+                    });
+                    break;
                 case ImportedKind.Data:
                     string data = $"{path}#{label}";
                     Post(data, "data asset", world =>
@@ -576,6 +621,13 @@ public sealed class FileImports
 /// <param name="Info">Its size, its settings and its slices.</param>
 /// <param name="Own">Whether it is the first thing the import made, which the file's own path names.</param>
 public sealed record ImportedImageFile(string Label, string Artifact, string Source, ImportedImageInfo Info, bool Own);
+
+/// <summary>A mesh or a material a file's import made, as the editor keeps it: what a build packs it from.</summary>
+/// <param name="Label">What the import calls it.</param>
+/// <param name="Kind">A mesh or a material.</param>
+/// <param name="Artifact">Where it is kept, its whole path: a mesh file, or a material file.</param>
+/// <param name="Own">Whether it is the first thing the import made, which the file's own path names.</param>
+public sealed record ImportedModelPart(string Label, ImportedKind Kind, string Artifact, bool Own);
 
 /// <summary>A sound a file's import made, as the editor keeps it: what a build packs it from.</summary>
 /// <param name="Label">What the import calls it.</param>

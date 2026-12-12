@@ -391,6 +391,53 @@ impl AssetRegistry {
         Ok(())
     }
 
+    /// Says the mesh a package's or the game's importer made, loaded by `path` - `rocks.vox#Rock`,
+    /// or the file's own path for its first - is kept in `artifact`, a mesh file holding it under
+    /// `label`: read out of it from now on, and read again where it is loaded, as after the file is
+    /// imported again. The editor's, as each import lands.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidAssetPath`] for a path outside the asset root.
+    pub fn use_imported_mesh(
+        &mut self,
+        path: &str,
+        artifact: &std::path::Path,
+        label: &str,
+    ) -> AbyssResult<()> {
+        validate_path(path)?;
+        self.mesh_imports.insert(path.to_owned(), (artifact.to_owned(), label.to_owned()));
+        if let Some(&id) = self.loaded_meshes.get(path) {
+            self.reading_meshes.insert(id);
+            self.mesh_reads
+                .entry(MeshFile::Imported(artifact.to_owned()))
+                .or_default()
+                .wanted
+                .push((id, label.to_owned()));
+        }
+        Ok(())
+    }
+
+    /// Says the material a package's or the game's importer made, loaded by `path` -
+    /// `rocks.vox#Stone`, or the file's own path for its first - is kept as the material file
+    /// `file`: read as it says from now on, and read again where it is loaded. The editor's, as each
+    /// import lands.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidAssetPath`] for a path outside the asset root; what reading the file
+    /// again says, for one loaded already that cannot be read.
+    pub fn use_imported_material(
+        &mut self,
+        world: &mut World,
+        path: &str,
+        file: &std::path::Path,
+    ) -> AbyssResult<()> {
+        validate_path(path)?;
+        self.material_imports.insert(path.to_owned(), file.to_owned());
+        self.reload_material(world, path).map(|_| ())
+    }
+
     /// Lands what has been read of imported models and sets off the reads asked for since; see
     /// [`use_imported_model`](Self::use_imported_model). Called at each tick.
     pub(super) fn settle_meshes(&mut self, world: &mut World) {
@@ -410,8 +457,14 @@ impl AssetRegistry {
                 Ok(meshes) => {
                     let mut meshes: HashMap<String, AbyssResult<Mesh>> =
                         meshes.into_iter().collect();
-                    for (id, label) in asked {
-                        match meshes.remove(&label) {
+                    for (at, (id, label)) in asked.iter().enumerate() {
+                        let (id, label) = (*id, label.clone());
+                        // Two paths can ask for one mesh of a file, as an imported file's own path
+                        // and its first mesh's do: each but the last has a copy.
+                        let again = asked[at + 1..].iter().any(|(_, later)| *later == label);
+                        let read =
+                            if again { meshes.get(&label).cloned() } else { meshes.remove(&label) };
+                        match read {
                             Some(Ok(mesh)) => self.land_mesh(world, id, mesh),
                             Some(Err(why)) => self.mesh_unread(id, &why),
                             None => self.mesh_unread(id, &AbyssError::InvalidMesh(label)),

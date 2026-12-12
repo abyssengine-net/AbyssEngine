@@ -1091,6 +1091,72 @@ pub unsafe extern "C" fn abyss_picture_write_png(
     })
 }
 
+/// Writes the mesh a package's importer of files made, its vertex data crossing as
+/// [`abyss_mesh_create`]'s does, to the file `artifact` as a mesh file holding it alone under
+/// `label`, its normals worked out where it gives none. Takes no world. See
+/// `abyss_core::model::write_made`.
+///
+/// # Safety
+///
+/// `label` and `artifact` must be null-terminated UTF-8 strings; the vertex data as
+/// [`abyss_mesh_create`]'s.
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_mesh_file_write(
+    label: *const c_char,
+    positions: *const f32,
+    position_count: u32,
+    normals: *const f32,
+    normal_count: u32,
+    uvs: *const f32,
+    uv_count: u32,
+    colors: *const f32,
+    color_count: u32,
+    indices: *const u32,
+    index_count: u32,
+    artifact: *const c_char,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let label = unsafe { text_arg(label, "label") }?;
+        // SAFETY: as above.
+        let artifact = unsafe { text_arg(artifact, "artifact") }?;
+        if positions.is_null() {
+            return Err(AbyssError::NullArgument("positions"));
+        }
+        if indices.is_null() && index_count > 0 {
+            return Err(AbyssError::NullArgument("indices"));
+        }
+
+        // SAFETY: forwarded to the caller's obligations on each pointer, with the count that
+        // belongs to it; an empty one is the borrowed-empty slice, as `from_raw_parts` refuses null.
+        let positions =
+            unsafe { slice::from_raw_parts(positions.cast::<[f32; 3]>(), position_count as usize) };
+        let normals = (!normals.is_null())
+            // SAFETY: as above.
+            .then(|| unsafe {
+                slice::from_raw_parts(normals.cast::<[f32; 3]>(), normal_count as usize)
+            });
+        let uvs = (!uvs.is_null())
+            // SAFETY: as above.
+            .then(|| unsafe { slice::from_raw_parts(uvs.cast::<[f32; 2]>(), uv_count as usize) });
+        let indices: &[u32] = if index_count == 0 {
+            &[]
+        } else {
+            // SAFETY: as above.
+            unsafe { slice::from_raw_parts(indices, index_count as usize) }
+        };
+        // SAFETY: forwarded to the caller's obligations on the colors.
+        let colors = unsafe { mesh_colors(colors, color_count, std::ptr::null(), 0) }?;
+
+        abyss_core::model::write_made(
+            label,
+            &abyss_core::asset::MeshData { positions, normals, uvs, colors, indices },
+            std::path::Path::new(artifact),
+        )
+    })
+}
+
 /// Writes the rectangles round each island of the image file `source` that is not clear - none
 /// narrower and shorter than `least` pixels - to `rects`, four `u32`s each, x, y, width and height
 /// from its top left corner, as many as `capacity` rectangles; how many there are to `out_count`,

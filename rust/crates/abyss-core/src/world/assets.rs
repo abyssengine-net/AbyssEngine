@@ -84,6 +84,32 @@ impl AbyssWorld {
         self.asset_registry.use_imported_model(path, artifact)
     }
 
+    /// Says a mesh an importer made is kept in `artifact` under `label`; see
+    /// [`crate::asset::AssetRegistry::use_imported_mesh`].
+    ///
+    /// # Errors
+    ///
+    /// As that says.
+    pub fn use_imported_mesh(
+        &mut self,
+        path: &str,
+        artifact: &std::path::Path,
+        label: &str,
+    ) -> AbyssResult<()> {
+        self.try_bevy_world_mut()?;
+        self.asset_registry.use_imported_mesh(path, artifact, label)
+    }
+
+    /// Says a material an importer made is kept as the material file `file`; see
+    /// [`crate::asset::AssetRegistry::use_imported_material`].
+    ///
+    /// # Errors
+    ///
+    /// As that says.
+    pub fn use_imported_material(&mut self, path: &str, file: &std::path::Path) -> AbyssResult<()> {
+        self.with_registry(|world, registry| registry.use_imported_material(world, path, file))
+    }
+
     /// How far along the load of an asset is.
     pub fn asset_state(&self, id: u64) -> AbyssResult<crate::asset::AssetState> {
         self.asset_registry.state(self.try_bevy_world()?, id)
