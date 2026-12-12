@@ -4,6 +4,10 @@
 # Each part's lines go to the log; a part that fails does not stop the rest.
 set -u
 
+# The editor's tests offer the engine's SDK as a NuGet source in ~/.nuget, which a volume keeps between
+# runs; the folder it names is not kept, and a source that does not exist fails every restore after.
+mkdir -p "$HOME/.local/share/AbyssEngine/Sdk"
+
 checkout=/work/AbyssEngine
 if [ ! -d "$checkout/.git" ]; then
     git clone --quiet /repo "$checkout"
