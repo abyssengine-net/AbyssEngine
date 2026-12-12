@@ -8,7 +8,7 @@
   "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
   "copyright": "© Null Software LLC, 2026",
   "license": "MIT OR Apache-2.0",
-  "engine": "^0.16.0",
+  "engine": "^0.17.0",
   "category": "UI",
   "keywords": ["font", "bitmap font", "bmfont", "fnt", "text", "importer"]
 }

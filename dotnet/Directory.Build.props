@@ -23,7 +23,7 @@
       (rust/Cargo.toml), and a test holds the two together. What a project is stamped with, and
       what the editor's title bar says.
     -->
-    <Version>0.16.0</Version>
+    <Version>0.17.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!--
       Who makes the engine: what every assembly of it says, the editor's executable shows among its
