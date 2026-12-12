@@ -462,7 +462,10 @@ impl Server {
         self.addresses.insert(id, from);
         self.outgoing.push((from, answer));
         self.events.push_back(ServerEvent::Connected(id));
-        log::info!("player {id} joined from {from}");
+        match crate::relay::place_of(&from) {
+            Some(_) => log::info!("player {id} joined through the relay"),
+            None => log::info!("player {id} joined from {from}"),
+        }
     }
 
     /// A sealed datagram from the player at `from`: read where that player sealed it.
@@ -1005,8 +1008,17 @@ impl Client {
     /// once rather than after its timeout.
     pub fn lost(&mut self) {
         if !matches!(self.status, ClientStatus::Disconnected(_)) {
-            self.status = ClientStatus::Disconnected(DisconnectReason::Transport);
             log::warn!("the connection to the server was lost");
+        }
+        self.end(DisconnectReason::Transport);
+    }
+
+    /// The transport ends the player's connection for `reason`, at once and without a word to the
+    /// server, which it cannot reach: a relay refused it, or closed its game. Nothing for one ended
+    /// already.
+    pub fn end(&mut self, reason: DisconnectReason) {
+        if !matches!(self.status, ClientStatus::Disconnected(_)) {
+            self.status = ClientStatus::Disconnected(reason);
         }
     }
 

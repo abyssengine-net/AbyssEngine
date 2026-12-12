@@ -99,6 +99,37 @@ public enum NetLeaveReason : byte
     /// first, not counting the time iOS stops the game to ask the player.
     /// </summary>
     Unreachable = 8,
+
+    /// <summary>The relay has no game of the code joined by (<see cref="GameNetwork.JoinByCode"/>): there never was one, or it ended.</summary>
+    NoSuchGame = 9,
+
+    /// <summary>The relay takes no more for now: too many games, or too many codes tried from this player's network.</summary>
+    RelayBusy = 10,
+}
+
+/// <summary>What the relay a server hosts through is doing for it (<see cref="NetServer.Relay"/>).</summary>
+public enum NetRelayStatus : byte
+{
+    /// <summary>It hosts through no relay.</summary>
+    None = 0,
+
+    /// <summary>Asking the relay for a game, for a few moments.</summary>
+    Opening = 1,
+
+    /// <summary>The relay carries the game: players join it by its <see cref="NetServer.JoinCode"/>.</summary>
+    Open = 2,
+
+    /// <summary>The relay takes no more games for now.</summary>
+    Busy = 3,
+
+    /// <summary>The relay did not answer for ten seconds: no way to it, or it is down.</summary>
+    Unreachable = 4,
+
+    /// <summary>The relay no longer has the game, and its players there were let go: it started again, or nothing came from this server for ten seconds.</summary>
+    Lost = 5,
+
+    /// <summary>The relay speaks another version: the engine is too old for it.</summary>
+    OtherVersion = 6,
 }
 
 /// <summary>A player who left a server this frame, and why.</summary>
@@ -143,6 +174,11 @@ public readonly record struct Received<T>(NetPlayer From, T Message)
 /// no UDP: desktop, mobile and browser players play together. A game in a browser joins, and cannot serve.
 /// </para>
 /// <para>
+/// A host on a network at home is reached only by players on the same network, or after its router forwards the port.
+/// Hosted with <c>relay: true</c>, it is reached from anywhere through the engine's relay too, which gives it a code
+/// (<see cref="NetServer.JoinCode"/>) its players join by with <see cref="JoinByCode"/>.
+/// </para>
+/// <para>
 /// Everything that crosses is encrypted, and a packet changed on the way or sent again by someone else is dropped. A
 /// server started with no key takes anyone who plays the same version: a game on a network at home, or among friends.
 /// One given a <see cref="NetKey"/> takes only players with a <see cref="NetToken"/> made with it, which the game's
@@ -172,6 +208,7 @@ public sealed unsafe class GameNetwork
     private const byte SpawnKind = 9;
     private const byte DespawnKind = 10;
     private const byte ScenesToldKind = 11;
+    private const byte RelayKind = 12;
 
     private readonly World _world;
     private readonly List<NetPlayer> _players = [];
@@ -248,9 +285,14 @@ public sealed unsafe class GameNetwork
     /// <param name="port">The port, on every network of this machine: <see cref="DefaultPort"/> unless it says; 0 for one the system picks.</param>
     /// <param name="maxPlayers">How many players at most, its own among them.</param>
     /// <param name="key">Where it names one, only players with a <see cref="NetToken"/> made with it join; with none, anyone who plays the same version does.</param>
+    /// <param name="relay">
+    /// Whether it hosts through the engine's relay too, for players who cannot reach this machine: a moment later the relay
+    /// gives it a <see cref="NetServer.JoinCode"/>, which they join by with <see cref="JoinByCode"/> from anywhere. Players
+    /// on its own network still join at its address. The relay takes 16 players a game at most, its host not counted.
+    /// </param>
     /// <exception cref="ArgumentOutOfRangeException">A port outside 0 to 65535, or no room for a player.</exception>
-    /// <exception cref="AbyssException"><see cref="AbyssStatus.Network"/> where the port is another program's.</exception>
-    public void Host(int port = DefaultPort, int maxPlayers = 8, NetKey? key = null) => Start(port, maxPlayers, hosts: true, key);
+    /// <exception cref="AbyssException"><see cref="AbyssStatus.Network"/> where the port is another program's, or the relay's address names no machine.</exception>
+    public void Host(int port = DefaultPort, int maxPlayers = 8, NetKey? key = null, bool relay = false) => Start(port, maxPlayers, hosts: true, key, relay);
 
     /// <summary>
     /// Serves on <paramref name="port"/> for <paramref name="maxPlayers"/>, playing none of its own: a dedicated server.
@@ -259,9 +301,10 @@ public sealed unsafe class GameNetwork
     /// <param name="port">The port, on every network of this machine: <see cref="DefaultPort"/> unless it says; 0 for one the system picks.</param>
     /// <param name="maxPlayers">How many players at most.</param>
     /// <param name="key">Where it names one, only players with a <see cref="NetToken"/> made with it join; with none, anyone who plays the same version does.</param>
+    /// <param name="relay">Whether it serves through the engine's relay too, as <see cref="Host"/> does.</param>
     /// <exception cref="ArgumentOutOfRangeException">A port outside 0 to 65535, or no room for a player.</exception>
-    /// <exception cref="AbyssException"><see cref="AbyssStatus.Network"/> where the port is another program's.</exception>
-    public void Serve(int port = DefaultPort, int maxPlayers = 8, NetKey? key = null) => Start(port, maxPlayers, hosts: false, key);
+    /// <exception cref="AbyssException"><see cref="AbyssStatus.Network"/> where the port is another program's, or the relay's address names no machine.</exception>
+    public void Serve(int port = DefaultPort, int maxPlayers = 8, NetKey? key = null, bool relay = false) => Start(port, maxPlayers, hosts: false, key, relay);
 
     /// <summary>
     /// Joins the server at <paramref name="address"/> as a player: <see cref="NetClient.IsConnected"/> once it takes the
@@ -287,6 +330,48 @@ public sealed unsafe class GameNetwork
 
         Refresh();
     }
+
+    /// <summary>
+    /// Joins the game of <paramref name="code"/> through the relay its host hosts through (<see cref="Host"/> with
+    /// <c>relay: true</c>), from anywhere: <see cref="NetClient.IsConnected"/> once its server takes the player,
+    /// <see cref="NetClient.JustDisconnected"/> where it refuses, or the relay has no game of the code
+    /// (<see cref="NetLeaveReason.NoSuchGame"/>). What it did before is stopped first.
+    /// </summary>
+    /// <param name="code">The host's <see cref="NetServer.JoinCode"/>: six letters and digits, in any case, spaces and dashes skipped.</param>
+    /// <param name="token">The token the game's backend made for this player, for a host that takes only players with one; none for one that takes anyone.</param>
+    /// <exception cref="ArgumentException">No code, or what is no code.</exception>
+    /// <exception cref="AbyssException"><see cref="AbyssStatus.Network"/> where the relay's address names no machine.</exception>
+    public void JoinByCode(string code, NetToken? token = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        Reset();
+        ReadOnlySpan<byte> bytes = token is null ? default : token.Bytes;
+        int status;
+        fixed (byte* pointer = bytes)
+        {
+            status = AbyssFfi.abyss_net_join_code(_world.CheckedHandle, code, RelayAddress, Protocol, pointer, (uint)bytes.Length);
+        }
+
+        if (status == AbyssStatus.InvalidChoice)
+        {
+            throw new ArgumentException(AbyssFfi.LastErrorMessage());
+        }
+
+        AbyssFfi.ThrowIfFailed(status, nameof(AbyssFfi.abyss_net_join_code));
+        Refresh();
+    }
+
+    /// <summary>
+    /// The relay hosting and joining by code go through: a machine and a port, or a WebSocket's address; null for the
+    /// engine's own. What the engine's tests, and a game's <c>--relay</c>, name a relay on this computer with.
+    /// </summary>
+    internal string? RelayAddress { get; set; }
+
+    /// <summary>What the relay this server hosts through is doing for it; see <see cref="NetServer.Relay"/>.</summary>
+    internal NetRelayStatus Relay { get; private set; }
+
+    /// <summary>The code this server's players join by through its relay; see <see cref="NetServer.JoinCode"/>.</summary>
+    internal string? JoinCode { get; private set; }
 
     /// <summary>The time a worse network made on purpose adds to a round trip, in seconds; 0 for the network as it is. See <see cref="Simulate"/>.</summary>
     public float SimulatedPing { get; private set; }
@@ -333,7 +418,7 @@ public sealed unsafe class GameNetwork
         Reset();
     }
 
-    private void Start(int port, int maxPlayers, bool hosts, NetKey? key)
+    private void Start(int port, int maxPlayers, bool hosts, NetKey? key, bool relay)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(port);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(port, ushort.MaxValue);
@@ -342,8 +427,8 @@ public sealed unsafe class GameNetwork
         ReadOnlySpan<byte> bytes = key is null ? default : key.Bytes;
         fixed (byte* pointer = bytes)
         {
-            uint how = (hosts ? AbyssFfi.NetHosts : 0u) | (ServesHereOnly ? AbyssFfi.NetHereOnly : 0u);
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_serve(_world.CheckedHandle, (uint)port, (uint)maxPlayers, Protocol, how, pointer, (uint)bytes.Length));
+            uint how = (hosts ? AbyssFfi.NetHosts : 0u) | (ServesHereOnly ? AbyssFfi.NetHereOnly : 0u) | (relay ? AbyssFfi.NetRelays : 0u);
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_serve(_world.CheckedHandle, (uint)port, (uint)maxPlayers, Protocol, how, pointer, (uint)bytes.Length, RelayAddress));
         }
 
         Refresh();
@@ -362,6 +447,8 @@ public sealed unsafe class GameNetwork
     {
         _mode = 0;
         Port = 0;
+        Relay = NetRelayStatus.None;
+        JoinCode = null;
         _players.Clear();
         _tokens.Clear();
         _forFrame.Clear();
@@ -490,6 +577,11 @@ public sealed unsafe class GameNetwork
                 case DisconnectedKind:
                     Client.Disconnected((NetLeaveReason)batch[at + 1]);
                     DespawnCopies();
+                    break;
+                case RelayKind:
+                    Relay = (NetRelayStatus)batch[at + 1];
+                    int codeLength = (int)BinaryPrimitives.ReadUInt32LittleEndian(batch[(at + 2)..]);
+                    JoinCode = codeLength > 0 ? System.Text.Encoding.ASCII.GetString(batch.Slice(at + 6, codeLength)) : null;
                     break;
                 default:
                     break;
@@ -676,6 +768,7 @@ public sealed unsafe class GameNetwork
         SpawnKind => at + 53,
         DespawnKind => at + 9,
         ScenesToldKind => at + 5 + (int)BinaryPrimitives.ReadUInt32LittleEndian(batch[(at + 1)..]),
+        RelayKind => at + 6 + (int)BinaryPrimitives.ReadUInt32LittleEndian(batch[(at + 2)..]),
         _ => batch.Length,
     };
 
@@ -809,6 +902,17 @@ public sealed class NetServer
 
     /// <summary>The players on the server now, a host's own among them, in the order they joined.</summary>
     public IReadOnlyList<NetPlayer> Players => _network.Players;
+
+    /// <summary>
+    /// The code players join this server's game by through its relay (<see cref="GameNetwork.JoinByCode"/>): six letters
+    /// and digits, such as <c>K7Q2MX</c>, for the game to show. Null until the relay gives one, a moment after
+    /// <see cref="GameNetwork.Host"/> with <c>relay: true</c>, for a server that hosts through no relay, and once the relay
+    /// no longer has the game (<see cref="Relay"/>).
+    /// </summary>
+    public string? JoinCode => _network.JoinCode;
+
+    /// <summary>What the relay this server hosts through is doing for it: whether its players can join by <see cref="JoinCode"/> yet, and if not, why.</summary>
+    public NetRelayStatus Relay => _network.Relay;
 
     /// <summary>The players who joined this frame; in a fixed step, since the step before.</summary>
     public ReadOnlySpan<NetPlayer> Joined => _network.JoinedNow;

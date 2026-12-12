@@ -9,6 +9,9 @@ pub const ABYSS_NET_HOSTS: u32 = 1;
 /// this computer join, and a firewall asks nothing.
 pub const ABYSS_NET_HERE_ONLY: u32 = 2;
 
+/// [`abyss_net_serve`]'s `how`: it hosts through a relay too, whose code its players join by.
+pub const ABYSS_NET_RELAYS: u32 = 4;
+
 /// What the network is doing, as one record: its mode (`abyss_core::net::NetMode`), the port a
 /// server listens on, this player's own number (0 for none) and how many players a server has.
 #[repr(C)]
@@ -43,13 +46,14 @@ pub struct AbyssNetStats {
 /// Serves on `port` for up to `max_players`, a host's own player among them where `how` has
 /// [`ABYSS_NET_HOSTS`], on this computer's own address alone where it has [`ABYSS_NET_HERE_ONLY`],
 /// taking players of `protocol` alone; and only those with a connect token made with the
-/// `key_length` bytes at `key`, 32 of them, where there are any. Whatever the network did before is
-/// stopped first.
+/// `key_length` bytes at `key`, 32 of them, where there are any. Through the relay at `relay`,
+/// null-terminated UTF-8, too where it has [`ABYSS_NET_RELAYS`]: the engine's own for null or empty.
+/// Whatever the network did before is stopped first.
 ///
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `key` must be null with `key_length` zero, or valid for that many
-/// bytes.
+/// bytes; `relay` null or a valid null-terminated string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_net_serve(
     world: *mut AbyssWorldHandle,
@@ -59,6 +63,7 @@ pub unsafe extern "C" fn abyss_net_serve(
     how: u32,
     key: *const u8,
     key_length: u32,
+    relay: *const c_char,
 ) -> i32 {
     guard(|| {
         let Ok(port) = u16::try_from(port) else {
@@ -72,13 +77,17 @@ pub unsafe extern "C" fn abyss_net_serve(
                 AbyssError::InvalidChoice(format!("a key is 32 bytes long, not {}", key.len()))
             })?),
         };
+        // SAFETY: as above.
+        let relay = unsafe { optional_text(relay) }?;
+        let relay = (how & ABYSS_NET_RELAYS != 0).then_some(relay);
         let mut random = [0u8; 32];
         abyss_core::encryption::fill_random(&mut random)?;
         // SAFETY: as above.
         let handle = unsafe { world_mut(world) }?;
         let mut network = handle.world.network()?;
         network.serve_here_only(how & ABYSS_NET_HERE_ONLY != 0);
-        network.serve(port, max_players, protocol, how & ABYSS_NET_HOSTS != 0, key, &random)
+        let hosts = how & ABYSS_NET_HOSTS != 0;
+        network.serve(port, max_players, protocol, hosts, key, relay, &random)
     })
 }
 
@@ -109,6 +118,40 @@ pub unsafe extern "C" fn abyss_net_join(
         abyss_core::encryption::fill_random(&mut random)?;
         let token = (!token.is_empty()).then_some(token);
         handle.world.network()?.join(address, protocol, token, &random)
+    })
+}
+
+/// Joins the game of `code`, null-terminated UTF-8, six letters and digits, through the relay at
+/// `relay`, null-terminated UTF-8 - the engine's own for null or empty - as a player of
+/// `protocol`, with the connect token of `token_length` bytes at `token` where there are any.
+/// Whatever the network did before is stopped first.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `code` must be a valid null-terminated string, `relay` null or one,
+/// and `token` null with `token_length` zero, or valid for that many bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_join_code(
+    world: *mut AbyssWorldHandle,
+    code: *const c_char,
+    relay: *const c_char,
+    protocol: u64,
+    token: *const u8,
+    token_length: u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let code = unsafe { text_arg(code, "code") }?;
+        // SAFETY: as above.
+        let relay = unsafe { optional_text(relay) }?;
+        // SAFETY: as above.
+        let token = unsafe { slice_from(token, token_length, "token") }?;
+        let token = (!token.is_empty()).then_some(token);
+        let mut random = [0u8; 32];
+        abyss_core::encryption::fill_random(&mut random)?;
+        handle.world.network()?.join_code(code, Some(relay), protocol, token, &random)
     })
 }
 

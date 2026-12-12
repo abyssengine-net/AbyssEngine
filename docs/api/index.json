@@ -2337,6 +2337,12 @@
           "summary": "A player, by the server's number for it: the same on the server and on every player's machine."
         },
         {
+          "page": "abyss.core.netrelaystatus",
+          "title": "NetRelayStatus",
+          "kind": "Enum",
+          "summary": "What the relay a server hosts through is doing for it (NetServer.Relay)."
+        },
+        {
           "page": "abyss.core.netserver",
           "title": "NetServer",
           "kind": "Class",

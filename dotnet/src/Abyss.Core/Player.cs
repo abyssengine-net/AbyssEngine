@@ -216,8 +216,10 @@ public static class Player
     internal static int HeadlessFrameCap(TimeSettings time) => Math.Clamp((int)Math.Round(time.FixedRate), 1, GameDisplay.MostFrames);
 
     /// <summary>
-    /// Starts the game's network as its command line says: <c>--join address</c> joins the server there, <c>--host</c>
-    /// hosts and <c>--serve</c> serves, on <c>--port</c> or <see cref="GameNetwork.DefaultPort"/>; nothing for none. With
+    /// Starts the game's network as its command line says: <c>--join address</c> joins the server there, <c>--code code</c>
+    /// joins the game of that code through the relay, <c>--host</c> hosts and <c>--serve</c> serves, on <c>--port</c> or
+    /// <see cref="GameNetwork.DefaultPort"/>, through the relay too with <c>--relay</c>; nothing for none.
+    /// <c>--relay address</c> names a relay other than the engine's own, such as one on this computer. With
     /// <c>--ping milliseconds</c> and <c>--loss percent</c>, over a worse network made on purpose
     /// (<see cref="GameNetwork.Simulate"/>). One that cannot start is said in the log, and the game plays on with no network.
     /// </summary>
@@ -235,17 +237,27 @@ public static class Player
                 world.Network.Simulate(ping, loss);
             }
 
+            bool relays = args.Contains("--relay");
+            if (Named(args, "--relay") is { Length: > 0 } relay && !relay.StartsWith("--", StringComparison.Ordinal))
+            {
+                world.Network.RelayAddress = relay;
+            }
+
             if ((Named(args, "--join") ?? PageJoins()) is { Length: > 0 } address)
             {
                 world.Network.Join(address);
             }
+            else if (Named(args, "--code") is { Length: > 0 } code)
+            {
+                world.Network.JoinByCode(code);
+            }
             else if (args.Contains("--host"))
             {
-                world.Network.Host(port);
+                world.Network.Host(port, relay: relays);
             }
             else if (args.Contains("--serve"))
             {
-                world.Network.Serve(port);
+                world.Network.Serve(port, relay: relays);
             }
         }
         catch (Exception refused) when (refused is Native.AbyssException or ArgumentException)

@@ -8,14 +8,43 @@ A server takes players over UDP on Windows, Linux, macOS, Android and iOS, and o
 
 | Call | Description |
 | --- | --- |
-| `Host(port, maxPlayers, key)` | Serves and plays at once: a host. Its own player is one of `maxPlayers`. |
-| `Serve(port, maxPlayers, key)` | Serves with no player of its own: a dedicated server. |
+| `Host(port, maxPlayers, key, relay)` | Serves and plays at once: a host. Its own player is one of `maxPlayers`. |
+| `Serve(port, maxPlayers, key, relay)` | Serves with no player of its own: a dedicated server. |
 | `Join(address, token)` | Joins the server at an address, such as `192.168.1.20:7777` or `play.example.com`, or a WebSocket's, such as `ws://play.example.com:7777`. |
+| `JoinByCode(code, token)` | Joins the game of a code, through the relay (see [Players anywhere](#players-anywhere)). |
 | `Stop()` | Stops, telling the other side. The game stops its network as it ends, too. |
 
 The port is 7777 unless you give one, and 0 asks the system for any free port, which `Port` then says. The key and the token are for a server that takes only the players your backend lets in (see [Who may join](#who-may-join)). `IsServer`, `IsClient`, `IsHost` and `IsActive` say what the game is doing.
 
-A built game started with `--host`, `--serve` or `--join address` on its command line hosts, serves or joins by itself, before its code runs, on `--port` or 7777. Start a dedicated server with no window as `./SpaceRace --headless --serve` (see [Without a window](../graphics/display.md#without-a-window)). `world.Application.Arguments` is the whole command line, for options of the game's own.
+A built game started with `--host`, `--serve`, `--join address` or `--code code` on its command line hosts, serves or joins by itself, before its code runs, on `--port` or 7777; with `--relay` as well, it hosts or serves through the relay too. Start a dedicated server with no window as `./SpaceRace --headless --serve` (see [Without a window](../graphics/display.md#without-a-window)). `world.Application.Arguments` is the whole command line, for options of the game's own.
+
+## Players anywhere
+
+A host on a home network is reached by players on the same network, and by others only once its router forwards the port to it, which few players know how to do. Host with `relay: true` and players reach it from anywhere through the engine's relay: a moment later the relay gives the host a code of six letters and digits, such as `K7Q2MX`, which its players join by. Players on its own network still join at its address.
+
+```csharp
+// The host's menu.
+world.Network.Host(relay: true);
+
+// Each frame, until there is a code to show.
+if (context.Network.Server.JoinCode is { } code)
+{
+    CodeLabel.Text = code;
+}
+
+// A player's menu, with the code the host's player told them.
+world.Network.JoinByCode(typedCode);
+```
+
+| Member | Description |
+| --- | --- |
+| `Server.JoinCode` | The code, for the game to show. Null until the relay gives it, and once the relay no longer has the game. |
+| `Server.Relay` | What the relay is doing for the server: `Opening` for a moment, then `Open`. `Busy`, `Unreachable`, `Lost` or `OtherVersion` say why players cannot join by the code. |
+| `JoinByCode(code, token)` | Joins the game of a code, typed in any case, with spaces or dashes. A code of no game ends the join at once, with `DisconnectReason` `NoSuchGame`. |
+
+The relay passes on what the host and its players send each other without reading it, as it is encrypted between them. It takes up to 16 players a game, the host not counted. A game in a browser joins by a code as any other game does.
+
+A code is not a password: anyone who has it can join, as anyone with an address can. To let in only the players your backend chooses, give the host a key and each player a token (see [Who may join](#who-may-join)). A code works wherever players find each other, too: in a lobby of another service, or in a chat message.
 
 ## Players in a browser
 
@@ -116,7 +145,7 @@ schedule.Add("Chat", [], static context =>
 | `IsConnected`, `IsConnecting` | Whether the server took this player, or is still to answer. |
 | `Player` | The server's number for this player, the same on the server and every player's machine. |
 | `JustConnected`, `JustDisconnected` | Whether the connection began or ended this frame. |
-| `DisconnectReason` | Why it ended: the player left, was kicked, timed out, the server was full, plays another version, its token was refused, or the system would not send to the server (`Unreachable`: no way to it, or on iOS the local network not allowed). |
+| `DisconnectReason` | Why it ended: the player left, was kicked, timed out, the server was full, plays another version, its token was refused, the system would not send to the server (`Unreachable`: no way to it, or on iOS the local network not allowed), the relay had no game of the code (`NoSuchGame`), or the relay takes no more for now (`RelayBusy`). |
 | `Received<T>()` | The messages of kind `T` the server sent. |
 | `Send(message)` | Sends to the server. |
 | `Stats` | How this player's connection to the server is doing. |
@@ -206,6 +235,7 @@ Mark a number of your own that is valid only while the game runs, such as a hand
 - [NetServer](../../api/abyss.core.netserver.md) and [NetClient](../../api/abyss.core.netclient.md): the two sides.
 - [NetMessageAttribute](../../api/abyss.core.netmessageattribute.md): a struct sent as a message.
 - [NetStats](../../api/abyss.core.netstats.md): how a connection is doing.
+- [NetRelayStatus](../../api/abyss.core.netrelaystatus.md): what the relay a server hosts through is doing.
 - [NetKey](../../api/abyss.core.netkey.md) and [NetToken](../../api/abyss.core.nettoken.md): who may join a server.
 - [ProcessLocalAttribute](../../api/abyss.core.processlocalattribute.md): a number of this running copy of the game alone.
 

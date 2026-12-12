@@ -21,6 +21,13 @@
 //! [`Conditions`] make a socket's sending worse than the network is, to try a game as players far
 //! away play it on one machine: each datagram held for a while before it goes, and a share of them
 //! lost, as the dice say.
+//!
+//! # Through a relay
+//!
+//! A server may host through a relay as well ([`UdpServer::host_through`]), from the same socket:
+//! what comes from the relay's address is the relay's, and what goes to a relayed player goes to
+//! the relay. A player joins a game there by its code ([`UdpClient::join_code`]). See
+//! [`crate::relay`].
 
 use std::collections::{HashSet, VecDeque};
 use std::io;
@@ -28,6 +35,7 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::time::Duration;
 
 use crate::link::{Client, Server};
+use crate::relay::{self, Code, Hosting, HostingStatus, Joining};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::ws::WebSockets;
 
@@ -179,31 +187,54 @@ fn seed() -> u64 {
 }
 
 /// A server on a UDP socket, and on WebSockets where it listens for them too
-/// ([`listen_websockets`](Self::listen_websockets)), its players over either.
+/// ([`listen_websockets`](Self::listen_websockets)), and through a relay where it hosts through one
+/// ([`host_through`](Self::host_through)): its players over any of them.
 #[derive(Debug)]
 pub struct UdpServer {
-    socket: UdpSocket,
     server: Server,
     buffer: Vec<u8>,
     held: Held,
+    outlets: Outlets,
+}
+
+/// Where a server's datagrams go out: its UDP socket, its WebSockets, its relay.
+#[derive(Debug)]
+struct Outlets {
+    socket: UdpSocket,
     refusals: Refusals,
     #[cfg(not(target_arch = "wasm32"))]
     websockets: Option<WebSockets>,
+    /// The relay it hosts through, at its address.
+    relay: Option<(SocketAddr, Hosting)>,
 }
 
-/// Sends `datagram` to `to`: over its WebSocket for a player on one, over UDP for the rest.
-#[cfg(not(target_arch = "wasm32"))]
-fn route(
-    socket: &UdpSocket,
-    refusals: &mut Refusals,
-    websockets: &mut Option<WebSockets>,
-    to: SocketAddr,
-    datagram: &[u8],
-) {
-    match websockets {
-        Some(websockets) if crate::ws::is_marked(&to) => websockets.send(to, datagram),
-        _ => {
-            refusals.send(socket, to, datagram);
+impl Outlets {
+    /// Sends `datagram` to `to`: through the relay for a relayed player, over its WebSocket for a
+    /// player on one, over UDP for the rest.
+    fn send(&mut self, to: SocketAddr, datagram: &[u8]) {
+        if relay::place_of(&to).is_some() {
+            if let Some((relay, hosting)) = &mut self.relay
+                && let Some(framed) = hosting.frame(to, datagram)
+            {
+                self.refusals.send(&self.socket, *relay, framed);
+            }
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(websockets) = &mut self.websockets
+            && crate::ws::is_marked(&to)
+        {
+            websockets.send(to, datagram);
+            return;
+        }
+        self.refusals.send(&self.socket, to, datagram);
+    }
+
+    /// Writes what the WebSockets hold unsent.
+    fn flush(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(websockets) = &mut self.websockets {
+            websockets.flush();
         }
     }
 }
@@ -219,13 +250,16 @@ impl UdpServer {
         let socket = UdpSocket::bind(address)?;
         socket.set_nonblocking(true)?;
         Ok(Self {
-            socket,
             server,
             buffer: vec![0; LARGEST],
             held: Held::new(seed()),
-            refusals: Refusals::default(),
-            #[cfg(not(target_arch = "wasm32"))]
-            websockets: None,
+            outlets: Outlets {
+                socket,
+                refusals: Refusals::default(),
+                #[cfg(not(target_arch = "wasm32"))]
+                websockets: None,
+                relay: None,
+            },
         })
     }
 
@@ -238,34 +272,44 @@ impl UdpServer {
     /// The system's, where it gives no TCP port at all.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn listen_websockets(&mut self) -> io::Result<SocketAddr> {
-        let mut address = self.socket.local_addr()?;
+        let mut address = self.outlets.socket.local_addr()?;
         let websockets = WebSockets::bind(address).or_else(|_| {
             address.set_port(0);
             WebSockets::bind(address)
         })?;
         let listening = websockets.local_addr()?;
-        self.websockets = Some(websockets);
+        self.outlets.websockets = Some(websockets);
         Ok(listening)
+    }
+
+    /// Hosts through the relay at `relay` too, from `now`: asks it for a game, whose code players
+    /// join by ([`relaying`](Self::relaying)), from the same socket.
+    pub fn host_through(&mut self, relay: SocketAddr, now: Duration) {
+        self.outlets.relay = Some((relay, Hosting::new(now)));
+    }
+
+    /// What its relay is doing for it; none where it hosts through none.
+    #[must_use]
+    pub fn relaying(&self) -> Option<HostingStatus> {
+        self.outlets.relay.as_ref().map(|(_, hosting)| hosting.status())
+    }
+
+    /// Tells its relay it leaves, ending its game there; nothing where it hosts through none.
+    pub fn leave_relay(&mut self) {
+        let Outlets { socket, refusals, relay, .. } = &mut self.outlets;
+        if let Some((at, hosting)) = relay.take()
+            && let Some(bye) = hosting.bye()
+        {
+            refusals.send(socket, at, bye);
+        }
     }
 
     /// Makes its sending `conditions`: a worse network, or with the default, the network as it is,
     /// what is held sent at once.
     pub fn simulate(&mut self, conditions: Conditions) {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let Self { socket, refusals, websockets, held, .. } = self;
-            held.make(conditions, |to, datagram| route(socket, refusals, websockets, to, datagram));
-            if let Some(websockets) = websockets {
-                websockets.flush();
-            }
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            let Self { socket, refusals, held, .. } = self;
-            held.make(conditions, |to, datagram| {
-                refusals.send(socket, to, datagram);
-            });
-        }
+        let outlets = &mut self.outlets;
+        self.held.make(conditions, |to, datagram| outlets.send(to, datagram));
+        outlets.flush();
     }
 
     /// Where the socket listens: the port the system picked, where it was asked to.
@@ -274,7 +318,7 @@ impl UdpServer {
     ///
     /// The system's.
     pub fn local_addr(&self) -> io::Result<SocketAddr> {
-        self.socket.local_addr()
+        self.outlets.socket.local_addr()
     }
 
     /// The server, for what is sent and what arrived.
@@ -290,14 +334,21 @@ impl UdpServer {
     /// The system's, where the socket can no longer be read.
     pub fn read(&mut self, now: Duration) -> io::Result<()> {
         self.server.advance(now);
+        let Self { server, buffer, outlets, .. } = self;
         #[cfg(not(target_arch = "wasm32"))]
-        if let Some(websockets) = &mut self.websockets {
-            let server = &mut self.server;
+        if let Some(websockets) = &mut outlets.websockets {
             websockets.read(|from, datagram| server.receive(from, datagram));
         }
         loop {
-            match self.socket.recv_from(&mut self.buffer) {
-                Ok((length, from)) => self.server.receive(from, &self.buffer[..length]),
+            match outlets.socket.recv_from(buffer) {
+                Ok((length, from)) => match &mut outlets.relay {
+                    Some((relay, hosting)) if from == *relay => {
+                        hosting.receive(&buffer[..length], |from, datagram| {
+                            server.receive(from, datagram);
+                        });
+                    }
+                    _ => server.receive(from, &buffer[..length]),
+                },
                 Err(error) if error.kind() == io::ErrorKind::WouldBlock => return Ok(()),
                 Err(error) if error.kind() == io::ErrorKind::ConnectionReset => {}
                 Err(error) => return Err(error),
@@ -305,27 +356,19 @@ impl UdpServer {
         }
     }
 
-    /// Moves the server's clock on to `now` and sends what it packed: what a frame does last. A
-    /// datagram the system will not send is said in the log and dropped, as a lost one.
+    /// Moves the server's clock on to `now` and sends what it packed, and what its relay is to be
+    /// asked: what a frame does last. A datagram the system will not send is said in the log and
+    /// dropped, as a lost one.
     pub fn write(&mut self, now: Duration) {
         self.server.update(now);
-        #[cfg(not(target_arch = "wasm32"))]
+        let Self { server, held, outlets, .. } = self;
+        if let Some((relay, hosting)) = &mut outlets.relay
+            && let Some(ask) = hosting.update(now)
         {
-            let Self { socket, refusals, websockets, held, server, .. } = self;
-            held.pass(now, server.take_datagrams(), |to, datagram| {
-                route(socket, refusals, websockets, to, datagram);
-            });
-            if let Some(websockets) = websockets {
-                websockets.flush();
-            }
+            outlets.refusals.send(&outlets.socket, *relay, ask);
         }
-        #[cfg(target_arch = "wasm32")]
-        {
-            let Self { socket, refusals, held, server, .. } = self;
-            held.pass(now, server.take_datagrams(), |to, datagram| {
-                refusals.send(socket, to, datagram);
-            });
-        }
+        held.pass(now, server.take_datagrams(), |to, datagram| outlets.send(to, datagram));
+        outlets.flush();
     }
 
     /// Reads, then moves the clock on and sends: a frame with nothing in between.
@@ -340,15 +383,17 @@ impl UdpServer {
     }
 }
 
-/// A player on a UDP socket, talking to one server.
+/// A player on a UDP socket, talking to one server, or to a relay it joined a game of by its code.
 #[derive(Debug)]
 pub struct UdpClient {
     socket: UdpSocket,
     client: Client,
+    /// The server's address, or the relay's.
     server: SocketAddr,
     buffer: Vec<u8>,
     held: Held,
     refusals: Refusals,
+    relay: Option<Joining>,
 }
 
 impl UdpClient {
@@ -375,7 +420,19 @@ impl UdpClient {
             buffer: vec![0; LARGEST],
             held: Held::new(seed()),
             refusals: Refusals::default(),
+            relay: None,
         })
+    }
+
+    /// `client` joining the game of `code` through the relay at `relay`, on a socket of its own.
+    ///
+    /// # Errors
+    ///
+    /// The system's, where it gives no socket.
+    pub fn join_code(relay: SocketAddr, code: Code, client: Client) -> io::Result<Self> {
+        let mut joining = Self::connect(relay, client)?;
+        joining.relay = Some(Joining::new(code));
+        Ok(joining)
     }
 
     /// Makes its sending `conditions`: a worse network, or with the default, the network as it is,
@@ -414,7 +471,11 @@ impl UdpClient {
         loop {
             match self.socket.recv_from(&mut self.buffer) {
                 Ok((length, from)) if from == self.server => {
-                    self.client.receive(&self.buffer[..length]);
+                    let datagram = &self.buffer[..length];
+                    match &mut self.relay {
+                        Some(joining) => relay::deliver(joining, &mut self.client, datagram),
+                        None => self.client.receive(datagram),
+                    }
                 }
                 Ok(_) => {}
                 Err(error) if error.kind() == io::ErrorKind::WouldBlock => return Ok(()),
@@ -424,14 +485,29 @@ impl UdpClient {
         }
     }
 
-    /// Moves the player's clock on to `now` and sends what it packed: what a frame does last.
+    /// Moves the player's clock on to `now` and sends what it packed, and what its relay is to be
+    /// asked: what a frame does last.
     pub fn write(&mut self, now: Duration) {
         self.client.update(now);
         let mut sent = Vec::new();
-        let Self { socket, client, server, held, refusals, .. } = self;
-        let datagrams = client.take_datagrams().map(|datagram| (*server, datagram));
+        let Self { socket, client, server, held, refusals, relay, .. } = self;
+        if let Some(ask) = relay.as_mut().and_then(|joining| joining.update(now)) {
+            sent.push(refusals.send(socket, *server, ask));
+        }
+        let datagrams = client.take_datagrams().filter_map(|datagram| match relay {
+            Some(joining) => joining.frame(&datagram).map(<[u8]>::to_vec),
+            None => Some(datagram),
+        });
+        let datagrams = datagrams.map(|datagram| (*server, datagram));
         held.pass(now, datagrams, |to, datagram| sent.push(refusals.send(socket, to, datagram)));
         self.tell(&sent);
+    }
+
+    /// Tells the relay it joined a game through that it leaves; nothing where it joined none.
+    pub fn leave_relay(&mut self) {
+        if let Some(bye) = self.relay.take().as_ref().and_then(Joining::bye) {
+            self.refusals.send(&self.socket, self.server, bye);
+        }
     }
 
     /// Reads, then moves the clock on and sends: a frame with nothing in between.

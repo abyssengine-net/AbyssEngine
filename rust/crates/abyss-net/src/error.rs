@@ -34,6 +34,11 @@ pub enum DisconnectReason {
     /// The system would not send to the other side: no way to it, or, on iOS, the player has not let
     /// the game reach the local network.
     Unreachable,
+    /// The relay has no game of the code joined by: there never was one, or it ended
+    /// ([`crate::relay`]).
+    NoSuchGame,
+    /// The relay takes no more for now: too many games, or too many asks from this machine.
+    RelayBusy,
 }
 
 /// Possible errors that can occur in a channel.
@@ -82,6 +87,8 @@ impl fmt::Display for DisconnectReason {
                 "the server refused the connect token: none, expired, spent or made with another key"
             ),
             Unreachable => write!(fmt, "the system would not send to the other side"),
+            NoSuchGame => write!(fmt, "the relay has no game of that code"),
+            RelayBusy => write!(fmt, "the relay takes no more for now"),
             ReceiveChannelError { channel_id, error } => {
                 write!(fmt, "receive channel {channel_id} with error: {error}")
             }

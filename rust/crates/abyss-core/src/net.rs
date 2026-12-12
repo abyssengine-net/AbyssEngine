@@ -26,6 +26,7 @@
 //! | [`SPAWN`] | the server's number for an entity (`u64`), its prefab (two `u64`s), where it is (three `f32`s) and how it is turned (four) |
 //! | [`DESPAWN`] | the entity (`u64`) |
 //! | [`SCENES_TOLD`] | the length of what follows (`u32`): how many scenes the server has loaded (`u32`), and each one's path inside the assets, its length (`u32`) and its UTF-8 |
+//! | [`RELAY`] | what the relay a server hosts through is doing for it ([`relay_status`], `u8`), and the length (`u32`) and ASCII of the code its players join by, none until it has one |
 //!
 //! What to send ([`Network::send`]):
 //!
@@ -47,6 +48,13 @@
 //! Every connection is sealed ([`abyss_net::secure`]). A server given a key takes only players
 //! with a connect token made with it ([`make_token`]), which the game's backend hands its players;
 //! one with none takes anyone who plays the same protocol.
+//!
+//! # Through a relay
+//!
+//! A server may host through a relay as well ([`abyss_net::relay`]), the engine's own
+//! ([`ENGINE_RELAY`]) unless the game names another: the relay gives it a code, told the C# as it
+//! changes ([`RELAY`]), and a player joins its game by the code ([`Network::join_code`]), through
+//! the relay, from wherever it plays. The players on its own network still join it at its address.
 
 use std::io;
 use std::net::{SocketAddr, ToSocketAddrs};
@@ -55,6 +63,7 @@ use std::time::Duration;
 use bevy_platform::time::Instant;
 
 use abyss_net::link::{Client, ClientId, ClientStatus, LinkSetup, Server, ServerEvent};
+use abyss_net::relay::{Code, HostingStatus, Refusal};
 use abyss_net::udp::{Conditions, UdpClient, UdpServer};
 use abyss_net::ws::WsClient;
 use abyss_net::{
@@ -92,6 +101,8 @@ pub const SPAWN: u8 = 9;
 pub const DESPAWN: u8 = 10;
 /// The scenes this player's server has loaded, which it is to have too: see [`replication`].
 pub const SCENES_TOLD: u8 = 11;
+/// What the relay a server hosts through is doing for it, and its code.
+pub const RELAY: u8 = 12;
 
 /// The channel what of replication must arrive in order crosses on, its own and reliable: see
 /// [`replication`].
@@ -107,6 +118,14 @@ pub const STATE: u8 = 6;
 
 /// The port a game serves on and joins when it says none.
 pub const DEFAULT_PORT: u16 = 7777;
+
+/// The relay a server hosts through, and a player joins a code through, where the game names none:
+/// the engine's own, over UDP.
+pub const ENGINE_RELAY: &str = "abyssengine.net:7777";
+
+/// The engine's own relay as a browser's player reaches it: a WebSocket over the site's TLS, as a
+/// page served over https opens no other.
+pub const ENGINE_RELAY_PAGE: &str = "wss://abyssengine.net/relay";
 
 /// How long a connect token is, in bytes ([`make_token`]).
 pub const TOKEN_BYTES: usize = abyss_net::TOKEN_BYTES;
@@ -141,7 +160,24 @@ pub fn reason(why: DisconnectReason) -> u8 {
         DisconnectReason::OtherProtocol => 5,
         DisconnectReason::TokenRefused => 7,
         DisconnectReason::Unreachable => 8,
+        DisconnectReason::NoSuchGame => 9,
+        DisconnectReason::RelayBusy => 10,
         _ => 6,
+    }
+}
+
+/// What a server's relay is doing for it, as one byte of a batch: `NetRelayStatus`'s number
+/// (`dotnet/src/Abyss.Core/Network.cs`); 0 for a server that hosts through none.
+#[must_use]
+pub fn relay_status(status: Option<HostingStatus>) -> u8 {
+    match status {
+        None => 0,
+        Some(HostingStatus::Opening) => 1,
+        Some(HostingStatus::Open(_)) => 2,
+        Some(HostingStatus::Refused(Refusal::OtherVersion)) => 6,
+        Some(HostingStatus::Refused(_)) => 3,
+        Some(HostingStatus::NoAnswer) => 4,
+        Some(HostingStatus::Lost) => 5,
     }
 }
 
@@ -174,6 +210,8 @@ enum Role {
         /// What the host's own player sent the server, and what the server sent it.
         to_server: Vec<Bytes>,
         to_host: Vec<Bytes>,
+        /// What of its relay's doing the C# has been told.
+        relay_told: Option<HostingStatus>,
     },
     Client {
         socket: Box<ClientSocket>,
@@ -217,6 +255,66 @@ impl ClientSocket {
             Self::Web(web) => web.simulate(conditions),
         }
     }
+
+    fn leave_relay(&mut self) {
+        match self {
+            Self::Udp(udp) => udp.leave_relay(),
+            Self::Web(web) => web.leave_relay(),
+        }
+    }
+}
+
+/// How a player reaches a server or a relay: over UDP at its address, or over a WebSocket.
+enum Way {
+    Udp(SocketAddr),
+    Web(String),
+}
+
+impl Way {
+    /// The way to `address`: a WebSocket where [`websocket_url`] says so, UDP to the machine it
+    /// names otherwise.
+    fn to(address: &str) -> AbyssResult<Self> {
+        match websocket_url(address) {
+            Some(url) => Ok(Self::Web(url)),
+            None => resolved(address).map(Self::Udp),
+        }
+    }
+}
+
+impl std::fmt::Display for Way {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Udp(address) => write!(f, "{address}"),
+            Self::Web(url) => f.write_str(url),
+        }
+    }
+}
+
+/// The connect token of `bytes`, where there are any.
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidChoice`] for bytes that are no connect token.
+fn token_of(bytes: Option<&[u8]>) -> AbyssResult<Option<ConnectToken>> {
+    bytes
+        .map(|bytes| {
+            ConnectToken::read(bytes)
+                .ok_or_else(|| AbyssError::InvalidChoice("that is not a connect token".to_owned()))
+        })
+        .transpose()
+}
+
+/// A player of `setup`, with `token` where it has one, its attempt and secret drawn from `random`.
+fn client_of(setup: LinkSetup, token: Option<ConnectToken>, random: &[u8; 32]) -> Client {
+    match token {
+        Some(token) => Client::with_token(setup, token, random, Duration::ZERO),
+        None => Client::new(setup, random, Duration::ZERO),
+    }
+}
+
+/// The dice of a player's worse network, rolled from the last of the random bytes it was given.
+fn seed(random: &[u8; 32]) -> u64 {
+    u64::from_le_bytes(random[24..].try_into().unwrap_or_default())
 }
 
 impl Network {
@@ -268,13 +366,15 @@ impl Network {
     /// Serves on `port` of every network - of this computer alone where
     /// [`serve_here_only`](Self::serve_here_only) said so - for up to `max_players`, its own among them where it
     /// `hosts`, taking players of `protocol` alone, and only those with a connect token made with
-    /// `key` where it has one; its secrets drawn from `random`, which the caller drew from the
-    /// platform. Whatever it did before is stopped first.
+    /// `key` where it has one; through the relay at `relay` too where it names one, the engine's own
+    /// ([`ENGINE_RELAY`]) for an empty one; its secrets drawn from `random`, which the caller drew
+    /// from the platform. Whatever it did before is stopped first.
     ///
     /// # Errors
     ///
-    /// [`AbyssError::Network`] where the port is taken, or the system will not give a socket;
-    /// [`AbyssError::InvalidChoice`] for no room for a player.
+    /// [`AbyssError::Network`] where the port is taken, the system will not give a socket, or the
+    /// relay's address names no machine; [`AbyssError::InvalidChoice`] for no room for a player.
+    #[allow(clippy::too_many_arguments)]
     pub fn serve(
         &mut self,
         port: u16,
@@ -282,6 +382,7 @@ impl Network {
         protocol: u64,
         hosts: bool,
         key: Option<Key>,
+        relay: Option<&str>,
         random: &[u8; 32],
     ) -> AbyssResult<()> {
         if max_players == 0 {
@@ -295,6 +396,13 @@ impl Network {
                     .to_owned(),
             ));
         }
+        let relay = match relay {
+            Some(relay) => {
+                let relay = if relay.trim().is_empty() { ENGINE_RELAY } else { relay };
+                Some((relay.trim().to_owned(), resolved_ipv4(relay)?))
+            }
+            None => None,
+        };
         // A host's own player takes one of the places.
         let remote = max_players - u32::from(hosts);
         self.stop();
@@ -320,10 +428,19 @@ impl Network {
                 "no WebSockets are listened for, so a browser's players cannot join: {why}"
             ),
         }
+        if let Some((name, at)) = &relay {
+            udp.host_through(*at, Duration::ZERO);
+            bevy_log::info!("hosting through the relay at {name}");
+        }
 
         self.started = Some(Instant::now());
-        self.role =
-            Role::Server { udp: Box::new(udp), host, to_server: Vec::new(), to_host: Vec::new() };
+        self.role = Role::Server {
+            udp: Box::new(udp),
+            host,
+            to_server: Vec::new(),
+            to_host: Vec::new(),
+            relay_told: None,
+        };
         if let Some(host) = host {
             joined(&mut self.told, host, 0, &[]);
             self.told.push(CONNECTED);
@@ -353,44 +470,88 @@ impl Network {
         token: Option<&[u8]>,
         random: &[u8; 32],
     ) -> AbyssResult<()> {
-        let token = match token {
-            Some(bytes) => Some(ConnectToken::read(bytes).ok_or_else(|| {
-                AbyssError::InvalidChoice("that is not a connect token".to_owned())
-            })?),
-            None => None,
-        };
-        let over_web = websocket_url(address);
-        let server = match over_web {
-            Some(_) => None,
-            None => Some(resolved(address)?),
-        };
+        let token = token_of(token)?;
+        let way = Way::to(address)?;
         self.stop();
 
         let setup = LinkSetup { protocol, connection: connection(), ..LinkSetup::default() };
-        let client = match token {
-            Some(token) => Client::with_token(setup, token, random, Duration::ZERO),
-            None => Client::new(setup, random, Duration::ZERO),
-        };
+        let client = client_of(setup, token, random);
         let cannot = |why: io::Error| AbyssError::Network(format!("cannot join {address}: {why}"));
-        let (mut socket, joining) = match (over_web, server) {
-            (Some(url), _) => {
-                let seed = u64::from_le_bytes(random[24..].try_into().unwrap_or_default());
-                (ClientSocket::Web(WsClient::connect(&url, client, seed).map_err(cannot)?), url)
+        let socket = match &way {
+            Way::Web(url) => {
+                ClientSocket::Web(WsClient::connect(url, client, seed(random)).map_err(cannot)?)
             }
-            (None, Some(server)) => (
-                ClientSocket::Udp(UdpClient::connect(server, client).map_err(cannot)?),
-                server.to_string(),
-            ),
-            (None, None) => return Err(AbyssError::Network(format!("cannot join {address}"))),
+            Way::Udp(server) => {
+                ClientSocket::Udp(UdpClient::connect(*server, client).map_err(cannot)?)
+            }
         };
-        socket.simulate(self.conditions);
-        self.started = Some(Instant::now());
-        self.role = Role::Client { socket: Box::new(socket), told: ClientStatus::Connecting };
-        bevy_log::info!("joining {joining}");
+        self.play(socket);
+        bevy_log::info!("joining {way}");
         Ok(())
     }
 
-    /// Stops: a server lets every player go and a player leaves, each telling the other side.
+    /// Joins the game of `code` - six letters and digits, as its server's relay gave it - through
+    /// the relay at `relay`, the engine's own ([`ENGINE_RELAY`], [`ENGINE_RELAY_PAGE`] in a browser)
+    /// for none, as a player of `protocol`, with the connect `token` the game's backend made where it
+    /// has one; its attempt and secret drawn from `random`. Over UDP, or over a WebSocket where the
+    /// relay's address says `ws://` or `wss://`, and always in a browser. Whatever it did before is
+    /// stopped first.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidChoice`] for what is no code, or a token that is no connect token;
+    /// [`AbyssError::Network`] where the relay's address names no machine, or the system will not
+    /// give a socket.
+    pub fn join_code(
+        &mut self,
+        code: &str,
+        relay: Option<&str>,
+        protocol: u64,
+        token: Option<&[u8]>,
+        random: &[u8; 32],
+    ) -> AbyssResult<()> {
+        let token = token_of(token)?;
+        let Some(parsed) = Code::parse(code) else {
+            return Err(AbyssError::InvalidChoice(format!(
+                "{code:?} is no code: a code is six letters and digits"
+            )));
+        };
+        let relay = relay.map(str::trim).filter(|relay| !relay.is_empty());
+        let relay = relay.unwrap_or(if cfg!(target_arch = "wasm32") {
+            ENGINE_RELAY_PAGE
+        } else {
+            ENGINE_RELAY
+        });
+        let way = Way::to(relay)?;
+        self.stop();
+
+        let setup = LinkSetup { protocol, connection: connection(), ..LinkSetup::default() };
+        let client = client_of(setup, token, random);
+        let cannot = |why: io::Error| {
+            AbyssError::Network(format!("cannot reach the relay at {relay}: {why}"))
+        };
+        let socket = match &way {
+            Way::Web(url) => ClientSocket::Web(
+                WsClient::join_code(url, parsed, client, seed(random)).map_err(cannot)?,
+            ),
+            Way::Udp(at) => {
+                ClientSocket::Udp(UdpClient::join_code(*at, parsed, client).map_err(cannot)?)
+            }
+        };
+        self.play(socket);
+        bevy_log::info!("joining the game {parsed} through the relay at {way}");
+        Ok(())
+    }
+
+    /// Plays on `socket`, as a player whose server has not answered yet.
+    fn play(&mut self, mut socket: ClientSocket) {
+        socket.simulate(self.conditions);
+        self.started = Some(Instant::now());
+        self.role = Role::Client { socket: Box::new(socket), told: ClientStatus::Connecting };
+    }
+
+    /// Stops: a server lets every player go and a player leaves, each telling the other side, and
+    /// a relay either goes through.
     pub fn stop(&mut self) {
         let now = self.now();
         match std::mem::take(&mut self.role) {
@@ -400,12 +561,14 @@ impl Network {
                 udp.simulate(Conditions::default());
                 udp.server().disconnect_all();
                 udp.write(now);
+                udp.leave_relay();
                 bevy_log::info!("stopped serving");
             }
             Role::Client { mut socket, .. } => {
                 socket.simulate(Conditions::default());
                 socket.client().disconnect();
                 socket.write(now);
+                socket.leave_relay();
                 bevy_log::info!("left the server");
             }
         }
@@ -447,8 +610,20 @@ impl Network {
 
         let read = match &mut self.role {
             Role::Off => Ok(()),
-            Role::Server { udp, host, to_server, to_host } => {
+            Role::Server { udp, host, to_server, to_host, relay_told } => {
                 let read = udp.read(now);
+                let relaying = udp.relaying();
+                if relaying != *relay_told {
+                    let code = match relaying {
+                        Some(HostingStatus::Open(code)) => code.as_str().as_bytes().to_vec(),
+                        _ => Vec::new(),
+                    };
+                    self.received.push(RELAY);
+                    self.received.push(relay_status(relaying));
+                    self.received.extend_from_slice(&(code.len() as u32).to_le_bytes());
+                    self.received.extend_from_slice(&code);
+                    *relay_told = relaying;
+                }
                 let server = udp.server();
                 while let Some(event) = server.take_event() {
                     match event {
@@ -564,7 +739,7 @@ impl Network {
             let message = Bytes::copy_from_slice(message);
 
             match (&mut self.role, kind) {
-                (Role::Server { udp, host, to_server, to_host }, _) => match (kind, target) {
+                (Role::Server { udp, host, to_server, to_host, .. }, _) => match (kind, target) {
                     (TO_SERVER, _) if host.is_some() => to_server.push(message),
                     (TO_PLAYER, Some(player)) if Some(player) == *host => to_host.push(message),
                     (TO_PLAYER, Some(player)) => udp.server().send(player, channel, message),
@@ -766,6 +941,21 @@ fn websocket_url(address: &str) -> Option<String> {
 /// `address` as the first machine it names, a numbered one, or one its name finds: the port
 /// [`DEFAULT_PORT`] where it says none.
 fn resolved(address: &str) -> AbyssResult<SocketAddr> {
+    found(address)?
+        .next()
+        .ok_or_else(|| AbyssError::Network(format!("{} names no machine", address.trim())))
+}
+
+/// `address` as the first machine on IPv4 it names, as [`resolved`] reads it: what a server's
+/// socket, on IPv4, reaches.
+fn resolved_ipv4(address: &str) -> AbyssResult<SocketAddr> {
+    found(address)?
+        .find(SocketAddr::is_ipv4)
+        .ok_or_else(|| AbyssError::Network(format!("{} names no IPv4 machine", address.trim())))
+}
+
+/// The machines `address` names, as [`resolved`] reads it.
+fn found(address: &str) -> AbyssResult<std::vec::IntoIter<SocketAddr>> {
     let address = address.trim();
     let with_port = if address.parse::<SocketAddr>().is_ok() || has_port(address) {
         address.to_owned()
@@ -774,10 +964,9 @@ fn resolved(address: &str) -> AbyssResult<SocketAddr> {
     } else {
         format!("{address}:{DEFAULT_PORT}")
     };
-    let mut found = with_port
+    with_port
         .to_socket_addrs()
-        .map_err(|why| AbyssError::Network(format!("{address} names no machine: {why}")))?;
-    found.next().ok_or_else(|| AbyssError::Network(format!("{address} names no machine")))
+        .map_err(|why| AbyssError::Network(format!("{address} names no machine: {why}")))
 }
 
 /// Whether `address` ends in a port of its own: `name:7777`, `[::1]:7777`.

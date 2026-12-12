@@ -406,6 +406,65 @@ public sealed class NetworkTests
         Assert.Equal(AbyssStatus.Network, refused.Status);
     }
 
+    /// <summary>
+    /// A host through a relay asks it for a game, is told the code the relay gives, which the game shows, and is told as
+    /// the relay no longer has the game; stopping forgets it all. A relay of this test's own answers, on this computer.
+    /// </summary>
+    [Fact]
+    public void AHostThroughARelayIsToldItsCode()
+    {
+        using var relay = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+        using World host = Game();
+        host.Network.RelayAddress = relay.Client.LocalEndPoint!.ToString();
+        host.Network.Host(port: 0, relay: true);
+        Assert.Null(host.Network.Server.JoinCode);
+
+        Frames([host], () => relay.Available > 0);
+        var from = new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0);
+        byte[] open = relay.Receive(ref from);
+        Assert.Equal((1, 96), (open[0], open.Length));
+        Assert.Equal(NetRelayStatus.Opening, host.Network.Server.Relay);
+
+        relay.Send([7, .. "K7Q2MX"u8], from);
+        Frames([host], () => host.Network.Server.JoinCode is not null);
+        Assert.Equal(("K7Q2MX", NetRelayStatus.Open), (host.Network.Server.JoinCode, host.Network.Server.Relay));
+
+        relay.Send([11], from);
+        Frames([host], () => host.Network.Server.Relay == NetRelayStatus.Lost);
+        Assert.Null(host.Network.Server.JoinCode);
+
+        host.Network.Stop();
+        Assert.Equal(NetRelayStatus.None, host.Network.Server.Relay);
+    }
+
+    /// <summary>
+    /// A player joining by a code asks the relay for its game, the code written as the relay reads it however the player
+    /// typed it; a code of no game ends the join at once, saying so. What is no code is refused before anything starts.
+    /// </summary>
+    [Fact]
+    public void APlayerJoiningByACodeOfNoGameIsTold()
+    {
+        using var relay = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+        using World player = Game();
+        Assert.Throws<ArgumentException>(() => player.Network.JoinByCode("ABC"));
+        Assert.Throws<ArgumentException>(() => player.Network.JoinByCode("K7Q2M0"));
+        Assert.Throws<ArgumentException>(() => player.Network.JoinByCode(" "));
+        Assert.False(player.Network.IsActive);
+
+        player.Network.RelayAddress = relay.Client.LocalEndPoint!.ToString();
+        player.Network.JoinByCode("k7q-2mx");
+        Assert.True(player.Network.Client.IsConnecting);
+        Frames([player], () => relay.Available > 0);
+        var from = new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0);
+        byte[] join = relay.Receive(ref from);
+        Assert.Equal((2, "K7Q2MX"), (join[0], System.Text.Encoding.ASCII.GetString(join, 6, 6)));
+
+        relay.Send([9, 1], from);
+        bool ended = false;
+        Frames([player], () => ended, () => ended = player.Network.Client.JustDisconnected);
+        Assert.Equal(NetLeaveReason.NoSuchGame, player.Network.Client.DisconnectReason);
+    }
+
     /// <summary>What the network is doing, and how a connection is, cross as records laid out as the engine writes them (<c>abyss_ffi::net</c>'s own test).</summary>
     [Fact]
     public unsafe void TheRecordsAreLaidOutAsTheEngineWritesThem()

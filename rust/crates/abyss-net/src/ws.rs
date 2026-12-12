@@ -26,6 +26,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
 use crate::link::Client;
+use crate::relay::{self, Code, Joining};
 use crate::udp::{Conditions, Held};
 
 /// What marks a WebSocket's player's address: its flow label, which no UDP player's has.
@@ -447,11 +448,12 @@ pub use native::WebSockets;
 #[cfg(target_arch = "wasm32")]
 use page::Socket;
 
-/// A player on a WebSocket, talking to one server.
+/// A player on a WebSocket, talking to one server, or to a relay it joined a game of by its code.
 pub struct WsClient {
     socket: Socket,
     client: Client,
     held: Held,
+    relay: Option<Joining>,
 }
 
 impl std::fmt::Debug for WsClient {
@@ -472,7 +474,18 @@ impl WsClient {
     /// The system's, where it gives no thread to connect on; on a desktop, an address that is not
     /// `ws://`, or names no machine or port.
     pub fn connect(url: &str, client: Client, seed: u64) -> io::Result<Self> {
-        Ok(Self { socket: Socket::open(url)?, client, held: Held::new(seed) })
+        Ok(Self { socket: Socket::open(url)?, client, held: Held::new(seed), relay: None })
+    }
+
+    /// `client` joining the game of `code` through the relay at `url`, on a WebSocket to it.
+    ///
+    /// # Errors
+    ///
+    /// As [`connect`](Self::connect).
+    pub fn join_code(url: &str, code: Code, client: Client, seed: u64) -> io::Result<Self> {
+        let mut joining = Self::connect(url, client, seed)?;
+        joining.relay = Some(Joining::new(code));
+        Ok(joining)
     }
 
     /// Makes its sending `conditions`: a worse network, or with the default, the network as it is,
@@ -497,20 +510,41 @@ impl WsClient {
     /// None yet: a WebSocket that fails is the player's lost connection, not the socket's error.
     pub fn read(&mut self, now: Duration) -> io::Result<()> {
         self.client.advance(now);
-        let client = &mut self.client;
-        if !self.socket.read(|datagram| client.receive(datagram)) {
+        let Self { socket, client, relay, .. } = self;
+        let open = socket.read(|datagram| match relay {
+            Some(joining) => relay::deliver(joining, client, datagram),
+            None => client.receive(datagram),
+        });
+        if !open {
             client.lost();
         }
         Ok(())
     }
 
-    /// Moves the player's clock on to `now` and sends what it packed: what a frame does last.
+    /// Moves the player's clock on to `now` and sends what it packed, and what its relay is to be
+    /// asked: what a frame does last.
     pub fn write(&mut self, now: Duration) {
         self.client.update(now);
-        let socket = &mut self.socket;
-        let datagrams = self.client.take_datagrams().map(|datagram| (SERVER, datagram));
-        self.held.pass(now, datagrams, |_, datagram| socket.send(datagram));
+        let Self { socket, client, held, relay } = self;
+        if let Some(ask) = relay.as_mut().and_then(|joining| joining.update(now)) {
+            socket.send(ask);
+        }
+        let datagrams = client.take_datagrams().filter_map(|datagram| match relay {
+            Some(joining) => joining.frame(&datagram).map(<[u8]>::to_vec),
+            None => Some(datagram),
+        });
+        held.pass(now, datagrams.map(|datagram| (SERVER, datagram)), |_, datagram| {
+            socket.send(datagram);
+        });
         socket.flush();
+    }
+
+    /// Tells the relay it joined a game through that it leaves; nothing where it joined none.
+    pub fn leave_relay(&mut self) {
+        if let Some(bye) = self.relay.take().as_ref().and_then(Joining::bye) {
+            self.socket.send(bye);
+            self.socket.flush();
+        }
     }
 }
 

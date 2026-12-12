@@ -1,0 +1,18 @@
+# The relay a game's players play through when they cannot reach its host: a program of its own,
+# beside the engine's backend, passing each side's datagrams to the other without reading them. Its
+# protocol and its games are abyss-net's (`abyss_net::relay`); this is its sockets and its command
+# line. No game's build has it.
+[package]
+name = "abyss-relay"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+abyss-net = { workspace = true }
+log = { workspace = true }
+# The secret its codes are drawn from, the platform's random bytes.
+getrandom = { workspace = true }

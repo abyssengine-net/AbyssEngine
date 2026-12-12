@@ -48,19 +48,28 @@ public static unsafe partial class AbyssFfi
     /// <summary><see cref="abyss_net_serve"/>'s <c>how</c>: it serves on this computer's own address alone, which a firewall asks nothing of.</summary>
     public const uint NetHereOnly = 2;
 
+    /// <summary><see cref="abyss_net_serve"/>'s <c>how</c>: it hosts through a relay too, whose code its players join by.</summary>
+    public const uint NetRelays = 4;
+
     /// <summary>
     /// Serves on a port for a number of players, a host's own among them and on this computer alone as <c>how</c> says
     /// (<see cref="NetHosts"/>, <see cref="NetHereOnly"/>), taking players of one protocol alone, and only those with a
-    /// connect token made with a key where there is one.
+    /// connect token made with a key where there is one; through the relay at an address too where <c>how</c> has
+    /// <see cref="NetRelays"/>, the engine's own for null or empty.
     /// </summary>
-    [LibraryImport(Library)]
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_net_serve(nint world, uint port, uint maxPlayers, ulong protocol, uint how, byte* key, uint keyLength);
+    public static partial int abyss_net_serve(nint world, uint port, uint maxPlayers, ulong protocol, uint how, byte* key, uint keyLength, string? relay);
 
     /// <summary>Joins the server at an address, a machine and a port, as a player of a protocol, with a connect token where there is one.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_net_join(nint world, string address, ulong protocol, byte* token, uint tokenLength);
+
+    /// <summary>Joins the game of a code through the relay at an address, the engine's own for null or empty, as a player of a protocol, with a connect token where there is one.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_join_code(nint world, string code, string? relay, ulong protocol, byte* token, uint tokenLength);
 
     /// <summary>How long a connect token is, in bytes: <c>abyss_core::net::TOKEN_BYTES</c>.</summary>
     public const int NetTokenLength = 446;

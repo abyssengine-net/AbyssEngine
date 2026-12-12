@@ -18,6 +18,22 @@ public IReadOnlyList<NetPlayer> Players { get; }
 
 The players on the server now, a host's own among them, in the order they joined.
 
+### JoinCode
+
+```csharp
+public string? JoinCode { get; }
+```
+
+The code players join this server's game by through its relay ([`GameNetwork.JoinByCode`](abyss.core.gamenetwork.md#joinbycode)): six letters and digits, such as `K7Q2MX`, for the game to show. Null until the relay gives one, a moment after [`GameNetwork.Host`](abyss.core.gamenetwork.md#host) with `relay: true`, for a server that hosts through no relay, and once the relay no longer has the game ([`NetServer.Relay`](abyss.core.netserver.md#relay)).
+
+### Relay
+
+```csharp
+public NetRelayStatus Relay { get; }
+```
+
+What the relay this server hosts through is doing for it: whether its players can join by [`NetServer.JoinCode`](abyss.core.netserver.md#joincode) yet, and if not, why.
+
 ### Joined
 
 ```csharp

@@ -16,6 +16,8 @@ The frame's systems and the fixed systems ([`Schedule.Fixed`](abyss.core.schedul
 
 A server takes players over UDP, and over WebSockets on the TCP port of the same number, as a game in a browser has no UDP: desktop, mobile and browser players play together. A game in a browser joins, and cannot serve.
 
+A host on a network at home is reached only by players on the same network, or after its router forwards the port. Hosted with `relay: true`, it is reached from anywhere through the engine's relay too, which gives it a code ([`NetServer.JoinCode`](abyss.core.netserver.md#joincode)) its players join by with [`GameNetwork.JoinByCode`](abyss.core.gamenetwork.md#joinbycode).
+
 Everything that crosses is encrypted, and a packet changed on the way or sent again by someone else is dropped. A server started with no key takes anyone who plays the same version: a game on a network at home, or among friends. One given a [`NetKey`](abyss.core.netkey.md) takes only players with a [`NetToken`](abyss.core.nettoken.md) made with it, which the game's backend makes for each player it lets in.
 
 ## Properties
@@ -105,7 +107,7 @@ The share of what this copy sends that a worse network made on purpose loses, 0 
 ### Host
 
 ```csharp
-public void Host(int port = 7777, int maxPlayers = 8, NetKey? key = null)
+public void Host(int port = 7777, int maxPlayers = 8, NetKey? key = null, bool relay = false)
 ```
 
 Serves on `port` and plays on it too: a host, its own player one of `maxPlayers`. What it did before is stopped first.
@@ -115,16 +117,17 @@ Serves on `port` and plays on it too: a host, its own player one of `maxPlayers`
 - `port`: The port, on every network of this machine: [`GameNetwork.DefaultPort`](abyss.core.gamenetwork.md#defaultport) unless it says; 0 for one the system picks.
 - `maxPlayers`: How many players at most, its own among them.
 - `key`: Where it names one, only players with a [`NetToken`](abyss.core.nettoken.md) made with it join; with none, anyone who plays the same version does.
+- `relay`: Whether it hosts through the engine's relay too, for players who cannot reach this machine: a moment later the relay gives it a [`NetServer.JoinCode`](abyss.core.netserver.md#joincode), which they join by with [`GameNetwork.JoinByCode`](abyss.core.gamenetwork.md#joinbycode) from anywhere. Players on its own network still join at its address. The relay takes 16 players a game at most, its host not counted.
 
 **Exceptions**
 
 - `ArgumentOutOfRangeException`: A port outside 0 to 65535, or no room for a player.
-- `AbyssException`: `AbyssStatus.Network` where the port is another program's.
+- `AbyssException`: `AbyssStatus.Network` where the port is another program's, or the relay's address names no machine.
 
 ### Serve
 
 ```csharp
-public void Serve(int port = 7777, int maxPlayers = 8, NetKey? key = null)
+public void Serve(int port = 7777, int maxPlayers = 8, NetKey? key = null, bool relay = false)
 ```
 
 Serves on `port` for `maxPlayers`, playing none of its own: a dedicated server. What it did before is stopped first.
@@ -134,11 +137,12 @@ Serves on `port` for `maxPlayers`, playing none of its own: a dedicated server. 
 - `port`: The port, on every network of this machine: [`GameNetwork.DefaultPort`](abyss.core.gamenetwork.md#defaultport) unless it says; 0 for one the system picks.
 - `maxPlayers`: How many players at most.
 - `key`: Where it names one, only players with a [`NetToken`](abyss.core.nettoken.md) made with it join; with none, anyone who plays the same version does.
+- `relay`: Whether it serves through the engine's relay too, as [`GameNetwork.Host`](abyss.core.gamenetwork.md#host) does.
 
 **Exceptions**
 
 - `ArgumentOutOfRangeException`: A port outside 0 to 65535, or no room for a player.
-- `AbyssException`: `AbyssStatus.Network` where the port is another program's.
+- `AbyssException`: `AbyssStatus.Network` where the port is another program's, or the relay's address names no machine.
 
 ### Join
 
@@ -157,6 +161,24 @@ Joins the server at `address` as a player: [`NetClient.IsConnected`](abyss.core.
 
 - `ArgumentException`: No address.
 - `AbyssException`: `AbyssStatus.Network` where it names no machine.
+
+### JoinByCode
+
+```csharp
+public void JoinByCode(string code, NetToken? token = null)
+```
+
+Joins the game of `code` through the relay its host hosts through ([`GameNetwork.Host`](abyss.core.gamenetwork.md#host) with `relay: true`), from anywhere: [`NetClient.IsConnected`](abyss.core.netclient.md#isconnected) once its server takes the player, [`NetClient.JustDisconnected`](abyss.core.netclient.md#justdisconnected) where it refuses, or the relay has no game of the code ([`NetLeaveReason.NoSuchGame`](abyss.core.netleavereason.md)). What it did before is stopped first.
+
+**Parameters**
+
+- `code`: The host's [`NetServer.JoinCode`](abyss.core.netserver.md#joincode): six letters and digits, in any case, spaces and dashes skipped.
+- `token`: The token the game's backend made for this player, for a host that takes only players with one; none for one that takes anyone.
+
+**Exceptions**
+
+- `ArgumentException`: No code, or what is no code.
+- `AbyssException`: `AbyssStatus.Network` where the relay's address names no machine.
 
 ### Simulate
 
