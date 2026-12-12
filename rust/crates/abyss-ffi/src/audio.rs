@@ -44,6 +44,8 @@ pub const ABYSS_AUDIO_ON: u32 = 2;
 /// # Safety
 ///
 /// `position` must be null or valid for reading three `f32`s, and must be for `ABYSS_AUDIO_AT`.
+// Only the audio and video modules' entry points read it: a game built without both has none.
+#[cfg(any(feature = "audio", feature = "video"))]
 pub(crate) unsafe fn place_of(
     place: u32,
     position: *const [f32; 3],
@@ -66,6 +68,7 @@ pub(crate) unsafe fn place_of(
 /// # Safety
 ///
 /// `options` must be null or valid for reading an [`AbyssPlayOptions`].
+#[cfg(any(feature = "audio", feature = "video"))]
 pub(crate) unsafe fn options_of(
     options: *const AbyssPlayOptions,
 ) -> AbyssResult<abyss_core::audio::PlayOptions> {

@@ -89,6 +89,7 @@ pub unsafe extern "C" fn abyss_video_play_file(
 
 /// The video a track key names, by its two halves; none for both zero, a track of whatever video
 /// the player names.
+#[cfg(feature = "video")]
 fn video_of(video_low: u64, video_high: u64) -> Option<[u64; 2]> {
     (video_low != 0 || video_high != 0).then_some([video_low, video_high])
 }
