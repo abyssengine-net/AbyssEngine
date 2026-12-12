@@ -12,6 +12,7 @@ namespace Abyss.Editor.App.Tests;
 /// for a game with no Rust, and a workspace or a toolchain that is not the build's left alone.
 /// </summary>
 [Collection(CargoCollection.Name)]
+[Trait("Category", "Build")]
 public sealed class RustWorkspaceTests : IDisposable
 {
     private readonly string _game = Path.Combine(Path.GetTempPath(), "abyss-rust-workspace-" + Guid.NewGuid().ToString("N"));

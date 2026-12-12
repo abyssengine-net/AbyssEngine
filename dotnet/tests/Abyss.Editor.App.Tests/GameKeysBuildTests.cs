@@ -8,6 +8,7 @@ namespace Abyss.Editor.App.Tests;
 /// the editor builds a game.
 /// </summary>
 [Collection(CargoCollection.Name)]
+[Trait("Category", "Build")]
 public sealed class GameKeysBuildTests : IDisposable
 {
     private const string Coin = "11111111111111111111111111111111";

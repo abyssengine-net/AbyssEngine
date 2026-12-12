@@ -9,6 +9,11 @@ namespace Abyss.Editor.App.Tests;
 /// build of other packages beside it changes the features cargo builds the engine with, so the
 /// library is made again and, for a moment, is not there. On Linux a game's build found it gone.
 /// The rest of the tests still run beside these.
+/// <para>
+/// Each such class is marked <c>[Trait("Category", "Build")]</c> too: together they take most of this
+/// project's time, and a run while working leaves them out with <c>--filter Category!=Build</c>
+/// unless the change touches building (see AGENTS.md).
+/// </para>
 /// </remarks>
 [CollectionDefinition(Name)]
 public sealed class CargoCollection

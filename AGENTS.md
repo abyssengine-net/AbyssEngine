@@ -41,7 +41,7 @@ cargo test --manifest-path rust/Cargo.toml -p abyss-core   # one crate
 
 - `Abyss.ApiReference.Tests` writes `docs/api` again from the public doc comments and fails once when it changed anything: run it a second time, and commit `docs/api` with the change.
 - `dotnet/src/Abyss.DearImGui/Generated` is written from cimgui's description of Dear ImGui (`rust/crates/abyss-imgui/cimgui/generator/output`): after updating Dear ImGui or cimgui there, or changing the generator, run `dotnet run --project dotnet/tools/Abyss.DearImGui.Generator` and commit what it writes. `Abyss.DearImGui.Tests` fails while the two differ.
-- `Abyss.Editor.App.Tests` takes several minutes. Run what your change touches, then everything before you finish.
+- The tests that build games, players, the SDK or app bundles are marked `[Trait("Category", "Build")]`, and they take most of `Abyss.Editor.App.Tests`' and `Abyss.Editor.ViewModels.Tests`' time: about 7 of the editor's 9 minutes, as they run one after another. Run what your change touches, then every project before you finish, with `--filter Category!=Build` unless the change touches building games, players, the SDK or packages' code. `build.ps1` runs them all, and must pass before a release.
 - Building the editor or a sample can stamp `dotnet/samples/*/settings/project.json` and `packages/.gitignore`; put them back unless the change is about them.
 
 ## Rules

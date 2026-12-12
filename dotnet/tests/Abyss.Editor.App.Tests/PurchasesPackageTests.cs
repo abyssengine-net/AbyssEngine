@@ -11,6 +11,7 @@ namespace Abyss.Editor.App.Tests;
 /// game's purchase shows that window, is answered there, and is granted by the game's own handler.
 /// </summary>
 [Collection(CargoCollection.Name)]
+[Trait("Category", "Build")]
 public sealed class PurchasesPackageTests : IDisposable
 {
     private readonly string _game = Path.Combine(Path.GetTempPath(), "abyss-purchases-" + Guid.NewGuid().ToString("N"));

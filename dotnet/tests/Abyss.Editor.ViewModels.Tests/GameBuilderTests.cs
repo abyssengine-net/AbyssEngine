@@ -13,6 +13,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// The executable is made by a stand-in for the game's project here: compiling a real one takes
 /// minutes, and is what <c>Abyss.Editor.App --build</c> does by hand.
 /// </remarks>
+[Trait("Category", "Build")]
 public sealed class GameBuilderTests : IDisposable
 {
     private readonly string _game = Path.Combine(Path.GetTempPath(), $"abyss-game-builder-{Guid.NewGuid():N}", "Orbiting");

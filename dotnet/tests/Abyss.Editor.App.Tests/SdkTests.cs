@@ -9,6 +9,7 @@ namespace Abyss.Editor.App.Tests;
 /// cargo cannot be run.
 /// </summary>
 [Collection(CargoCollection.Name)]
+[Trait("Category", "Build")]
 public sealed class SdkTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "abyss-sdk-" + Guid.NewGuid().ToString("N"));

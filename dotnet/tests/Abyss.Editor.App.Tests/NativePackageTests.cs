@@ -12,6 +12,7 @@ namespace Abyss.Editor.App.Tests;
 /// written over while the editor has it.
 /// </summary>
 [Collection(CargoCollection.Name)]
+[Trait("Category", "Build")]
 public sealed class NativePackageTests : IDisposable
 {
     private readonly string _game = Path.Combine(Path.GetTempPath(), "abyss-native-" + Guid.NewGuid().ToString("N"));

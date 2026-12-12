@@ -10,6 +10,7 @@ namespace Abyss.Editor.App.Tests;
 /// on the command line, over them; and the packages a build leaves out, not built at all.
 /// </summary>
 [Collection(CargoCollection.Name)]
+[Trait("Category", "Build")]
 public sealed class BuildProfileSymbolsTests : IDisposable
 {
     private readonly string _game = Path.Combine(Path.GetTempPath(), "abyss-symbols-" + Guid.NewGuid().ToString("N"));

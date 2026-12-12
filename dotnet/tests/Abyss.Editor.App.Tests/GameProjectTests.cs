@@ -19,6 +19,7 @@ namespace Abyss.Editor.App.Tests;
 /// </para>
 /// </remarks>
 [Collection(CargoCollection.Name)]
+[Trait("Category", "Build")]
 public sealed class GameProjectTests
 {
     /// <summary>Where the repository is, found from where the tests run rather than assumed.</summary>

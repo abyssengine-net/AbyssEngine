@@ -10,6 +10,7 @@ namespace Abyss.Editor.App.Tests;
 /// built for real by the SDK, as the editor builds a game.
 /// </summary>
 [Collection(CargoCollection.Name)]
+[Trait("Category", "Build")]
 public sealed class PackageCodeTests : IDisposable
 {
     private readonly string _game = Path.Combine(Path.GetTempPath(), "abyss-packages-" + Guid.NewGuid().ToString("N"));

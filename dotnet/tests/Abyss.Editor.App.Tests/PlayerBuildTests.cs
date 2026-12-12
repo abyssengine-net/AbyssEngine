@@ -11,6 +11,7 @@ namespace Abyss.Editor.App.Tests;
 /// own; and nothing of where it was built kept in it.
 /// </summary>
 [Collection(CargoCollection.Name)]
+[Trait("Category", "Build")]
 public sealed class PlayerBuildTests : IDisposable
 {
     /// <summary>A NuGet package of native libraries alone, made by a test in a feed of the game's own.</summary>
