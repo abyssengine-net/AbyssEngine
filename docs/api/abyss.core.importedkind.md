@@ -15,3 +15,4 @@ public enum ImportedKind
 | `Font` | 0 | A font, as [`ImportContext.AddFont`](abyss.core.importcontext.md#addfont) makes one. |
 | `Image` | 1 | An image, as [`ImportContext.AddImage`](abyss.core.importcontext.md#addimage) makes one. |
 | `Data` | 2 | A data asset, as [`ImportContext.AddData`](abyss.core.importcontext.md#adddatat) makes one. |
+| `Sound` | 3 | A sound, as [`ImportContext.AddSound`](abyss.core.importcontext.md#addsound) makes one. |

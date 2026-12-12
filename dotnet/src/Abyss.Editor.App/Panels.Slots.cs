@@ -604,13 +604,13 @@ internal sealed partial class Panels
 
         ImGui.BeginDisabled(field.ReadOnly);
         string? dragged = data ? DraggedData(field.DataType) : file ? DraggedFile(field.FileKind) : clip ? DraggedAudio : controller ? DraggedController : ui ? DraggedUiDocument : scene ? DraggedScene : texture ? DraggedRenderTexture : video ? DraggedVideo : DraggedPrefab;
-        IReadOnlyList<string> choices = data ? project.DataAssets(field.DataType ?? string.Empty) : file ? project.FilesEnding(field.FileKind) : clip ? [.. project.AudioClips, .. project.LocalizedOf(LocalizedKind.Sound)] : controller ? project.Controllers : ui ? project.UiDocuments : scene ? project.Scenes : texture ? project.RenderTextures : video ? project.Videos : project.Prefabs;
+        IReadOnlyList<string> choices = data ? project.DataAssets(field.DataType ?? string.Empty) : file ? project.FilesEnding(field.FileKind) : clip ? [.. project.AudioClips, .. project.LocalizedOf(LocalizedKind.Sound), .. project.ImportedSoundParts] : controller ? project.Controllers : ui ? project.UiDocuments : scene ? project.Scenes : texture ? project.RenderTextures : video ? project.Videos : project.Prefabs;
         if (clip && named is not null && LocalizedAsset.Is(named))
         {
             icon = Icons.Globe;
         }
 
-        if (AssetSlot(data ? "data-slot" : file ? "file-slot" : clip ? "clip-slot" : controller ? "controller-slot" : ui ? "ui-slot" : scene ? "scene-slot" : texture ? "render-texture-slot" : video ? "video-slot" : "prefab-slot", width, icon, tint, shown, dragged, choices, empty: "None", named: data ? PartLabel : null, held: named) is { } picked)
+        if (AssetSlot(data ? "data-slot" : file ? "file-slot" : clip ? "clip-slot" : controller ? "controller-slot" : ui ? "ui-slot" : scene ? "scene-slot" : texture ? "render-texture-slot" : video ? "video-slot" : "prefab-slot", width, icon, tint, shown, dragged, choices, empty: "None", named: data || clip ? PartLabel : null, held: named) is { } picked)
         {
             field.Refer(picked.Length == 0 ? AssetGuid.None : project.Database.IdOf(picked));
         }

@@ -54,6 +54,12 @@ public sealed class FileImports
     public FileImportCache Cache { get; } = new();
 
     /// <summary>
+    /// What a file's import made changed, as its sidecar now says: a data asset or a sound has an
+    /// identity of its own (<see cref="AssetDatabase.Parts"/>), which the world is told again.
+    /// </summary>
+    public event Action? Remade;
+
+    /// <summary>
     /// The importers the game's and packages' code declare: set as the editor learns them, which
     /// imports what they read anew where it is not current.
     /// </summary>
@@ -248,6 +254,31 @@ public sealed class FileImports
     }
 
     /// <summary>
+    /// The sounds a file's import made, in order: each its label, where it is kept, what is kept of it,
+    /// and whether it is the file's own, the first thing the import made; none where the import made
+    /// none, or is not there.
+    /// </summary>
+    public IReadOnlyList<ImportedSoundFile> SoundsOf(string path)
+    {
+        if (Cache.Root.Length == 0 || _database.IdOf(path) is not { Known: true } id || Cache.Of(id) is not { } held)
+        {
+            return [];
+        }
+
+        List<ImportedSoundFile> sounds = [];
+        for (int at = 0; at < held.Outputs.Count; at++)
+        {
+            (string label, ImportedKind kind) = held.Outputs[at];
+            if (kind == ImportedKind.Sound && Cache.SoundOf(id, label) is { } info)
+            {
+                sounds.Add(new ImportedSoundFile(label, Cache.ArtifactOf(id, label, kind), info, at == 0));
+            }
+        }
+
+        return sounds;
+    }
+
+    /// <summary>
     /// The data assets a file's import made, in order: each its label, the <c>.asset</c> it is kept as,
     /// its kind as that says it, and whether it is the file's own, the first thing the import made;
     /// none where the import made none, or is not there.
@@ -414,8 +445,9 @@ public sealed class FileImports
     /// where the sidecar says so already.
     /// </summary>
     /// <remarks>
-    /// Each image and data asset is told under <c>file#label</c>, an image's slices with it; the first
-    /// thing the import made is the file's own, told under the file's path too. A font is read by the
+    /// Each image, data asset and sound is told under <c>file#label</c>, an image's slices and a
+    /// sound's settings with it; the first thing the import made is the file's own, told under the
+    /// file's path too. A font is read by the
     /// file's path alone, as a sheet's <c>@font-face</c> names it, so only a font made first is.
     /// </remarks>
     private void Use(string path, AssetGuid id, CachedImport held)
@@ -424,9 +456,14 @@ public sealed class FileImports
         {
             DataType = output.Kind == ImportedKind.Data ? KindOfData(Cache.ArtifactOf(id, output.Label, output.Kind)) : null,
         })];
+        bool remade = !_database.MadeOf(path).SequenceEqual(made);
         if (!_database.SetMade(path, made))
         {
             Log.Write(LogSeverity.Warning, Source, $"{path}'s sidecar could not say what its import made: {_database.Notes.LastOrDefault()}");
+        }
+        else if (remade)
+        {
+            Remade?.Invoke();
         }
 
         string told = string.Join("|", held.Outputs.Select(output => output.Label + ":" + output.Kind)) + "@" + held.Hash + "@" + held.Settings;
@@ -461,6 +498,23 @@ public sealed class FileImports
                         {
                             world.UseImported(name, artifact, image.Settings);
                             world.UseSpriteSheet(name, sheet);
+                        }
+                    });
+                    break;
+                case ImportedKind.Sound:
+                    string sound = $"{path}#{label}";
+                    if (Cache.SoundOf(id, label) is not { } heard)
+                    {
+                        Log.Write(LogSeverity.Warning, Source, $"{sound} is not where its import was kept, so it plays nothing: import it again");
+                        break;
+                    }
+
+                    Post(sound, "sound", world =>
+                    {
+                        foreach (string name in own ? [sound, path] : (string[])[sound])
+                        {
+                            world.UseAudioSettings(name, heard.Settings);
+                            world.UseImportedAudio(name, artifact);
                         }
                     });
                     break;
@@ -522,6 +576,13 @@ public sealed class FileImports
 /// <param name="Info">Its size, its settings and its slices.</param>
 /// <param name="Own">Whether it is the first thing the import made, which the file's own path names.</param>
 public sealed record ImportedImageFile(string Label, string Artifact, string Source, ImportedImageInfo Info, bool Own);
+
+/// <summary>A sound a file's import made, as the editor keeps it: what a build packs it from.</summary>
+/// <param name="Label">What the import calls it.</param>
+/// <param name="Artifact">Where it is kept, its whole path, as it is played.</param>
+/// <param name="Info">How long it is, its rate and channels, and how it is kept and played.</param>
+/// <param name="Own">Whether it is the first thing the import made, which the file's own path names.</param>
+public sealed record ImportedSoundFile(string Label, string Artifact, ImportedSoundInfo Info, bool Own);
 
 /// <summary>A data asset a file's import made, as the editor keeps it: what a build packs it from.</summary>
 /// <param name="Label">What the import calls it.</param>

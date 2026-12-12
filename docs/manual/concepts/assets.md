@@ -73,6 +73,7 @@ The build writes a typed **key** into your code for each addressable asset. `Add
 | An image `Sheet` a package's importer made of `sprites/hero.ase` | `Addresses.Sprites.Hero.Images.Sheet` |
 | `items/sword.asset`, a data asset | `Addresses.Items.Sword` |
 | A data asset `Axe` a package's importer made of `items/weapons.items` | `Addresses.Items.Weapons.Data.Axe` |
+| A sound `Jump` a package's importer made of `sfx/ui.bank` | `Addresses.Sfx.Ui.Sounds.Jump` |
 
 The Inspector shows an addressable asset's key under **Group**, ready to copy. Keys have types, such as `PrefabAddress` and `ClipAddress`, so passing a clip where a prefab goes doesn't compile. A data asset's key is typed by its kind, such as `DataAddress<Weapon>`. A file a package's importer reads gets the key of what its import made first, such as a `FontAddress` or an `ImageAddress`, once the editor has imported it. Loading by a string is build error `ABYSS026`.
 

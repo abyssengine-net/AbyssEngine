@@ -143,6 +143,9 @@ public sealed class ImportedPartViewModel : FilePartViewModel
     /// <summary>A data asset's kind, by its struct's full name, <c>Game.Weapon</c>; null for anything else, or one not kept.</summary>
     public string? DataType { get; init; }
 
+    /// <summary>A sound's length, rate, channels and settings, as its import kept them; null for anything else, or one not kept.</summary>
+    public Abyss.Core.ImportedSoundInfo? Sound { get; init; }
+
     /// <summary>What a slot names it by: <c>sprites/hero.ase#Sheet</c>.</summary>
     public override string? Reference => File.AssetPath is { } file ? $"{file}#{Label}" : null;
 
@@ -150,6 +153,7 @@ public sealed class ImportedPartViewModel : FilePartViewModel
     public override string Report => Picture is { } image
         ? $"{Name}, an image of {File.Name}, {image.Width} by {image.Height}"
         : Kind == Abyss.Core.ImportedKind.Data ? $"{Name}, a data asset of {File.Name}"
+        : Sound is { } sound ? $"{Name}, a sound of {File.Name}, {sound.Length.TotalSeconds:0.##} seconds"
         : $"{Name}, a {Kind.ToString().ToLowerInvariant()} of {File.Name}";
 }
 

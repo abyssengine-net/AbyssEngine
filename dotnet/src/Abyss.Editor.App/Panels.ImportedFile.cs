@@ -117,7 +117,9 @@ internal sealed partial class Panels
                 ImGui.SameLine();
                 ImGui.TextUnformatted(label);
                 ImGui.SameLine();
-                Said(data?.Kind ?? kind.ToString());
+                Said(kind == ImportedKind.Sound && file.SoundOf(label) is { } sound
+                    ? $"Sound, {sound.Length.TotalSeconds:0.##} s, {sound.SampleRate} Hz, {(sound.Channels == 1 ? "mono" : "stereo")} · {Words.Of(sound.Compression.ToString())} · {Words.Of(sound.LoadType.ToString())}"
+                    : data?.Kind ?? kind.ToString());
             }
 
             // A data asset picked out shows its fields, which its next import makes again.

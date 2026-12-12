@@ -422,10 +422,11 @@ public sealed partial class PackBuilder
             }
         }
 
-        // Each file an importer made images of, each image as an image file is, named file#label: the
-        // platform's own import of it made from the PNG the editor keeps it as.
+        // Each file an importer made images or sounds of, each image as an image file is, named
+        // file#label: the platform's own import of it made from the PNG the editor keeps it as; and
+        // each sound as the editor keeps it, under an identity of its label's.
         List<ImportedFile> importedFiles = [];
-        foreach (string path in _project.ImportedImages)
+        foreach (string path in _project.ImportedImages.Union(_project.ImportedSounds, StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase))
         {
             listed.Add(path);
             AssetGuid id = database.IdOf(path);
@@ -441,7 +442,10 @@ public sealed partial class PackBuilder
                 });
             }
 
-            importedFiles.Add(new ImportedFile(path, id, made, pictures is [{ Own: true }, ..]));
+            importedFiles.Add(new ImportedFile(path, id, made, pictures is [{ Own: true }, ..])
+            {
+                Sounds = [.. (_project.Files?.SoundsOf(path) ?? []).Select(sound => new ImportedSoundPart($"{path}#{sound.Label}", AssetGuid.OfPart(id, sound.Label), sound.Artifact, sound.Info.Settings, sound.Own))],
+            });
         }
 
         List<(string Path, AssetGuid Id)> renderTextures = [];
@@ -824,7 +828,9 @@ public sealed partial class PackBuilder
 
         // What each file is found by in a built game, read here with the rest; each pack lists what
         // it holds of it.
-        AssetCatalog catalog = AssetCatalog.Of(database, database.Files.Select(file => file.Path).Concat(data.Where(asset => asset.Own is not null || asset.Path.Contains('#')).Select(asset => asset.Path)));
+        AssetCatalog catalog = AssetCatalog.Of(database, database.Files.Select(file => file.Path)
+            .Concat(data.Where(asset => asset.Own is not null || asset.Path.Contains('#')).Select(asset => asset.Path))
+            .Concat(importedFiles.SelectMany(file => file.Sounds).Select(sound => sound.Path)));
         var repeated = database.Addresses
             .GroupBy(held => held.Address.Address, StringComparer.Ordinal)
             .Where(group => group.Count() > 1)
@@ -1803,6 +1809,24 @@ public sealed partial class PackBuilder
                         }
                     }
 
+                    // Each sound as the editor keeps it, played as its import said, under an identity
+                    // of its own, which a sound's slot names it by.
+                    foreach (ImportedSoundPart sound in imported.Sounds)
+                    {
+                        if (!File.Exists(sound.Artifact))
+                        {
+                            notes.Add($"{sound.Path} is not imported, so it is not in {pack.File}");
+                            continue;
+                        }
+
+                        writer.AddAudio(sound.Id, sound.Path, sound.Settings, await File.ReadAllBytesAsync(sound.Artifact).ConfigureAwait(false));
+                        held.Add(sound.Path);
+                        if (sound.Own)
+                        {
+                            writer.AddAlias(imported.Id, 0, imported.Path, sound.Path);
+                        }
+                    }
+
                     held.Add(imported.Path);
                 }
 
@@ -2483,7 +2507,19 @@ public sealed partial class PackBuilder
     /// and given an identity of its label's (<see cref="AssetGuid.OfPart"/>), and whether the file's own path names
     /// its first, the first thing the import made.
     /// </summary>
-    private sealed record ImportedFile(string Path, AssetGuid Id, IReadOnlyList<Image> Images, bool OwnIsImage);
+    private sealed record ImportedFile(string Path, AssetGuid Id, IReadOnlyList<Image> Images, bool OwnIsImage)
+    {
+        /// <summary>The sounds the importer made of it, in order.</summary>
+        public IReadOnlyList<ImportedSoundPart> Sounds { get; init; } = [];
+    }
+
+    /// <summary>A sound an importer made of a file, as a pack holds it: named <c>file#label</c>, with an identity of its label's.</summary>
+    /// <param name="Path">What it is named: <c>sfx/bank.sfx#Jump</c>.</param>
+    /// <param name="Id">Its identity (<see cref="AssetGuid.OfPart"/>).</param>
+    /// <param name="Artifact">Where the editor keeps it, as it is played.</param>
+    /// <param name="Settings">How it is played.</param>
+    /// <param name="Own">Whether it is the first thing the import made, which the file's own path stands for.</param>
+    private sealed record ImportedSoundPart(string Path, AssetGuid Id, string Artifact, AudioSettings Settings, bool Own);
 
     /// <summary>What follows an image's path in the name of its slices' entry: <c>abyss_core::sprite::sheet::PACKED</c>.</summary>
     internal const string SheetSuffix = "#slices";

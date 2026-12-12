@@ -42,6 +42,9 @@ internal static class AddressSidecars
 
         /// <summary>The data assets an importer made of the file, in order.</summary>
         internal List<AddressData> Data { get; init; } = [];
+
+        /// <summary>The sounds an importer made of the file, by their labels in order.</summary>
+        internal List<string> Sounds { get; init; } = [];
     }
 
     /// <summary>A data asset's file's extension, whose text says its kind.</summary>
@@ -141,11 +144,12 @@ internal static class AddressSidecars
                 IReadOnlyList<AddressMesh> meshes = kind.Word == "Model" ? item.Meshes : Array.Empty<AddressMesh>();
                 IReadOnlyList<AddressMaterial> materials = kind.Word == "Model" ? item.Materials : Array.Empty<AddressMaterial>();
                 // An imported file's own key is the first thing its import made, its slices with it,
-                // and the images and data assets it made are on it; a data asset's is typed by its
-                // kind, and one of no kind a type can name has none.
-                bool imported = item.Made is not null && (kind.Kind == AddressKind.Image || kind.Kind == AddressKind.Data);
+                // and the images, data assets and sounds it made are on it; a data asset's is typed by
+                // its kind, and one of no kind a type can name has none.
+                bool imported = item.Made is not null;
                 IReadOnlyList<AddressImage> images = imported ? item.Images : Array.Empty<AddressImage>();
                 IReadOnlyList<AddressData> data = imported ? item.Data : Array.Empty<AddressData>();
+                IReadOnlyList<string> sounds = imported ? item.Sounds : Array.Empty<string>();
                 IReadOnlyList<string> slices = kind.Kind != AddressKind.Image ? Array.Empty<string>()
                     : item.Made == "Image" ? (images.Count > 0 ? images[0].Slices : Array.Empty<string>())
                     : item.Slices;
@@ -165,6 +169,7 @@ internal static class AddressSidecars
                     Images = images,
                     Data = data,
                     DataType = typed,
+                    Sounds = sounds,
                 });
             }
         }
@@ -246,6 +251,7 @@ internal static class AddressSidecars
                 Slices = SlicesOf(sidecar),
                 Images = MadeImages(sidecar),
                 Data = MadeData(sidecar),
+                Sounds = MadeLabels(sidecar, "Sound"),
             };
         }
         catch (FormatException)
@@ -374,6 +380,24 @@ internal static class AddressSidecars
         }
 
         return data;
+    }
+
+    /// <summary>The labels of what an importer made of a file of <paramref name="kind"/>, in order, as its sidecar keeps what it made.</summary>
+    private static List<string> MadeLabels(Dictionary<string, object?> sidecar, string kind)
+    {
+        var labels = new List<string>();
+        if (sidecar.TryGetValue("made", out object? value) && value is List<object?> listed)
+        {
+            foreach (Dictionary<string, object?> made in listed.OfType<Dictionary<string, object?>>())
+            {
+                if (made.TryGetValue("kind", out object? said) && said as string == kind && made.TryGetValue("label", out object? label) && label is string { Length: > 0 } labeled)
+                {
+                    labels.Add(labeled);
+                }
+            }
+        }
+
+        return labels;
     }
 
     /// <summary>The kind a data asset's file says it is, by its struct's full name; null for one that says none, or cannot be read.</summary>

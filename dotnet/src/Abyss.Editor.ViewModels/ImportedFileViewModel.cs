@@ -51,6 +51,10 @@ public sealed class ImportedFileViewModel : InspectedFileViewModel, IImportSetti
     public ImportedImageInfo? ImageOf(string label) =>
         _database.IdOf(Asset) is { Known: true } id ? _imports.Cache.ImageOf(id, label, $"{Asset}#{label}") : null;
 
+    /// <summary>A sound the import made, its length, rate, channels and settings as kept beside it; null for none of that label, or one not kept.</summary>
+    public ImportedSoundInfo? SoundOf(string label) =>
+        _database.IdOf(Asset) is { Known: true } id ? _imports.Cache.SoundOf(id, label) : null;
+
     /// <summary>The kinds of data asset the game's code declares, which a data asset the import made is shown as; none until it is said.</summary>
     public Func<IReadOnlyList<DataAssetType>> DataAssetTypes { get; set; } = static () => [];
 

@@ -151,9 +151,9 @@ public static class AddressesSource
                 continue;
             }
 
-            if (entry.Kind == AddressKind.Data)
+            if (entry.Kind is AddressKind.Data or AddressKind.Audio or AddressKind.Font)
             {
-                Data(writer, key, access);
+                Imported(writer, key, access);
                 continue;
             }
 
@@ -226,17 +226,18 @@ public static class AddressesSource
 
         ImageParts(writer, key, access);
         DataParts(writer, key, access);
+        SoundParts(writer, key, access);
         writer.Close();
     }
 
     /// <summary>
-    /// An imported file's own type whose import made a data asset first: a <c>DataAddress</c> of that
-    /// asset's kind itself, with a key for each data asset and each image the import made.
+    /// An imported file's own type whose import made a data asset, a sound or a font first: a key of
+    /// that kind itself, with a key for each image, data asset and sound the import made.
     /// </summary>
-    private static void Data(IndentedWriter writer, AddressKey key, string access)
+    private static void Imported(IndentedWriter writer, AddressKey key, string access)
     {
         AddressEntry entry = key.Entry;
-        writer.Line($"/// <summary>The key of {Escape(entry.Address)}, a <c>DataAddress</c> itself, and what its import made.</summary>");
+        writer.Line($"/// <summary>The key of {Escape(entry.Address)}, a <c>{AddressCodeNames.TypeOf(entry.Kind)}</c> itself, and what its import made.</summary>");
         writer.Line($"{access} sealed class {key.Type} : {AddressCodeNames.KeyTypeOf(entry)}");
         writer.Open();
         writer.Line($"internal {key.Type}()");
@@ -245,8 +246,39 @@ public static class AddressesSource
         writer.Outdent();
         writer.Open();
         writer.Close();
-        DataParts(writer, key, access);
         ImageParts(writer, key, access);
+        DataParts(writer, key, access);
+        SoundParts(writer, key, access);
+        writer.Close();
+    }
+
+    /// <summary>The keys of the sounds an import made, under <c>Sounds</c> on the file's own.</summary>
+    private static void SoundParts(IndentedWriter writer, AddressKey key, string access)
+    {
+        if (key.Sounds.Count == 0)
+        {
+            return;
+        }
+
+        AddressEntry entry = key.Entry;
+        writer.Blank();
+        writer.Line($"/// <summary>The sounds the import of {Escape(entry.Address)} made, a key each: <c>context.Assets.LoadAudioClip({key.Name}.{AddressCodeNames.SoundParts}.{key.Sounds[0].Name})</c>.</summary>");
+        writer.Line($"{access} {AddressCodeNames.SoundKeys} {AddressCodeNames.SoundParts} {{ get; }} = new();");
+        writer.Blank();
+        writer.Line($"/// <summary>The keys of the sounds the import of {Escape(entry.Address)} made.</summary>");
+        writer.Line($"{access} sealed class {AddressCodeNames.SoundKeys}");
+        writer.Open();
+        writer.Line($"internal {AddressCodeNames.SoundKeys}()");
+        writer.Open();
+        writer.Close();
+        foreach ((string label, string name) in key.Sounds)
+        {
+            string address = entry.Address + "#" + label;
+            writer.Blank();
+            writer.Line($"/// <summary>{Escape(label)}: {Escape(address)}.</summary>");
+            writer.Line($"{access} global::Abyss.Core.AudioAddress {name} {{ get; }} = new({Literal(address)}, {Literal(entry.Id)});");
+        }
+
         writer.Close();
     }
 

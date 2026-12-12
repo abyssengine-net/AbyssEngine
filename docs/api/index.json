@@ -1737,6 +1737,18 @@
           "summary": "Something an import made: its label, its kind, and where it is written."
         },
         {
+          "page": "abyss.core.importedsound",
+          "title": "ImportedSound",
+          "kind": "Class",
+          "summary": "A sound an importer makes (ImportContext.AddSound): its samples, or a sound file it read, and how it is kept - as it is, or encoded as a sound file's import settings encode one - and how it is played."
+        },
+        {
+          "page": "abyss.core.importedsoundinfo",
+          "title": "ImportedSoundInfo",
+          "kind": "Record",
+          "summary": "What the editor keeps of a sound an importer made, beside it in the cache: how long it is, its rate and channels, and how it is kept and played - what the world is told, the Inspector shows and a build packs it with."
+        },
+        {
           "page": "abyss.core.importedtexture",
           "title": "ImportedTexture",
           "kind": "Record struct",

@@ -149,7 +149,8 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Tells the engine every file's identity and where it is now, replacing what it was told before:
+    /// Tells the engine every file's identity and where it is now, and of what an importer made that has
+    /// one of its own (<see cref="AssetDatabase.Parts"/>), replacing what it was told before:
     /// what a material file's references by identity are found through.
     /// </summary>
     /// <remarks>
@@ -162,7 +163,7 @@ public sealed unsafe partial class World
     public void UseAssetIndex(AssetDatabase assets, AssetDatabase? shaders = null)
     {
         ArgumentNullException.ThrowIfNull(assets);
-        UseAssetIndex(assets.Files, shaders?.Files);
+        UseAssetIndex(assets.Files.Concat(assets.Parts), shaders?.Files);
     }
 
     /// <summary>

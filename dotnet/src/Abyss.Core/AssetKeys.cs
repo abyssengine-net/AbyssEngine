@@ -230,7 +230,7 @@ public class FontAddress : AssetKey
 }
 
 /// <summary>A sound's key, which <see cref="AssetAccess.LoadAudioClip(AudioAddress)"/> takes.</summary>
-public sealed class AudioAddress : AssetKey
+public class AudioAddress : AssetKey
 {
     /// <inheritdoc cref="AssetKey(string, string?)"/>
     public AudioAddress(string address, string? id = null)

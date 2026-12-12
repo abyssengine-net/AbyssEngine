@@ -175,10 +175,13 @@ impl AssetRegistry {
         let entries = pack.entries().len();
 
         // Each asset's identity, by its path: not what a model carries, named by a label, nor the
-        // build's settings, which are no asset and carry the identity of none, nor its catalog.
+        // build's settings, which are no asset and carry the identity of none, nor its catalog. A
+        // sound or a data asset an importer made is named by its label too, under an identity of
+        // its own, which a source's clip names it by.
         for entry in pack.entries() {
             if entry.part == 0
-                && !entry.name.contains('#')
+                && (!entry.name.contains('#')
+                    || matches!(entry.kind, EntryKind::Audio | EntryKind::DataAsset))
                 && !matches!(entry.kind, EntryKind::Settings | EntryKind::Catalog)
             {
                 self.index.insert(entry.id, &entry.name);

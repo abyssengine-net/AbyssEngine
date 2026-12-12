@@ -675,6 +675,52 @@ public sealed class AddressGeneratorTests
     }
 
     /// <summary>
+    /// The sounds an importer made of a file have keys under <c>Sounds</c> on the file's own, whatever
+    /// it made first: a sound, its own key then an <c>AudioAddress</c> carrying its images and data
+    /// assets too; an image; or a font.
+    /// </summary>
+    [Fact]
+    public void SoundsAnImporterMadeHaveKeys()
+    {
+        const string code = """
+            namespace Space.Game
+            {
+                public struct Price { public int Coins; }
+
+                public static class Probe
+                {
+                    public static string Keys()
+                    {
+                        global::Abyss.Core.AudioAddress bank = Addresses.Sfx.Bank;
+                        global::Abyss.Core.AudioAddress jump = Addresses.Sfx.Bank.Sounds.Jump;
+                        global::Abyss.Core.AudioAddress land = Addresses.Sfx.Bank.Sounds.Land;
+                        global::Abyss.Core.ImageAddress icon = Addresses.Sfx.Bank.Images.Icon;
+                        global::Abyss.Core.DataAddress<Price> price = Addresses.Sfx.Bank.Data.Price;
+                        global::Abyss.Core.ImageAddress sheet = Addresses.Sfx.Sheet;
+                        global::Abyss.Core.AudioAddress step = Addresses.Sfx.Sheet.Sounds.Step;
+                        global::Abyss.Core.FontAddress titans = Addresses.Sfx.Titans;
+                        global::Abyss.Core.AudioAddress click = Addresses.Sfx.Titans.Sounds.Click;
+                        return string.Join("|", new[] { bank.Address, jump.Address, land.Address, icon.Address, price.Address, step.Address, click.Address, titans.Address, jump.Id.ToString() });
+                    }
+                }
+            }
+            """;
+        (Compilation output, _, IReadOnlyList<Diagnostic> diagnostics) = Run(
+            code,
+            [
+                Sidecar("sfx/bank.bleeps", "f5000000000000000000000000000001", """ "made": [{ "label": "Jump", "kind": "Sound" }, { "label": "Land", "kind": "Sound" }, { "label": "Icon", "kind": "Image" }, { "label": "Price", "kind": "Data", "type": "Space.Game.Price" }], "address": "sfx/bank" """),
+                Sidecar("sfx/sheet.grid", "f5000000000000000000000000000002", """ "made": [{ "label": "Sheet", "kind": "Image" }, { "label": "Step", "kind": "Sound" }], "address": "sfx/sheet" """),
+                Sidecar("sfx/titans.fnt", "f5000000000000000000000000000003", """ "made": [{ "label": "Font", "kind": "Font" }, { "label": "Click", "kind": "Sound" }], "address": "sfx/titans" """),
+            ]);
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
+        Assert.Equal(
+            "sfx/bank|sfx/bank#Jump|sfx/bank#Land|sfx/bank#Icon|sfx/bank#Price|sfx/sheet#Step|sfx/titans#Click|sfx/titans|f5000000000000000000000000000001",
+            Call(output, "Keys"));
+    }
+
+    /// <summary>
     /// A model's meshes have keys under <c>Meshes</c> on its own, each part's by its label: a mesh
     /// drawn with one material by the mesh's name, each part of one drawn with several by the mesh's
     /// and the material's - the part's own label where it is drawn with the default - and a mesh named

@@ -2074,9 +2074,13 @@ internal sealed partial class Panels
     private string? DraggedModelMaterial =>
         _dragging is [ModelPartViewModel { Kind: ModelPartKind.Material, Reference: { } material }] ? material : null;
 
-    /// <summary>The one sound clip being dragged from the Project panel, by its path under the asset root; null for anything else.</summary>
-    private string? DraggedAudio =>
-        _dragging is [AssetEntryViewModel { IsAudio: true, AssetPath: { } path }] ? path : DraggedLocalized(LocalizedKind.Sound);
+    /// <summary>The one sound clip being dragged from the Project panel, by its path under the asset root - a sound file's, a localized one's, or one an importer made's, <c>sfx/bank.sfx#Jump</c>; null for anything else.</summary>
+    private string? DraggedAudio => _dragging switch
+    {
+        [AssetEntryViewModel { IsAudio: true, AssetPath: { } path }] => path,
+        [ImportedPartViewModel { Kind: ImportedKind.Sound, Reference: { } made }] => made,
+        _ => DraggedLocalized(LocalizedKind.Sound),
+    };
 
     /// <summary>The one localized asset of <paramref name="kind"/> being dragged from the Project panel, by its path under the asset root; null for anything else.</summary>
     private string? DraggedLocalized(LocalizedKind kind) =>

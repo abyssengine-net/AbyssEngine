@@ -158,9 +158,10 @@ public sealed class AssetDatabase
     private readonly Dictionary<string, ModelNames> _named = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The data assets importers made, <c>items.csv#Sword</c>, by their identities, as they were last
-    /// worked out: each trusted only while its path still has that identity, and all worked out again
-    /// from what the sidecars say where one is not there.
+    /// What importers made that a slot names by identity, <c>items.csv#Sword</c> - data assets and
+    /// sounds - by their identities, as they were last worked out: each trusted only while its path
+    /// still has that identity, and all worked out again from what the sidecars say where one is not
+    /// there.
     /// </summary>
     private readonly Dictionary<AssetGuid, string> _parts = [];
 
@@ -555,7 +556,8 @@ public sealed class AssetDatabase
     /// </remarks>
     /// <param name="path">
     /// A path relative to the root, with forward slashes, with or without a sub-asset label: the file's
-    /// identity, or, for a data asset an importer made of it, <c>items.csv#Sword</c>, that asset's own.
+    /// identity, or, for a data asset or a sound an importer made of it, <c>items.csv#Sword</c>, that
+    /// asset's own.
     /// </param>
     public AssetGuid IdOf(string path)
     {
@@ -567,14 +569,14 @@ public sealed class AssetDatabase
             return AssetGuid.None;
         }
 
-        return Label(path) is { } label && MadeData(_byId.GetValueOrDefault(id) ?? source, label) ? PartOf(id, label) : id;
+        return Label(path) is { } label && MadeOwned(_byId.GetValueOrDefault(id) ?? source, label) ? PartOf(id, label) : id;
     }
 
     /// <summary>
-    /// Where a file is now, or a data asset an importer made of one, <c>items.csv#Sword</c>; <c>null</c>
-    /// if nothing here carries that identity.
+    /// Where a file is now, or a data asset or a sound an importer made of one, <c>items.csv#Sword</c>;
+    /// <c>null</c> if nothing here carries that identity.
     /// </summary>
-    /// <param name="id">The identity a file or a data asset was written down under.</param>
+    /// <param name="id">The identity a file, a data asset or a sound was written down under.</param>
     public string? PathOf(AssetGuid id)
     {
         if (_byId.TryGetValue(id, out string? path))
@@ -590,27 +592,49 @@ public sealed class AssetDatabase
             }
 
             _parts.Clear();
-            foreach ((string source, ModelNames names) in _named)
+            foreach ((string named, AssetGuid owned) in Parts)
             {
-                foreach (MadeAsset made in names.Made)
-                {
-                    if (made.Kind == ImportedKind.Data && _byPath.TryGetValue(source, out AssetGuid file))
-                    {
-                        _parts[PartOf(file, made.Label)] = $"{source}#{made.Label}";
-                    }
-                }
+                _parts[owned] = named;
             }
 
             return _parts.GetValueOrDefault(id);
         }
     }
 
-    /// <summary>Whether an importer made a data asset called <paramref name="label"/> of the file at <paramref name="source"/>, as its sidecar says.</summary>
-    private bool MadeData(string source, string label)
+    /// <summary>
+    /// Everything importers made that has an identity of its own - each data asset and sound, by its
+    /// path, <c>items.csv#Sword</c>, and its identity - as the sidecars say: what the engine is told
+    /// beside <see cref="Files"/>, so a slot naming one finds it.
+    /// </summary>
+    public IEnumerable<(string Path, AssetGuid Id)> Parts
+    {
+        get
+        {
+            List<(string Path, AssetGuid Id)> parts = [];
+            foreach ((string source, ModelNames names) in _named)
+            {
+                foreach (MadeAsset made in names.Made)
+                {
+                    if (Owned(made.Kind) && _byPath.TryGetValue(source, out AssetGuid file))
+                    {
+                        parts.Add(($"{source}#{made.Label}", PartOf(file, made.Label)));
+                    }
+                }
+            }
+
+            return parts;
+        }
+    }
+
+    /// <summary>Whether what an importer makes of <paramref name="kind"/> has an identity of its own, which a slot names it by: a data asset and a sound.</summary>
+    private static bool Owned(ImportedKind kind) => kind is ImportedKind.Data or ImportedKind.Sound;
+
+    /// <summary>Whether an importer made something with an identity of its own called <paramref name="label"/> of the file at <paramref name="source"/>, as its sidecar says.</summary>
+    private bool MadeOwned(string source, string label)
     {
         foreach (MadeAsset made in NamesOf(source).Made)
         {
-            if (made.Kind == ImportedKind.Data && made.Label == label)
+            if (Owned(made.Kind) && made.Label == label)
             {
                 return true;
             }

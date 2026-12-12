@@ -204,6 +204,21 @@ public sealed partial class ImportContext
     }
 
     /// <summary>
+    /// Makes a sound of <paramref name="sound"/>, named <c>file#label</c>: a clip as any sound file is,
+    /// which a sound's slot takes and a game plays; kept and played as its settings say. The file's
+    /// first is what the file's path names.
+    /// </summary>
+    /// <param name="label">What it is called among what the file makes: letters, digits, dashes and underscores.</param>
+    /// <param name="sound">Its samples or the file it was read from, and its settings, as they are when the import ends.</param>
+    /// <exception cref="ArgumentException">The label is not one, or the file makes one of that label already.</exception>
+    public void AddSound(string label, ImportedSound sound)
+    {
+        ArgumentNullException.ThrowIfNull(sound);
+        Label(label);
+        _made.Add((label, ImportedKind.Sound, sound));
+    }
+
+    /// <summary>
     /// Makes a data asset of <paramref name="data"/>, named <c>file#label</c>: one as a <c>.asset</c>
     /// file of <typeparamref name="T"/> is, which an <see cref="AssetRef{T}"/> slot takes and
     /// <see cref="World.Data{T}(AssetRef{T})"/> reads. The file's first is what the file's path names.
@@ -456,6 +471,9 @@ public enum ImportedKind
 
     /// <summary>A data asset, as <see cref="ImportContext.AddData{T}"/> makes one.</summary>
     Data,
+
+    /// <summary>A sound, as <see cref="ImportContext.AddSound"/> makes one.</summary>
+    Sound,
 }
 
 /// <summary>A data asset an importer made: its struct's type and its bytes.</summary>
@@ -473,12 +491,20 @@ public sealed record ImportedOutput(string Label, ImportedKind Kind, string Arti
     /// <summary>What is kept beside an image an import made: its <see cref="ImportedImageInfo"/>, <c>stem.label.image.json</c>.</summary>
     public const string InfoExtension = ".image.json";
 
-    /// <summary>What a thing of <paramref name="kind"/> an import made is kept as, with its dot: <c>.ttf</c>, <c>.ktx2</c>, <c>.asset</c>.</summary>
+    /// <summary>What is kept beside a sound an import made: its <see cref="ImportedSoundInfo"/>, <c>stem.label.sound.json</c>.</summary>
+    public const string SoundInfoExtension = ".sound.json";
+
+    /// <summary>
+    /// What a thing of <paramref name="kind"/> an import made is kept as, with its dot: <c>.ttf</c>,
+    /// <c>.ktx2</c>, <c>.asset</c>, and <c>.sound</c> for a sound in whichever format it is kept, which
+    /// is read by what it holds.
+    /// </summary>
     public static string ExtensionOf(ImportedKind kind) => kind switch
     {
         ImportedKind.Font => ".ttf",
         ImportedKind.Image => ".ktx2",
         ImportedKind.Data => DataAssetFile.Extension,
+        ImportedKind.Sound => ".sound",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no kind an import makes"),
     };
 }
@@ -772,6 +798,11 @@ public sealed partial class World
                         image.WritePng(stem + ImportedOutput.SourceExtension);
                         TextureImporter.Import(stem + ImportedOutput.SourceExtension, image.Settings, artifact);
                         File.WriteAllText(stem + ImportedOutput.InfoExtension, new ImportedImageInfo(image.Width, image.Height, image.Settings, image.Sheet).ToJson());
+                        break;
+                    case ImportedSound sound:
+                        sound.Write(artifact);
+                        AudioShape shape = AudioImporter.Peaks(artifact, 1).Shape;
+                        File.WriteAllText(stem + ImportedOutput.SoundInfoExtension, new ImportedSoundInfo(shape.Frames, shape.SampleRate, shape.Channels, sound.LoadType, sound.Compression).ToJson());
                         break;
                     case ImportedData data:
                         DataAssetType described = kinds.GetValueOrDefault(data.Type)

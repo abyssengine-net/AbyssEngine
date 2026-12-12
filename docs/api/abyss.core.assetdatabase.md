@@ -66,6 +66,14 @@ public static AssetDatabase Empty { get; }
 
 An empty database, for a caller with no folder to scan: scenes read and written by paths alone.
 
+### Parts
+
+```csharp
+public IEnumerable<(string Path, AssetGuid Id)> Parts { get; }
+```
+
+Everything importers made that has an identity of its own - each data asset and sound, by its path, `items.csv#Sword`, and its identity - as the sidecars say: what the engine is told beside [`AssetDatabase.Files`](abyss.core.assetdatabase.md#files), so a slot naming one finds it.
+
 ### Files
 
 ```csharp
@@ -217,7 +225,7 @@ The identity of a file, or [`AssetGuid.None`](abyss.core.assetguid.md#none) if i
 
 **Parameters**
 
-- `path`: A path relative to the root, with forward slashes, with or without a sub-asset label: the file's identity, or, for a data asset an importer made of it, `items.csv#Sword`, that asset's own.
+- `path`: A path relative to the root, with forward slashes, with or without a sub-asset label: the file's identity, or, for a data asset or a sound an importer made of it, `items.csv#Sword`, that asset's own.
 
 A file that moved, as a [`AssetDatabase.Refresh`](abyss.core.assetdatabase.md#refresh) finds its identity elsewhere, is known by where it was too, while this database is open and nothing has taken the place: a scene loaded before the move names it by its old path, and a save must still write its identity. A file there now always answers for its path; one gone takes its old paths with it.
 
@@ -227,11 +235,11 @@ A file that moved, as a [`AssetDatabase.Refresh`](abyss.core.assetdatabase.md#re
 public string? PathOf(AssetGuid id)
 ```
 
-Where a file is now, or a data asset an importer made of one, `items.csv#Sword`; `null` if nothing here carries that identity.
+Where a file is now, or a data asset or a sound an importer made of one, `items.csv#Sword`; `null` if nothing here carries that identity.
 
 **Parameters**
 
-- `id`: The identity a file or a data asset was written down under.
+- `id`: The identity a file, a data asset or a sound was written down under.
 
 ### SettingsOf
 

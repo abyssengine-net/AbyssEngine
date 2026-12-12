@@ -5,7 +5,7 @@ Class in `Abyss.Core`, from `Abyss.Core`.
 A sound's key, which [`AssetAccess.LoadAudioClip`](abyss.core.assetaccess.md#loadaudioclip) takes.
 
 ```csharp
-public sealed class AudioAddress : AssetKey
+public class AudioAddress : AssetKey
 ```
 
 ## Constructors

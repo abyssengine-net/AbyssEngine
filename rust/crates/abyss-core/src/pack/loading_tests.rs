@@ -327,6 +327,36 @@ fn what_no_pack_holds_is_the_folder_s() {
     ));
 }
 
+/// A sound and a data asset an importer made are named by their labels under identities of their
+/// own, which a source's clip and a reference name them by: mounted, each identity is known; a
+/// piece of a file named by its label under the file's identity is not.
+#[test]
+fn what_an_importer_made_is_known_by_its_own_identity() {
+    let root = folder("importer-parts");
+    std::fs::create_dir_all(root.join("assets")).unwrap();
+    let path = root.join(MAIN);
+    let mut writer = PackWriter::create(&path, [7; 16]).unwrap();
+    let sound = crate::pack::audio_entry(crate::audio::AudioSettings::DEFAULT, b"RIFF");
+    writer
+        .add_stored(FileId([1; 16]), 0, EntryKind::Audio, "sfx/ui.bleeps#High", &sound, &[])
+        .unwrap();
+    writer
+        .add(FileId([2; 16]), 0, EntryKind::DataAsset, "items/shop.items#Axe", b"ABDA", &[])
+        .unwrap();
+    writer
+        .add(FileId([3; 16]), 0, EntryKind::Image, "sprites/hero.ase#Sheet", b"image", &[])
+        .unwrap();
+    writer.finish().unwrap();
+
+    let assets = root.join("assets");
+    let mut world = AbyssWorld::with(&WorldSetup::assets(Some(assets.to_str().unwrap()))).unwrap();
+    world.mount_pack(&path).unwrap();
+    let index = world.assets().asset_index();
+    assert_eq!(index.path_of(FileId([1; 16])), Some("sfx/ui.bleeps#High"));
+    assert_eq!(index.path_of(FileId([2; 16])), Some("items/shop.items#Axe"));
+    assert_eq!(index.path_of(FileId([3; 16])), None);
+}
+
 /// A pack's catalog, which the engine's C# reads for addresses, is no asset: mounted at the first
 /// part, under the identity none has, nothing is known by that identity, and the kind is read back.
 #[test]

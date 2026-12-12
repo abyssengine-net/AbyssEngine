@@ -120,6 +120,22 @@ public sealed class FileImportCache
         }
     }
 
+    /// <summary>What is kept of a sound a file's import made, read; null where it is not there, or cannot be read.</summary>
+    /// <param name="id">The file's identity.</param>
+    /// <param name="label">The sound's label.</param>
+    public ImportedSoundInfo? SoundOf(AssetGuid id, string label)
+    {
+        try
+        {
+            string info = SoundInfoOf(id, label);
+            return File.Exists(info) ? ImportedSoundInfo.Read(File.ReadAllText(info)) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>What the cache holds of a file, current or not; null for nothing.</summary>
     public CachedImport? Of(AssetGuid id) => _entries.GetValueOrDefault(id);
 
@@ -189,7 +205,12 @@ public sealed class FileImportCache
         && held.Settings == settings
         && held.Reads.All(read => Unchanged(read.Path, read.Length, read.Written))
         && held.Outputs.All(made => File.Exists(ArtifactOf(id, made.Label, made.Kind))
-            && (made.Kind != ImportedKind.Image || File.Exists(SourceOf(id, made.Label))));
+            && (made.Kind != ImportedKind.Image || File.Exists(SourceOf(id, made.Label)))
+            && (made.Kind != ImportedKind.Sound || File.Exists(SoundInfoOf(id, made.Label))));
+
+    /// <summary>Where what is kept of a sound a file's import made is.</summary>
+    private string SoundInfoOf(AssetGuid id, string label) =>
+        Path.Combine(FolderOf(id), $"{id}.{label}{ImportedOutput.SoundInfoExtension}");
 
     private string Manifest => Path.Combine(Root, ManifestName);
 

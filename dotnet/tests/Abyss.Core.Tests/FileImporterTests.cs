@@ -97,6 +97,34 @@ public sealed class ItemTableImporter : FileImporter
     }
 }
 
+/// <summary>
+/// An importer of a test's tones: a quarter of a second of a beep, kept as it is; a hum in stereo,
+/// encoded as Vorbis and streamed; and the WAV the <c>.tones</c> names beside it, read and kept as it is.
+/// </summary>
+[Imports(".tones", Title = "Tones")]
+public sealed class ToneImporter : FileImporter
+{
+    /// <summary>A sine of <paramref name="hertz"/>, a quarter of a second at 8000 frames a second, a sample for each channel.</summary>
+    public static float[] Tone(float hertz, int channels)
+    {
+        float[] samples = new float[2000 * channels];
+        for (int at = 0; at < samples.Length; at++)
+        {
+            samples[at] = 0.5f * MathF.Sin(2f * MathF.PI * hertz * (at / channels) / 8000f);
+        }
+
+        return samples;
+    }
+
+    /// <inheritdoc/>
+    public override void Import(ImportContext context)
+    {
+        context.AddSound("Beep", new ImportedSound(8000, 1, Tone(880f, 1)));
+        context.AddSound("Hum", new ImportedSound(8000, 2, Tone(110f, 2)) { Compression = AudioCompression.Vorbis, Quality = 40, LoadType = AudioLoadType.Streaming });
+        context.AddSound("Copied", ImportedSound.Read(context.Beside(context.ReadText().Trim())));
+    }
+}
+
 /// <summary>An importer whose import fails, as one reading a file it cannot does.</summary>
 [Imports(".broken")]
 public sealed class BrokenImporter : FileImporter
@@ -278,6 +306,59 @@ public sealed class FileImporterTests : IDisposable
         Assert.Null(again.Problem);
         Assert.Equal(sheet.Sheet.Slices.Select(slice => slice.Id), reimported.Sheet.Slices.Select(slice => slice.Id));
         Assert.Null(ImportedImageInfo.Read("{}", "fonts/test.sheet#Sheet"));
+    }
+
+    /// <summary>
+    /// A file is imported into sounds: samples kept as a 16-bit PCM WAV or encoded as asked, a sound
+    /// file read kept as it is, each with how long it is, its rate, its channels and how it is played
+    /// kept beside it; and the engine plays each as it is kept.
+    /// </summary>
+    [Fact]
+    public void AFileIsImportedIntoSounds()
+    {
+        File.WriteAllBytes(Path.Combine(_root, "assets", "fonts", "tone.wav"), new ImportedSound(8000, 1, ToneImporter.Tone(440f, 1)).Wav());
+        File.WriteAllText(Path.Combine(_root, "assets", "fonts", "test.tones"), "tone.wav\n");
+        using World world = World.Create();
+        using var schedule = new Schedule(world);
+        schedule.ImportFiles<ToneImporter>();
+        string cache = Path.Combine(_root, "cache", "imports", "so");
+
+        FileImportLanded landed = Imported(world, typeof(ToneImporter).FullName!, "fonts/test.tones", [], cache);
+        Assert.Null(landed.Problem);
+        Assert.Equal(
+            [("Beep", ImportedKind.Sound, Path.Combine(cache, "stem.Beep.sound")), ("Hum", ImportedKind.Sound, Path.Combine(cache, "stem.Hum.sound")), ("Copied", ImportedKind.Sound, Path.Combine(cache, "stem.Copied.sound"))],
+            landed.Outputs.Select(made => (made.Label, made.Kind, made.Artifact)));
+        Assert.Equal([Path.Combine(_root, "assets", "fonts", "tone.wav")], landed.Reads);
+
+        ImportedSoundInfo beep = ImportedSoundInfo.Read(File.ReadAllText(Path.Combine(cache, "stem.Beep.sound.json")))!;
+        Assert.Equal((2000UL, 8000U, 1U, AudioLoadType.DecompressOnLoad, AudioCompression.AsEncoded), (beep.Frames, beep.SampleRate, beep.Channels, beep.LoadType, beep.Compression));
+        Assert.Equal(0.25, beep.Length.TotalSeconds, 3);
+        Assert.Equal("RIFF"u8.ToArray(), File.ReadAllBytes(Path.Combine(cache, "stem.Beep.sound"))[..4]);
+
+        ImportedSoundInfo hum = ImportedSoundInfo.Read(File.ReadAllText(Path.Combine(cache, "stem.Hum.sound.json")))!;
+        Assert.Equal((8000U, 2U, AudioLoadType.Streaming, AudioCompression.Vorbis), (hum.SampleRate, hum.Channels, hum.LoadType, hum.Compression));
+        Assert.Equal("OggS"u8.ToArray(), File.ReadAllBytes(Path.Combine(cache, "stem.Hum.sound"))[..4]);
+        Assert.False(File.Exists(Path.Combine(cache, "stem.Hum.sound.wav")));
+
+        Assert.Equal(File.ReadAllBytes(Path.Combine(_root, "assets", "fonts", "tone.wav")), File.ReadAllBytes(Path.Combine(cache, "stem.Copied.sound")));
+        Assert.Null(ImportedSoundInfo.Read("{}"));
+    }
+
+    /// <summary>A sound is refused no samples, samples that are not whole frames, a rate or channels it cannot have, a quality out of range, and a file the engine does not play or that is not there.</summary>
+    [Fact]
+    public void ASoundAnImporterMakesIsRefusedWhatItCannotBe()
+    {
+        Assert.Throws<ArgumentException>(() => new ImportedSound(8000, 1, []));
+        Assert.Throws<ArgumentException>(() => new ImportedSound(8000, 2, new float[3]));
+        Assert.Throws<ArgumentException>(() => new ImportedSound(0, 1, new float[4]));
+        Assert.Throws<ArgumentException>(() => new ImportedSound(8000, 3, new float[6]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ImportedSound(8000, 1, new float[4]) { Quality = 0 });
+        Assert.Throws<ArgumentException>(() => ImportedSound.Read(Path.Combine(_root, "notes.txt")));
+        Assert.Throws<FileNotFoundException>(() => ImportedSound.Read(Path.Combine(_root, "gone.ogg")));
+
+        byte[] wav = new ImportedSound(22050, 2, [1f, -1f, 2f, float.NaN]).Wav();
+        Assert.Equal((44 + 8, 2, 22050, 22050 * 4), (wav.Length, BitConverter.ToInt16(wav, 22), BitConverter.ToInt32(wav, 24), BitConverter.ToInt32(wav, 28)));
+        Assert.Equal([short.MaxValue, (short)-short.MaxValue, short.MaxValue, (short)0], Enumerable.Range(0, 4).Select(at => BitConverter.ToInt16(wav, 44 + (at * 2))));
     }
 
     /// <summary>

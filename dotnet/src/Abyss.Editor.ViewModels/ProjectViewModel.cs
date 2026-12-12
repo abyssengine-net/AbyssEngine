@@ -1809,6 +1809,15 @@ public sealed class ProjectViewModel
     public IReadOnlyList<string> ImportedImages =>
         AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind == ImportedKind.Image) == true);
 
+    /// <summary>Every file an importer made sounds of, by its path under the assets, in order: what a pack holds each sound of.</summary>
+    public IReadOnlyList<string> ImportedSounds =>
+        AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind == ImportedKind.Sound) == true);
+
+    /// <summary>Each sound an importer made, by its path, <c>sfx/bank.sfx#Jump</c>: what a sound's slot offers beside the sound files.</summary>
+    public IReadOnlyList<string> ImportedSoundParts =>
+        [.. Entries.Where(entry => entry.Flavor == AssetFlavor.Imported).SelectMany(ImportedOf).OfType<ImportedPartViewModel>()
+            .Where(part => part.Kind == Abyss.Core.ImportedKind.Sound && part.Reference is not null).Select(part => part.Reference!)];
+
     /// <summary>Every file an importer made data assets of, by its path under the assets, in order: what a pack holds each data asset of.</summary>
     public IReadOnlyList<string> ImportedData =>
         AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind == ImportedKind.Data) == true);
@@ -3294,6 +3303,7 @@ public sealed class ProjectViewModel
             var part = new ImportedPartViewModel(file, label, kind, image)
             {
                 DataType = kind == Abyss.Core.ImportedKind.Data ? data.FirstOrDefault(made => made.Label == label)?.Type : null,
+                Sound = kind == Abyss.Core.ImportedKind.Sound ? imports.Cache.SoundOf(id, label) : null,
             };
             _partItems[part.Path] = part;
             items.Add(part);

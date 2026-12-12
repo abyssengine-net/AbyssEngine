@@ -457,8 +457,10 @@ public sealed class EditorViewModel
         MaterialPreview = new MaterialPreview(engine, stage, () => Preferences, () => Project.Database, Project.ShaderKindOf);
 
         // Every file's identity and where it is, told to the world whenever either database is read,
-        // so a material file's image or shader moved or renamed is found by its identity.
+        // so a material file's image or shader moved or renamed is found by its identity; and again
+        // as an import changes what it made, whose sounds and data assets have identities of their own.
         Project.Identified += TellIdentities;
+        Files.Remade += TellIdentities;
 
         // And the variants drawing asks the game's shaders for, compiled into the same cache.
         Variants = new ShaderVariants(engine);
@@ -1704,10 +1706,10 @@ public sealed class EditorViewModel
         });
     }
 
-    /// <summary>Tells the world every file's identity and where it is, from both databases. Interface thread.</summary>
+    /// <summary>Tells the world every file's identity and where it is, from both databases, and what imports made that has one of its own. Interface thread.</summary>
     private void TellIdentities()
     {
-        List<(string Path, AssetGuid Id)> assets = [.. Project.Database.Files];
+        List<(string Path, AssetGuid Id)> assets = [.. Project.Database.Files, .. Project.Database.Parts];
         List<(string Path, AssetGuid Id)> shaders = [.. Project.ShaderDatabase.Files];
         _engine.Post(world => world.UseAssetIndex(assets, shaders));
     }

@@ -78,6 +78,12 @@ internal static class AddressCodeNames
     /// <summary>The class of an imported file's data assets' keys.</summary>
     internal const string DataKeys = "DataKeys";
 
+    /// <summary>What an imported file's own key keeps the keys of the sounds its import made under: <c>Addresses.Sfx.Bank.Sounds.Jump</c>.</summary>
+    internal const string SoundParts = "Sounds";
+
+    /// <summary>The class of an imported file's sounds' keys.</summary>
+    internal const string SoundKeys = "SoundKeys";
+
     /// <summary>The type of what a model's key holds its meshes' keys under, inside the model's own type.</summary>
     internal const string MeshKeys = "MeshKeys";
 
@@ -180,6 +186,7 @@ internal static class AddressCodeNames
         "Font" => (AddressKind.Font, "Font"),
         "Image" => (AddressKind.Image, "Image"),
         "Data" => (AddressKind.Data, "Data"),
+        "Sound" => (AddressKind.Audio, "Sound"),
         _ => null,
     };
 
@@ -224,7 +231,7 @@ internal static class AddressCodeNames
         return "global::" + string.Join(".", parts);
     }
 
-    /// <summary>The type a key of <paramref name="kind"/> is, as the engine names it.</summary>
+    /// <summary>The type a key of <paramref name="kind"/> is, as the engine names it; a data asset's, generic over its kind, by its name alone.</summary>
     internal static string TypeOf(AddressKind kind) => kind switch
     {
         AddressKind.Prefab => "PrefabAddress",
@@ -235,6 +242,7 @@ internal static class AddressCodeNames
         AddressKind.Shader => "ShaderAddress",
         AddressKind.Video => "VideoAddress",
         AddressKind.Font => "FontAddress",
+        AddressKind.Data => "DataAddress",
         _ => "SceneAddress",
     };
 
@@ -773,6 +781,12 @@ internal sealed record AddressEntry(
 
     /// <summary>The data assets an importer made of the file, in order, each by its label and its kind; empty for none.</summary>
     internal System.Collections.Generic.IReadOnlyList<AddressData> Data { get; init; } = System.Array.Empty<AddressData>();
+
+    /// <summary>The sounds an importer made of the file, by their labels in order; empty for none.</summary>
+    internal System.Collections.Generic.IReadOnlyList<string> Sounds { get; init; } = System.Array.Empty<string>();
+
+    /// <summary>Whether an importer made images, data assets or sounds of the file, which its own key carries the keys of.</summary>
+    internal bool MadeParts => Images.Count > 0 || Data.Count > 0 || Sounds.Count > 0;
 }
 
 /// <summary>A data asset an importer made of a file, as its sidecar keeps it: what a load takes after <c>#</c>, and its kind.</summary>
@@ -892,10 +906,12 @@ internal sealed class AddressClass
         var slices = new System.Collections.Generic.List<(string Slice, string Name)>();
         var images = new System.Collections.Generic.List<AddressImageKey>();
         var data = new System.Collections.Generic.List<(string Label, string Name, string Type)>();
-        if ((entry.Kind == AddressKind.Image && entry.Slices.Count > 0) || ((entry.Kind == AddressKind.Image || entry.Kind == AddressKind.Data) && (entry.Images.Count > 0 || entry.Data.Count > 0)))
+        var sounds = new System.Collections.Generic.List<(string Label, string Name)>();
+        if ((entry.Kind == AddressKind.Image && entry.Slices.Count > 0) || entry.MadeParts)
         {
             type = AddressCodeNames.Free(name + AddressCodeNames.ModelType, _taken);
             slices = AddressCodeNames.InOrder(entry.Slices, AddressCodeNames.SliceKeys);
+            sounds = AddressCodeNames.InOrder(entry.Sounds, AddressCodeNames.SoundKeys);
             foreach ((string label, string member) in AddressCodeNames.InOrder(System.Linq.Enumerable.Select(entry.Data, made => made.Label), AddressCodeNames.DataKeys))
             {
                 data.Add((label, member, System.Linq.Enumerable.First(entry.Data, found => found.Label == label).Type));
@@ -908,7 +924,7 @@ internal sealed class AddressClass
             }
         }
 
-        Keys.Add(new AddressKey(entry, name, type, clips, meshes, materials, shapes) { Values = values, Textures = textures, Tracks = tracks, Slices = slices, Images = images, Data = data });
+        Keys.Add(new AddressKey(entry, name, type, clips, meshes, materials, shapes) { Values = values, Textures = textures, Tracks = tracks, Slices = slices, Images = images, Data = data, Sounds = sounds });
     }
 }
 
@@ -937,6 +953,9 @@ internal sealed record AddressKey(
 
     /// <summary>The data assets an importer made of the file, each by its label, its member's name under <c>Data</c>, and its kind as its key's type names it.</summary>
     internal System.Collections.Generic.IReadOnlyList<(string Label, string Name, string Type)> Data { get; init; } = System.Array.Empty<(string, string, string)>();
+
+    /// <summary>The sounds an importer made of the file, each by its label and its member's name under <c>Sounds</c>.</summary>
+    internal System.Collections.Generic.IReadOnlyList<(string Label, string Name)> Sounds { get; init; } = System.Array.Empty<(string, string)>();
 
     /// <summary>A shader's values, each by its name in the shader, its member's name and its C# type.</summary>
     internal System.Collections.Generic.List<(string Value, string Name, string Type)> Values { get; init; } = [];

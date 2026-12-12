@@ -98,6 +98,23 @@ Makes an image of `image`, named `file#label`: a texture as any image file is, i
 
 - `ArgumentException`: The label is not one, or the file makes one of that label already.
 
+### AddSound
+
+```csharp
+public void AddSound(string label, ImportedSound sound)
+```
+
+Makes a sound of `sound`, named `file#label`: a clip as any sound file is, which a sound's slot takes and a game plays; kept and played as its settings say. The file's first is what the file's path names.
+
+**Parameters**
+
+- `label`: What it is called among what the file makes: letters, digits, dashes and underscores.
+- `sound`: Its samples or the file it was read from, and its settings, as they are when the import ends.
+
+**Exceptions**
+
+- `ArgumentException`: The label is not one, or the file makes one of that label already.
+
 ### AddData\<T\>
 
 ```csharp

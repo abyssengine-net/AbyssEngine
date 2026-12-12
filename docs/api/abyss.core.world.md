@@ -4070,7 +4070,7 @@ Its shader, every value it holds now, and the images its slots hold by their pat
 public void UseAssetIndex(AssetDatabase assets, AssetDatabase? shaders = null)
 ```
 
-Tells the engine every file's identity and where it is now, replacing what it was told before: what a material file's references by identity are found through.
+Tells the engine every file's identity and where it is now, and of what an importer made that has one of its own ([`AssetDatabase.Parts`](abyss.core.assetdatabase.md#parts)), replacing what it was told before: what a material file's references by identity are found through.
 
 **Parameters**
 

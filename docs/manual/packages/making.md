@@ -126,9 +126,9 @@ public partial struct BitmapFontSettings
 
 Each thing an import makes has a label, such as `Font` or `Sheet`, and is named `file#label`: `sprites/hero.ase#Sheet`. The first thing it makes is the file's own, so the file's path names it too. The Project panel shows what an import made under its file, with an image's slices after it.
 
-A file an importer reads can be ticked **Addressable** in its Inspector like any asset. Its key is of the kind its import made first, such as `FontAddress`, each image it made has a key under `Images`, and each data asset one under `Data`. The editor writes what an import made into the file's sidecar, so a build on another computer writes the same keys.
+A file an importer reads can be ticked **Addressable** in its Inspector like any asset. Its key is of the kind its import made first, such as `FontAddress`, each image it made has a key under `Images`, each data asset one under `Data`, and each sound one under `Sounds`. The editor writes what an import made into the file's sidecar, so a build on another computer writes the same keys.
 
-An importer can make fonts, images and data assets for now.
+An importer can make fonts, images, data assets and sounds for now.
 
 **Fonts.** A font made with `ImageFont` holds pictures of its letters. A sheet names it by the imported file, `src: url("/fonts/Titans.fnt")`, and its text is laid out, moved and outlined as any font's. A letter whose pixels are all white takes the text's color; one in colors, such as a gamepad button, keeps its own. Pictures and the size are at most 255 pixels.
 
@@ -170,6 +170,24 @@ public sealed class ItemTableImporter : FileImporter
 ```
 
 A row `Sword,12` of `items/weapons.items` is then `Addresses.Items.Weapons.Data.Sword`, a `DataAddress<Weapon>`.
+
+**Sounds.** An `ImportedSound` is made of samples, from -1 to 1, or read from a sound file the engine plays with `ImportedSound.Read`. It's kept as it is, or encoded as Vorbis, ADPCM or PCM, and played as its `LoadType` says, as a sound file's import settings would. A sound's slot, such as an Audio Source's clip, offers it, and code loads it by its key.
+
+```csharp
+[Imports(".bank", Title = "Sound Bank")]
+public sealed class SoundBankImporter : FileImporter
+{
+    public override void Import(ImportContext context)
+    {
+        context.AddSound("Jump", new ImportedSound(44100, 1, JumpSamples()) { Compression = AudioCompression.Vorbis });
+        ImportedSound music = ImportedSound.Read(context.Beside("music.ogg"));
+        music.LoadType = AudioLoadType.Streaming;
+        context.AddSound("Music", music);
+    }
+}
+```
+
+A sound `Jump` of `sfx/ui.bank` is then `Addresses.Sfx.Ui.Sounds.Jump`, an `AudioAddress`. The Inspector shows how long each sound is, its sample rate and channels, and how it's kept, but has no settings of its own.
 
 ### NuGet packages
 
