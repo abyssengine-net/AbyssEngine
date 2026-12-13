@@ -67,6 +67,15 @@ public partial struct Hit
     public Vector3 Point;
 }
 
+/// <summary>A spark showing a player where a shot hit, gone once its time is up.</summary>
+[AbyssComponent]
+[StructLayout(LayoutKind.Sequential)]
+public partial struct Spark
+{
+    /// <summary>How long it still shows, in seconds.</summary>
+    public float Seconds;
+}
+
 /// <summary>A part of a dot the server swings around it: a networked part of a networked prefab, so every player sees it swing.</summary>
 [AbyssComponent]
 [StructLayout(LayoutKind.Sequential)]
@@ -105,9 +114,6 @@ public sealed class Dots : IPlugin
     /// <summary>How far from a dot's middle a shot starts, in meters: past its own sphere, 0.3 in radius.</summary>
     private const float Muzzle = 0.35f;
 
-    /// <summary>How long a spark shows, in seconds.</summary>
-    private const float SparkSeconds = 0.4f;
-
     /// <summary>The server's: each player's dot.</summary>
     private readonly Dictionary<NetPlayer, ulong> _dots = [];
 
@@ -121,9 +127,6 @@ public sealed class Dots : IPlugin
 
     /// <summary>The server's: the target.</summary>
     private ulong _target;
-
-    /// <summary>Each spark shown, with when it goes.</summary>
-    private readonly List<(ulong Spark, double Until)> _sparks = [];
 
     /// <summary>This player's own dot, marked.</summary>
     private ulong _marked;
@@ -145,7 +148,7 @@ public sealed class Dots : IPlugin
         schedule.Fixed.Predict(move);
         schedule.Fixed.Add("Slide the target", [_world.Component<Target>().Read(), _world.Transform().Read(), _world.Component<Rigidbody3D>().Write()], SlideTheTarget);
         schedule.Fixed.Add("Shoot", [_world.Component<Steer>().Read(), _world.Networked().Read(), _world.Transform().Read()], Shoot);
-        schedule.Add("Show the hits", [], ShowTheHits, structural: StructuralAccess.Everything);
+        schedule.Add("Show the hits", [_world.Component<Spark>().Write()], ShowTheHits, structural: StructuralAccess.Everything);
         schedule.Add("Put my dot aside", [_world.Networked().Read(), _world.Transform().Write()], PutMyDotAside);
         schedule.Add("Swing the pointers", [_world.Component<Spin>().Read(), _world.Transform().Write()], Swing);
         schedule.AddFlow("Join a lobby", JoinALobby);
@@ -432,16 +435,20 @@ public sealed class Dots : IPlugin
         }
     }
 
-    /// <summary>Each player shows a spark where the server says a shot hit, for a moment.</summary>
+    /// <summary>Each player shows a spark where the server says a shot hit, for as long as the spark's prefab says.</summary>
     private void ShowTheHits(SystemContext context)
     {
-        double now = _world.Time.ElapsedTime;
-        for (int i = _sparks.Count - 1; i >= 0; i--)
+        foreach (Chunk chunk in context.Chunks)
         {
-            if (now >= _sparks[i].Until)
+            ReadOnlySpan<ulong> entities = chunk.Entities;
+            Span<Spark> sparks = chunk.GetSpan<Spark>(0);
+            for (int i = 0; i < sparks.Length; i++)
             {
-                context.Commands.Despawn(_sparks[i].Spark);
-                _sparks.RemoveAt(i);
+                sparks[i].Seconds -= context.DeltaTime;
+                if (sparks[i].Seconds <= 0f)
+                {
+                    context.Commands.Despawn(entities[i]);
+                }
             }
         }
 
@@ -453,7 +460,7 @@ public sealed class Dots : IPlugin
 
         foreach (Hit hit in network.Client.Received<Hit>())
         {
-            _sparks.Add((context.Commands.Instantiate(_spark, hit.Point, Quaternion.Identity), now + SparkSeconds));
+            context.Commands.Instantiate(_spark, hit.Point, Quaternion.Identity);
         }
     }
 

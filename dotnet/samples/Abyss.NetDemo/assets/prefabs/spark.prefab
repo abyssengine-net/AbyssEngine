@@ -20,6 +20,7 @@
   ],
   "entities": [
     {
+      "id": 1,
       "name": "Spark",
       "mesh": "Sphere",
       "material": "glow",
@@ -27,6 +28,11 @@
         "scale.x": 0.3,
         "scale.y": 0.3,
         "scale.z": 0.3
+      },
+      "components": {
+        "Abyss.NetDemo.Spark": {
+          "Seconds": 0.4
+        }
       }
     }
   ]
