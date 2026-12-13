@@ -206,6 +206,53 @@ The server shows the entity a tenth of a second behind its owner, gliding betwee
 
 The server takes a Transform only from the player who owns the entity, and trusts where that player says it is: right among friends, not where a player could cheat to win. There, predict it instead (see [Predicted movement](#predicted-movement)): it answers its owner as fast, and the server stays in charge of where it is.
 
+## Hits where the player saw them
+
+A player sees the server's copies a tenth of a second behind the server, and their inputs take a moment to arrive. By the time a shot reaches the server, the enemy under the player's crosshair has moved on. Checked against the world as it is, the shot would miss what the player hit on their screen, and miss more the slower their connection. So the server checks it against the world as the player saw it. This is called lag compensation.
+
+Each step's input says which moment of the server the player's screen showed, and the server keeps where each networked entity was after each of its steps. Ask [Physics 3D](../physics-3d/queries.md#as-a-player-saw-it) or [Physics 2D](../physics-2d/queries.md#as-a-player-saw-it) through `AsSeenBy(player)`: its queries find each entity where that player saw it, with the colliders under it, and everything else where it is. Nothing in the world moves.
+
+```csharp
+[AbyssComponent, NetInput]
+public partial struct Trigger
+{
+    public bool Fire;
+    public Vector3 Aim;
+}
+
+schedule.Fixed.Add("Shoot", [world.Component<Trigger>().Read(), world.Networked().Read(), world.Transform().Read()], context =>
+{
+    if (!context.Network.IsServer)
+    {
+        return;
+    }
+
+    Physics3D physics = context.Services.Get<Physics3D>();
+    foreach (Chunk chunk in context.Chunks)
+    {
+        ReadOnlySpan<Trigger> triggers = chunk.GetReadOnlySpan<Trigger>(0);
+        ReadOnlySpan<Networked> marks = chunk.GetReadOnlySpan<Networked>(1);
+        ReadOnlySpan<Transform> placed = chunk.GetReadOnlySpan<Transform>(2);
+        for (int i = 0; i < triggers.Length; i++)
+        {
+            if (triggers[i].Fire
+                && physics.AsSeenBy(marks[i].Owner).Raycast(placed[i].Translation, triggers[i].Aim, 100f) is { } hit)
+            {
+                // hit.Entity was under the player's crosshair on their screen.
+            }
+        }
+    }
+});
+```
+
+- Check shots in a fixed system: its step's inputs say which moment each player saw. A game needs a `[NetInput]` component for this, as the moment crosses with the inputs.
+- A player's own entities, those it predicts or moves itself, are where they are: its screen shows them there. So are all entities for a host's own player, whose screen shows the server as it is, and for any player on a game that does not serve.
+- A body is moved whole, every collider under it with it. A character's bones are not moved one by one.
+- The server looks back at most `world.Network.LongestRewind` seconds, 0.6 by default, which covers a round trip of about 450 milliseconds. A player further behind is checked as if they were that far behind, and must lead their aim by the rest. Raise it for players far away, lower it so a target behind a wall is safe sooner: 0 to 2 seconds. At 0, or in a game with no `[NetInput]`, the server keeps nothing of where its entities were.
+- `context.Network.Server.SeenBy(player)` gives where the player saw each entity that was elsewhere then, for checks of your own.
+
+The player who was hit was hit where the shooter saw them, which can be a moment after they reached cover on their own screen. That is the price of every player hitting what they aim at.
+
 ## What is copied
 
 - The instance's top entity, and each entity under it that has its own `Networked`, such as a tank's turret: its Transform, which is where it is on its parent, and its `[Replicated]` components. The rest of the instance is the prefab's on every side, so a character's bones, animated on each player, cost nothing.
@@ -236,9 +283,10 @@ A player's copies are despawned as its connection ends or it stops.
 - [Networked](../../api/abyss.core.networked.md): the mark of an entity a server copies.
 - [ReplicatedAttribute](../../api/abyss.core.replicatedattribute.md): a component a server copies, and `PredictionOnly`.
 - [NetInputAttribute](../../api/abyss.core.netinputattribute.md): a component holding a player's controls for a step.
-- [GameNetwork](../../api/abyss.core.gamenetwork.md): `SetInput`, from an input system, `IsReplaying`, in a predicted one, and `MovesHere`.
+- [GameNetwork](../../api/abyss.core.gamenetwork.md): `SetInput`, from an input system, `IsReplaying`, in a predicted one, `MovesHere` and `LongestRewind`.
 - [AbyssSystemAttribute](../../api/abyss.core.abysssystemattribute.md): `Predicted`, a fixed system run again in a correction.
-- [NetServer](../../api/abyss.core.netserver.md): `SetOwner`, among the server's side.
+- [NetServer](../../api/abyss.core.netserver.md): `SetOwner` and `SeenBy`, among the server's side.
+- [NetSeen](../../api/abyss.core.netseen.md): where a player saw an entity.
 
 ## See also
 
