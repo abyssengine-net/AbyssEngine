@@ -61,13 +61,17 @@
 //!
 //! What a player does with its controls is set once a fixed step and written into the components
 //! that hold it on the entities the player controls ([`inputs`]), whether or not the game plays
-//! over a network: a game reads its controls the same way alone.
+//! over a network: a game reads its controls the same way alone. A player numbers its steps as its
+//! server does, ahead of it ([`clock`]), and sends each step's inputs on [`STEPS`]; the server
+//! writes them into the entities that player owns at its own step of the same number.
 
+use std::collections::HashMap;
 use std::io;
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::time::Duration;
 
 use bevy_platform::time::Instant;
+use bevy_time::{Fixed, Time, Virtual};
 
 use abyss_net::link::{Client, ClientId, ClientStatus, LinkSetup, Server, ServerEvent};
 use abyss_net::relay::{Code, HostKey, HostingStatus, Refusal};
@@ -83,6 +87,8 @@ use abyss_net::{
 use bevy_ecs::component::ComponentId;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::resource::Resource;
+use bevy_ecs::schedule::IntoScheduleConfigs;
+use bevy_ecs::system::{Res, ResMut};
 use bevy_ecs::world::{Mut, World};
 
 use crate::error::{AbyssError, AbyssResult};
@@ -125,6 +131,15 @@ pub const OWNED: u8 = 5;
 /// The channel a server's snapshots of what it copies cross to each player on, which may lose one
 /// and reads only the newest: see [`replication`].
 pub const STATE: u8 = 6;
+
+/// The channel a player's inputs cross to its server on, each step's with the steps before it, and
+/// the server's clock back to the player, which may lose one and reads only the newest: see
+/// [`inputs`] and [`clock`].
+pub const STEPS: u8 = 7;
+
+/// How often a server tells a player of its clock where the player's inputs say nothing new of it,
+/// as before the first: four times a second.
+const CLOCK_EVERY: Duration = Duration::from_millis(250);
 
 /// The port a game serves on and joins when it says none.
 pub const DEFAULT_PORT: u16 = 7777;
@@ -211,6 +226,12 @@ pub struct Network {
     here_only: bool,
     /// The game's inputs.
     inputs: inputs::Inputs,
+    /// A player's numbering of the steps it shares with its server.
+    clock: clock::Clock,
+    /// Seconds of a fixed step, as the world last said.
+    fixed_step: f64,
+    /// When a server last told each player of its clock, by the network's.
+    clocks_told: HashMap<ClientId, Duration>,
 }
 
 #[derive(Default)]
@@ -691,6 +712,14 @@ impl Network {
         self.told.clear();
         self.received.clear();
         self.replication.end();
+        self.end_steps();
+    }
+
+    /// Forgets the steps shared with the other side: their inputs, and a player's clock.
+    fn end_steps(&mut self) {
+        self.inputs.end();
+        self.clock = clock::Clock::default();
+        self.clocks_told.clear();
     }
 
     /// Lets `player` go, telling it so; nothing for a player the server does not have, or a host's
@@ -754,6 +783,8 @@ impl Network {
                             self.received.push(LEFT);
                             self.received.extend_from_slice(&player.to_le_bytes());
                             self.received.push(reason(why));
+                            self.inputs.left(player);
+                            self.clocks_told.remove(&player);
                         }
                     }
                 }
@@ -766,6 +797,9 @@ impl Network {
                     }
                     while let Some(message) = server.receive_message(player, OWNED) {
                         self.replication.moves_arrived(player, message);
+                    }
+                    while let Some(message) = server.receive_message(player, STEPS) {
+                        self.inputs.arrived(player, &message);
                     }
                 }
                 if let Some(host) = *host {
@@ -792,6 +826,18 @@ impl Network {
                 while let Some(message) = client.receive_message(STATE) {
                     self.replication.snapshot_arrived(message);
                 }
+                let round_trip = client.network_info().rtt;
+                // Before the first step, a project's own is not known yet: its default till then.
+                let step = if self.fixed_step > 0.0 {
+                    self.fixed_step
+                } else {
+                    crate::time::TimeSettings::default().fixed_step
+                };
+                while let Some(message) = client.receive_message(STEPS) {
+                    if let Some((server, measured, margin)) = clock_of(&message) {
+                        self.clock.told(server, measured, margin, round_trip, step);
+                    }
+                }
                 let status = client.status();
                 if status != *told {
                     match status {
@@ -803,6 +849,8 @@ impl Network {
                             self.received.push(DISCONNECTED);
                             self.received.push(reason(why));
                             self.replication.end();
+                            self.inputs.end();
+                            self.clock = clock::Clock::default();
                         }
                         ClientStatus::Connecting => {}
                     }
@@ -877,12 +925,47 @@ impl Network {
             }
         };
 
+        self.steps_out(now);
         match &mut self.role {
             Role::Server { socket, .. } => socket.write(now),
             Role::Client { socket, .. } => socket.write(now),
             Role::Off => {}
         }
         result
+    }
+
+    /// What crosses of the shared steps: a player's newest inputs to its server, and a server's
+    /// clock to each player whose inputs said something new of it, and to every other one
+    /// [`CLOCK_EVERY`]; nothing for a game with no inputs.
+    fn steps_out(&mut self, now: Duration) {
+        match &mut self.role {
+            Role::Client { socket, .. } => {
+                if let Some(datagram) = self.inputs.steps_out() {
+                    socket.client().send(STEPS, Bytes::from(datagram));
+                }
+            }
+            Role::Server { socket, host, .. } if self.inputs.any() && self.inputs.step() > 0 => {
+                let server = socket.server();
+                let players: Vec<ClientId> =
+                    server.clients().filter(|player| Some(*player) != *host).collect();
+                for player in players {
+                    let measured = self.inputs.margin(player);
+                    let told = self.clocks_told.get(&player);
+                    if measured.is_none() && told.is_some_and(|told| now < *told + CLOCK_EVERY) {
+                        continue;
+                    }
+                    let (step, margin) = measured.unwrap_or_default();
+                    let mut said = Vec::with_capacity(20);
+                    said.extend_from_slice(&self.inputs.step().to_le_bytes());
+                    said.extend_from_slice(&step.to_le_bytes());
+                    let margin = margin.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+                    said.extend_from_slice(&margin.to_le_bytes());
+                    server.send(player, STEPS, Bytes::from(said));
+                    self.clocks_told.insert(player, now);
+                }
+            }
+            _ => {}
+        }
     }
 
     /// Makes the network worse than it is, on purpose: each datagram this side sends held for
@@ -923,8 +1006,9 @@ impl Network {
         self.replication.copy(world, component, key, entities);
     }
 
-    /// Makes `component` an input under `key`, the same in every copy of the game, or with a `key`
-    /// of 0 no longer; see [`inputs`].
+    /// Makes `component` an input under `key`, the same in every copy of the game, its fields
+    /// naming an entity at the byte offsets `entities` crossing as that entity; or with a `key` of
+    /// 0, no longer. See [`inputs`].
     ///
     /// # Errors
     ///
@@ -934,19 +1018,42 @@ impl Network {
         world: &mut World,
         component: ComponentId,
         key: u64,
+        entities: Vec<usize>,
     ) -> AbyssResult<()> {
-        self.inputs.kind(world, component, key)
+        self.inputs.kind(world, component, key, entities)
     }
 
-    /// Commits fixed step `step`'s inputs, which `batch` holds, into the entities this player
-    /// controls; see [`inputs`].
+    /// Commits this copy's fixed step `step`'s inputs, which `batch` holds, into the entities
+    /// this player controls, and on a server each player's of the same step into the entities that
+    /// player owns; a player keeps them to send its server, under the step's shared number once
+    /// its clock has one. See [`inputs`].
     ///
     /// # Errors
     ///
     /// As [`inputs::Inputs::commit`].
     pub fn commit_inputs(&mut self, world: &mut World, step: u64, batch: &[u8]) -> AbyssResult<()> {
         let me = self.player();
-        self.inputs.commit(world, step, me, batch)
+        self.fixed_step = world.get_resource::<crate::time::TimeSettings>().map_or_else(
+            || crate::time::TimeSettings::default().fixed_step,
+            |time| time.fixed_step,
+        );
+        let shared = match self.role {
+            Role::Client { .. } => self.clock.step(step),
+            _ => Some(step),
+        };
+        let replication = &self.replication;
+        let named = |id: u64| replication.entity_of(id);
+        self.inputs.commit(world, shared.unwrap_or(0), me, batch, named)?;
+        if let (Role::Client { .. }, Some(shared)) = (&self.role, shared) {
+            self.inputs.keep(world, shared, batch);
+        }
+        Ok(())
+    }
+
+    /// A player's numbering of the steps it shares with its server.
+    #[must_use]
+    pub fn clock(&self) -> &clock::Clock {
+        &self.clock
     }
 
     /// The game's inputs, and what was last committed of them.
@@ -1041,8 +1148,8 @@ impl Drop for Network {
     }
 }
 
-/// The channels a connection has: the game's messages', as [`DefaultChannel`] numbers them, and
-/// [`REPLICATION`].
+/// The channels a connection has: the game's messages', as [`DefaultChannel`] numbers them,
+/// [`REPLICATION`], [`OWNED`], [`STATE`] and [`STEPS`].
 fn connection() -> ConnectionConfig {
     let mut channels = DefaultChannel::config();
     channels.push(ChannelConfig {
@@ -1058,6 +1165,11 @@ fn connection() -> ConnectionConfig {
     channels.push(ChannelConfig {
         channel_id: STATE,
         max_memory_usage_bytes: 5 * 1024 * 1024,
+        send_type: SendType::UnreliableSequenced,
+    });
+    channels.push(ChannelConfig {
+        channel_id: STEPS,
+        max_memory_usage_bytes: 1024 * 1024,
         send_type: SendType::UnreliableSequenced,
     });
     ConnectionConfig {
@@ -1148,7 +1260,43 @@ fn cut_short() -> AbyssError {
     AbyssError::InvalidChoice("a network batch ends inside an entry".to_owned())
 }
 
-/// A batch, read from the front.
+/// What a server said of its clock ([`clock`]): its last step, the step it measured a margin of
+/// (0 for none), and the margin; none for what is not that.
+fn clock_of(said: &[u8]) -> Option<(u64, u64, i64)> {
+    let mut reader = Reader(said);
+    let (server, measured, margin) = (reader.number()?, reader.number()?, reader.word()?);
+    Some((server, measured, i64::from(margin as i32)))
+}
+
+/// Runs a player's fixed clock as fast as its [`clock::Clock`] says - up to a twentieth faster or
+/// slower than the game's - by moving the time it has gathered toward its next step on by that
+/// much of the frame's: its steps kept ahead of its server's by as much as they should be, the
+/// game's own clock untouched.
+fn nudge_fixed_clock(
+    network: Option<Res<Network>>,
+    game: Option<Res<Time<Virtual>>>,
+    fixed: Option<ResMut<Time<Fixed>>>,
+) {
+    let (Some(network), Some(game), Some(mut fixed)) = (network, game, fixed) else {
+        return;
+    };
+    let rate = network.clock.rate();
+    let by = game.delta().mul_f64(rate.abs());
+    if rate > 0.0 {
+        fixed.accumulate_overstep(by);
+    } else if rate < 0.0 {
+        fixed.discard_overstep(by);
+    }
+}
+
+/// Nudges a player's fixed clock each frame, before its steps are taken: see [`clock`].
+pub(crate) fn install(app: &mut bevy_app::App) {
+    app.add_systems(
+        bevy_app::RunFixedMainLoop,
+        nudge_fixed_clock.in_set(bevy_app::RunFixedMainLoopSystems::BeforeFixedMainLoop),
+    );
+}
+
 /// A [`JOINED`] entry: `player`, the `account` its token named, and the `data` it carried.
 fn joined(batch: &mut Vec<u8>, player: ClientId, account: u64, data: &[u8]) {
     batch.push(JOINED);
@@ -1184,6 +1332,7 @@ pub fn make_token(
     })
 }
 
+/// A batch, read from the front.
 struct Reader<'a>(&'a [u8]);
 
 impl<'a> Reader<'a> {
@@ -1327,15 +1476,22 @@ impl crate::world::AbyssWorld {
         self.with_network(|network, _| network.simulate(conditions))
     }
 
-    /// Makes the component numbered `component` an input under `key`, or with a `key` of 0 no
-    /// longer; see [`Network::input_kind`].
+    /// Makes the component numbered `component` an input under `key`, its fields naming an
+    /// entity at the byte offsets `entities`, or with a `key` of 0 no longer; see
+    /// [`Network::input_kind`].
     ///
     /// # Errors
     ///
     /// As [`Network::input_kind`] and [`try_bevy_world_mut`](Self::try_bevy_world_mut).
-    pub fn net_input_kind(&mut self, component: u32, key: u64) -> AbyssResult<()> {
+    pub fn net_input_kind(
+        &mut self,
+        component: u32,
+        key: u64,
+        entities: &[u32],
+    ) -> AbyssResult<()> {
+        let entities = entities.iter().map(|&at| at as usize).collect();
         self.with_network(|network, world| {
-            network.input_kind(world, ComponentId::new(component as usize), key)
+            network.input_kind(world, ComponentId::new(component as usize), key, entities)
         })?
     }
 
@@ -1359,6 +1515,7 @@ impl crate::world::AbyssWorld {
     }
 }
 
+pub mod clock;
 pub mod inputs;
 pub mod replication;
 

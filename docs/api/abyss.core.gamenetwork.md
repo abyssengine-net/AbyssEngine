@@ -132,7 +132,7 @@ Sets this player's `T` for the fixed step beginning: from an input system, which
 
 - `InvalidOperationException`: Not called from an input system, or `T` is not registered.
 
-As the input systems end, the engine writes it into `T` on every entity this player controls; see [`NetInputAttribute`](abyss.core.netinputattribute.md). A server with no player of its own ([`GameNetwork.Serve`](abyss.core.gamenetwork.md#serve)) has nothing to set, and nothing is.
+As the input systems end, the engine writes it into `T` on every entity this player controls, and a player's game sends it to its server, which writes it into the same entities there at its step of the same number; see [`NetInputAttribute`](abyss.core.netinputattribute.md). A server with no player of its own ([`GameNetwork.Serve`](abyss.core.gamenetwork.md#serve)) has nothing to set, and nothing is.
 
 ### Host
 

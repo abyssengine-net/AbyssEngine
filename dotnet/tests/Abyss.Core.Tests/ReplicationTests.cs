@@ -25,6 +25,18 @@ public partial struct TestAim
     public int Power;
 }
 
+/// <summary>A player's aim at a ship for one step: an entity, and the player's count of its steps.</summary>
+[AbyssComponent]
+[NetInput]
+public partial struct TestAimInput
+{
+    /// <summary>The ship aimed at.</summary>
+    public EntityRef Target;
+
+    /// <summary>The player's count of its steps as it set this.</summary>
+    public int Step;
+}
+
 /// <summary>
 /// Replication as a game uses it: a server and a player in this process, over this machine's own network, the server
 /// building instances of a networked prefab and the player's copies following it.
@@ -97,6 +109,7 @@ public sealed class ReplicationTests : IDisposable
         world.GlobalTransform();
         TestHull.Register(world);
         TestAim.Register(world);
+        TestAimInput.Register(world);
         world.SceneLoader.Database = AssetDatabase.Open(_root);
         world.SceneLoader.Prefabs = new PrefabFolder(world.SceneLoader.Database);
         return world;
@@ -319,6 +332,72 @@ public sealed class ReplicationTests : IDisposable
         ulong aimedAt = AimOf(player)!.Value.Target.Entity;
         Assert.Equal(Vector3.Zero, Assert.Single(Copies(player), copy => copy.Entity == aimedAt).Position);
         Assert.NotEqual(target, aimedAt);
+    }
+
+    /// <summary>
+    /// A player's input crosses to its server each step, under the number the two share: the server writes it into the
+    /// ship the player owns, one step's each step, in order, the ship it names the server's own.
+    /// </summary>
+    [Fact]
+    public void APlayersInputReachesTheShipItOwnsOnTheServer()
+    {
+        World server = Game();
+        World player = Game();
+
+        // Entities of its own first, so a copy is never the number the server's entity is by chance.
+        CommandBuffer own = player.CreateCommandBuffer();
+        own.Spawn(player.CreateArchetype(player.Transform().Id), 16);
+        player.Apply(own);
+        server.Network.Serve(port: 0);
+        player.Network.Join($"127.0.0.1:{server.Network.Port}");
+        Frames([server, player], () => player.Network.Client.IsConnected);
+
+        PrefabId ship = server.LoadPrefab(Ship);
+        Frames([server], () => server.StateOf(ship) == AssetState.Loaded);
+        CommandBuffer commands = server.CreateCommandBuffer();
+        ulong made = commands.Instantiate(ship, Vector3.Zero, Quaternion.Identity);
+        commands.AddComponents(server.CreateArchetype(server.Component<TestAimInput>().Id), [made]);
+        server.Apply(commands);
+        server.Network.Server.SetOwner(made, player.Network.Client.Player);
+        Frames([server, player], () => Copies(player) is [var copy] && copy.Mark.Owner == player.Network.Client.Player);
+        ulong copy = Copies(player)[0].Entity;
+        Assert.NotEqual(made, copy);
+
+        using var serving = new Schedule(server);
+        var read = new List<TestAimInput>();
+        serving.Fixed.Add("Read", [server.Component<TestAimInput>().Read()], context =>
+        {
+            foreach (Chunk chunk in context.Chunks)
+            {
+                read.AddRange(chunk.GetReadOnlySpan<TestAimInput>(0).ToArray());
+            }
+        });
+        using var playing = new Schedule(player);
+        int steps = 0;
+        playing.Input.Add("Aim", [], context => context.Network.SetInput(new TestAimInput { Target = new EntityRef(copy), Step = ++steps }));
+        serving.Run(0f);
+        playing.Run(0f);
+
+        var clock = Stopwatch.StartNew();
+        while (read.Count(aim => aim.Step > 0) < 60)
+        {
+            foreach ((World world, Schedule schedule) in (ReadOnlySpan<(World, Schedule)>)[(server, serving), (player, playing)])
+            {
+                world.Network.BeginFrame();
+                schedule.RunFixed(0.02f);
+                world.Network.EndFrame();
+                world.RunBevyFrame();
+                world.Tick();
+            }
+
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), "it never came");
+            Thread.Sleep(2);
+        }
+
+        TestAimInput[] crossed = [.. read.Where(aim => aim.Step > 0)];
+        Assert.All(crossed, aim => Assert.Equal(made, aim.Target.Entity));
+        Assert.True(crossed.Zip(crossed.Skip(1)).All(two => two.Second.Step >= two.First.Step), "in order");
+        Assert.True(crossed.Zip(crossed.Skip(1)).Count(two => two.Second.Step == two.First.Step + 1) >= 50, "one step's each step");
     }
 
     private static TestAim? AimOf(World world)

@@ -686,3 +686,100 @@ fn a_host_is_told_why_the_relay_refused_its_project() {
         assert_eq!(said, Some(status), "{project:?}");
     }
 }
+
+/// A player's controls for a step, as a game's C# input component would hold them.
+#[repr(C)]
+#[derive(bevy_ecs::component::Component, Clone, Copy, Debug, Default, PartialEq)]
+struct Steer(f32);
+
+/// A world with `Steer` an input of `network`'s.
+fn steering(network: &mut Network) -> (World, ComponentId) {
+    let mut world = World::new();
+    let steer = world.register_component::<Steer>();
+    network.input_kind(&mut world, steer, 7, Vec::new()).unwrap();
+    (world, steer)
+}
+
+/// A player's steps are numbered as its server's, ahead of them, as soon as the server's clock
+/// comes; each step's inputs cross, and the server writes them into the entity the player owns at
+/// its own step of the same number: one step's each step, in order.
+#[test]
+fn a_player_s_inputs_reach_the_entity_it_owns_on_its_server() {
+    let (mut server, address) = served(false);
+    let mut player = Network::default();
+    player.join(&address, PROTOCOL, None, &[31; 32]).unwrap();
+    frames(&mut [&mut server, &mut player], |seen| {
+        seen[1].iter().any(|arrived| matches!(arrived, Arrived::Connected(_)))
+    });
+    let me = player.player();
+
+    let (mut served_world, _) = steering(&mut server);
+    let (mut playing, steer) = steering(&mut player);
+    let theirs = served_world
+        .spawn((Steer(0.0), replication::Networked { id: 1, owner: me, owner_moves: false }))
+        .id();
+    let mine = playing
+        .spawn((Steer(0.0), replication::Networked { id: 1, owner: me, owner_moves: false }))
+        .id();
+
+    let mut read = Vec::new();
+    for step in 1..=200u64 {
+        server.receive().unwrap();
+        server.commit_inputs(&mut served_world, step, &[]).unwrap();
+        read.push(served_world.get::<Steer>(theirs).unwrap().0);
+        server.send(&[]).unwrap();
+
+        player.receive().unwrap();
+        let set = step as f32;
+        let mut batch = Vec::new();
+        batch.extend_from_slice(&(steer.index() as u32).to_le_bytes());
+        batch.extend_from_slice(&4u32.to_le_bytes());
+        batch.extend_from_slice(&set.to_le_bytes());
+        player.commit_inputs(&mut playing, step, &batch).unwrap();
+        assert_eq!(playing.get::<Steer>(mine).unwrap().0, set, "its own at once");
+        player.send(&[]).unwrap();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+
+    assert!(player.clock().is_set());
+    assert!(read.iter().all(|&x| x.fract() == 0.0 && (0.0..=200.0).contains(&x)), "{read:?}");
+    assert!(read.windows(2).all(|two| two[1] >= two[0]), "in order: {read:?}");
+    let next = read[100..].windows(2).filter(|two| two[1] == two[0] + 1.0).count();
+    assert!(next >= 90, "one step's each step: {read:?}");
+}
+
+/// A player's fixed clock gathers time toward its next step faster or slower than the game's, by
+/// as much as its clock says; a world with no network is left as it is.
+#[test]
+fn a_player_s_fixed_clock_runs_as_fast_as_its_clock_says() {
+    use bevy_ecs::system::RunSystemOnce;
+
+    for late in [true, false] {
+        let mut network = Network::default();
+        network.clock.step(1);
+        network.clock.told(10, 0, 0, 0.0, 1.0 / 60.0);
+        let first = network.clock.step(2).unwrap();
+        for _ in 0..100 {
+            network.clock.told(10, first, if late { -3 } else { 12 }, 0.0, 1.0 / 60.0);
+        }
+        let rate = network.clock().rate();
+        assert_eq!(rate > 0.0, late, "{rate}");
+
+        let mut world = World::new();
+        world.insert_resource(network);
+        let mut game = Time::<Virtual>::default();
+        game.advance_by(Duration::from_millis(100));
+        world.insert_resource(game);
+        let mut fixed = Time::<Fixed>::default();
+        fixed.accumulate_overstep(Duration::from_millis(10));
+        world.insert_resource(fixed);
+        world.run_system_once(nudge_fixed_clock).unwrap();
+        let overstep = world.resource::<Time<Fixed>>().overstep().as_secs_f64();
+        assert!((overstep - (0.010 + 0.1 * rate)).abs() < 1e-6, "{overstep} at {rate}");
+    }
+
+    let mut world = World::new();
+    world.insert_resource(Time::<Fixed>::default());
+    world.run_system_once(nudge_fixed_clock).unwrap();
+    assert_eq!(world.resource::<Time<Fixed>>().overstep(), Duration::ZERO);
+}

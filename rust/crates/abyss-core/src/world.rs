@@ -442,6 +442,8 @@ impl AbyssWorld {
         crate::skybox::install(&mut app);
         // What marks an entity a server copies to its players, for the Inspector to add.
         app.register_type::<crate::net::replication::Networked>();
+        // A player's fixed clock, kept ahead of its server's; nothing for a game alone.
+        crate::net::install(&mut app);
         // What a project's Time settings say of the game's clock, Bevy's own until it says: there
         // from the start, as a resource is an entity, so the world's entities are counted without
         // it.

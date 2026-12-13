@@ -69,22 +69,22 @@ schedule.Add("Find my ship", [world.Networked().Read()], context =>
 
 ## Players ask, the server decides
 
-A player's change to a copied value stands only until the server's next. So a player tells the server what it wants with a [message](messages.md), and the server changes the entity:
+A player's change to a copied value stands only until the server's next. So a player tells the server what it wants, and the server changes the entity: its controls each step as an [input](#inputs), and anything else, such as buying an item, as a [message](messages.md):
 
 ```csharp
-[NetMessage(Channel = NetChannel.UnreliableSequenced)]
-public partial struct Steer
+[NetMessage]
+public partial struct Buy
 {
-    public Vector2 Way;
+    public int Item;
 }
 
-// A player, every frame.
-network.Client.Send(new Steer { Way = way });
+// A player, as it buys.
+network.Client.Send(new Buy { Item = item });
 
-// The server keeps each player's way, and a system of its moves each ship by its owner's.
-foreach (Received<Steer> steer in network.Server.Received<Steer>())
+// The server, which gives the item to a player who can pay for it.
+foreach (Received<Buy> bought in network.Server.Received<Buy>())
 {
-    steering[steer.From] = steer.Message.Way;
+    Sell(bought.From, bought.Message.Item);
 }
 ```
 
@@ -116,15 +116,23 @@ private static void ReadSteer(in SystemContext context)
 [MethodImpl(MethodImplOptions.AggressiveInlining)]
 private static void Drive(ref Transform transform, in Steer steer, in SystemContext context)
 {
+    // A player's copies are where the server puts them.
+    if (context.Network.IsClient && !context.Network.IsServer)
+    {
+        return;
+    }
+
     transform.Translation += new Vector3(steer.Move.X, 0f, -steer.Move.Y) * 5f * context.DeltaTime;
 }
 ```
 
 Input systems run at the start of each fixed step, before its fixed systems, and read the devices as a fixed system does: a press counts in the one step after it. As they end, the engine writes the input into that component on each entity this player owns, and on each entity that is not networked. An entity another player owns reads zero, and so does every entity in a step where nothing set the input. A game of one works the same way, as every entity is its player's.
 
+A player's game also sends each step's input to the server. The server writes it into the entities that player owns at its own step of the same number, so the same fixed system, run on the server, moves each player's entities by that player's controls. A player's steps run ahead of the server's by as long as its input takes to arrive, and two steps more: its fixed clock runs up to 5% faster or slower to stay there. Where a step's input comes late or is lost, the server uses that player's last one again. A player still sees its copy where the server has it, so what it presses shows a round trip later.
+
 `SetInput` throws outside an input system. A server with no player of its own, started with `Serve`, has no input to set, so `SetInput` does nothing there.
 
-An input holds what the player did, not what came of it: a direction and a button, not a position. It is at most 256 bytes, and like a message it holds values only: the build warns of a field holding a number that means something only in this copy of the game (`ABYSS077`).
+An input holds what the player did, not what came of it: a direction and a button, not a position. It is at most 256 bytes, and like a message it holds values only: the build warns of a field holding a number that means something only in this copy of the game (`ABYSS077`). An `EntityRef` in an input, such as the target a player aims at, names on the server the server's entity of the copy it named, and nothing where that entity is not networked.
 
 ## Owners move their own
 

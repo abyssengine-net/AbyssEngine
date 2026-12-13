@@ -59,26 +59,33 @@ public sealed partial class World
         if (typeof(T).IsDefined(typeof(ReplicatedAttribute), inherit: false))
         {
             _replicated.Add(id);
-            var entities = new List<uint>();
-            foreach (FieldHint hint in hints)
+            uint[] entities = EntityOffsets(fields, hints);
+            fixed (uint* offsets = entities)
             {
-                foreach (ComponentFieldSpec field in fields)
-                {
-                    if (hint.Entity && field.Name == hint.Field)
-                    {
-                        entities.Add((uint)field.Offset);
-                    }
-                }
-            }
-
-            fixed (uint* offsets = entities.ToArray())
-            {
-                Native.AbyssFfi.ThrowIfFailed(Native.AbyssFfi.abyss_net_replicate(_handle, id, GameNetwork.Fnv1a(name), offsets, (uint)entities.Count));
+                Native.AbyssFfi.ThrowIfFailed(Native.AbyssFfi.abyss_net_replicate(_handle, id, GameNetwork.Fnv1a(name), offsets, (uint)entities.Length));
             }
         }
         else if (_replicated.Remove(id))
         {
             Native.AbyssFfi.ThrowIfFailed(Native.AbyssFfi.abyss_net_replicate(_handle, id, 0, null, 0));
         }
+    }
+
+    /// <summary>The byte offsets of the <paramref name="fields"/> a hint says name an entity: what crosses a network as the entity.</summary>
+    private static uint[] EntityOffsets(ReadOnlySpan<ComponentFieldSpec> fields, ReadOnlySpan<FieldHint> hints)
+    {
+        var entities = new List<uint>();
+        foreach (FieldHint hint in hints)
+        {
+            foreach (ComponentFieldSpec field in fields)
+            {
+                if (hint.Entity && field.Name == hint.Field)
+                {
+                    entities.Add((uint)field.Offset);
+                }
+            }
+        }
+
+        return [.. entities];
     }
 }

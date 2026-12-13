@@ -345,6 +345,13 @@ impl Replication {
         }
     }
 
+    /// The entity of this copy of the game that the server's number `id` names: a server's own, or
+    /// a player's copy once built; none for 0, or for one not copied.
+    pub(super) fn entity_of(&self, id: u64) -> Option<Entity> {
+        let session = &self.session;
+        session.entities.get(&id).or_else(|| session.live.get(&id)).copied()
+    }
+
     /// Forgets the session: what was sent, built and waiting.
     pub(super) fn end(&mut self) {
         self.session = Session::default();
@@ -1406,7 +1413,7 @@ fn transform_of(bytes: &[u8]) -> Option<Transform> {
     })
 }
 
-fn number_at(bytes: &[u8], at: usize) -> Option<u64> {
+pub(super) fn number_at(bytes: &[u8], at: usize) -> Option<u64> {
     Some(u64::from_le_bytes(bytes.get(at..at + 8)?.try_into().ok()?))
 }
 

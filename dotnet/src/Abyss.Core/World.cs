@@ -381,7 +381,7 @@ public sealed unsafe partial class World : IDisposable
                 (uint)AlignmentOf<T>(),
                 &id));
 
-        NetInputKind<T>(id, name ?? typeof(T).Name);
+        NetInputKind<T>(id, name ?? typeof(T).Name, [], []);
         _registered.TryAdd(typeof(T), id);
         return new ComponentType<T>(id);
     }
@@ -534,7 +534,7 @@ public sealed unsafe partial class World : IDisposable
         }
 
         Replicated<T>(id, name ?? typeof(T).Name, fields, hints);
-        NetInputKind<T>(id, name ?? typeof(T).Name);
+        NetInputKind<T>(id, name ?? typeof(T).Name, fields, hints);
 
         if (_registered.TryAdd(typeof(T), id))
         {

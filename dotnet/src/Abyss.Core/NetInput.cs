@@ -16,8 +16,16 @@ namespace Abyss.Core;
 /// step. An entity another player owns reads zero. A game alone works the same, every entity its player's.
 /// </para>
 /// <para>
+/// A player's game also sends each step's input to its server, numbered as the server numbers its steps, and the server
+/// writes it into the entities that player owns at its own step of the same number: so the server's fixed systems move
+/// each player's entities by that player's controls. A player's steps run ahead of the server's by as long as its input
+/// takes to arrive and two steps more, its fixed clock running up to a twentieth faster or slower to stay there. Where
+/// a step's input comes late or is lost, the server takes that player's last again.
+/// </para>
+/// <para>
 /// The struct is to be <c>partial</c>, as the build makes it an <see cref="INetInput"/>, and at most 256 bytes. It holds
-/// what the player did, not what happened: a direction and a button, not a position.
+/// what the player did, not what happened: a direction and a button, not a position. An <see cref="EntityRef"/> in it
+/// names, on the server, the server's entity of the player's copy it named, and none where that is not networked.
 /// </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Struct, Inherited = false)]
@@ -45,9 +53,10 @@ public sealed unsafe partial class GameNetwork
     /// reads zero.
     /// </summary>
     /// <remarks>
-    /// As the input systems end, the engine writes it into <typeparamref name="T"/> on every entity this player controls;
-    /// see <see cref="NetInputAttribute"/>. A server with no player of its own (<see cref="Serve"/>) has nothing to set,
-    /// and nothing is.
+    /// As the input systems end, the engine writes it into <typeparamref name="T"/> on every entity this player controls,
+    /// and a player's game sends it to its server, which writes it into the same entities there at its step of the same
+    /// number; see <see cref="NetInputAttribute"/>. A server with no player of its own (<see cref="Serve"/>) has
+    /// nothing to set, and nothing is.
     /// </remarks>
     /// <exception cref="InvalidOperationException">Not called from an input system, or <typeparamref name="T"/> is not registered.</exception>
     public void SetInput<T>(in T input)
@@ -128,19 +137,25 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Makes the component <paramref name="id"/> an input where <typeparamref name="T"/> is marked
-    /// <see cref="NetInputAttribute"/>, and no longer where it was and is not.
+    /// <see cref="NetInputAttribute"/>, each of its <paramref name="fields"/> a hint says names an entity crossing to the
+    /// server as that entity; and no input where it was and is not.
     /// </summary>
     /// <exception cref="AbyssException">It holds more than an input may.</exception>
-    private void NetInputKind<T>(uint id, string name)
+    private void NetInputKind<T>(uint id, string name, ReadOnlySpan<ComponentFieldSpec> fields, ReadOnlySpan<FieldHint> hints)
     {
         if (typeof(T).IsDefined(typeof(NetInputAttribute), inherit: false))
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_input_kind(_handle, id, GameNetwork.Fnv1a(name)));
+            uint[] entities = EntityOffsets(fields, hints);
+            fixed (uint* offsets = entities)
+            {
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_input_kind(_handle, id, GameNetwork.Fnv1a(name), offsets, (uint)entities.Length));
+            }
+
             _netInputs.Add(id);
         }
         else if (_netInputs.Remove(id))
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_input_kind(_handle, id, 0));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_input_kind(_handle, id, 0, null, 0));
         }
     }
 
