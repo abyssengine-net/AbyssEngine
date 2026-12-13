@@ -1,0 +1,40 @@
+{
+  "abyssScene": 1,
+  "assets": [
+    {
+      "name": "Sphere",
+      "kind": "mesh"
+    },
+    {
+      "name": "rubber",
+      "kind": "material",
+      "color": [
+        0.95,
+        0.45,
+        0.15,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.7
+    }
+  ],
+  "entities": [
+    {
+      "id": 1,
+      "name": "Ball",
+      "mesh": "Sphere",
+      "material": "rubber",
+      "transform": {
+        "scale.x": 0.3,
+        "scale.y": 0.3,
+        "scale.z": 0.3
+      },
+      "components": {
+        "Networked": {
+          "movement": "Predicted"
+        },
+        "Abyss.NetDemo.Ball": {}
+      }
+    }
+  ]
+}

@@ -167,6 +167,10 @@
             "prefab": "prefabs/spark.prefab",
             "guid": "7ff010b56d3de36f740f90dd290d30b8"
           },
+          "Ball": {
+            "prefab": "prefabs/ball.prefab",
+            "guid": "ce343564cf424a9ebc24daafb400b18c"
+          },
           "Camera": {
             "entity": 38069051057472
           }

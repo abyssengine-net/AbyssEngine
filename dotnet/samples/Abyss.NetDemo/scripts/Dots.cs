@@ -25,6 +25,9 @@ public partial struct Field
     /// <summary>What each player shows where a shot hit the target, for a moment.</summary>
     public PrefabRef Spark;
 
+    /// <summary>What a dot throws: networked, and predicted by its thrower's game.</summary>
+    public PrefabRef Ball;
+
     /// <summary>The camera the pointer aims through.</summary>
     public EntityRef Camera;
 }
@@ -43,8 +46,27 @@ public partial struct Steer
     /// <summary>Whether the left button was pressed since the step before: the dot shoots along <see cref="Aim"/>.</summary>
     public bool Fire;
 
-    /// <summary>Which way the dot shoots, level, toward what was under the pointer.</summary>
+    /// <summary>Whether G was pressed since the step before: the dot throws a ball along <see cref="Aim"/>.</summary>
+    public bool Throw;
+
+    /// <summary>Which way the dot shoots or throws, level, toward what was under the pointer.</summary>
     public Vector3 Aim;
+}
+
+/// <summary>
+/// How a thrown ball flies: sent only to its thrower's game, which flies it ahead of the server and runs it again from
+/// what the server has as it is put right.
+/// </summary>
+[AbyssComponent]
+[Replicated(PredictionOnly = true)]
+[StructLayout(LayoutKind.Sequential)]
+public partial struct Ball
+{
+    /// <summary>How fast and which way, in meters a second.</summary>
+    public Vector3 Velocity;
+
+    /// <summary>How long it still flies, in seconds, before the server takes it away.</summary>
+    public float Seconds;
 }
 
 /// <summary>What the server slides back and forth along X, for the dots to shoot at.</summary>
@@ -91,7 +113,9 @@ public partial struct Spin
 /// steering a moment later, and replication shows every dot to every player. Space jumps. T, on a player, puts its own
 /// dot aside where the server has it not, and the server puts it back: a correction, drawn sliding back. A click shoots
 /// from a player's dot toward the pointer at the target the server slides along, and the server checks the shot where
-/// the player saw the target, however far behind the server their screen is: a spark shows the hit to everyone. H hosts - in a
+/// the player saw the target, however far behind the server their screen is: a spark shows the hit to everyone. G throws a
+/// ball toward the pointer, spawned ahead: it leaves the thrower's dot at once on their screen, and is the server's ball
+/// once that comes, which every other player sees fly and bounce off the walls. H hosts - in a
 /// browser, which cannot listen, through the relay - R hosts through the relay, listed as a lobby, J joins this machine,
 /// Q joins the fullest lobby with room, Esc stops; or <c>--host</c>, <c>--serve</c>, <c>--join address</c>,
 /// <c>--relay</c> and <c>--code code</c> on the command line, which the engine takes itself. The relay and the lobbies
@@ -114,6 +138,30 @@ public sealed class Dots : IPlugin
     /// <summary>How far from a dot's middle a shot starts, in meters: past its own sphere, 0.3 in radius.</summary>
     private const float Muzzle = 0.35f;
 
+    /// <summary>How far from a dot's middle a ball starts, in meters: past the dot's sphere and the ball's own.</summary>
+    private const float Hand = 0.5f;
+
+    /// <summary>How fast a ball leaves a dot along its aim, in meters a second.</summary>
+    private const float ThrowSpeed = 7f;
+
+    /// <summary>How fast a ball leaves a dot upward, in meters a second.</summary>
+    private const float ThrowLift = 3f;
+
+    /// <summary>How long a ball flies before the server takes it away, in seconds.</summary>
+    private const float BallSeconds = 3f;
+
+    /// <summary>A ball's radius, in meters: the prefab's sphere, 0.5 in radius, at 0.3 of its size.</summary>
+    private const float BallRadius = 0.15f;
+
+    /// <summary>How fast a ball falls faster, in meters a second each second.</summary>
+    private const float Gravity = 9.81f;
+
+    /// <summary>How much of its speed a ball keeps off the floor or a wall.</summary>
+    private const float Bounce = 0.6f;
+
+    /// <summary>How far from the middle each wall's inner face is, in meters, along X and along Z.</summary>
+    private const float Walls = 6f;
+
     /// <summary>The server's: each player's dot.</summary>
     private readonly Dictionary<NetPlayer, ulong> _dots = [];
 
@@ -122,6 +170,8 @@ public sealed class Dots : IPlugin
     private PrefabId _myDot;
     private PrefabId _targetPrefab;
     private PrefabId _spark;
+    private PrefabId _ball;
+    private Archetype _flying;
     private ulong _camera;
     private bool _loaded;
 
@@ -141,15 +191,20 @@ public sealed class Dots : IPlugin
     public void Build(Schedule schedule)
     {
         _world = schedule.World;
+        _flying = _world.CreateArchetype(_world.Component<Ball>().Id);
         schedule.Add("Load the field", [_world.Component<Field>().Read()], Load);
-        schedule.Add("Play over the network", [_world.Networked().Read()], Play, structural: StructuralAccess.Everything);
+        schedule.Add("Play over the network", [_world.Networked().Read(), _world.Component<Steer>().Read()], Play, structural: StructuralAccess.Everything);
         schedule.Input.Add("Steer my dot", [], SteerMyDot);
         SystemId move = schedule.Fixed.Add("Move the dots", [_world.Component<Steer>().Read(), _world.Component<CharacterController3D>().Read(), _world.Component<Rigidbody3D>().Write()], MoveTheDots);
         schedule.Fixed.Predict(move);
         schedule.Fixed.Add("Slide the target", [_world.Component<Target>().Read(), _world.Transform().Read(), _world.Component<Rigidbody3D>().Write()], SlideTheTarget);
         schedule.Fixed.Add("Shoot", [_world.Component<Steer>().Read(), _world.Networked().Read(), _world.Transform().Read()], Shoot);
+        SystemId throwing = schedule.Fixed.Add("Throw the balls", [_world.Component<Steer>().Read(), _world.Networked().Read(), _world.Transform().Read()], ThrowTheBalls, structural: StructuralAccess.Using(_flying).AndInstantiate);
+        schedule.Fixed.Predict(throwing);
+        SystemId fly = schedule.Fixed.Add("Fly the balls", [_world.Component<Ball>().Write(), _world.Transform().Write()], FlyTheBalls, structural: StructuralAccess.None.AndDespawn);
+        schedule.Fixed.Predict(fly);
         schedule.Add("Show the hits", [_world.Component<Spark>().Write()], ShowTheHits, structural: StructuralAccess.Everything);
-        schedule.Add("Put my dot aside", [_world.Networked().Read(), _world.Transform().Write()], PutMyDotAside);
+        schedule.Add("Put my dot aside", [_world.Networked().Read(), _world.Transform().Write(), _world.Component<Steer>().Read()], PutMyDotAside);
         schedule.Add("Swing the pointers", [_world.Component<Spin>().Read(), _world.Transform().Write()], Swing);
         schedule.AddFlow("Join a lobby", JoinALobby);
     }
@@ -220,6 +275,7 @@ public sealed class Dots : IPlugin
                 _myDot = context.Assets.LoadPrefab(fields[0].MyDot);
                 _targetPrefab = context.Assets.LoadPrefab(fields[0].Target);
                 _spark = context.Assets.LoadPrefab(fields[0].Spark);
+                _ball = context.Assets.LoadPrefab(fields[0].Ball);
                 _camera = fields[0].Camera.Entity;
                 _loaded = true;
             }
@@ -352,12 +408,15 @@ public sealed class Dots : IPlugin
         }
     }
 
-    /// <summary>A player steers its own dot each step, by the keys, and shoots by the left button; the engine sends it to the server.</summary>
+    /// <summary>A player steers its own dot each step, by the keys, shoots by the left button and throws by G; the engine sends it to the server.</summary>
     private void SteerMyDot(SystemContext context)
     {
         InputState input = _world.ReadInput();
-        Vector3 aim = (input.MousePressed & MouseButtons.Left) != 0 ? AimOf(input) : Vector3.Zero;
-        context.Network.SetInput(new Steer { Move = Way(input), Jump = input.WasPressed(Key.Space), Fire = aim != Vector3.Zero, Aim = aim });
+        bool fire = (input.MousePressed & MouseButtons.Left) != 0;
+        bool throws = input.WasPressed(Key.G);
+        Vector3 aim = fire || throws ? AimOf(input) : Vector3.Zero;
+        bool aimed = aim != Vector3.Zero;
+        context.Network.SetInput(new Steer { Move = Way(input), Jump = input.WasPressed(Key.Space), Fire = fire && aimed, Throw = throws && aimed, Aim = aim });
     }
 
     /// <summary>Which way this player's dot shoots: level, toward where the pointer's ray crosses the height of its middle.</summary>
@@ -432,6 +491,88 @@ public sealed class Dots : IPlugin
                     network.Server.SendToAll(new Hit { Point = hit.Point });
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Throws a ball from each dot whose owner pressed G, along their aim and up: spawned ahead, so the thrower's game has
+    /// it at once, and the server's is that ball once it comes. Every other player has the server's.
+    /// </summary>
+    private void ThrowTheBalls(SystemContext context)
+    {
+        if (!_loaded)
+        {
+            return;
+        }
+
+        foreach (Chunk chunk in context.Chunks)
+        {
+            ReadOnlySpan<Steer> steering = chunk.GetReadOnlySpan<Steer>(0);
+            ReadOnlySpan<Networked> marks = chunk.GetReadOnlySpan<Networked>(1);
+            ReadOnlySpan<Transform> placed = chunk.GetReadOnlySpan<Transform>(2);
+            for (int i = 0; i < steering.Length; i++)
+            {
+                if (!steering[i].Throw)
+                {
+                    continue;
+                }
+
+                Vector3 from = placed[i].Translation + (steering[i].Aim * Hand);
+                ulong ball = context.Network.Spawn(_ball, from, Quaternion.Identity, marks[i].Owner);
+                if (ball != 0)
+                {
+                    Vector3 velocity = (steering[i].Aim * ThrowSpeed) + (Vector3.UnitY * ThrowLift);
+                    context.Commands.AddComponents(_flying, [ball]).GetSpan<Ball>(0)[0] = new Ball { Velocity = velocity, Seconds = BallSeconds };
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Flies each ball, falling and bouncing off the floor and the walls: on the server every ball, and on a player its own
+    /// at once, ahead of the server. The server takes each away once its time is up, and a player's goes with it.
+    /// </summary>
+    private static void FlyTheBalls(SystemContext context)
+    {
+        GameNetwork network = context.Network;
+        bool takesAway = network.IsServer || !network.IsClient;
+        float step = context.DeltaTime;
+        foreach (Chunk chunk in context.Chunks)
+        {
+            ReadOnlySpan<ulong> entities = chunk.Entities;
+            Span<Ball> balls = chunk.GetSpan<Ball>(0);
+            Span<Transform> placed = chunk.GetSpan<Transform>(1);
+            for (int i = 0; i < balls.Length; i++)
+            {
+                ref Ball ball = ref balls[i];
+                ball.Velocity.Y -= Gravity * step;
+                Vector3 at = placed[i].Translation + (ball.Velocity * step);
+                if (at.Y < BallRadius)
+                {
+                    at.Y = BallRadius;
+                    ball.Velocity.Y = -ball.Velocity.Y * Bounce;
+                }
+
+                OffTheWalls(ref at.X, ref ball.Velocity.X);
+                OffTheWalls(ref at.Z, ref ball.Velocity.Z);
+                placed[i].Translation = at;
+                ball.Seconds -= step;
+                if (ball.Seconds <= 0f && takesAway)
+                {
+                    context.Commands.Despawn(entities[i]);
+                }
+            }
+        }
+    }
+
+    /// <summary>Keeps a ball inside the walls along one axis, <paramref name="at"/> its place and <paramref name="speed"/> its speed along it, turned back off a wall it passed.</summary>
+    private static void OffTheWalls(ref float at, ref float speed)
+    {
+        const float inside = Walls - BallRadius;
+        if (MathF.Abs(at) > inside)
+        {
+            at = MathF.CopySign(inside, at);
+            speed = -speed * Bounce;
         }
     }
 
