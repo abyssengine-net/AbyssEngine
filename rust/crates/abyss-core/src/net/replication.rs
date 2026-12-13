@@ -124,6 +124,11 @@ pub enum NetMovement {
     /// Its owner: the owner's copy's Transform is the one every copy follows, sent to the server
     /// and passed on.
     Owner = 1,
+    /// The server, and its owner's game ahead of it: the owner's copy moves at once by the
+    /// owner's inputs, run by the systems the game marked predicted, and is put where the server
+    /// has it as the server's state of each step comes back, its steps since run again (see
+    /// [`super::prediction`]).
+    Predicted = 2,
 }
 
 impl NetMovement {
@@ -132,6 +137,7 @@ impl NetMovement {
     pub fn of(byte: u8) -> Self {
         match byte {
             1 => Self::Owner,
+            2 => Self::Predicted,
             _ => Self::Server,
         }
     }
@@ -144,7 +150,21 @@ impl Networked {
     pub fn moved_by(&self, player: u64) -> bool {
         self.movement == NetMovement::Owner && self.owner == player && player != 0
     }
+
+    /// Whether player `player`'s game predicts this entity: it owns it and its movement is
+    /// predicted.
+    #[must_use]
+    pub fn predicted_by(&self, player: u64) -> bool {
+        self.movement == NetMovement::Predicted && self.owner == player && player != 0
+    }
 }
+
+/// Marks a player's copy that its game predicts ([`Networked::predicted_by`]): what a system the
+/// game marked predicted sees alone on a player's machine ([`crate::chunk::Query::set_predicted`]),
+/// and what its steps are kept of and run again for. The engine's to put on and take off, as the
+/// copy's `Networked` says.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct Predicting;
 
 /// The prefab an entity is an instance of, by its identity's two halves: what a player builds its
 /// copy from.
@@ -188,7 +208,7 @@ struct Copied {
 }
 
 /// An entity's values, each its component's key and bytes.
-type Values = Vec<(u64, Vec<u8>)>;
+pub(super) type Values = Vec<(u64, Vec<u8>)>;
 
 /// Where an entity comes from, the same in every copy of the game: what a player finds or builds
 /// its copy by.
@@ -333,13 +353,24 @@ struct Session {
     keys: Vec<u64>,
     /// How many of the keys a server told its players.
     keys_told: usize,
+    /// The server's step the newest snapshot a player read is of: after which of its fixed steps
+    /// the server compared. 0 for none.
+    step: u64,
+    /// Whether a player read a snapshot of a newer step than it was last asked of
+    /// ([`Replication::heard`]).
+    step_new: bool,
+    /// The server's values of each copy this player predicts as of [`Session::step`], as every
+    /// snapshot read says, by the copy's number: what its prediction is checked against, and put
+    /// back to where it is wrong, rather than written as they arrive.
+    heard: HashMap<u64, Values>,
 }
 
 /// A server's entities copied, as they are now: each one's number, where it comes from, and its
-/// values; and when, in seconds of the server's clock.
+/// values; and when, in seconds of the server's clock, after which of its fixed steps.
 pub(super) struct Gathered {
     entities: Vec<(u64, Origin, Values)>,
     now: f64,
+    step: u64,
 }
 
 /// What is copied, and what each side keeps of it while it plays.
@@ -402,10 +433,16 @@ impl Replication {
         due
     }
 
-    /// A server's look at what it copies, `now` by the network's clock: each entity as it is now,
-    /// and what every player that has the rest is to be told reliably - the places whose entities
-    /// it despawned since, and the scenes it has, where they changed - empty where there is nothing.
-    pub(super) fn gather(&mut self, world: &mut World, now: Duration) -> (Gathered, Vec<u8>) {
+    /// A server's look at what it copies, `now` by the network's clock and after its fixed step
+    /// `step`: each entity as it is now, and what every player that has the rest is to be told
+    /// reliably - the places whose entities it despawned since, and the scenes it has, where they
+    /// changed - empty where there is nothing.
+    pub(super) fn gather(
+        &mut self,
+        world: &mut World,
+        now: Duration,
+        step: u64,
+    ) -> (Gathered, Vec<u8>) {
         let session = &mut self.session;
         session.owners.retain(|&(entity, owner)| {
             if let Some(mut networked) = world.get_mut::<Networked>(entity) {
@@ -505,7 +542,7 @@ impl Replication {
             put_keys(&mut told, &session.keys);
             session.keys_told = session.keys.len();
         }
-        (Gathered { entities, now: now.as_secs_f64() }, told)
+        (Gathered { entities, now: now.as_secs_f64(), step }, told)
     }
 
     /// What a player that joins is told reliably first: the places whose entities the server
@@ -643,7 +680,18 @@ impl Replication {
                 (id, waited, carried, cost)
             })
             .collect();
-        waiting.sort_unstable_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        // What the player predicts first, whatever waited longer: a prediction is checked against
+        // each snapshot as a whole, so one that left it out would be wrong of it.
+        let ahead: HashSet<u64> = gathered
+            .entities
+            .iter()
+            .filter(|(_, _, values)| networked_of(values).is_some_and(|n| n.predicted_by(player)))
+            .map(|(id, _, _)| *id)
+            .collect();
+        waiting.sort_unstable_by(|a, b| {
+            let first = |id: &u64| !ahead.contains(id);
+            first(&a.0).cmp(&first(&b.0)).then(b.1.cmp(&a.1)).then(a.0.cmp(&b.0))
+        });
         let mut carried = must;
         let mut still = HashMap::new();
         for (id, waited, entries, cost) in waiting {
@@ -655,12 +703,14 @@ impl Replication {
             }
         }
         view.waiting = still;
-        if carried.is_empty() {
+        // A player that predicts is sent one each time, changed or not: that nothing changed on
+        // the server is what tells it a step it predicted moving was wrong.
+        if carried.is_empty() && ahead.is_empty() {
             return Vec::new();
         }
 
         view.sent += 1;
-        let message = wire::snapshot(view.sent, gathered.now, &keys, &carried);
+        let message = wire::snapshot(view.sent, gathered.now, gathered.step, &keys, &carried);
         view.flight.push_back((view.sent, carried));
         if view.flight.len() > FLIGHT {
             view.flight.pop_front();
@@ -737,6 +787,10 @@ impl Replication {
             self.session.read = snapshot.number;
             self.session.unsaid = true;
             self.clock(snapshot.time, now);
+            if snapshot.step > self.session.step {
+                self.session.step = snapshot.step;
+                self.session.step_new = true;
+            }
             self.apply(world, batch, snapshot.carried);
         }
 
@@ -858,12 +912,16 @@ impl Replication {
                 Carried::Removed(id, key) => {
                     if let Some(&entity) = self.session.live.get(&id) {
                         self.remove(world, entity, key);
+                        if let Some(heard) = self.session.heard.get_mut(&id) {
+                            heard.retain(|(has, _)| *has != key);
+                        }
                     } else if let Some(pending) = self.session.pending.get_mut(&id) {
                         pending.values.retain(|(has, _)| *has != key);
                     }
                 }
                 Carried::Despawned(id) => {
                     self.session.samples.remove(&id);
+                    self.session.heard.remove(&id);
                     let gone = match self.session.live.remove(&id) {
                         Some(entity) => Some(entity),
                         None => match self.session.pending.remove(&id) {
@@ -931,8 +989,38 @@ impl Replication {
     }
 
     /// What changed of a copy built: its Transform kept to show in time, the rest written. A copy
-    /// this player moves keeps the Transform it gave it.
+    /// this player moves keeps the Transform it gave it, and one it predicts keeps what it
+    /// predicted, the server's values heard to check it against.
     fn take(&mut self, world: &mut World, id: u64, entity: Entity, values: Values) {
+        // Who moves it first, as that says where the rest goes.
+        if let Some(networked) = values.iter().find(|(key, _)| *key == NETWORKED_KEY) {
+            self.write(world, entity, std::slice::from_ref(networked));
+        }
+        let values = values.into_iter().filter(|(key, _)| *key != NETWORKED_KEY);
+        if world.get::<Predicting>(entity).is_some() {
+            if !self.session.heard.contains_key(&id) {
+                // Predicted from now on: from where the server has it, not where it was shown, a
+                // little behind.
+                if let Some((_, newest)) =
+                    self.session.samples.remove(&id).and_then(|mut samples| samples.pop_back())
+                    && let Some(mut transform) = world.get_mut::<Transform>(entity)
+                {
+                    *transform = newest;
+                }
+                let state = self.state_of(world, entity);
+                self.session.heard.insert(id, state);
+            }
+            let heard = self.session.heard.entry(id).or_default();
+            merge(heard, values.collect());
+            return;
+        }
+        let mut values: Values = values.collect();
+        if let Some(mut heard) = self.session.heard.remove(&id) {
+            // Predicted no longer: where the server has it, as what it heard last says and what
+            // came now changes, since what did not change since is not sent again.
+            merge(&mut heard, values);
+            values = heard;
+        }
         let moved_here = self.moves_here(world, entity);
         let mut rest = Values::with_capacity(values.len());
         for (key, bytes) in values {
@@ -1128,11 +1216,53 @@ impl Replication {
             {
                 self.write(world, entity, &values);
                 self.session.live.insert(id, entity);
-                if let Some(transform) = placement_of(&values) {
+                if world.get::<Predicting>(entity).is_some() {
+                    let heard = values.into_iter().filter(|(key, _)| *key != NETWORKED_KEY);
+                    self.session.heard.insert(id, heard.collect());
+                } else if let Some(transform) = placement_of(&values) {
                     self.sample(id, transform);
                 }
             }
         }
+    }
+
+    /// The server's step the newest snapshot read is of, where one of a newer step than when this
+    /// was last asked was read since: what a player's prediction is checked against.
+    pub(super) fn heard(&mut self) -> Option<u64> {
+        std::mem::take(&mut self.session.step_new).then_some(self.session.step)
+    }
+
+    /// The server's values of the copy `id` this player predicts, as of [`Self::heard`]'s step:
+    /// its Transform and each component copied, as they cross.
+    pub(super) fn heard_of(&self, id: u64) -> Option<&Values> {
+        self.session.heard.get(&id)
+    }
+
+    /// The copies this player predicts, by the server's numbers, in their order.
+    pub(super) fn predicted(&self, world: &World) -> Vec<(u64, Entity)> {
+        let mut predicted: Vec<(u64, Entity)> = self
+            .session
+            .live
+            .iter()
+            .filter(|&(_, &entity)| world.get::<Predicting>(entity).is_some())
+            .map(|(&id, &entity)| (id, entity))
+            .collect();
+        predicted.sort_unstable_by_key(|(id, _)| *id);
+        predicted
+    }
+
+    /// What a copy is of what crosses, as it is here now: its Transform and each component copied,
+    /// as they cross. What a player keeps of a copy it predicts, to check against the server's.
+    pub(super) fn state_of(&self, world: &World, entity: Entity) -> Values {
+        let networked = world.get::<Networked>(entity).copied().unwrap_or_default();
+        let mut values = self.copied_values(world, entity, networked);
+        values.retain(|(key, _)| *key != NETWORKED_KEY);
+        values
+    }
+
+    /// Writes `values` - a copy's state, as [`Self::state_of`] gives it - on the copy `entity`.
+    pub(super) fn restore(&mut self, world: &mut World, entity: Entity, values: &Values) {
+        self.write(world, entity, values);
     }
 
     /// Each value copied of an entity of a server's: its `Networked`, its Transform, and each
@@ -1177,13 +1307,18 @@ impl Replication {
         for (key, bytes) in values {
             match *key {
                 NETWORKED_KEY => {
-                    let (Some(id), Some(owner), Some(&movement)) =
-                        (number_at(bytes, 0), number_at(bytes, 8), bytes.get(16))
-                    else {
+                    let Some(networked) = networked_from(bytes) else {
                         continue;
                     };
-                    let movement = NetMovement::of(movement);
-                    world.entity_mut(entity).insert(Networked { id, owner, movement });
+                    let predicted = networked.predicted_by(self.session.me);
+                    let mut found = world.entity_mut(entity);
+                    found.insert(networked);
+                    // Taken on and off as it changes alone: each moves the copy to another table.
+                    if predicted && !found.contains::<Predicting>() {
+                        found.insert(Predicting);
+                    } else if !predicted && found.contains::<Predicting>() {
+                        found.remove::<Predicting>();
+                    }
                 }
                 TRANSFORM_KEY => {
                     let Some(transform) = transform_of(bytes) else {
@@ -1406,6 +1541,20 @@ fn placement_of(values: &[(u64, Vec<u8>)]) -> Option<Transform> {
     values.iter().find(|(key, _)| *key == TRANSFORM_KEY).and_then(|(_, bytes)| transform_of(bytes))
 }
 
+/// The `Networked` among `values`.
+fn networked_of(values: &[(u64, Vec<u8>)]) -> Option<Networked> {
+    values
+        .iter()
+        .find(|(key, _)| *key == NETWORKED_KEY)
+        .and_then(|(_, bytes)| networked_from(bytes))
+}
+
+/// The `Networked` a value of it is, as it crosses: its number, owner and movement.
+fn networked_from(bytes: &[u8]) -> Option<Networked> {
+    let (id, owner, movement) = (number_at(bytes, 0)?, number_at(bytes, 8)?, *bytes.get(16)?);
+    Some(Networked { id, owner, movement: NetMovement::of(movement) })
+}
+
 fn transform_bytes(transform: &Transform) -> Vec<u8> {
     let numbers = transform
         .translation
@@ -1416,7 +1565,7 @@ fn transform_bytes(transform: &Transform) -> Vec<u8> {
     numbers.flat_map(f32::to_le_bytes).collect()
 }
 
-fn transform_of(bytes: &[u8]) -> Option<Transform> {
+pub(super) fn transform_of(bytes: &[u8]) -> Option<Transform> {
     if bytes.len() != 40 {
         return None;
     }

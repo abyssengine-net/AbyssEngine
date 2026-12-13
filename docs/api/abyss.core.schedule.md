@@ -658,6 +658,22 @@ Makes `system` run alone: every system added before it finishes before it starts
 
 - `system`
 
+### Predict
+
+```csharp
+public void Predict(SystemId system)
+```
+
+Makes `system`, one of these [`Schedule.Fixed`](abyss.core.schedule.md#fixed) systems, a predicted one, as [`AbyssSystemAttribute.Predicted`](abyss.core.abysssystemattribute.md#predicted) does: on a player's machine it sees only the copies that player predicts ([`NetMovement.Predicted`](abyss.core.netmovement.md)), and runs again over the steps since each time the server's state of a step comes back different.
+
+**Parameters**
+
+- `system`
+
+**Exceptions**
+
+- `InvalidOperationException`: These are not a schedule's [`Schedule.Fixed`](abyss.core.schedule.md#fixed) systems.
+
 ### Build
 
 ```csharp

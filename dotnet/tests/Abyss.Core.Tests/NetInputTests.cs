@@ -78,6 +78,34 @@ public sealed class NetInputTests
         Assert.Equal([default, default], read);
     }
 
+    /// <summary>
+    /// A predicted fixed system in a game alone, with no server to put it right, runs as any fixed system: once a step,
+    /// over every entity it matches, never again. Only a fixed system is made one.
+    /// </summary>
+    [Fact]
+    public void APredictedSystemAloneRunsAsAnyFixedSystem()
+    {
+        using World world = World.Create();
+        TestSteer.Register(world);
+        ComponentType<TestSteer> steer = world.Component<TestSteer>();
+        world.Spawn(2, steer.Id);
+
+        using var schedule = new Schedule(world);
+        var seen = new List<int>();
+        SystemId walk = schedule.Fixed.Add("Walk", [steer.Read()], context => seen.Add(context.Network.IsReplaying ? -1 : Read(context).Count));
+        schedule.Fixed.Predict(walk);
+        SystemId turn = schedule.Add("Turn", [steer.Read()], _ => { });
+        SystemId aim = schedule.Input.Add("Aim", [], _ => { });
+
+        schedule.Run(0f);
+        schedule.RunFixed(Step);
+        schedule.RunFixed(Step);
+        Assert.Equal([2, 2], seen);
+
+        Assert.Throws<InvalidOperationException>(() => schedule.Predict(turn));
+        Assert.Throws<InvalidOperationException>(() => schedule.Input.Predict(aim));
+    }
+
     /// <summary>Set anywhere but an input system - a fixed system, a frame's, code outside them - it is refused, saying where.</summary>
     [Fact]
     public void AnInputIsSetFromAnInputSystemAlone()

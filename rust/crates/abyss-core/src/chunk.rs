@@ -236,6 +236,9 @@ pub struct Query {
     /// World version the current contents of `chunks` were resolved against.
     stamp: u64,
     resolved: bool,
+    /// Whether it is a predicted system's: on a player's machine it sees only the copies that
+    /// player predicts (`crate::net::replication::Predicting`); everywhere else, all it matches.
+    predicted: bool,
     /// Whether this query currently holds entries in the world's borrow ledger.
     borrowed: bool,
 }
@@ -289,6 +292,7 @@ impl Query {
             stamp: 0,
             resolved: false,
             borrowed: false,
+            predicted: false,
         })
     }
 
@@ -335,9 +339,35 @@ impl Query {
             .collect()
     }
 
-    /// Whether `table` satisfies every term and filter, and carries none of `left_out`.
-    fn matches(&self, table: &bevy_ecs::storage::Table, left_out: &[ComponentId]) -> bool {
+    /// Marks it a predicted system's, or no longer: on a player's machine it then sees only the
+    /// copies that player predicts. See `crate::net::prediction`.
+    pub fn set_predicted(&mut self, predicted: bool) {
+        self.predicted = predicted;
+    }
+
+    /// Whether it is a predicted system's.
+    pub fn predicted(&self) -> bool {
+        self.predicted
+    }
+
+    /// The mark a table must carry besides what the terms and filters say, where this is a
+    /// predicted system's on a player's machine: the mark of the copies it predicts, or none within
+    /// for a world that never marked one, where it sees nothing. None elsewhere.
+    fn only_predicted(&self, world: &bevy_ecs::world::World) -> Option<Option<ComponentId>> {
+        (self.predicted && crate::net::predicts_only(world))
+            .then(|| world.component_id::<crate::net::replication::Predicting>())
+    }
+
+    /// Whether `table` satisfies every term and filter, carries none of `left_out`, and carries
+    /// `only`'s mark where it names one.
+    fn matches(
+        &self,
+        table: &bevy_ecs::storage::Table,
+        left_out: &[ComponentId],
+        only: Option<Option<ComponentId>>,
+    ) -> bool {
         left_out.iter().all(|id| !table.has_column(*id))
+            && only.is_none_or(|mark| mark.is_some_and(|mark| table.has_column(mark)))
             && self.terms.iter().all(|term| table.has_column(term.id()))
             && self.filters.iter().all(|filter| match FilterKind::from_abi(filter.kind) {
                 FilterKind::With => table.has_column(filter.id()),
@@ -411,6 +441,7 @@ impl Query {
 
         let term_count = self.terms.len();
         let left_out = self.unmentioned_disabling(world.bevy_world());
+        let only = self.only_predicted(world.bevy_world());
         let tables = &world.bevy_world().storages().tables;
 
         // Pass 1: find matching tables and collect every column base pointer.
@@ -430,7 +461,7 @@ impl Query {
                 continue;
             }
 
-            if !self.matches(table, &left_out) {
+            if !self.matches(table, &left_out, only) {
                 continue;
             }
 
@@ -511,11 +542,12 @@ impl Query {
         // below does not overlap with it.
         let tick = world.bevy_world_mut().change_tick();
         let left_out = self.unmentioned_disabling(world.bevy_world());
+        let only = self.only_predicted(world.bevy_world());
         let tables = &world.bevy_world().storages().tables;
 
         for table in tables.iter() {
             let count = table.entity_count() as usize;
-            if count == 0 || !self.matches(table, &left_out) {
+            if count == 0 || !self.matches(table, &left_out, only) {
                 continue;
             }
 

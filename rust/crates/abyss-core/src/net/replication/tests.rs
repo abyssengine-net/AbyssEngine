@@ -399,6 +399,48 @@ fn an_owner_moves_its_own() {
     }
 }
 
+/// A copy whose movement is predicted is predicted by its owner alone: the server's values of it are
+/// heard, not written, so what the owner's game moved it by stands until it is checked; any other
+/// copy follows the server. Given to no one, it is where the server has it at once, though nothing
+/// of it changed on the server since.
+#[test]
+fn only_its_owner_predicts_a_copy_and_the_server_writes_none_of_it() {
+    let (mut server, mut player) = joined();
+    let me = player.network.player();
+    let runner = Networked { id: 0, owner: me, movement: NetMovement::Predicted };
+    let ours = server.world.spawn((runner, NetPrefab([1, 0]), Transform::default(), Health(10)));
+    let ours = ours.id();
+    let nobodys = Networked { movement: NetMovement::Predicted, ..Networked::default() };
+    let theirs = server.world.spawn((nobodys, NetPrefab([2, 0]), Transform::default())).id();
+    frames(&mut [&mut server, &mut player], |sides| spawned_on(sides[1]).len() == 2);
+    let id = server.world.get::<Networked>(ours).unwrap().id;
+    let mine = build(&mut player, id);
+    let other = build(&mut player, server.world.get::<Networked>(theirs).unwrap().id);
+    assert!(player.world.get::<Predicting>(mine).is_some());
+    assert!(player.world.get::<Predicting>(other).is_none());
+    assert_eq!(player.network.replication.predicted(&player.world), [(id, mine)]);
+
+    for made in [ours, theirs] {
+        server.world.get_mut::<Transform>(made).unwrap().translation.x = 3.0;
+    }
+    server.world.get_mut::<Health>(ours).unwrap().0 = 4;
+    let four = (HEALTH, 4u32.to_le_bytes().to_vec());
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].world.get::<Transform>(other).unwrap().translation.x == 3.0
+            && sides[1].network.replication.heard_of(id).is_some_and(|heard| heard.contains(&four))
+    });
+    assert_eq!(player.world.get::<Transform>(mine).unwrap().translation.x, 0.0);
+    assert_eq!(player.world.get::<Health>(mine), Some(&Health(10)));
+
+    server.network.own(ours, 0);
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].world.get::<Predicting>(mine).is_none()
+            && sides[1].world.get::<Transform>(mine).unwrap().translation.x == 3.0
+    });
+    assert_eq!(player.world.get::<Health>(mine), Some(&Health(4)));
+    assert_eq!(player.network.replication.heard_of(id), None);
+}
+
 /// The server shows an entity a player moves a little behind the player, gliding between the
 /// Transforms that came: a jump on the owner's copy is a glide on the server, ending where the
 /// owner put it.
@@ -619,12 +661,12 @@ fn what_a_player_has_is_not_sent_again() {
     });
 
     let replication = &mut server.network.replication;
-    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(100));
+    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(100), 0);
     assert!(replication.snapshot(me, &gathered).is_empty());
 
     server.world.get_mut::<Health>(made).unwrap().0 = 6;
     let replication = &mut server.network.replication;
-    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(101));
+    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(101), 0);
     let snapshot = replication.snapshot(me, &gathered);
     let keys = wire::dictionary(&replication.session.keys);
     let read = wire::snapshot_of(&snapshot, &keys).unwrap();
@@ -688,7 +730,7 @@ fn a_place_emptied_is_told_every_player() {
     let (mut server, _player) = joined();
     let door = door_in_scene(&mut server, "scenes/castle.scene", 3);
     let replication = &mut server.network.replication;
-    let (_, told) = replication.gather(&mut server.world, Duration::ZERO);
+    let (_, told) = replication.gather(&mut server.world, Duration::ZERO, 0);
     let mut gone = vec![GONE, IN_SCENE];
     gone.extend_from_slice(&fnv1a("scenes/castle.scene").to_le_bytes());
     gone.extend_from_slice(&place_key(&[42]).to_le_bytes());
@@ -696,7 +738,7 @@ fn a_place_emptied_is_told_every_player() {
 
     server.world.despawn(door);
     let replication = &mut server.network.replication;
-    let (_, told) = replication.gather(&mut server.world, Duration::from_millis(20));
+    let (_, told) = replication.gather(&mut server.world, Duration::from_millis(20), 0);
     assert!(told.windows(gone.len()).any(|bytes| bytes == gone));
 }
 
@@ -713,7 +755,7 @@ fn hand_over(
     seconds: u64,
 ) -> Option<(u64, Vec<u8>)> {
     let replication = &mut server.network.replication;
-    let (gathered, told) = replication.gather(&mut server.world, Duration::from_secs(seconds));
+    let (gathered, told) = replication.gather(&mut server.world, Duration::from_secs(seconds), 0);
     let snapshot = replication.snapshot(ONE, &gathered);
     // What the reliable channel carries - the component keys among it - comes first.
     player.network.replication.arrived(told.into());
@@ -814,7 +856,7 @@ fn a_snapshot_is_small() {
         })
         .collect();
     let replication = &mut server.network.replication;
-    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(1));
+    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(1), 0);
     replication.snapshot(ONE, &gathered);
     replication.read_by(ONE, 1);
 
@@ -824,7 +866,7 @@ fn a_snapshot_is_small() {
         transform.rotation = Quat::from_rotation_y(at as f32 * 0.1);
     }
     let replication = &mut server.network.replication;
-    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(2));
+    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(2), 0);
     let moved = replication.snapshot(ONE, &gathered);
     assert!(moved.len() <= 4 + 20 * 20, "{} bytes for 20 moved", moved.len());
     replication.read_by(ONE, 2);
@@ -833,7 +875,7 @@ fn a_snapshot_is_small() {
         server.world.get_mut::<Health>(entity).unwrap().0 = 6;
     }
     let replication = &mut server.network.replication;
-    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(3));
+    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(3), 0);
     let changed = replication.snapshot(ONE, &gathered);
     assert!(changed.len() <= 4 + 20 * 5, "{} bytes for 20 changed", changed.len());
 }
@@ -884,7 +926,7 @@ fn a_large_level_reaches_a_player_in_parts() {
     let mut snapshots = 0;
     for second in 1..200 {
         let replication = &mut server.network.replication;
-        let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(second));
+        let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(second), 0);
         let snapshot = replication.snapshot(ONE, &gathered);
         if snapshot.is_empty() {
             break;
@@ -943,7 +985,7 @@ fn entities_that_waited_longest_go_first() {
     let mut hand_over = |server: &mut Side| {
         second += 1;
         let replication = &mut server.network.replication;
-        let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(second));
+        let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(second), 0);
         let snapshot = replication.snapshot(ONE, &gathered);
         if !snapshot.is_empty() {
             let number = abyss_net::bits::BitReader::new(&snapshot).varint().unwrap();
@@ -1143,5 +1185,5 @@ fn who_moves_it_is_a_choice_by_name() {
     };
     assert_eq!(choice.path, "movement");
     let names: Vec<&str> = choice.variants.iter().map(|variant| variant.name).collect();
-    assert_eq!(names, ["Server", "Owner"]);
+    assert_eq!(names, ["Server", "Owner", "Predicted"]);
 }

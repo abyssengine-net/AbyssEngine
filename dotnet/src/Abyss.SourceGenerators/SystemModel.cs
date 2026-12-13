@@ -69,7 +69,8 @@ internal sealed class SystemModel : IEquatable<SystemModel>
         bool isChunkForm,
         bool isParallel,
         bool isFixed = false,
-        bool isInput = false)
+        bool isInput = false,
+        bool isPredicted = false)
     {
         ContainingNamespace = containingNamespace;
         TypeNesting = typeNesting;
@@ -80,6 +81,7 @@ internal sealed class SystemModel : IEquatable<SystemModel>
         IsParallel = isParallel;
         IsFixed = isFixed;
         IsInput = isInput;
+        IsPredicted = isPredicted;
     }
 
     internal string? ContainingNamespace { get; }
@@ -104,6 +106,9 @@ internal sealed class SystemModel : IEquatable<SystemModel>
     /// <summary>Whether the attribute asked for it to set the players' controls at the start of each fixed step, in the schedule's input systems.</summary>
     internal bool IsInput { get; }
 
+    /// <summary>Whether the attribute asked for it to run again over the steps a correction asks for, as a predicted fixed system.</summary>
+    internal bool IsPredicted { get; }
+
     /// <summary>The component parameters, in the order they became query terms.</summary>
     internal IEnumerable<SystemParameter> Components =>
         Parameters.Where(p => p.Role is ParameterRole.Entity or ParameterRole.Chunk);
@@ -126,6 +131,7 @@ internal sealed class SystemModel : IEquatable<SystemModel>
             && IsParallel == other.IsParallel
             && IsFixed == other.IsFixed
             && IsInput == other.IsInput
+            && IsPredicted == other.IsPredicted
             && TypeNesting.SequenceEqual(other.TypeNesting)
             && Parameters.Length == other.Parameters.Length
             && Parameters
@@ -148,6 +154,7 @@ internal sealed class SystemModel : IEquatable<SystemModel>
             hash = (hash * 31) + IsParallel.GetHashCode();
             hash = (hash * 31) + IsFixed.GetHashCode();
             hash = (hash * 31) + IsInput.GetHashCode();
+            hash = (hash * 31) + IsPredicted.GetHashCode();
             hash = (hash * 31) + Parameters.Length;
             return hash;
         }

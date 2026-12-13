@@ -232,6 +232,11 @@ pub struct Network {
     fixed_step: f64,
     /// When a server last told each player of its clock, by the network's.
     clocks_told: HashMap<ClientId, Duration>,
+    /// This copy's own number of the fixed step last begun: what a server's snapshots say they are
+    /// of.
+    step: u64,
+    /// What a player predicts, and how it puts it right.
+    prediction: prediction::Prediction,
 }
 
 #[derive(Default)]
@@ -715,11 +720,13 @@ impl Network {
         self.end_steps();
     }
 
-    /// Forgets the steps shared with the other side: their inputs, and a player's clock.
+    /// Forgets the steps shared with the other side: their inputs, a player's clock and what it
+    /// predicted.
     fn end_steps(&mut self) {
         self.inputs.end();
         self.clock = clock::Clock::default();
         self.clocks_told.clear();
+        self.prediction.end();
     }
 
     /// Lets `player` go, telling it so; nothing for a player the server does not have, or a host's
@@ -851,6 +858,7 @@ impl Network {
                             self.replication.end();
                             self.inputs.end();
                             self.clock = clock::Clock::default();
+                            self.prediction.end();
                         }
                         ClientStatus::Connecting => {}
                     }
@@ -1046,8 +1054,87 @@ impl Network {
         self.inputs.commit(world, shared.unwrap_or(0), me, batch, named)?;
         if let (Role::Client { .. }, Some(shared)) = (&self.role, shared) {
             self.inputs.keep(world, shared, batch);
+            self.prediction.inputs(shared, step, batch);
         }
         Ok(())
+    }
+
+    /// Begins this copy's fixed step `step`, before its input systems: what a server's snapshots
+    /// say they are of. On a player with a correction due, the server's values are written into the
+    /// copies it predicts, and the steps to run their predicted systems again for are returned, by
+    /// this copy's own numbers: the first, and how many. None elsewhere. See [`prediction`].
+    pub fn step_begin(&mut self, world: &mut World, step: u64) -> (u64, u64) {
+        self.step = step;
+        if !matches!(self.role, Role::Client { .. }) {
+            return (0, 0);
+        }
+        self.clock.step(step);
+        let now = self.now();
+        let predicted = self.replication.predicted(world);
+        let due = self.prediction.take_due(now);
+        if due.is_some() {
+            self.prediction.note_shown(world, predicted.iter().map(|&(_, entity)| entity));
+        }
+        self.prediction.unapply(world, predicting);
+        let Some(due) = due else {
+            return (0, 0);
+        };
+        for &(id, entity) in &predicted {
+            if let Some(heard) = self.replication.heard_of(id).cloned() {
+                self.replication.restore(world, entity, &heard);
+            }
+        }
+        let replay = self.prediction.replay(due);
+        if replay.1 == 0 {
+            self.prediction.settle(world);
+        }
+        replay
+    }
+
+    /// Writes the inputs this copy's step `step` was taken with into the copies it predicts, as a
+    /// replay takes the step again.
+    pub fn replay_inputs(&mut self, world: &mut World, step: u64) {
+        let Some(batch) = self.prediction.inputs_of(step).map(<[u8]>::to_vec) else {
+            return;
+        };
+        let entities: Vec<Entity> =
+            self.replication.predicted(world).into_iter().map(|(_, entity)| entity).collect();
+        self.inputs.replay(world, &batch, &entities);
+    }
+
+    /// Ends this copy's fixed step `step`, after its fixed systems, or a replay's of it: a player
+    /// keeps what each copy it predicts is now, and after a step of its own draws the copies put
+    /// right where their easing says.
+    pub fn step_taken(&mut self, world: &mut World, step: u64) {
+        if !matches!(self.role, Role::Client { .. }) {
+            return;
+        }
+        let states: Vec<(u64, replication::Values)> = self
+            .replication
+            .predicted(world)
+            .into_iter()
+            .map(|(id, entity)| (id, self.replication.state_of(world, entity)))
+            .collect();
+        if self.prediction.replaying() {
+            self.prediction.kept_again(step, states);
+            return;
+        }
+        if let Some(shared) = self.prediction.shared_of(step).or_else(|| self.clock.step(step)) {
+            self.prediction.keep(shared, step, states);
+        }
+        self.prediction.apply(world);
+    }
+
+    /// Ends a replay: each copy put right drawn where it was, sliding to where it is.
+    pub fn replay_end(&mut self, world: &mut World) {
+        self.prediction.settle(world);
+    }
+
+    /// How many times a second this player's game put right the copies it predicts, over the last
+    /// second: none for one that predicts none, or plays alone.
+    pub fn corrections(&mut self) -> u32 {
+        let now = self.now();
+        self.prediction.corrections(now)
     }
 
     /// A player's numbering of the steps it shares with its server.
@@ -1082,7 +1169,7 @@ impl Network {
         if !self.replication.due(now) {
             return;
         }
-        let (gathered, told) = self.replication.gather(world, now);
+        let (gathered, told) = self.replication.gather(world, now, self.step);
         let server = socket.server();
         let connected: Vec<ClientId> =
             server.clients().filter(|player| Some(*player) != *host).collect();
@@ -1115,6 +1202,15 @@ impl Network {
             Role::Client { .. } => {
                 let (now, me) = (self.now(), self.player());
                 self.replication.read(world, &mut self.received, now, me);
+                if let Some(server) = self.replication.heard() {
+                    let predicted: Vec<u64> =
+                        self.replication.predicted(world).into_iter().map(|(id, _)| id).collect();
+                    let replication = &self.replication;
+                    self.prediction.check(server, &predicted, |id| replication.heard_of(id));
+                }
+                self.prediction.unapply(world, predicting);
+                self.prediction.slide(now);
+                self.prediction.apply(world);
             }
             Role::Server { .. } => {
                 let now = self.now();
@@ -1287,6 +1383,17 @@ fn nudge_fixed_clock(
     } else if rate < 0.0 {
         fixed.discard_overstep(by);
     }
+}
+
+/// Whether `entity` is a copy this player predicts.
+fn predicting(world: &World, entity: Entity) -> bool {
+    world.get::<replication::Predicting>(entity).is_some()
+}
+
+/// Whether `world` plays as a player of a server elsewhere: where a predicted system sees only the
+/// copies the player predicts ([`prediction`]).
+pub(crate) fn predicts_only(world: &World) -> bool {
+    world.get_resource::<Network>().is_some_and(|network| network.mode() == NetMode::Client)
 }
 
 /// Nudges a player's fixed clock each frame, before its steps are taken: see [`clock`].
@@ -1504,6 +1611,44 @@ impl crate::world::AbyssWorld {
         self.with_network(|network, world| network.commit_inputs(world, step, batch))?
     }
 
+    /// Begins fixed step `step`, and gives the steps a replay runs again; see
+    /// [`Network::step_begin`].
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn net_step_begin(&mut self, step: u64) -> AbyssResult<(u64, u64)> {
+        self.with_network(|network, world| network.step_begin(world, step))
+    }
+
+    /// Writes the inputs of step `step` into the copies predicted, for a replay; see
+    /// [`Network::replay_inputs`].
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn net_replay_inputs(&mut self, step: u64) -> AbyssResult<()> {
+        self.with_network(|network, world| network.replay_inputs(world, step))
+    }
+
+    /// Ends fixed step `step`, or a replay's of it; see [`Network::step_taken`].
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn net_step_taken(&mut self, step: u64) -> AbyssResult<()> {
+        self.with_network(|network, world| network.step_taken(world, step))
+    }
+
+    /// Ends a replay; see [`Network::replay_end`].
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn net_replay_end(&mut self) -> AbyssResult<()> {
+        self.with_network(|network, world| network.replay_end(world))
+    }
+
     /// Gives a server's `entity` to the player `owner`; see [`Network::own`].
     ///
     /// # Errors
@@ -1517,6 +1662,7 @@ impl crate::world::AbyssWorld {
 
 pub mod clock;
 pub mod inputs;
+pub mod prediction;
 pub mod replication;
 
 #[cfg(test)]

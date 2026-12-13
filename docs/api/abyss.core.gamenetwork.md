@@ -22,6 +22,16 @@ Everything that crosses is encrypted, and a packet changed on the way or sent ag
 
 ## Properties
 
+### IsReplaying
+
+```csharp
+public bool IsReplaying { get; private set; }
+```
+
+Whether the predicted fixed systems are running again over steps already taken, as a player puts the copies it predicts where the server has them ([`NetMovement.Predicted`](abyss.core.netmovement.md)): what a sound, an effect or a spawn checks, as each belongs in a step's first run alone.
+
+While it is true, [`GameTime.FixedSteps`](abyss.core.gametime.md#fixedsteps) and [`GameTime.ElapsedTime`](abyss.core.gametime.md#elapsedtime) are the step's run again, and only the systems marked [`AbyssSystemAttribute.Predicted`](abyss.core.abysssystemattribute.md#predicted) run, over the copies the player predicts, each with the input it had in that step.
+
 ### Server
 
 ```csharp

@@ -413,6 +413,76 @@ pub unsafe extern "C" fn abyss_net_commit_inputs(
     })
 }
 
+/// Begins fixed step `step`, before the game's input systems, and writes the steps a replay is to
+/// run again to `out_first` and `out_count`: on a player with a correction due, the server's values
+/// are written into the copies it predicts first. A `out_count` of zero is no replay. See
+/// `abyss_core::net::prediction`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_first` and `out_count` must be valid for writing a `u64`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_step_begin(
+    world: *mut AbyssWorldHandle,
+    step: u64,
+    out_first: *mut u64,
+    out_count: *mut u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let (first, count) = handle.world.net_step_begin(step)?;
+        // SAFETY: as above.
+        unsafe {
+            write_out(out_first, first, "out_first")?;
+            write_out(out_count, count, "out_count")
+        }
+    })
+}
+
+/// Writes the inputs step `step` was taken with into the copies a player predicts, as a replay
+/// takes the step again, before its predicted systems run.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_replay_inputs(world: *mut AbyssWorldHandle, step: u64) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.net_replay_inputs(step)
+    })
+}
+
+/// Ends fixed step `step`, or a replay's of it, after the game's fixed systems.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_step_taken(world: *mut AbyssWorldHandle, step: u64) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.net_step_taken(step)
+    })
+}
+
+/// Ends a replay, after its last step.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_replay_end(world: *mut AbyssWorldHandle) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.net_replay_end()
+    })
+}
+
 /// Marks `entity`, just built as an instance of the prefab whose identity is `low` and `high`, as
 /// one a server copies to its players where its top is networked.
 ///

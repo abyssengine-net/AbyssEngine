@@ -7,6 +7,7 @@
 //! | --- | --- |
 //! | its number | a variable-length number |
 //! | when the server compared, in milliseconds of its clock | a variable-length number |
+//! | after which of its fixed steps it compared, 0 for none yet | a variable-length number |
 //! | how many of the session's component keys it names | a variable-length number |
 //! | how many entries | a variable-length number |
 //! | each entry | its kind (2 bits), the entity's number less the entry before's, what the kind carries |
@@ -67,11 +68,13 @@ const CHANGED: u64 = 1;
 const REMOVED: u64 = 2;
 const DESPAWNED: u64 = 3;
 
-/// A snapshot read: its number, the server's time of it in seconds, and what it carries.
+/// A snapshot read: its number, the server's time of it in seconds, the server's fixed step it is
+/// of, and what it carries.
 #[derive(Debug)]
 pub(super) struct Snapshot {
     pub number: u64,
     pub time: f64,
+    pub step: u64,
     pub carried: Vec<Carried>,
 }
 
@@ -81,15 +84,22 @@ pub(super) fn dictionary(copied: &[u64]) -> Vec<u64> {
     [NETWORKED_KEY, TRANSFORM_KEY].into_iter().chain(copied.iter().copied()).collect()
 }
 
-/// Snapshot `number`, of the server's time `time` in seconds, carrying `carried`, its values named by
-/// `keys`.
-pub(super) fn snapshot(number: u64, time: f64, keys: &[u64], carried: &[Carried]) -> Vec<u8> {
+/// Snapshot `number`, of the server's time `time` in seconds and after its fixed step `step`,
+/// carrying `carried`, its values named by `keys`.
+pub(super) fn snapshot(
+    number: u64,
+    time: f64,
+    step: u64,
+    keys: &[u64],
+    carried: &[Carried],
+) -> Vec<u8> {
     let mut order: Vec<&Carried> = carried.iter().collect();
     order.sort_by_key(|carried| carried.id());
 
     let mut writer = BitWriter::new();
     writer.varint(number);
     writer.varint((time * 1000.0).round().max(0.0) as u64);
+    writer.varint(step);
     writer.varint(keys.len() as u64);
     writer.varint(order.len() as u64);
     let mut before = 0;
@@ -146,6 +156,7 @@ pub(super) fn snapshot_of(bytes: &[u8], keys: &[u64]) -> Option<Snapshot> {
     let mut reader = BitReader::new(bytes);
     let number = reader.varint()?;
     let time = reader.varint()? as f64 / 1000.0;
+    let step = reader.varint()?;
     let named = usize::try_from(reader.varint()?).ok()?;
     let keys = keys.get(..named)?;
     let count = reader.varint()?;
@@ -170,7 +181,7 @@ pub(super) fn snapshot_of(bytes: &[u8], keys: &[u64]) -> Option<Snapshot> {
             _ => Carried::Despawned(id),
         });
     }
-    Some(Snapshot { number, time, carried })
+    Some(Snapshot { number, time, step, carried })
 }
 
 /// A player's moves: its clock in seconds, and each copy's number and Transform.
@@ -430,15 +441,15 @@ mod tests {
             Carried::Changed(12, vec![(0xBEEF, vec![1, 0, 0, 0, 0])]),
             Carried::Removed(12, 0xBEEF),
         ];
-        let bytes = snapshot(3, 12.345, &keys, &carried);
+        let bytes = snapshot(3, 12.345, 640, &keys, &carried);
         let read = snapshot_of(&bytes, &keys).unwrap();
-        assert_eq!((read.number, read.time), (3, 12.345));
+        assert_eq!((read.number, read.time, read.step), (3, 12.345, 640));
         let mut sorted = carried.clone();
         sorted.sort_by_key(Carried::id);
         assert_eq!(read.carried, sorted);
 
         assert!(snapshot_of(&bytes, &keys[..2]).is_none());
-        let despawned = snapshot(4, 0.0, &keys, &[Carried::Despawned(5)]);
+        let despawned = snapshot(4, 0.0, 0, &keys, &[Carried::Despawned(5)]);
         assert!(snapshot_of(&despawned, &keys).is_some());
         assert!(snapshot_of(&despawned, &keys[..2]).is_none(), "read with keys it was not told");
         assert!(snapshot_of(&bytes[..bytes.len() - 2], &keys).is_none());

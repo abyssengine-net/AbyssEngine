@@ -382,6 +382,11 @@ public static unsafe partial class AbyssFfi
         uint filterCount,
         nint* outQuery);
 
+    /// <summary>Marks a query a predicted system's, or no longer: on a player's machine it then sees only the copies that player predicts.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_query_set_predicted(nint query, byte predicted);
+
     /// <summary>Destroys a query. Null is a no-op.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

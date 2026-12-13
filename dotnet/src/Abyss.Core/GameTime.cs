@@ -29,6 +29,11 @@ public sealed class GameTime
     private NativeFrameTime _step;
     private bool _stepping;
 
+    /// <summary>The step begun as a replay ran again the steps before it, kept until it ends.</summary>
+    private NativeFrameTime _replayed;
+
+    private bool _replaying;
+
     internal GameTime(World world)
     {
         _world = world;
@@ -133,6 +138,32 @@ public sealed class GameTime
 
     /// <summary>The fixed step is over.</summary>
     internal void EndStep() => _stepping = false;
+
+    /// <summary>
+    /// Runs again the fixed step numbered <paramref name="fixedSteps"/>, one taken before the step begun now, for a
+    /// replay (<see cref="GameNetwork.IsReplaying"/>): its number, and the fixed clock as it was then.
+    /// </summary>
+    internal void BeginReplay(long fixedSteps)
+    {
+        if (!_replaying)
+        {
+            _replayed = _step;
+            _replaying = true;
+        }
+
+        long back = (long)_replayed.FixedSteps - fixedSteps;
+        _step = _replayed with { FixedSteps = (ulong)fixedSteps, Elapsed = _replayed.Elapsed - (back * (double)_replayed.FixedDelta) };
+    }
+
+    /// <summary>The replay is over: the step begun before it is the clock's again.</summary>
+    internal void EndReplay()
+    {
+        if (_replaying)
+        {
+            _step = _replayed;
+            _replaying = false;
+        }
+    }
 
     /// <summary>What new settings say, read before the next frame does.</summary>
     internal void Settled(TimeSettings settings)

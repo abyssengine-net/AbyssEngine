@@ -119,6 +119,14 @@ public sealed class SystemGenerator : IIncrementalGenerator
 
         ReportDuplicateComponents(method, parameters, diagnostics, location);
 
+        // A predicted system runs again over the steps a correction asks for, which only the fixed
+        // systems are run for; an input system sets the inputs those runs take, and is never run again.
+        bool predicted = ResolveFlag(context, "Predicted");
+        if (predicted && (!ResolveFlag(context, "Fixed") || ResolveFlag(context, "Input")))
+        {
+            diagnostics.Add(Diagnostic.Create(Diagnostics.PredictedNotFixed, location, method.Name));
+        }
+
         bool parallel = ResolveFlag(context, "Parallel");
         if (parallel)
         {
@@ -152,7 +160,8 @@ public sealed class SystemGenerator : IIncrementalGenerator
             isChunkForm: sawChunk,
             isParallel: parallel,
             isFixed: ResolveFlag(context, "Fixed"),
-            isInput: ResolveFlag(context, "Input"));
+            isInput: ResolveFlag(context, "Input"),
+            isPredicted: predicted);
 
         return new Result(model, advisory);
     }
@@ -605,6 +614,7 @@ public sealed class SystemGenerator : IIncrementalGenerator
         writer.Line($"/// Registers <see cref=\"{model.MethodName}\"/> with a schedule, using the access derived");
         writer.Line(
             model.IsInput ? "/// from its signature, among the schedule's input systems, which set the players' controls at the start of each fixed step."
+            : model.IsPredicted ? "/// from its signature, among the schedule's fixed systems, which run at the game's fixed rate, as a predicted one."
             : model.IsFixed ? "/// from its signature, among the schedule's fixed systems, which run at the game's fixed rate."
             : "/// from its signature.");
         writer.Line("/// </summary>");
@@ -638,7 +648,11 @@ public sealed class SystemGenerator : IIncrementalGenerator
         writer.Open();
         // A fixed system goes in the schedule's fixed systems, an input system in its input systems;
         // each phase is its own of that phase too.
-        writer.Line(model.IsInput ? "return schedule.Input.Add(" : model.IsFixed ? "return schedule.Fixed.Add(" : "return schedule.Add(");
+        writer.Line(
+            model.IsPredicted ? "global::Abyss.Core.SystemId id = schedule.Fixed.Add("
+            : model.IsInput ? "return schedule.Input.Add("
+            : model.IsFixed ? "return schedule.Fixed.Add("
+            : "return schedule.Add(");
         writer.Line($"    {Quote(model.SystemName)},");
         writer.Line($"    [{terms}],");
         writer.Line("    filters,");
@@ -646,6 +660,12 @@ public sealed class SystemGenerator : IIncrementalGenerator
         writer.Line($"    {model.MethodName}__Run,");
         writer.Line("    markChanged,");
         writer.Line("    structural);");
+        if (model.IsPredicted)
+        {
+            writer.Line("schedule.Fixed.Predict(id);");
+            writer.Line("return id;");
+        }
+
         writer.Close();
     }
 
@@ -663,7 +683,7 @@ public sealed class SystemGenerator : IIncrementalGenerator
     {
         var names = new List<string>(components.Count);
         var taken = new HashSet<string>(System.StringComparer.Ordinal)
-            { "schedule", "filters", "markChanged", "structural" };
+            { "schedule", "filters", "markChanged", "structural", "id" };
 
         for (int i = 0; i < components.Count; i++)
         {

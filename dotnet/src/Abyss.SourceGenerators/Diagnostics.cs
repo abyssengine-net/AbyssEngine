@@ -753,4 +753,13 @@ internal static class Diagnostics
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
+
+    /// <summary>A system marked predicted that is not a fixed system, or is an input system.</summary>
+    internal static readonly DiagnosticDescriptor PredictedNotFixed = new(
+        id: "ABYSS079",
+        title: "A predicted system must be a fixed system",
+        messageFormat: "'{0}' is predicted but not a fixed system: mark it [AbyssSystem(Fixed = true, Predicted = true)], as only fixed systems run again over the steps a correction asks for, and an input system sets the inputs they run with",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 }

@@ -109,3 +109,23 @@ private static void Steer(in SystemContext context)
     });
 }
 ```
+
+### Predicted
+
+```csharp
+public bool Predicted { get; set; }
+```
+
+Whether the fixed system moves entities whose [`Networked.Movement`](abyss.core.networked.md#movement) is [`NetMovement.Predicted`](abyss.core.netmovement.md): on a player's machine it moves the player's own copies at once, and runs again over the steps since each time the server's state of a step comes back different. Only with [`AbyssSystemAttribute.Fixed`](abyss.core.abysssystemattribute.md#fixed).
+
+On a player's machine it sees only the copies that player predicts, each with the input of its step; on a server, every entity it matches, as any fixed system. So it moves an entity by its [`NetInputAttribute`](abyss.core.netinputattribute.md) input and what is copied of it - its Transform and its [`ReplicatedAttribute`](abyss.core.replicatedattribute.md) components - and nothing else: what it reads of anything the server does not copy is not put right.
+
+As it runs again, [`GameNetwork.IsReplaying`](abyss.core.gamenetwork.md#isreplaying) is true: a sound, an effect or a spawn belongs in its first run alone.
+
+```csharp
+[AbyssSystem(Fixed = true, Predicted = true)]
+private static void Move(ref Transform transform, in Steer steer, in SystemContext context)
+{
+    transform.Translation += new Vector3(steer.Move.X, 0f, steer.Move.Y) * 5f * context.DeltaTime;
+}
+```

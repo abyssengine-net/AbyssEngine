@@ -48,6 +48,13 @@ public enum NetMovement : byte
     /// there to everyone else. At once for its owner, and as the owner says: a cheat can put it anywhere.
     /// </summary>
     Owner,
+
+    /// <summary>
+    /// The server, and its owner's game ahead of it: the owner's copy moves at once by the owner's inputs, run by the
+    /// fixed systems marked <see cref="AbyssSystemAttribute.Predicted"/>, and is put where the server has it as the
+    /// server's state of each step comes back, its steps since run again.
+    /// </summary>
+    Predicted,
 }
 
 public sealed partial class World

@@ -671,6 +671,51 @@ public sealed class DiagnosticTests
     }
 
     /// <summary>
+    /// A fixed system marked <c>Predicted</c> is added to the schedule's fixed systems and made a predicted one there; one
+    /// not fixed, or an input system, is refused, as only fixed systems run again over the steps a correction asks for.
+    /// </summary>
+    [Fact]
+    public void APredictedSystemIsAFixedOneMadePredicted()
+    {
+        string generated = Generated("""
+            using System.Runtime.CompilerServices;
+            using Abyss.Core;
+
+            public static partial class Systems
+            {
+                [AbyssSystem(Fixed = true, Predicted = true)]
+                [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                private static void Run(ref Id id, in SystemContext context) => id.Y += context.DeltaTime;
+            }
+
+            public struct Id { public float Y; }
+            """);
+
+        Assert.Contains("global::Abyss.Core.SystemId id = schedule.Fixed.Add(", generated, StringComparison.Ordinal);
+        Assert.Contains("schedule.Fixed.Predict(id);", generated, StringComparison.Ordinal);
+        Assert.Contains("as a predicted one", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("global::Abyss.Core.ComponentType<Id> id,", generated, StringComparison.Ordinal);
+
+        foreach (string flags in (string[])["Predicted = true", "Input = true, Fixed = true, Predicted = true"])
+        {
+            Diagnostic refused = Assert.Single(Run($$"""
+                using System.Runtime.CompilerServices;
+                using Abyss.Core;
+
+                public static partial class Systems
+                {
+                    [AbyssSystem({{flags}})]
+                    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                    private static void Run(ref Velocity velocity) => velocity.Y += 1f;
+                }
+
+                public struct Velocity { public float Y; }
+                """), diagnostic => diagnostic.Id == "ABYSS079");
+            Assert.Equal(DiagnosticSeverity.Error, refused.Severity);
+        }
+    }
+
+    /// <summary>
     /// A system marked <c>Input</c> is added to the schedule's input systems, and may touch no component, as it reads
     /// the devices and sets the step's inputs; one touching a component may too.
     /// </summary>

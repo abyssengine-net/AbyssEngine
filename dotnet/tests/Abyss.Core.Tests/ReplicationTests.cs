@@ -37,6 +37,15 @@ public partial struct TestAimInput
     public int Step;
 }
 
+/// <summary>A player's push on its runner for one step: how fast along X.</summary>
+[AbyssComponent]
+[NetInput]
+public partial struct TestPush
+{
+    /// <summary>Meters a second along X.</summary>
+    public float X;
+}
+
 /// <summary>
 /// Replication as a game uses it: a server and a player in this process, over this machine's own network, the server
 /// building instances of a networked prefab and the player's copies following it.
@@ -47,6 +56,9 @@ public sealed class ReplicationTests : IDisposable
 
     /// <summary>A ship its owner moves.</summary>
     private const string Glider = "prefabs/glider.prefab";
+
+    /// <summary>A ship its owner's game moves ahead of the server.</summary>
+    private const string Runner = "prefabs/runner.prefab";
 
     /// <summary>A level the server loads.</summary>
     private const string Castle = "scenes/castle.scene";
@@ -74,6 +86,8 @@ public sealed class ReplicationTests : IDisposable
         File.WriteAllText(Path.Combine(_root, Ship), SceneJson.ToJson(ship));
         ship.Entities[0].Components[0] = new SceneComponent { Name = "Networked", Fields = [new SceneField("movement", [], "\"Owner\"")] };
         File.WriteAllText(Path.Combine(_root, Glider), SceneJson.ToJson(ship));
+        ship.Entities[0].Components[0] = new SceneComponent { Name = "Networked", Fields = [new SceneField("movement", [], "\"Predicted\"")] };
+        File.WriteAllText(Path.Combine(_root, Runner), SceneJson.ToJson(ship));
         Directory.CreateDirectory(Path.Combine(_root, "scenes"));
         foreach (string level in (string[])[Castle, Cellar])
         {
@@ -110,6 +124,7 @@ public sealed class ReplicationTests : IDisposable
         TestHull.Register(world);
         TestAim.Register(world);
         TestAimInput.Register(world);
+        TestPush.Register(world);
         world.SceneLoader.Database = AssetDatabase.Open(_root);
         world.SceneLoader.Prefabs = new PrefabFolder(world.SceneLoader.Database);
         return world;
@@ -414,6 +429,193 @@ public sealed class ReplicationTests : IDisposable
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// A runner its owner's game predicts moves there at once by the owner's push, ahead of the server, which moves it a
+    /// little later by the same push; the two agree step for step, so nothing is put right, and both end in one place.
+    /// </summary>
+    [Fact]
+    public void APredictedRunnerMovesAtOnceAndEndsWhereTheServerHasIt()
+    {
+        using var game = new Race(this);
+        float ahead = 0f;
+        game.Steps(() =>
+        {
+            ahead = Math.Max(ahead, game.Mine - game.Servers);
+            return game.Servers >= 1f;
+        });
+        Assert.True(ahead > 0.05f, $"the player's copy moved ahead of the server's, by {ahead} m at most");
+
+        // The steps the server took before the player's inputs came are put right as they come back; after them, the
+        // server's state of each step is what the player's was.
+        game.Steps(30);
+        game.Replays = 0;
+        float from = game.Servers;
+        game.Steps(() => game.Servers >= from + 1f);
+        Assert.Equal(0, game.Replays);
+
+        game.Push = 0f;
+        game.Steps(() => game.Agree && game.Servers == game.ServersBefore);
+        Assert.Equal(game.Servers, game.Mine, 3);
+    }
+
+    /// <summary>
+    /// A runner the server moves by what the player's game cannot know is put where the server has it: the server's
+    /// state written into the copy, and the steps since run again, the predicted system knowing it.
+    /// </summary>
+    [Fact]
+    public void APredictedRunnerTheServerMovesIsPutRight()
+    {
+        using var game = new Race(this);
+        game.Steps(() => game.Servers >= 0.5f);
+        game.Push = 0f;
+        game.Steps(() => game.Agree && game.Servers == game.ServersBefore);
+        game.Replays = 0;
+
+        using (Query query = game.Server.CreateQuery(game.Server.Transform().Write()))
+        {
+            using var chunks = query.Resolve();
+            foreach (var chunk in chunks)
+            {
+                foreach (ref Transform placed in chunk.GetSpan<Transform>(0))
+                {
+                    placed.Translation += Vector3.UnitZ;
+                }
+            }
+        }
+
+        game.Steps(() => game.Agree && game.MineZ >= 1f);
+        Assert.True(game.Replays > 0, "the steps since were run again");
+        Assert.Equal(1f, game.MineZ, 3);
+    }
+
+    /// <summary>
+    /// A server and a player, the server's runner the player's, each running the same predicted system that moves it by
+    /// its push; the player pushes it along X.
+    /// </summary>
+    private sealed class Race : IDisposable
+    {
+        private readonly Schedule _serving;
+        private readonly Schedule _playing;
+        private readonly ulong _made;
+        private readonly ulong _copy;
+
+        public Race(ReplicationTests tests)
+        {
+            Server = tests.Game();
+            Player = tests.Game();
+            Server.Network.Serve(port: 0);
+            Player.Network.Join($"127.0.0.1:{Server.Network.Port}");
+            Frames([Server, Player], () => Player.Network.Client.IsConnected);
+
+            PrefabId runner = Server.LoadPrefab(Runner);
+            Frames([Server], () => Server.StateOf(runner) == AssetState.Loaded);
+            CommandBuffer commands = Server.CreateCommandBuffer();
+            _made = commands.Instantiate(runner, Vector3.Zero, Quaternion.Identity);
+            commands.AddComponents(Server.CreateArchetype(Server.Component<TestPush>().Id), [_made]);
+            Server.Apply(commands);
+            Server.Network.Server.SetOwner(_made, Player.Network.Client.Player);
+            Frames([Server, Player], () => Copies(Player) is [{ Mark.Movement: NetMovement.Predicted } copy] && copy.Mark.Owner == Player.Network.Client.Player);
+            _copy = Copies(Player)[0].Entity;
+
+            // The push is the player's input, which its copy reads as the server's does.
+            commands = Player.CreateCommandBuffer();
+            commands.AddComponents(Player.CreateArchetype(Player.Component<TestPush>().Id), [_copy]);
+            Player.Apply(commands);
+
+            _serving = Pushing(Server);
+            _playing = Pushing(Player);
+            _playing.Input.Add("Steer", [], context => context.Network.SetInput(new TestPush { X = Push }));
+            _serving.Run(0f);
+            _playing.Run(0f);
+        }
+
+        public World Server { get; }
+
+        public World Player { get; }
+
+        /// <summary>How fast the player pushes, meters a second along X.</summary>
+        public float Push { get; set; } = 1f;
+
+        /// <summary>How many times the player's game ran its predicted system again.</summary>
+        public int Replays { get; set; }
+
+        /// <summary>Where the server's runner is along X.</summary>
+        public float Servers => PlaceOf(Server, _made).X;
+
+        /// <summary>Where the server's runner was along X a step before.</summary>
+        public float ServersBefore { get; private set; }
+
+        /// <summary>Where the player's copy is along X.</summary>
+        public float Mine => PlaceOf(Player, _copy).X;
+
+        /// <summary>Where the player's copy is along Z.</summary>
+        public float MineZ => PlaceOf(Player, _copy).Z;
+
+        /// <summary>Whether the player's copy is where the server's runner is, give or take a millimeter.</summary>
+        public bool Agree => Math.Abs(Mine - Servers) < 1e-3f && Math.Abs(MineZ - PlaceOf(Server, _made).Z) < 1e-3f;
+
+        /// <summary><paramref name="count"/> fixed steps of both, a frame each.</summary>
+        public void Steps(int count)
+        {
+            int taken = 0;
+            Steps(() => taken++ == count);
+        }
+
+        /// <summary>Fixed steps of both, a frame each, until <paramref name="done"/> says so; twenty seconds at most.</summary>
+        public void Steps(Func<bool> done)
+        {
+            var clock = Stopwatch.StartNew();
+            while (!done())
+            {
+                ServersBefore = Servers;
+                foreach ((World world, Schedule schedule) in (ReadOnlySpan<(World, Schedule)>)[(Server, _serving), (Player, _playing)])
+                {
+                    world.Network.BeginFrame();
+                    schedule.RunFixed(0.02f);
+                    world.Network.EndFrame();
+                    world.RunBevyFrame();
+                    world.Tick();
+                }
+
+                Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), "it never came");
+                Thread.Sleep(2);
+            }
+        }
+
+        public void Dispose()
+        {
+            _serving.Dispose();
+            _playing.Dispose();
+        }
+
+        /// <summary>A schedule moving each entity with a push along X by it, predicted.</summary>
+        private Schedule Pushing(World world)
+        {
+            var schedule = new Schedule(world);
+            SystemId push = schedule.Fixed.Add("Push", [world.Component<TestPush>().Read(), world.Transform().Write()], context =>
+            {
+                if (context.Network.IsReplaying)
+                {
+                    Replays++;
+                }
+
+                foreach (Chunk chunk in context.Chunks)
+                {
+                    ReadOnlySpan<TestPush> pushes = chunk.GetReadOnlySpan<TestPush>(0);
+                    Span<Transform> placed = chunk.GetSpan<Transform>(1);
+                    for (int at = 0; at < pushes.Length; at++)
+                    {
+                        placed[at].Translation += new Vector3(pushes[at].X * context.DeltaTime, 0f, 0f);
+                    }
+                }
+            });
+            schedule.Fixed.Predict(push);
+            return schedule;
+        }
+
+        private static Vector3 PlaceOf(World world, ulong entity) => Assert.Single(Copies(world), copy => copy.Entity == entity).Position;
     }
 
     /// <summary>A player's copies of its server's entities go as its connection ends.</summary>

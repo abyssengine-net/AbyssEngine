@@ -125,6 +125,26 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_net_commit_inputs(nint world, ulong step, byte* bytes, uint length);
 
+    /// <summary>Begins a fixed step, before the input systems, and gives the steps a replay is to run again: the first, and how many, none for no replay.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_step_begin(nint world, ulong step, ulong* first, ulong* count);
+
+    /// <summary>Writes the inputs a step was taken with into the copies a player predicts, as a replay takes the step again.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_replay_inputs(nint world, ulong step);
+
+    /// <summary>Ends a fixed step, or a replay's of it, after the fixed systems.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_step_taken(nint world, ulong step);
+
+    /// <summary>Ends a replay, after its last step.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_replay_end(nint world);
+
     /// <summary>Marks an entity just built as an instance of a prefab, by the prefab's identity's two halves, as one a server copies where its top is networked.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

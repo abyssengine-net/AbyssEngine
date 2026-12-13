@@ -219,6 +219,25 @@ pub unsafe extern "C" fn abyss_query_create(
     })
 }
 
+/// Marks a query a predicted system's (`predicted` non-zero), or no longer: on a player's machine it
+/// then sees only the copies that player predicts. See `abyss_core::net::prediction`.
+///
+/// # Safety
+///
+/// `query` must be a handle from [`abyss_query_create`] that has not been destroyed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_query_set_predicted(
+    query: *mut AbyssQueryHandle,
+    predicted: u8,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let query_handle = unsafe { query_mut(query) }?;
+        query_handle.query.set_predicted(predicted != 0);
+        Ok(())
+    })
+}
+
 /// Destroys a query. Null is a no-op.
 ///
 /// # Safety

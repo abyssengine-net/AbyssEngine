@@ -158,6 +158,13 @@ public sealed unsafe class Query : IDisposable
         return new ChunkCollection(this, chunks, count, version);
     }
 
+    /// <summary>Marks it a predicted system's: on a player's machine it then sees only the copies that player predicts.</summary>
+    internal void SetPredicted(bool predicted)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_query_set_predicted(_handle, predicted ? (byte)1 : (byte)0));
+    }
+
     /// <summary>
     /// Releases the borrows this query holds in the world's ledger.
     /// </summary>

@@ -34,7 +34,7 @@ Players are in the server's levels. As the server loads a scene, each player loa
 | --- | --- |
 | `Id` | The server's number for it, the same in every copy of the game. 0 until the server first sends it. |
 | `Owner` | The player it belongs to, as the server gave it: `NetPlayer.None` for nobody's. |
-| `Movement` | Who moves it: `Server`, the default, or `Owner` (see [Owners move their own](#owners-move-their-own)). Set on the prefab, as **Movement**. |
+| `Movement` | Who moves it: `Server`, the default; `Owner` (see [Owners move their own](#owners-move-their-own)); or `Predicted`, the server with its owner's game ahead of it (see [Predicted movement](#predicted-movement)). Set on the prefab, as **Movement**. |
 
 The server gives an entity to a player with `Server.SetOwner`, at once after instantiating it:
 
@@ -128,11 +128,43 @@ private static void Drive(ref Transform transform, in Steer steer, in SystemCont
 
 Input systems run at the start of each fixed step, before its fixed systems, and read the devices as a fixed system does: a press counts in the one step after it. As they end, the engine writes the input into that component on each entity this player owns, and on each entity that is not networked. An entity another player owns reads zero, and so does every entity in a step where nothing set the input. A game of one works the same way, as every entity is its player's.
 
-A player's game also sends each step's input to the server. The server writes it into the entities that player owns at its own step of the same number, so the same fixed system, run on the server, moves each player's entities by that player's controls. A player's steps run ahead of the server's by as long as its input takes to arrive, and two steps more: its fixed clock runs up to 5% faster or slower to stay there. Where a step's input comes late or is lost, the server uses that player's last one again. A player still sees its copy where the server has it, so what it presses shows a round trip later.
+A player's game also sends each step's input to the server. The server writes it into the entities that player owns at its own step of the same number, so the same fixed system, run on the server, moves each player's entities by that player's controls. A player's steps run ahead of the server's by as long as its input takes to arrive, and two steps more: its fixed clock runs up to 5% faster or slower to stay there. Where a step's input comes late or is lost, the server uses that player's last one again. A player still sees its copy where the server has it, so what it presses shows a round trip later, unless it predicts it (see [Predicted movement](#predicted-movement)).
 
 `SetInput` throws outside an input system. A server with no player of its own, started with `Serve`, has no input to set, so `SetInput` does nothing there.
 
 An input holds what the player did, not what came of it: a direction and a button, not a position. It is at most 256 bytes, and like a message it holds values only: the build warns of a field holding a number that means something only in this copy of the game (`ABYSS077`). An `EntityRef` in an input, such as the target a player aims at, names on the server the server's entity of the copy it named, and nothing where that entity is not networked.
+
+## Predicted movement
+
+A character the server moves is fair to everyone, but its player sees what they press a round trip late. Set **Movement** to **Predicted** on the prefab's **Networked**, and mark the fixed systems that move it `Predicted`. The owner's game then moves its own copy at once, by its own input, and the server moves the real one by the same input a little later:
+
+```csharp
+[AbyssSystem(Fixed = true, Predicted = true)]
+[MethodImpl(MethodImplOptions.AggressiveInlining)]
+private static void Drive(ref Transform transform, in Steer steer, in SystemContext context)
+{
+    transform.Translation += new Vector3(steer.Move.X, 0f, -steer.Move.Y) * 5f * context.DeltaTime;
+}
+```
+
+A system added by hand is made one with `schedule.Fixed.Predict(id)`, where `id` is what `schedule.Fixed.Add` returned. Only a fixed system can be predicted: marking another one is a build error (`ABYSS079`).
+
+On a player's machine, a predicted system sees only the copies that player predicts: its own entities whose **Movement** is **Predicted**. Everything else there is where the server has it, as ever. On the server, and in a game of one, it sees every entity it matches, as any fixed system does.
+
+After each step, a player keeps what each copy it predicts is: its Transform and its `[Replicated]` components. The server's state of each step comes back with its updates. The player then compares the server's state with what it kept for the same step. If the server's Transform is more than a millimeter away, or turned more than a tenth of a degree, or any other value differs at all, the player puts the copy right before its next step. It writes the server's values into the copy, then runs the predicted systems again for each step since, with the inputs it had. The copy ends where the server will have it once the server has those inputs too. While the two agree, as they do while nothing but the player's input moves the copy, nothing is run again.
+
+A correction is not shown as a jump. The copy is drawn where it was and slides to where it is over a tenth of a second, while its steps run from where it is. A copy moved further than 2 meters, such as by a teleport, is drawn there at once.
+
+While the steps since run again, `context.Network.IsReplaying` is true. Only the predicted systems run, and `Time.FixedSteps` and `Time.ElapsedTime` are those of the step being run again. A sound, an effect, a message or a spawn belongs in a step's first run only:
+
+```csharp
+if (steer.Jump && !context.Network.IsReplaying)
+{
+    // Play the jump sound once.
+}
+```
+
+A predicted system moves a copy by its input and by what is copied of it: its Transform and its `[Replicated]` components. Nothing else it reads is put right. Keep everything that decides where the copy goes, such as its velocity, on the entity in a `[Replicated]` component.
 
 ## Owners move their own
 
@@ -158,7 +190,7 @@ schedule.Add("Move my ship", [world.Networked().Read(), world.Transform().Write(
 
 The server shows the entity a tenth of a second behind its owner, gliding between the Transforms that arrive, as a player shows the server's copies, and passes the owner's newest on to everyone else at once.
 
-The server takes a Transform only from the player who owns the entity, and trusts where that player says it is: right among friends, not where a player could cheat to win.
+The server takes a Transform only from the player who owns the entity, and trusts where that player says it is: right among friends, not where a player could cheat to win. There, predict it instead (see [Predicted movement](#predicted-movement)): it answers its owner as fast, and the server stays in charge of where it is.
 
 ## What is copied
 
@@ -183,13 +215,15 @@ A player's copies are despawned as its connection ends or it stops.
 | `ABYSS076` | Warning: a `[Replicated]` component holds a number that means something only in this copy of the game. |
 | `ABYSS077` | Warning: a `[NetInput]` component holds a number that means something only in this copy of the game. |
 | `ABYSS078` | Error: a `[NetInput]` struct is not `partial`. |
+| `ABYSS079` | Error: a system marked `Predicted` is not a fixed system, or is an input system. |
 
 ## In the Scripting API
 
 - [Networked](../../api/abyss.core.networked.md): the mark of an entity a server copies.
 - [ReplicatedAttribute](../../api/abyss.core.replicatedattribute.md): a component a server copies.
 - [NetInputAttribute](../../api/abyss.core.netinputattribute.md): a component holding a player's controls for a step.
-- [GameNetwork](../../api/abyss.core.gamenetwork.md): `SetInput`, from an input system.
+- [GameNetwork](../../api/abyss.core.gamenetwork.md): `SetInput`, from an input system, and `IsReplaying`, in a predicted one.
+- [AbyssSystemAttribute](../../api/abyss.core.abysssystemattribute.md): `Predicted`, a fixed system run again in a correction.
 - [NetServer](../../api/abyss.core.netserver.md): `SetOwner`, among the server's side.
 
 ## See also

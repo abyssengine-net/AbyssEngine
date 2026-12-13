@@ -308,6 +308,9 @@ public sealed partial class Schedule : IDisposable
     /// <summary>Whether this is a schedule's input systems rather than its fixed ones.</summary>
     private readonly bool _isInput;
 
+    /// <summary>Whether any of its systems is predicted (<see cref="Predict"/>), so a replay has something to run.</summary>
+    private bool _predicts;
+
     /// <summary>The plugin being built into this schedule, which each system added is kept as being of; see <see cref="AddPlugin"/>.</summary>
     private Type? _building;
 
@@ -422,6 +425,7 @@ public sealed partial class Schedule : IDisposable
 
         try
         {
+            Replay(world, step, schedules);
             world.InInputPhase = true;
             try
             {
@@ -440,6 +444,8 @@ public sealed partial class Schedule : IDisposable
             {
                 schedule?.FixedPhase?.Run(step);
             }
+
+            world.NetworkIfAny?.StepTaken();
         }
         finally
         {
@@ -448,6 +454,43 @@ public sealed partial class Schedule : IDisposable
                 world.NetworkIfAny?.EndStep();
                 world.Time.EndStep();
             }
+        }
+    }
+
+    /// <summary>
+    /// Begins a step on the network, before its input systems: on a player with a correction due, the copies it predicts
+    /// are put where the server has them, and the predicted systems of <paramref name="schedules"/> run again for each
+    /// step taken since, with that step's inputs and time. See <see cref="NetMovement.Predicted"/>.
+    /// </summary>
+    private static void Replay(World world, float step, ReadOnlySpan<Schedule?> schedules)
+    {
+        if (world.NetworkIfAny is not { } network)
+        {
+            return;
+        }
+
+        (long first, long count) = network.StepBegin();
+        if (count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            for (long replayed = first; replayed < first + count; replayed++)
+            {
+                network.BeginReplayStep(replayed);
+                foreach (Schedule? schedule in schedules)
+                {
+                    schedule?.FixedPhase?.RunPredicted(step);
+                }
+
+                network.StepTaken();
+            }
+        }
+        finally
+        {
+            network.EndReplay();
         }
     }
 
@@ -758,6 +801,28 @@ public sealed partial class Schedule : IDisposable
     }
 
     /// <summary>
+    /// Makes <paramref name="system"/>, one of these <see cref="Fixed"/> systems, a predicted one, as
+    /// <see cref="AbyssSystemAttribute.Predicted"/> does: on a player's machine it sees only the copies that player predicts
+    /// (<see cref="NetMovement.Predicted"/>), and runs again over the steps since each time the server's state of a step
+    /// comes back different.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">These are not a schedule's <see cref="Fixed"/> systems.</exception>
+    public void Predict(SystemId system)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_phaseOf is null || _isInput)
+        {
+            throw new InvalidOperationException(
+                "Only a fixed system is predicted: add it with schedule.Fixed.Add, then call schedule.Fixed.Predict.");
+        }
+
+        ScheduledSystem scheduled = _systems[RequireIndex(system, nameof(system))];
+        scheduled.Predicted = true;
+        scheduled.Query?.SetPredicted(true);
+        _predicts = true;
+    }
+
+    /// <summary>
     /// Computes the execution plan from the conflict graph and any explicit ordering; the first run after a
     /// change does it, so call it to pay the cost, read <see cref="CriticalPathLength"/>, or find a cycle early.
     /// </summary>
@@ -907,6 +972,30 @@ public sealed partial class Schedule : IDisposable
 
         ApplyCommands();
         _frame++;
+    }
+
+    /// <summary>
+    /// Runs the predicted systems again for a step a replay takes, in order on the calling thread, with what they recorded
+    /// applied after: a step already counted, not counted again.
+    /// </summary>
+    private void RunPredicted(float deltaTime)
+    {
+        if (!_predicts)
+        {
+            return;
+        }
+
+        EnsureBuilt();
+        foreach (int index in _order)
+        {
+            ScheduledSystem system = _systems[index];
+            if (system.Predicted)
+            {
+                RunSystem(system, deltaTime, _frame);
+            }
+        }
+
+        ApplyCommands();
     }
 
     /// <summary>
@@ -1274,6 +1363,9 @@ public sealed partial class Schedule : IDisposable
         public SystemBody Body { get; } = body;
 
         public bool MarkChanged { get; } = markChanged;
+
+        /// <summary>Whether it is a predicted fixed system, run again in a replay; see <see cref="Predict"/>.</summary>
+        public bool Predicted { get; set; }
 
         /// <summary>Frames failed in a row; reset the moment the body returns normally.</summary>
         public int ConsecutiveFailures { get; set; }

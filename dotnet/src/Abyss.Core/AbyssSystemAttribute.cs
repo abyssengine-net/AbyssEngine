@@ -119,4 +119,30 @@ public sealed class AbyssSystemAttribute : Attribute
     /// </code>
     /// </remarks>
     public bool Input { get; set; }
+
+    /// <summary>
+    /// Whether the fixed system moves entities whose <see cref="Networked.Movement"/> is <see cref="NetMovement.Predicted"/>:
+    /// on a player's machine it moves the player's own copies at once, and runs again over the steps since each time the
+    /// server's state of a step comes back different. Only with <see cref="Fixed"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// On a player's machine it sees only the copies that player predicts, each with the input of its step; on a server, every
+    /// entity it matches, as any fixed system. So it moves an entity by its <see cref="NetInputAttribute"/> input and what is
+    /// copied of it - its Transform and its <see cref="ReplicatedAttribute"/> components - and nothing else: what it reads
+    /// of anything the server does not copy is not put right.
+    /// </para>
+    /// <para>
+    /// As it runs again, <see cref="GameNetwork.IsReplaying"/> is true: a sound, an effect or a spawn belongs in its first
+    /// run alone.
+    /// </para>
+    /// <code>
+    /// [AbyssSystem(Fixed = true, Predicted = true)]
+    /// private static void Move(ref Transform transform, in Steer steer, in SystemContext context)
+    /// {
+    ///     transform.Translation += new Vector3(steer.Move.X, 0f, steer.Move.Y) * 5f * context.DeltaTime;
+    /// }
+    /// </code>
+    /// </remarks>
+    public bool Predicted { get; set; }
 }

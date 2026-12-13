@@ -246,6 +246,24 @@ impl Inputs {
         Ok(())
     }
 
+    /// Writes the inputs `batch` holds, as committed, into `entities` alone, zero for a kind it has
+    /// none of: a step's inputs again, for a replay of it ([`super::prediction`]).
+    pub fn replay(&self, world: &mut World, batch: &[u8], entities: &[Entity]) {
+        for kind in &self.kinds {
+            let set = entries(batch)
+                .flatten()
+                .find(|(component, _)| *component as usize == kind.id.index())
+                .map(|(_, value)| value)
+                .filter(|value| value.len() == kind.size);
+            let value = set.unwrap_or(kind.zero.as_slice());
+            for &entity in entities {
+                if world.get_entity(entity).is_ok_and(|found| found.contains_id(kind.id)) {
+                    crate::snapshot::put_bytes(world, entity, kind.id, value);
+                }
+            }
+        }
+    }
+
     /// Keeps a player's step `step`'s inputs, which `batch` holds as committed, as they cross, to
     /// send the server: each field naming an entity as that entity's `Networked` id. A step
     /// numbered again - its clock set back - takes the place of those numbered after it.
