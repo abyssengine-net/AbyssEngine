@@ -79,6 +79,18 @@ internal static partial class Box2D
     [StructLayout(LayoutKind.Sequential)]
     public readonly record struct Vec2(float X, float Y);
 
+    /// <summary>
+    /// A body a player saw elsewhere than it is: <c>abyss_b2_seen</c>. Where it is now, turned by <see cref="Turn"/>
+    /// about the world's origin and then moved by <see cref="Shift"/>, is where the player saw it.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Seen
+    {
+        public BodyId Body;
+        public Vec2 Shift;
+        public Rot Turn;
+    }
+
     /// <summary>A rotation, its cosine and sine: <c>b2Rot</c>.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public readonly record struct Rot(float Cos, float Sin)
@@ -395,20 +407,20 @@ internal static partial class Box2D
 
     [LibraryImport(Library, EntryPoint = "abyss_b2_cast_ray")]
     [return: MarshalAs(UnmanagedType.U1)]
-    public static unsafe partial bool CastRay(WorldId world, float x, float y, float dx, float dy, ulong layers, [MarshalAs(UnmanagedType.U1)] bool triggers, [MarshalAs(UnmanagedType.U1)] bool inside, Hit* hit);
+    public static unsafe partial bool CastRay(WorldId world, float x, float y, float dx, float dy, ulong layers, [MarshalAs(UnmanagedType.U1)] bool triggers, [MarshalAs(UnmanagedType.U1)] bool inside, Seen* seen, int seenCount, Hit* hit);
 
     [LibraryImport(Library, EntryPoint = "abyss_b2_cast_ray_all")]
-    public static unsafe partial int CastRayAll(WorldId world, float x, float y, float dx, float dy, ulong layers, [MarshalAs(UnmanagedType.U1)] bool triggers, [MarshalAs(UnmanagedType.U1)] bool inside, Hit* hits, int capacity);
+    public static unsafe partial int CastRayAll(WorldId world, float x, float y, float dx, float dy, ulong layers, [MarshalAs(UnmanagedType.U1)] bool triggers, [MarshalAs(UnmanagedType.U1)] bool inside, Seen* seen, int seenCount, Hit* hits, int capacity);
 
     [LibraryImport(Library, EntryPoint = "abyss_b2_particle_cast_address")]
     public static partial nint ParticleCastAddress();
 
     [LibraryImport(Library, EntryPoint = "abyss_b2_cast_shape")]
     [return: MarshalAs(UnmanagedType.U1)]
-    public static unsafe partial bool CastShape(WorldId world, Vec2* points, int count, float radius, float dx, float dy, ulong layers, [MarshalAs(UnmanagedType.U1)] bool triggers, [MarshalAs(UnmanagedType.U1)] bool inside, Hit* hit);
+    public static unsafe partial bool CastShape(WorldId world, Vec2* points, int count, float radius, float dx, float dy, ulong layers, [MarshalAs(UnmanagedType.U1)] bool triggers, [MarshalAs(UnmanagedType.U1)] bool inside, Seen* seen, int seenCount, Hit* hit);
 
     [LibraryImport(Library, EntryPoint = "abyss_b2_overlap")]
-    public static unsafe partial int Overlap(WorldId world, Vec2* points, int count, float radius, ulong layers, [MarshalAs(UnmanagedType.U1)] bool triggers, ulong* entities, int capacity);
+    public static unsafe partial int Overlap(WorldId world, Vec2* points, int count, float radius, ulong layers, [MarshalAs(UnmanagedType.U1)] bool triggers, Seen* seen, int seenCount, ulong* entities, int capacity);
 
     // A character's capsule moved: the planes it meets, swept, and the plane solver's, Box2D's own.
 

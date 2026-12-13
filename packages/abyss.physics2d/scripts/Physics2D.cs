@@ -159,7 +159,7 @@ public sealed class Physics2D
     /// <param name="distance">How far it goes, in meters; as far as there is, left out.</param>
     /// <param name="layers">The layers whose colliders it can hit; every layer, left out.</param>
     public RaycastHit2D? Raycast(Vector2 origin, Vector2 direction, float distance = float.PositiveInfinity, LayerMask? layers = null) =>
-        Along(direction, distance, out Vector2 translation) ? _physics.CastRay(origin, translation, Mask(layers)) : null;
+        RaycastAsSeen(origin, direction, distance, layers, []);
 
     /// <summary>
     /// Every body a ray hits within <paramref name="distance"/> meters on <paramref name="layers"/>,
@@ -167,7 +167,7 @@ public sealed class Physics2D
     /// </summary>
     /// <inheritdoc cref="Raycast" path="/param"/>
     public RaycastHit2D[] RaycastAll(Vector2 origin, Vector2 direction, float distance = float.PositiveInfinity, LayerMask? layers = null) =>
-        Along(direction, distance, out Vector2 translation) ? _physics.CastRayAll(origin, translation, Mask(layers)) : [];
+        RaycastAllAsSeen(origin, direction, distance, layers, []);
 
     /// <summary>
     /// What a circle of <paramref name="radius"/> swept from <paramref name="origin"/> along
@@ -181,7 +181,7 @@ public sealed class Physics2D
     /// <param name="distance">How far it goes, in meters; as far as there is, left out.</param>
     /// <param name="layers">The layers whose colliders it can meet; every layer, left out.</param>
     public RaycastHit2D? CircleCast(Vector2 origin, float radius, Vector2 direction, float distance = float.PositiveInfinity, LayerMask? layers = null) =>
-        Along(direction, distance, out Vector2 translation) ? _physics.CastShape([origin], MathF.Abs(radius), translation, Mask(layers)) : null;
+        CircleCastAsSeen(origin, radius, direction, distance, layers, []);
 
     /// <summary>
     /// What a box of <paramref name="size"/>, turned <paramref name="angle"/> degrees anticlockwise,
@@ -195,7 +195,7 @@ public sealed class Physics2D
     /// <param name="distance">How far it goes, in meters; as far as there is, left out.</param>
     /// <param name="layers">The layers whose colliders it can meet; every layer, left out.</param>
     public RaycastHit2D? BoxCast(Vector2 origin, Vector2 size, float angle, Vector2 direction, float distance = float.PositiveInfinity, LayerMask? layers = null) =>
-        Along(direction, distance, out Vector2 translation) ? _physics.CastShape(Corners(origin, size, angle), 0f, translation, Mask(layers)) : null;
+        BoxCastAsSeen(origin, size, angle, direction, distance, layers, []);
 
     /// <summary>
     /// What a capsule of <paramref name="size"/>, its length along <paramref name="capsuleDirection"/>
@@ -209,34 +209,26 @@ public sealed class Physics2D
     /// <param name="direction">Which way it goes, of any length; none meets nothing.</param>
     /// <param name="distance">How far it goes, in meters; as far as there is, left out.</param>
     /// <param name="layers">The layers whose colliders it can meet; every layer, left out.</param>
-    public RaycastHit2D? CapsuleCast(Vector2 origin, Vector2 size, CapsuleDirection2D capsuleDirection, float angle, Vector2 direction, float distance = float.PositiveInfinity, LayerMask? layers = null)
-    {
-        if (!Along(direction, distance, out Vector2 translation))
-        {
-            return null;
-        }
-
-        (Vector2[] middles, float radius) = Capsule(origin, size, capsuleDirection, angle);
-        return _physics.CastShape(middles, radius, translation, Mask(layers));
-    }
+    public RaycastHit2D? CapsuleCast(Vector2 origin, Vector2 size, CapsuleDirection2D capsuleDirection, float angle, Vector2 direction, float distance = float.PositiveInfinity, LayerMask? layers = null) =>
+        CapsuleCastAsSeen(origin, size, capsuleDirection, angle, direction, distance, layers, []);
 
     /// <summary>The bodies whose colliders on <paramref name="layers"/> are at <paramref name="point"/>, each once.</summary>
     /// <param name="point">Where, in world space.</param>
     /// <param name="layers">The layers whose colliders are found; every layer, left out.</param>
-    public ulong[] OverlapPoint(Vector2 point, LayerMask? layers = null) => _physics.Overlap([point], 0f, Mask(layers));
+    public ulong[] OverlapPoint(Vector2 point, LayerMask? layers = null) => OverlapPointAsSeen(point, layers, []);
 
     /// <summary>The bodies whose colliders on <paramref name="layers"/> are in or touch a circle, each once.</summary>
     /// <param name="center">The circle's middle, in world space.</param>
     /// <param name="radius">Its radius, in meters.</param>
     /// <param name="layers">The layers whose colliders are found; every layer, left out.</param>
-    public ulong[] OverlapCircle(Vector2 center, float radius, LayerMask? layers = null) => _physics.Overlap([center], MathF.Abs(radius), Mask(layers));
+    public ulong[] OverlapCircle(Vector2 center, float radius, LayerMask? layers = null) => OverlapCircleAsSeen(center, radius, layers, []);
 
     /// <summary>The bodies whose colliders on <paramref name="layers"/> are in or touch a box, each once.</summary>
     /// <param name="center">The box's middle, in world space.</param>
     /// <param name="size">How wide and high it is, in meters.</param>
     /// <param name="angle">How far it is turned, in degrees anticlockwise.</param>
     /// <param name="layers">The layers whose colliders are found; every layer, left out.</param>
-    public ulong[] OverlapBox(Vector2 center, Vector2 size, float angle = 0f, LayerMask? layers = null) => _physics.Overlap(Corners(center, size, angle), 0f, Mask(layers));
+    public ulong[] OverlapBox(Vector2 center, Vector2 size, float angle = 0f, LayerMask? layers = null) => OverlapBoxAsSeen(center, size, angle, layers, []);
 
     /// <summary>The bodies whose colliders on <paramref name="layers"/> are in or touch a capsule, each once.</summary>
     /// <param name="center">The capsule's middle, in world space.</param>
@@ -244,10 +236,63 @@ public sealed class Physics2D
     /// <param name="capsuleDirection">Which way it is long, as a Capsule Collider 2D's.</param>
     /// <param name="angle">How far it is turned, in degrees anticlockwise.</param>
     /// <param name="layers">The layers whose colliders are found; every layer, left out.</param>
-    public ulong[] OverlapCapsule(Vector2 center, Vector2 size, CapsuleDirection2D capsuleDirection, float angle = 0f, LayerMask? layers = null)
+    public ulong[] OverlapCapsule(Vector2 center, Vector2 size, CapsuleDirection2D capsuleDirection, float angle = 0f, LayerMask? layers = null) =>
+        OverlapCapsuleAsSeen(center, size, capsuleDirection, angle, layers, []);
+
+    /// <summary>
+    /// The same queries as a player saw the world as they set their inputs for the step being taken: each entity the
+    /// server's network says they saw elsewhere (<see cref="NetServer.SeenBy"/>), with every collider of its bodies, is
+    /// found where they saw it, and the rest where it is. What a server checks a player's shot with, so it hits what was
+    /// under their crosshair on their screen. The same as these queries where the game does not serve, and for a host's
+    /// own player.
+    /// </summary>
+    /// <remarks>
+    /// Nothing in the world moves: each query asks of each body where it was seen. Ask from a fixed system: a player's
+    /// inputs say which moment of the server they saw, so a game whose controls cross as a component marked
+    /// <see cref="NetInputAttribute"/> has one, and a game with none has none. The first query of a step for a player
+    /// reaches the world, which a parallel slice may not: there, ask only for a player a system before it asked about.
+    /// </remarks>
+    /// <param name="player">Who.</param>
+    public SeenPhysics2D AsSeenBy(NetPlayer player) => new(this, player);
+
+    /// <summary>Where <paramref name="player"/> saw the server's entities, empty where nowhere else; see <see cref="NetServer.SeenBy"/>.</summary>
+    internal ReadOnlySpan<NetSeen> SeenBy(NetPlayer player) => _world.Network.Server.SeenBy(player);
+
+    internal RaycastHit2D? RaycastAsSeen(Vector2 origin, Vector2 direction, float distance, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        Along(direction, distance, out Vector2 translation) ? _physics.CastRay(origin, translation, Mask(layers), seen) : null;
+
+    internal RaycastHit2D[] RaycastAllAsSeen(Vector2 origin, Vector2 direction, float distance, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        Along(direction, distance, out Vector2 translation) ? _physics.CastRayAll(origin, translation, Mask(layers), seen) : [];
+
+    internal RaycastHit2D? CircleCastAsSeen(Vector2 origin, float radius, Vector2 direction, float distance, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        Along(direction, distance, out Vector2 translation) ? _physics.CastShape([origin], MathF.Abs(radius), translation, Mask(layers), seen) : null;
+
+    internal RaycastHit2D? BoxCastAsSeen(Vector2 origin, Vector2 size, float angle, Vector2 direction, float distance, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        Along(direction, distance, out Vector2 translation) ? _physics.CastShape(Corners(origin, size, angle), 0f, translation, Mask(layers), seen) : null;
+
+    internal RaycastHit2D? CapsuleCastAsSeen(Vector2 origin, Vector2 size, CapsuleDirection2D capsuleDirection, float angle, Vector2 direction, float distance, LayerMask? layers, ReadOnlySpan<NetSeen> seen)
+    {
+        if (!Along(direction, distance, out Vector2 translation))
+        {
+            return null;
+        }
+
+        (Vector2[] middles, float radius) = Capsule(origin, size, capsuleDirection, angle);
+        return _physics.CastShape(middles, radius, translation, Mask(layers), seen);
+    }
+
+    internal ulong[] OverlapPointAsSeen(Vector2 point, LayerMask? layers, ReadOnlySpan<NetSeen> seen) => _physics.Overlap([point], 0f, Mask(layers), seen);
+
+    internal ulong[] OverlapCircleAsSeen(Vector2 center, float radius, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        _physics.Overlap([center], MathF.Abs(radius), Mask(layers), seen);
+
+    internal ulong[] OverlapBoxAsSeen(Vector2 center, Vector2 size, float angle, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        _physics.Overlap(Corners(center, size, angle), 0f, Mask(layers), seen);
+
+    internal ulong[] OverlapCapsuleAsSeen(Vector2 center, Vector2 size, CapsuleDirection2D capsuleDirection, float angle, LayerMask? layers, ReadOnlySpan<NetSeen> seen)
     {
         (Vector2[] middles, float radius) = Capsule(center, size, capsuleDirection, angle);
-        return _physics.Overlap(middles, radius, Mask(layers));
+        return _physics.Overlap(middles, radius, Mask(layers), seen);
     }
 
     /// <summary>The Box2D world and its bodies, which this asks of.</summary>

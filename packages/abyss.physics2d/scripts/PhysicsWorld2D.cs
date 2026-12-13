@@ -253,6 +253,9 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     private const float Teleport = 2f;
 
     private readonly Dictionary<ulong, Body> _bodies = [];
+
+    /// <summary>What a query asked as a player saw the world hands Box2D, reused under the query lock.</summary>
+    private Box2D.Seen[] _seenBodies = new Box2D.Seen[16];
     private readonly HashSet<ulong> _seen = [];
     private readonly List<Body> _steered = [];
 
@@ -689,7 +692,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         _touching.ContainsKey(Pair(a, b)) || _inside.ContainsKey((a, b)) || _inside.ContainsKey((b, a));
 
     /// <summary>The nearest collider on <paramref name="layers"/> a ray from <paramref name="origin"/> along <paramref name="translation"/> hits.</summary>
-    internal unsafe RaycastHit2D? CastRay(Vector2 origin, Vector2 translation, LayerMask layers)
+    internal unsafe RaycastHit2D? CastRay(Vector2 origin, Vector2 translation, LayerMask layers, ReadOnlySpan<NetSeen> seen)
     {
         Box2D.Hit hit;
         bool found;
@@ -700,14 +703,18 @@ internal sealed partial class PhysicsWorld2D : IDisposable
                 return null;
             }
 
-            found = Box2D.CastRay(_world, origin.X, origin.Y, translation.X, translation.Y, layers.Bits, _queriesHitTriggers, _queriesStartInColliders, &hit);
+            int bodies = SeenBodies(seen);
+            fixed (Box2D.Seen* elsewhere = _seenBodies)
+            {
+                found = Box2D.CastRay(_world, origin.X, origin.Y, translation.X, translation.Y, layers.Bits, _queriesHitTriggers, _queriesStartInColliders, elsewhere, bodies, &hit);
+            }
         }
 
         return found ? HitOf(hit, translation) : null;
     }
 
     /// <summary>Every entity a ray hits on <paramref name="layers"/>, the nearest first, each once where it is first hit.</summary>
-    internal unsafe RaycastHit2D[] CastRayAll(Vector2 origin, Vector2 translation, LayerMask layers)
+    internal unsafe RaycastHit2D[] CastRayAll(Vector2 origin, Vector2 translation, LayerMask layers, ReadOnlySpan<NetSeen> seen)
     {
         var hits = new Box2D.Hit[16];
         int count;
@@ -718,17 +725,21 @@ internal sealed partial class PhysicsWorld2D : IDisposable
                 return [];
             }
 
-            fixed (Box2D.Hit* first = hits)
+            int bodies = SeenBodies(seen);
+            fixed (Box2D.Seen* elsewhere = _seenBodies)
             {
-                count = Box2D.CastRayAll(_world, origin.X, origin.Y, translation.X, translation.Y, layers.Bits, _queriesHitTriggers, _queriesStartInColliders, first, hits.Length);
-            }
-
-            if (count > hits.Length)
-            {
-                hits = new Box2D.Hit[count];
                 fixed (Box2D.Hit* first = hits)
                 {
-                    count = Box2D.CastRayAll(_world, origin.X, origin.Y, translation.X, translation.Y, layers.Bits, _queriesHitTriggers, _queriesStartInColliders, first, hits.Length);
+                    count = Box2D.CastRayAll(_world, origin.X, origin.Y, translation.X, translation.Y, layers.Bits, _queriesHitTriggers, _queriesStartInColliders, elsewhere, bodies, first, hits.Length);
+                }
+
+                if (count > hits.Length)
+                {
+                    hits = new Box2D.Hit[count];
+                    fixed (Box2D.Hit* first = hits)
+                    {
+                        count = Box2D.CastRayAll(_world, origin.X, origin.Y, translation.X, translation.Y, layers.Bits, _queriesHitTriggers, _queriesStartInColliders, elsewhere, bodies, first, hits.Length);
+                    }
                 }
             }
         }
@@ -749,7 +760,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     /// The nearest collider on <paramref name="layers"/> a shape - the hull of <paramref name="points"/>
     /// in world space, rounded by <paramref name="radius"/> - meets swept along <paramref name="translation"/>.
     /// </summary>
-    internal unsafe RaycastHit2D? CastShape(ReadOnlySpan<Vector2> points, float radius, Vector2 translation, LayerMask layers)
+    internal unsafe RaycastHit2D? CastShape(ReadOnlySpan<Vector2> points, float radius, Vector2 translation, LayerMask layers, ReadOnlySpan<NetSeen> seen)
     {
         Span<Box2D.Vec2> corners = stackalloc Box2D.Vec2[points.Length];
         for (int at = 0; at < points.Length; at++)
@@ -766,9 +777,11 @@ internal sealed partial class PhysicsWorld2D : IDisposable
                 return null;
             }
 
+            int bodies = SeenBodies(seen);
+            fixed (Box2D.Seen* elsewhere = _seenBodies)
             fixed (Box2D.Vec2* first = corners)
             {
-                found = Box2D.CastShape(_world, first, corners.Length, radius, translation.X, translation.Y, layers.Bits, _queriesHitTriggers, _queriesStartInColliders, &hit);
+                found = Box2D.CastShape(_world, first, corners.Length, radius, translation.X, translation.Y, layers.Bits, _queriesHitTriggers, _queriesStartInColliders, elsewhere, bodies, &hit);
             }
         }
 
@@ -779,7 +792,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     /// The entities whose colliders on <paramref name="layers"/> are in or touch a shape - the hull of
     /// <paramref name="points"/> in world space, rounded by <paramref name="radius"/> - each once.
     /// </summary>
-    internal unsafe ulong[] Overlap(ReadOnlySpan<Vector2> points, float radius, LayerMask layers)
+    internal unsafe ulong[] Overlap(ReadOnlySpan<Vector2> points, float radius, LayerMask layers, ReadOnlySpan<NetSeen> seen)
     {
         Span<Box2D.Vec2> corners = stackalloc Box2D.Vec2[points.Length];
         for (int at = 0; at < points.Length; at++)
@@ -796,11 +809,13 @@ internal sealed partial class PhysicsWorld2D : IDisposable
                 return [];
             }
 
+            int bodies = SeenBodies(seen);
+            fixed (Box2D.Seen* elsewhere = _seenBodies)
             fixed (Box2D.Vec2* first = corners)
             {
                 fixed (ulong* entities = found)
                 {
-                    count = Box2D.Overlap(_world, first, corners.Length, radius, layers.Bits, _queriesHitTriggers, entities, found.Length);
+                    count = Box2D.Overlap(_world, first, corners.Length, radius, layers.Bits, _queriesHitTriggers, elsewhere, bodies, entities, found.Length);
                 }
 
                 if (count > found.Length)
@@ -808,13 +823,49 @@ internal sealed partial class PhysicsWorld2D : IDisposable
                     found = new ulong[count];
                     fixed (ulong* entities = found)
                     {
-                        count = Box2D.Overlap(_world, first, corners.Length, radius, layers.Bits, _queriesHitTriggers, entities, found.Length);
+                        count = Box2D.Overlap(_world, first, corners.Length, radius, layers.Bits, _queriesHitTriggers, elsewhere, bodies, entities, found.Length);
                     }
                 }
             }
         }
 
         return [.. found.Take(Math.Min(count, found.Length)).Distinct()];
+    }
+
+    /// <summary>
+    /// The bodies of the entities a player saw elsewhere, into <see cref="_seenBodies"/>, each moved as its entity
+    /// moved from where the last step left it to where the player saw it: how many. Under the query lock.
+    /// </summary>
+    private int SeenBodies(ReadOnlySpan<NetSeen> seen)
+    {
+        int count = 0;
+        foreach (NetSeen entity in seen)
+        {
+            if (!_bodies.TryGetValue(entity.Entity, out Body? body))
+            {
+                continue;
+            }
+
+            // Moved as its entity moved since, whatever stands between the two; turned about Z alone, as every
+            // pose here is.
+            float angle = 2f * MathF.Atan2(entity.Rotation.Z, entity.Rotation.W);
+            Box2D.Rot turn = Box2D.Rot.Of(angle - body.Current.Angle);
+            Vector2 now = new(body.Current.X, body.Current.Y);
+            Vector2 turned = new((turn.Cos * now.X) - (turn.Sin * now.Y), (turn.Sin * now.X) + (turn.Cos * now.Y));
+            if (count == _seenBodies.Length)
+            {
+                Array.Resize(ref _seenBodies, _seenBodies.Length * 2);
+            }
+
+            _seenBodies[count++] = new Box2D.Seen
+            {
+                Body = body.Id,
+                Shift = new Box2D.Vec2(entity.Position.X - turned.X, entity.Position.Y - turned.Y),
+                Turn = turn,
+            };
+        }
+
+        return count;
     }
 
     /// <summary>Lets go of the Box2D world, and every body in it, particles left meeting it first.</summary>

@@ -16,6 +16,18 @@ public partial struct TestStride
     public float X;
 }
 
+/// <summary>A player's sight for one step: where along X its screen showed a crate, and how it showed a bar turned.</summary>
+[AbyssComponent]
+[NetInput]
+public partial struct TestSight
+{
+    /// <summary>The crate's X, in meters; zero before the player saw it.</summary>
+    public float CrateX;
+
+    /// <summary>The bar's angle, in radians anticlockwise.</summary>
+    public float BarAngle;
+}
+
 /// <summary>
 /// Physics 2D in a networked game: a server and a player in this process, over this machine's own network, each with
 /// Physics 2D and ground of its own in the same place; a character the player predicts, walked by its stride, and a
@@ -30,6 +42,12 @@ public sealed class NetworkedTests : IDisposable
 
     /// <summary>A body the server moves.</summary>
     private const string Crate = "prefabs/crate.prefab";
+
+    /// <summary>A bar four meters long the server turns.</summary>
+    private const string Bar = "prefabs/bar.prefab";
+
+    /// <summary>What a player aims with: no body, its sight its input.</summary>
+    private const string Gun = "prefabs/gun.prefab";
 
     /// <summary>The engine's own around a frame's systems, which a frame loop calls and a test of a package's has no other way to.</summary>
     private static readonly MethodInfo BeginFrame = typeof(GameNetwork).GetMethod("BeginFrame", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -77,6 +95,11 @@ public sealed class NetworkedTests : IDisposable
             ],
         });
         File.WriteAllText(Path.Combine(_root, Crate), SceneJson.ToJson(crate));
+        crate.Entities[0].Components[3] = new SceneComponent { Name = nameof(BoxCollider2D), Fields = [new SceneField("Size.X", [4]), new SceneField("Size.Y", [0.2])] };
+        File.WriteAllText(Path.Combine(_root, Bar), SceneJson.ToJson(crate));
+        var gun = new SceneDocument();
+        gun.Entities.Add(new SceneEntity { Id = 1, Name = "Gun", Components = [new SceneComponent { Name = "Networked" }, placed, new SceneComponent { Name = nameof(TestSight) }] });
+        File.WriteAllText(Path.Combine(_root, Gun), SceneJson.ToJson(gun));
 
         (_server, _serving) = Game();
         (_player, _playing) = Game();
@@ -97,6 +120,9 @@ public sealed class NetworkedTests : IDisposable
 
     /// <summary>A crate of each game's own, far off, which its predicted system pushes once a step.</summary>
     private Dictionary<World, ulong> FarCrates { get; } = [];
+
+    /// <summary>What the server's fixed system over each sight does, after Physics 2D's step.</summary>
+    private Action<SystemContext>? Sighted { get; set; }
 
     public void Dispose()
     {
@@ -220,6 +246,145 @@ public sealed class NetworkedTests : IDisposable
         Assert.Equal(3f, _player.ReadTransform(copy)!.Value.TranslationY);
     }
 
+    /// <summary>
+    /// A server checks a player's shot where the player's screen showed what the server moves, well behind where it is:
+    /// a crate that slides, found there by a ray, a circle and a point, which the same ray asked of the world as it is
+    /// misses; and a bar that turns, met by a ray down at its end as the player saw it turned.
+    /// </summary>
+    [Fact]
+    public void AShotHitsWhereItsPlayerSawWhatTheServerMoves()
+    {
+        ulong crate = Made(Crate, new Vector3(-20f, 3f, 0f));
+        Put(_server, crate, Body(_server, crate) with { Type = BodyType2D.Kinematic });
+        ulong bar = Made(Bar, new Vector3(10f, 3f, 0f));
+        Put(_server, bar, Body(_server, bar) with { Type = BodyType2D.Kinematic });
+        ulong gun = Made(Gun, new Vector3(0f, 8f, 0f));
+        NetPlayer shooter = _player.Network.Client.Player;
+        _server.Network.Server.SetOwner(gun, shooter);
+        Frames(() => Bodies(_player).Count == 2);
+        ulong crateCopy = Bodies(_player).Single(copy => Read<BoxCollider2D>(_player, copy).Size.X == 1f);
+        ulong barCopy = Bodies(_player).Single(copy => Read<BoxCollider2D>(_player, copy).Size.X == 4f);
+
+        _playing.Input.Add("Aim", [_player.Component<Rigidbody2D>().Read(), _player.Transform().Read()], context =>
+        {
+            var sight = new TestSight();
+            foreach (Chunk chunk in context.Chunks)
+            {
+                ReadOnlySpan<ulong> entities = chunk.Entities;
+                ReadOnlySpan<Transform> placed = chunk.GetReadOnlySpan<Transform>(1);
+                for (int at = 0; at < entities.Length; at++)
+                {
+                    if (entities[at] == crateCopy)
+                    {
+                        sight.CrateX = placed[at].TranslationX;
+                    }
+                    else if (entities[at] == barCopy)
+                    {
+                        sight.BarAngle = 2f * MathF.Atan2(placed[at].RotationZ, placed[at].RotationW);
+                    }
+                }
+            }
+
+            context.Network.SetInput(sight);
+        });
+
+        // A ray down a meter and a half along the bar from its middle meets its top this high, turned this far.
+        static float Top(float angle) => 3f + (1.5f * MathF.Tan(angle)) + (0.1f / MathF.Cos(angle));
+        Physics2D physics = _server.Services.Get<Physics2D>();
+        var shots = new List<(ulong? Crate, ulong? CrateNow, ulong? Circle, ulong[] Point, float Behind, float Saw, RaycastHit2D? Bar, RaycastHit2D? BarNow)>();
+        Sighted = context =>
+        {
+            foreach (Chunk chunk in context.Chunks)
+            {
+                TestSight sight = chunk.GetReadOnlySpan<TestSight>(0)[0];
+                if (sight.CrateX == 0f)
+                {
+                    continue;
+                }
+
+                SeenPhysics2D seen = physics.AsSeenBy(shooter);
+                Vector2 overCrate = new(sight.CrateX, 6f);
+                Vector2 overEnd = new(11.5f, 8f);
+                shots.Add((
+                    seen.Raycast(overCrate, -Vector2.UnitY, 10f)?.Entity,
+                    physics.Raycast(overCrate, -Vector2.UnitY, 10f)?.Entity,
+                    seen.CircleCast(overCrate, 0.1f, -Vector2.UnitY, 10f)?.Entity,
+                    seen.OverlapPoint(new Vector2(sight.CrateX, 3f)),
+                    X(_server, crate) - sight.CrateX,
+                    sight.BarAngle,
+                    seen.Raycast(overEnd, -Vector2.UnitY, 10f),
+                    physics.Raycast(overEnd, -Vector2.UnitY, 10f)));
+            }
+        };
+
+        // The crate goes ten meters a second, so a tenth of a second behind is a meter, more than it is wide; the bar
+        // turns thirty degrees a second, its end a tenth of a meter in a tenth of a second.
+        Put(_server, crate, Body(_server, crate) with { LinearVelocity = new Vector2(10f, 0f) });
+        Put(_server, bar, Body(_server, bar) with { AngularVelocity = 30f });
+        int taken = 0;
+        RealTimeFrames(() => ++taken == 80 || shots.Count >= 40);
+        Assert.True(shots.Count >= 20, $"the player fired {shots.Count} times");
+        foreach (var shot in shots[^20..])
+        {
+            Assert.InRange(shot.Behind, 0.8f, 6f);
+            Assert.Equal(crate, shot.Crate);
+            Assert.NotEqual(crate, shot.CrateNow);
+            Assert.Equal(crate, shot.Circle);
+            Assert.Contains(crate, shot.Point);
+            Assert.Equal(bar, shot.Bar?.Entity);
+            Assert.Equal(Top(shot.Saw), shot.Bar!.Value.Point.Y, 0.01f);
+            Assert.True(Math.Abs(shot.BarNow!.Value.Point.Y - Top(shot.Saw)) > 0.03f, $"the bar as it is was met at {shot.BarNow.Value.Point.Y}, as seen {Top(shot.Saw)}");
+        }
+    }
+
+    /// <summary>The server's instance of <paramref name="prefab"/>, made <paramref name="at"/>.</summary>
+    private ulong Made(string prefab, Vector3 at)
+    {
+        PrefabId loaded = _server.LoadPrefab(prefab);
+        Frames(() => _server.StateOf(loaded) == AssetState.Loaded);
+        CommandBuffer commands = _server.CreateCommandBuffer();
+        ulong made = commands.Instantiate(loaded, at, Quaternion.Identity);
+        _server.Apply(commands);
+        return made;
+    }
+
+    /// <summary>The networked entities with a body in <paramref name="world"/>.</summary>
+    private static List<ulong> Bodies(World world)
+    {
+        var found = new List<ulong>();
+        using Query query = world.CreateQuery(world.Networked().Read(), world.Component<Rigidbody2D>().Read());
+        using var chunks = query.Resolve();
+        foreach (var chunk in chunks)
+        {
+            found.AddRange(chunk.Entities.ToArray());
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// Frames of both games, a fixed step each, a step's time apart, until <paramref name="done"/> says so: what a
+    /// player's screen is behind its server by is the time a game's is.
+    /// </summary>
+    private void RealTimeFrames(Func<bool> done)
+    {
+        var clock = Stopwatch.StartNew();
+        for (int taken = 1; !done(); taken++)
+        {
+            foreach ((World world, Schedule schedule) in (ReadOnlySpan<(World, Schedule)>)[(_server, _serving), (_player, _playing)])
+            {
+                BeginFrame.Invoke(world.Network, null);
+                schedule.RunFixed(Step);
+                EndFrame.Invoke(world.Network, null);
+                world.RunBevyFrame();
+                world.Tick();
+            }
+
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), "it never came");
+            Thread.Sleep(TimeSpan.FromSeconds(Math.Max(0.0, (taken * Step) - clock.Elapsed.TotalSeconds)));
+        }
+    }
+
     /// <summary>A server's runner, the player's, and the player's copy of it, both standing on the ground and agreeing.</summary>
     private (ulong Made, ulong Copy) Runners()
     {
@@ -268,6 +433,7 @@ public sealed class NetworkedTests : IDisposable
         FixedJoint2D.Register(world);
         PlatformEffector2D.Register(world);
         TestStride.Register(world);
+        TestSight.Register(world);
         world.SceneLoader.Database = AssetDatabase.Open(_root);
         world.SceneLoader.Prefabs = new PrefabFolder(world.SceneLoader.Database);
 
@@ -304,6 +470,13 @@ public sealed class NetworkedTests : IDisposable
             }
         });
         schedule.Fixed.Predict(walk);
+        schedule.Fixed.Add("Sight", [world.Component<TestSight>().Read()], context =>
+        {
+            if (world == _server)
+            {
+                Sighted?.Invoke(context);
+            }
+        });
         schedule.Run(0f);
         return (world, schedule);
     }

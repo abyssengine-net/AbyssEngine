@@ -417,6 +417,302 @@ static bool abyss_started_inside( b2Vec2 normal, float fraction )
 	return fraction == 0.0f && normal.x == 0.0f && normal.y == 0.0f;
 }
 
+// A body a player saw elsewhere than it is: where it is now, turned by turn about the world's origin
+// and then moved by shift, is where the player saw it. What a query asks as a player saw the world.
+typedef struct abyss_b2_seen
+{
+	b2BodyId body;
+	b2Vec2 shift;
+	b2Rot turn;
+} abyss_b2_seen;
+
+// The bodies a player saw elsewhere than they are: a query asks of each where the player saw it, and
+// not where it is.
+typedef struct abyss_elsewhere
+{
+	const abyss_b2_seen* seen;
+	int count;
+} abyss_elsewhere;
+
+static bool abyss_is_elsewhere( abyss_elsewhere elsewhere, b2BodyId body )
+{
+	for ( int i = 0; i < elsewhere.count; ++i )
+	{
+		b2BodyId seen = elsewhere.seen[i].body;
+		if ( seen.index1 == body.index1 && seen.world0 == body.world0 && seen.generation == body.generation )
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+// Where the player saw a body: its transform now, turned and moved as it says. A body moves whole,
+// every shape of it with it.
+static b2Transform abyss_seen_transform( const abyss_b2_seen* seen )
+{
+	b2Transform now = b2Body_GetTransform( seen->body );
+	b2Transform then = { b2Add( b2RotateVector( seen->turn, now.p ), seen->shift ), b2NormalizeRot( b2MulRot( seen->turn, now.q ) ) };
+	return then;
+}
+
+// Whether a query of this filter asks of a shape: Box2D's own test (b2ShouldQueryCollide, shape.h).
+static bool abyss_queries( b2ShapeId shapeId, b2QueryFilter filter )
+{
+	b2Filter shape = b2Shape_GetFilter( shapeId );
+	return ( shape.categoryBits & filter.maskBits ) != 0 && ( shape.maskBits & filter.categoryBits ) != 0;
+}
+
+// What is asked of a shape of a body a player saw elsewhere, with the body's transform where the
+// player saw it.
+typedef void abyss_seen_ask( b2ShapeId shapeId, b2Transform transform, void* context );
+
+// Asks ask of each shape a query of this filter asks of, of each body a player saw elsewhere that
+// is in the world, where the player saw it.
+static void abyss_ask_elsewhere( abyss_elsewhere elsewhere, b2QueryFilter filter, abyss_seen_ask* ask, void* context )
+{
+	b2ShapeId some[16];
+	for ( int i = 0; i < elsewhere.count; ++i )
+	{
+		const abyss_b2_seen* seen = elsewhere.seen + i;
+		if ( b2Body_IsValid( seen->body ) == false || b2Body_IsEnabled( seen->body ) == false )
+		{
+			continue;
+		}
+
+		int count = b2Body_GetShapeCount( seen->body );
+		b2ShapeId* shapes = count <= 16 ? some : malloc( (size_t)count * sizeof( b2ShapeId ) );
+		if ( shapes == NULL )
+		{
+			continue;
+		}
+
+		count = b2Body_GetShapes( seen->body, shapes, count );
+		b2Transform transform = abyss_seen_transform( seen );
+		for ( int k = 0; k < count; ++k )
+		{
+			if ( abyss_queries( shapes[k], filter ) )
+			{
+				ask( shapes[k], transform, context );
+			}
+		}
+
+		if ( shapes != some )
+		{
+			free( shapes );
+		}
+	}
+}
+
+// A ray asked of one shape where its body has this transform: Box2D's own cast of one shape
+// (b2RayCastShape, shape.c), in the shape's space, given back in the world's.
+static b2CastOutput abyss_ray_shape( b2ShapeId shapeId, const b2RayCastInput* input, b2Transform transform )
+{
+	b2RayCastInput local = *input;
+	local.origin = b2InvTransformPoint( transform, input->origin );
+	local.translation = b2InvRotateVector( transform.q, input->translation );
+	b2CastOutput output = { 0 };
+	switch ( b2Shape_GetType( shapeId ) )
+	{
+		case b2_capsuleShape:
+		{
+			b2Capsule capsule = b2Shape_GetCapsule( shapeId );
+			output = b2RayCastCapsule( &local, &capsule );
+			break;
+		}
+		case b2_circleShape:
+		{
+			b2Circle circle = b2Shape_GetCircle( shapeId );
+			output = b2RayCastCircle( &local, &circle );
+			break;
+		}
+		case b2_polygonShape:
+		{
+			b2Polygon polygon = b2Shape_GetPolygon( shapeId );
+			output = b2RayCastPolygon( &local, &polygon );
+			break;
+		}
+		case b2_segmentShape:
+		{
+			b2Segment segment = b2Shape_GetSegment( shapeId );
+			output = b2RayCastSegment( &local, &segment, false );
+			break;
+		}
+		case b2_chainSegmentShape:
+		{
+			b2ChainSegment chain = b2Shape_GetChainSegment( shapeId );
+			output = b2RayCastSegment( &local, &chain.segment, true );
+			break;
+		}
+		default:
+			return output;
+	}
+
+	output.point = b2TransformPoint( transform, output.point );
+	output.normal = b2RotateVector( transform.q, output.normal );
+	return output;
+}
+
+// A swept shape asked of one shape where its body has this transform: Box2D's own cast of one shape
+// (b2ShapeCastShape, shape.c), in the shape's space, given back in the world's.
+static b2CastOutput abyss_cast_shape( b2ShapeId shapeId, const b2ShapeCastInput* input, b2Transform transform )
+{
+	b2ShapeCastInput local = *input;
+	for ( int i = 0; i < local.proxy.count; ++i )
+	{
+		local.proxy.points[i] = b2InvTransformPoint( transform, input->proxy.points[i] );
+	}
+
+	local.translation = b2InvRotateVector( transform.q, input->translation );
+	b2CastOutput output = { 0 };
+	switch ( b2Shape_GetType( shapeId ) )
+	{
+		case b2_capsuleShape:
+		{
+			b2Capsule capsule = b2Shape_GetCapsule( shapeId );
+			output = b2ShapeCastCapsule( &local, &capsule );
+			break;
+		}
+		case b2_circleShape:
+		{
+			b2Circle circle = b2Shape_GetCircle( shapeId );
+			output = b2ShapeCastCircle( &local, &circle );
+			break;
+		}
+		case b2_polygonShape:
+		{
+			b2Polygon polygon = b2Shape_GetPolygon( shapeId );
+			output = b2ShapeCastPolygon( &local, &polygon );
+			break;
+		}
+		case b2_segmentShape:
+		{
+			b2Segment segment = b2Shape_GetSegment( shapeId );
+			output = b2ShapeCastSegment( &local, &segment );
+			break;
+		}
+		case b2_chainSegmentShape:
+		{
+			b2ChainSegment chain = b2Shape_GetChainSegment( shapeId );
+			output = b2ShapeCastSegment( &local, &chain.segment );
+			break;
+		}
+		default:
+			return output;
+	}
+
+	output.point = b2TransformPoint( transform, output.point );
+	output.normal = b2RotateVector( transform.q, output.normal );
+	return output;
+}
+
+// A shape as Box2D measures how far it is from another (b2MakeShapeDistanceProxy, shape.c).
+static b2ShapeProxy abyss_shape_proxy( b2ShapeId shapeId )
+{
+	switch ( b2Shape_GetType( shapeId ) )
+	{
+		case b2_capsuleShape:
+		{
+			b2Capsule capsule = b2Shape_GetCapsule( shapeId );
+			return b2MakeProxy( &capsule.center1, 2, capsule.radius );
+		}
+		case b2_circleShape:
+		{
+			b2Circle circle = b2Shape_GetCircle( shapeId );
+			return b2MakeProxy( &circle.center, 1, circle.radius );
+		}
+		case b2_polygonShape:
+		{
+			b2Polygon polygon = b2Shape_GetPolygon( shapeId );
+			return b2MakeProxy( polygon.vertices, polygon.count, polygon.radius );
+		}
+		case b2_segmentShape:
+		{
+			b2Segment segment = b2Shape_GetSegment( shapeId );
+			return b2MakeProxy( &segment.point1, 2, 0.0f );
+		}
+		case b2_chainSegmentShape:
+		{
+			b2ChainSegment chain = b2Shape_GetChainSegment( shapeId );
+			return b2MakeProxy( &chain.segment.point1, 2, 0.0f );
+		}
+		default:
+		{
+			b2ShapeProxy none = { 0 };
+			return none;
+		}
+	}
+}
+
+// A query's own answer, asked of what Box2D finds but the bodies a player saw elsewhere, which are
+// asked of where the player saw them instead.
+typedef struct abyss_not_elsewhere
+{
+	abyss_elsewhere elsewhere;
+	b2CastResultFcn* fcn;
+	void* context;
+} abyss_not_elsewhere;
+
+static float abyss_cast_not_elsewhere( b2ShapeId shapeId, b2Vec2 point, b2Vec2 normal, float fraction, void* context )
+{
+	abyss_not_elsewhere* query = context;
+	if ( abyss_is_elsewhere( query->elsewhere, b2Shape_GetBody( shapeId ) ) )
+	{
+		return -1.0f;
+	}
+
+	return query->fcn( shapeId, point, normal, fraction, query->context );
+}
+
+// A ray or a swept shape asked of the shapes of the bodies a player saw elsewhere, each hit given to
+// the query's own answer as Box2D gives the world's, the cast clipped to what that returns
+// (RayCastCallback, world.c).
+typedef struct abyss_seen_cast
+{
+	b2RayCastInput ray;
+	b2ShapeCastInput shape;
+	b2CastResultFcn* fcn;
+	void* context;
+} abyss_seen_cast;
+
+static void abyss_answer_seen( abyss_seen_cast* cast, b2ShapeId shapeId, b2CastOutput output )
+{
+	if ( output.hit == false )
+	{
+		return;
+	}
+
+	float fraction = cast->fcn( shapeId, output.point, output.normal, output.fraction, cast->context );
+	if ( 0.0f <= fraction && fraction <= 1.0f )
+	{
+		cast->ray.maxFraction = fraction;
+		cast->shape.maxFraction = fraction;
+	}
+}
+
+static void abyss_ray_seen( b2ShapeId shapeId, b2Transform transform, void* context )
+{
+	abyss_seen_cast* cast = context;
+	abyss_answer_seen( cast, shapeId, abyss_ray_shape( shapeId, &cast->ray, transform ) );
+}
+
+static void abyss_cast_seen( b2ShapeId shapeId, b2Transform transform, void* context )
+{
+	abyss_seen_cast* cast = context;
+	abyss_answer_seen( cast, shapeId, abyss_cast_shape( shapeId, &cast->shape, transform ) );
+}
+
+// A ray asked of the world, the bodies a player saw elsewhere where the player saw them.
+static void abyss_cast_ray_seen( b2WorldId worldId, b2Vec2 origin, b2Vec2 translation, b2QueryFilter filter, abyss_elsewhere elsewhere,
+								 b2CastResultFcn* fcn, void* context, float* reached )
+{
+	abyss_not_elsewhere here = { elsewhere, fcn, context };
+	b2World_CastRay( worldId, origin, translation, filter, abyss_cast_not_elsewhere, &here );
+	abyss_seen_cast cast = { { origin, translation, reached != NULL && *reached < 1.0f ? *reached : 1.0f }, { 0 }, fcn, context };
+	abyss_ask_elsewhere( elsewhere, filter, abyss_ray_seen, &cast );
+}
+
 // The nearest hit so far, and whether what a query starts inside is hit.
 typedef struct abyss_nearest_query
 {
@@ -476,36 +772,53 @@ static float abyss_every( b2ShapeId shapeId, b2Vec2 point, b2Vec2 normal, float 
 }
 
 // The nearest shape on these layers a ray from here, this far along this translation, passes into,
-// what it starts inside among them or not: false where it passes into none.
+// what it starts inside among them or not: false where it passes into none. The bodies in seen are
+// passed into where a player saw them, not where they are.
 B2_API bool abyss_b2_cast_ray( b2WorldId worldId, float x, float y, float dx, float dy, uint64_t layers, bool triggers, bool inside,
-							   abyss_b2_hit* hit )
+							   const abyss_b2_seen* seen, int seenCount, abyss_b2_hit* hit )
 {
 	abyss_nearest_query query = { hit, inside };
 	hit->fraction = 2.0f;
-	b2World_CastRay( worldId, ( b2Vec2 ){ x, y }, ( b2Vec2 ){ dx, dy }, abyss_query_filter( layers, triggers ), abyss_nearest, &query );
+	abyss_elsewhere elsewhere = { seen, seen != NULL ? seenCount : 0 };
+	abyss_cast_ray_seen( worldId, ( b2Vec2 ){ x, y }, ( b2Vec2 ){ dx, dy }, abyss_query_filter( layers, triggers ), elsewhere, abyss_nearest,
+						 &query, &hit->fraction );
 	return hit->fraction <= 1.0f;
 }
 
 // Every shape on these layers a ray passes into, what it starts inside among them or not, in no
-// order, as many as there is room for written: how many there are.
+// order, as many as there is room for written: how many there are. The bodies in seen are passed
+// into where a player saw them, not where they are.
 B2_API int abyss_b2_cast_ray_all( b2WorldId worldId, float x, float y, float dx, float dy, uint64_t layers, bool triggers, bool inside,
-								  abyss_b2_hit* hits, int capacity )
+								  const abyss_b2_seen* seen, int seenCount, abyss_b2_hit* hits, int capacity )
 {
 	abyss_hits found = { hits, capacity, 0, inside };
-	b2World_CastRay( worldId, ( b2Vec2 ){ x, y }, ( b2Vec2 ){ dx, dy }, abyss_query_filter( layers, triggers ), abyss_every, &found );
+	abyss_elsewhere elsewhere = { seen, seen != NULL ? seenCount : 0 };
+	abyss_cast_ray_seen( worldId, ( b2Vec2 ){ x, y }, ( b2Vec2 ){ dx, dy }, abyss_query_filter( layers, triggers ), elsewhere, abyss_every,
+						 &found, NULL );
 	return found.count;
 }
 
-// The nearest shape on these layers a shape swept along this translation meets — the hull of up to
-// eight points where it starts, in world space, rounded by a radius — what it starts over among them
-// or not: false where it meets none.
+// The nearest shape on these layers a shape swept along this translation meets - the hull of up to
+// eight points where it starts, in world space, rounded by a radius - what it starts over among them
+// or not: false where it meets none. The bodies in seen are met where a player saw them, not where
+// they are.
 B2_API bool abyss_b2_cast_shape( b2WorldId worldId, const b2Vec2* points, int count, float radius, float dx, float dy, uint64_t layers,
-								 bool triggers, bool inside, abyss_b2_hit* hit )
+								 bool triggers, bool inside, const abyss_b2_seen* seen, int seenCount, abyss_b2_hit* hit )
 {
 	b2ShapeProxy proxy = b2MakeProxy( points, count, radius );
 	abyss_nearest_query query = { hit, inside };
 	hit->fraction = 2.0f;
-	b2World_CastShape( worldId, &proxy, ( b2Vec2 ){ dx, dy }, abyss_query_filter( layers, triggers ), abyss_nearest, &query );
+	abyss_elsewhere elsewhere = { seen, seen != NULL ? seenCount : 0 };
+	b2QueryFilter filter = abyss_query_filter( layers, triggers );
+	abyss_not_elsewhere here = { elsewhere, abyss_nearest, &query };
+	b2World_CastShape( worldId, &proxy, ( b2Vec2 ){ dx, dy }, filter, abyss_cast_not_elsewhere, &here );
+
+	// As b2World_CastShape asks: no encroaching on what it starts touching.
+	abyss_seen_cast cast = { { 0 }, { 0 }, abyss_nearest, &query };
+	cast.shape.proxy = proxy;
+	cast.shape.translation = ( b2Vec2 ){ dx, dy };
+	cast.shape.maxFraction = hit->fraction < 1.0f ? hit->fraction : 1.0f;
+	abyss_ask_elsewhere( elsewhere, filter, abyss_cast_seen, &cast );
 	return hit->fraction <= 1.0f;
 }
 
@@ -622,7 +935,7 @@ B2_API int32_t abyss_b2_particle_cast( void* context, const abyss_particle_cast*
 		}
 		else
 		{
-			met = abyss_b2_cast_ray( worldId, from.x, from.y, dx, dy, layers, false, false, &hit );
+			met = abyss_b2_cast_ray( worldId, from.x, from.y, dx, dy, layers, false, false, NULL, 0, &hit );
 		}
 
 		if ( met )
@@ -671,15 +984,57 @@ static bool abyss_overlapped( b2ShapeId shapeId, void* context )
 	return true;
 }
 
-// The entity of every shape on these layers over or touching a shape — the hull of up to eight
-// points in world space, rounded by a radius — one for each shape, as many as there is room for
-// written: how many there are.
+// The entities a shape overlaps but the bodies a player saw elsewhere, which are asked of where the
+// player saw them instead.
+typedef struct abyss_overlaps_here
+{
+	abyss_elsewhere elsewhere;
+	abyss_overlaps* found;
+} abyss_overlaps_here;
+
+static bool abyss_overlapped_here( b2ShapeId shapeId, void* context )
+{
+	abyss_overlaps_here* here = context;
+	return abyss_is_elsewhere( here->elsewhere, b2Shape_GetBody( shapeId ) ) || abyss_overlapped( shapeId, here->found );
+}
+
+// A shape over or touching a shape of a body a player saw elsewhere, where the player saw it.
+typedef struct abyss_seen_overlap
+{
+	b2ShapeProxy proxy;
+	abyss_overlaps* found;
+} abyss_seen_overlap;
+
+static void abyss_overlap_seen( b2ShapeId shapeId, b2Transform transform, void* context )
+{
+	abyss_seen_overlap* overlap = context;
+	b2DistanceInput input = { overlap->proxy, abyss_shape_proxy( shapeId ), b2Transform_identity, transform, true };
+	b2SimplexCache cache = { 0 };
+	b2DistanceOutput output = b2ShapeDistance( &input, &cache, NULL, 0 );
+
+	// Box2D's own tolerance (TreeOverlapCallback, world.c): a tenth of B2_LINEAR_SLOP, which it keeps
+	// to itself (constants.h), 0.005 of its length unit.
+	if ( output.distance <= 0.1f * 0.005f * b2GetLengthUnitsPerMeter() )
+	{
+		abyss_overlapped( shapeId, overlap->found );
+	}
+}
+
+// The entity of every shape on these layers over or touching a shape - the hull of up to eight
+// points in world space, rounded by a radius - one for each shape, as many as there is room for
+// written: how many there are. The bodies in seen are found where a player saw them, not where they
+// are.
 B2_API int abyss_b2_overlap( b2WorldId worldId, const b2Vec2* points, int count, float radius, uint64_t layers, bool triggers,
-							 uint64_t* entities, int capacity )
+							 const abyss_b2_seen* seen, int seenCount, uint64_t* entities, int capacity )
 {
 	b2ShapeProxy proxy = b2MakeProxy( points, count, radius );
 	abyss_overlaps found = { entities, capacity, 0 };
-	b2World_OverlapShape( worldId, &proxy, abyss_query_filter( layers, triggers ), abyss_overlapped, &found );
+	abyss_elsewhere elsewhere = { seen, seen != NULL ? seenCount : 0 };
+	b2QueryFilter filter = abyss_query_filter( layers, triggers );
+	abyss_overlaps_here here = { elsewhere, &found };
+	b2World_OverlapShape( worldId, &proxy, filter, abyss_overlapped_here, &here );
+	abyss_seen_overlap overlap = { proxy, &found };
+	abyss_ask_elsewhere( elsewhere, filter, abyss_overlap_seen, &overlap );
 	return found.count;
 }
 
