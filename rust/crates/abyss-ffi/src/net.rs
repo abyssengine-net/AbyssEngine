@@ -47,8 +47,8 @@ pub struct AbyssNetStats {
 /// [`ABYSS_NET_HOSTS`], on this computer's own address alone where it has [`ABYSS_NET_HERE_ONLY`],
 /// taking players of `protocol` alone; and only those with a connect token made with the
 /// `key_length` bytes at `key`, 32 of them, where there are any. Through the relay at `relay`,
-/// null-terminated UTF-8, too where it has [`ABYSS_NET_RELAYS`]: the engine's own for null or empty.
-/// Whatever the network did before is stopped first.
+/// null-terminated UTF-8, too where it has [`ABYSS_NET_RELAYS`], and in a browser always: the
+/// engine's own for null or empty. Whatever the network did before is stopped first.
 ///
 /// # Safety
 ///
@@ -79,7 +79,9 @@ pub unsafe extern "C" fn abyss_net_serve(
         };
         // SAFETY: as above.
         let relay = unsafe { optional_text(relay) }?;
-        let relay = (how & ABYSS_NET_RELAYS != 0).then_some(relay);
+        // A page cannot listen: in a browser it serves through the relay named, whatever it asked.
+        let relays = how & ABYSS_NET_RELAYS != 0 || cfg!(target_arch = "wasm32");
+        let relay = relays.then_some(relay);
         let mut random = [0u8; 32];
         abyss_core::encryption::fill_random(&mut random)?;
         // SAFETY: as above.

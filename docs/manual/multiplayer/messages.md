@@ -42,7 +42,7 @@ world.Network.JoinByCode(typedCode);
 | `Server.Relay` | What the relay is doing for the server: `Opening` for a moment, then `Open`. `Busy`, `Unreachable`, `Lost` or `OtherVersion` say why players cannot join by the code. |
 | `JoinByCode(code, token)` | Joins the game of a code, typed in any case, with spaces or dashes. A code of no game ends the join at once, with `DisconnectReason` `NoSuchGame`. |
 
-The relay passes on what the host and its players send each other without reading it, as it is encrypted between them. It takes up to 16 players a game, the host not counted. A game in a browser joins by a code as any other game does.
+The relay passes on what the host and its players send each other without reading it, as it is encrypted between them. It takes up to 16 players a game, the host not counted. A game in a browser joins by a code as any other game does, and hosts this way alone (see [Players in a browser](#players-in-a-browser)).
 
 A code is not a password: anyone who has it can join, as anyone with an address can. To let in only the players your backend chooses, give the host a key and each player a token (see [Who may join](#who-may-join)). A code works wherever players find each other, too: in a lobby of another service, or in a chat message.
 
@@ -50,9 +50,11 @@ A code is not a password: anyone who has it can join, as anyone with an address 
 
 A browser has no UDP, so a server also listens for WebSockets on the TCP port of the same number, 7777 unless you give another. A game in a browser joins every address over a WebSocket: `Join("play.example.com")` there opens `ws://play.example.com:7777`. A desktop player can join over one too, with a `ws://` address.
 
-A game in a browser whose page is opened with `?join=` - `https://example.com/game/?join=play.example.com` - joins that server as it starts, as `--join` does on a desktop: a link that plays on a server.
+A game in a browser whose page is opened with `?join=` - `https://example.com/game/?join=play.example.com` - joins that server as it starts, as `--join` does on a desktop: a link that plays on a server. With `?code=` it joins the game of that code through the relay, as `--code` does, and `?relay=` names another relay, as `--relay` does.
 
-A page served over https may open only `wss://`, which is encrypted by TLS. The server speaks plain `ws://`, so put a proxy with a certificate in front of it, such as Caddy or nginx, that passes WebSockets on. A game in a browser joins, and cannot host or serve: a page cannot listen.
+A page served over https may open only `wss://`, which is encrypted by TLS. The server speaks plain `ws://`, so put a proxy with a certificate in front of it, such as Caddy or nginx, that passes WebSockets on.
+
+A page cannot listen, so a game in a browser always hosts and serves through the relay alone, on no port, with `relay: true` or without: every player joins by the code.
 
 ## On phones
 

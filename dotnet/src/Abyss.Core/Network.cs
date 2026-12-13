@@ -171,7 +171,8 @@ public readonly record struct Received<T>(NetPlayer From, T Message)
 /// </para>
 /// <para>
 /// A server takes players over UDP, and over WebSockets on the TCP port of the same number, as a game in a browser has
-/// no UDP: desktop, mobile and browser players play together. A game in a browser joins, and cannot serve.
+/// no UDP: desktop, mobile and browser players play together. A game in a browser, which cannot listen, always hosts
+/// and serves through the relay alone.
 /// </para>
 /// <para>
 /// A host on a network at home is reached only by players on the same network, or after its router forwards the port.
@@ -269,7 +270,7 @@ public sealed unsafe class GameNetwork
     /// <summary>Whether it is doing anything.</summary>
     public bool IsActive => _mode != 0;
 
-    /// <summary>The port it serves on: the one the system picked where it was asked for port 0; 0 when it does not serve.</summary>
+    /// <summary>The port it serves on: the one the system picked where it was asked for port 0; 0 when it does not serve, or serves through a relay alone.</summary>
     public int Port { get; private set; }
 
     /// <summary>
@@ -288,7 +289,8 @@ public sealed unsafe class GameNetwork
     /// <param name="relay">
     /// Whether it hosts through the engine's relay too, for players who cannot reach this machine: a moment later the relay
     /// gives it a <see cref="NetServer.JoinCode"/>, which they join by with <see cref="JoinByCode"/> from anywhere. Players
-    /// on its own network still join at its address. The relay takes 16 players a game at most, its host not counted.
+    /// on its own network still join at its address. The relay takes 16 players a game at most, its host not counted. A
+    /// game in a browser, which cannot listen, always hosts through the relay alone, on no port.
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException">A port outside 0 to 65535, or no room for a player.</exception>
     /// <exception cref="AbyssException"><see cref="AbyssStatus.Network"/> where the port is another program's, or the relay's address names no machine.</exception>
@@ -301,7 +303,7 @@ public sealed unsafe class GameNetwork
     /// <param name="port">The port, on every network of this machine: <see cref="DefaultPort"/> unless it says; 0 for one the system picks.</param>
     /// <param name="maxPlayers">How many players at most.</param>
     /// <param name="key">Where it names one, only players with a <see cref="NetToken"/> made with it join; with none, anyone who plays the same version does.</param>
-    /// <param name="relay">Whether it serves through the engine's relay too, as <see cref="Host"/> does.</param>
+    /// <param name="relay">Whether it serves through the engine's relay too, as <see cref="Host"/> does; in a browser, always.</param>
     /// <exception cref="ArgumentOutOfRangeException">A port outside 0 to 65535, or no room for a player.</exception>
     /// <exception cref="AbyssException"><see cref="AbyssStatus.Network"/> where the port is another program's, or the relay's address names no machine.</exception>
     public void Serve(int port = DefaultPort, int maxPlayers = 8, NetKey? key = null, bool relay = false) => Start(port, maxPlayers, hosts: false, key, relay);

@@ -55,6 +55,7 @@
 //! ([`ENGINE_RELAY`]) unless the game names another: the relay gives it a code, told the C# as it
 //! changes ([`RELAY`]), and a player joins its game by the code ([`Network::join_code`]), through
 //! the relay, from wherever it plays. The players on its own network still join it at its address.
+//! A game in a browser, which cannot listen, serves through a relay alone, on a WebSocket to it.
 
 use std::io;
 use std::net::{SocketAddr, ToSocketAddrs};
@@ -65,7 +66,7 @@ use bevy_platform::time::Instant;
 use abyss_net::link::{Client, ClientId, ClientStatus, LinkSetup, Server, ServerEvent};
 use abyss_net::relay::{Code, HostingStatus, Refusal};
 use abyss_net::udp::{Conditions, UdpClient, UdpServer};
-use abyss_net::ws::WsClient;
+use abyss_net::ws::{WsClient, WsServer};
 use abyss_net::{
     Bytes, ChannelConfig, ConnectToken, ConnectionConfig, DefaultChannel, DisconnectReason, Key,
     MOST_TOKEN_DATA, NetworkInfo, SendType,
@@ -204,7 +205,7 @@ enum Role {
     #[default]
     Off,
     Server {
-        udp: Box<UdpServer>,
+        socket: Box<ServerSocket>,
         /// A host's own player.
         host: Option<ClientId>,
         /// What the host's own player sent the server, and what the server sent it.
@@ -264,7 +265,67 @@ impl ClientSocket {
     }
 }
 
-/// How a player reaches a server or a relay: over UDP at its address, or over a WebSocket.
+/// A server's socket: UDP, with WebSockets and a relay beside it; or a WebSocket to the relay it
+/// hosts through alone - a browser's always, as a page has no UDP and cannot listen.
+enum ServerSocket {
+    Udp(UdpServer),
+    Web(WsServer),
+}
+
+impl ServerSocket {
+    fn server(&mut self) -> &mut Server {
+        match self {
+            Self::Udp(udp) => udp.server(),
+            Self::Web(web) => web.server(),
+        }
+    }
+
+    fn read(&mut self, now: Duration) -> io::Result<()> {
+        match self {
+            Self::Udp(udp) => udp.read(now),
+            Self::Web(web) => web.read(now),
+        }
+    }
+
+    fn write(&mut self, now: Duration) {
+        match self {
+            Self::Udp(udp) => udp.write(now),
+            Self::Web(web) => web.write(now),
+        }
+    }
+
+    fn simulate(&mut self, conditions: Conditions) {
+        match self {
+            Self::Udp(udp) => udp.simulate(conditions),
+            Self::Web(web) => web.simulate(conditions),
+        }
+    }
+
+    fn leave_relay(&mut self) {
+        match self {
+            Self::Udp(udp) => udp.leave_relay(),
+            Self::Web(web) => web.leave_relay(),
+        }
+    }
+
+    fn relaying(&self) -> Option<HostingStatus> {
+        match self {
+            Self::Udp(udp) => udp.relaying(),
+            Self::Web(web) => web.relaying(),
+        }
+    }
+
+    /// The port it listens on; 0 for one through a relay alone, which listens on none.
+    fn port(&self) -> u16 {
+        match self {
+            Self::Udp(udp) => udp.local_addr().map_or(0, |address| address.port()),
+            Self::Web(_) => 0,
+        }
+    }
+}
+
+/// How a player reaches a server or a relay, or a server its relay: over UDP at its address, or over
+/// a WebSocket.
 enum Way {
     Udp(SocketAddr),
     Web(String),
@@ -343,11 +404,11 @@ impl Network {
     }
 
     /// The port a server listens on: the one the system picked where it was asked for any; 0 for a
-    /// player.
+    /// player, and for a server through a relay alone, which listens on none.
     #[must_use]
     pub fn port(&self) -> u16 {
         match &self.role {
-            Role::Server { udp, .. } => udp.local_addr().map_or(0, |address| address.port()),
+            Role::Server { socket, .. } => socket.port(),
             _ => 0,
         }
     }
@@ -356,8 +417,8 @@ impl Network {
     #[must_use]
     pub fn player_count(&mut self) -> u32 {
         match &mut self.role {
-            Role::Server { udp, host, .. } => {
-                udp.server().client_count() as u32 + u32::from(host.is_some())
+            Role::Server { socket, host, .. } => {
+                socket.server().client_count() as u32 + u32::from(host.is_some())
             }
             _ => 0,
         }
@@ -367,8 +428,13 @@ impl Network {
     /// [`serve_here_only`](Self::serve_here_only) said so - for up to `max_players`, its own among them where it
     /// `hosts`, taking players of `protocol` alone, and only those with a connect token made with
     /// `key` where it has one; through the relay at `relay` too where it names one, the engine's own
-    /// ([`ENGINE_RELAY`]) for an empty one; its secrets drawn from `random`, which the caller drew
-    /// from the platform. Whatever it did before is stopped first.
+    /// ([`ENGINE_RELAY`], [`ENGINE_RELAY_PAGE`] in a browser) for an empty one; its secrets drawn
+    /// from `random`, which the caller drew from the platform. Whatever it did before is stopped
+    /// first.
+    ///
+    /// Through a relay reached over a WebSocket - one whose address says `ws://` or `wss://` - it
+    /// serves through the relay alone, on no port. A game in a browser, which has no UDP and cannot
+    /// listen, always does, through the engine's own relay where it names none.
     ///
     /// # Errors
     ///
@@ -390,16 +456,17 @@ impl Network {
                 "a server has room for one player at least".to_owned(),
             ));
         }
-        if cfg!(target_arch = "wasm32") {
-            return Err(AbyssError::Network(
-                "a game in a browser cannot serve, as a page cannot listen: it joins a server"
-                    .to_owned(),
-            ));
-        }
-        let relay = match relay {
+        // A page cannot listen: a game in a browser serves through a relay whatever it asked.
+        let relay = relay.or(cfg!(target_arch = "wasm32").then_some(""));
+        let relay = match relay.map(str::trim) {
             Some(relay) => {
-                let relay = if relay.trim().is_empty() { ENGINE_RELAY } else { relay };
-                Some((relay.trim().to_owned(), resolved_ipv4(relay)?))
+                let relay = if relay.is_empty() { engine_relay() } else { relay };
+                // A server's UDP socket is on IPv4, so it reaches a relay there.
+                let way = match websocket_url(relay) {
+                    Some(url) => Way::Web(url),
+                    None => Way::Udp(resolved_ipv4(relay)?),
+                };
+                Some((relay.to_owned(), way))
             }
             None => None,
         };
@@ -410,11 +477,57 @@ impl Network {
         let setup = LinkSetup { protocol, connection: connection(), ..LinkSetup::default() };
         let mut server = Server::new(setup, remote as usize, key, random, Duration::ZERO);
         let host = hosts.then(|| server.reserve());
+        let mut socket = match relay {
+            Some((name, Way::Web(url))) => {
+                let web = WsServer::host_through(&url, server, Duration::ZERO, seed(random))
+                    .map_err(|why| {
+                        AbyssError::Network(format!("cannot reach the relay at {name}: {why}"))
+                    })?;
+                bevy_log::info!("hosting through the relay at {name}");
+                ServerSocket::Web(web)
+            }
+            relay => ServerSocket::Udp(self.bind_udp(port, server, relay)?),
+        };
+        socket.simulate(self.conditions);
+        let port = socket.port();
+
+        self.started = Some(Instant::now());
+        self.role = Role::Server {
+            socket: Box::new(socket),
+            host,
+            to_server: Vec::new(),
+            to_host: Vec::new(),
+            relay_told: None,
+        };
+        let on = if port == 0 { String::new() } else { format!(" on port {port}") };
+        if let Some(host) = host {
+            joined(&mut self.told, host, 0, &[]);
+            self.told.push(CONNECTED);
+            self.told.extend_from_slice(&host.to_le_bytes());
+            bevy_log::info!("hosting{on}, as player {host}");
+        } else {
+            bevy_log::info!("serving{on}");
+        }
+        Ok(())
+    }
+
+    /// `server` on a UDP socket at `port` of every network, or of this computer alone where
+    /// [`serve_here_only`](Self::serve_here_only) said so; with WebSockets on the TCP port of the
+    /// same number, and through `relay` too where it is one over UDP.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::Network`] where the port is taken, or the system will not give a socket.
+    fn bind_udp(
+        &self,
+        port: u16,
+        server: Server,
+        relay: Option<(String, Way)>,
+    ) -> AbyssResult<UdpServer> {
         let address =
             SocketAddr::from((if self.here_only { [127, 0, 0, 1] } else { [0, 0, 0, 0] }, port));
         let mut udp = UdpServer::bind(address, server)
             .map_err(|why| AbyssError::Network(format!("cannot serve on port {port}: {why}")))?;
-        udp.simulate(self.conditions);
         let port = udp.local_addr().map_or(port, |address| address.port());
         // A browser's players join over WebSockets, on the TCP port of the same number.
         #[cfg(not(target_arch = "wasm32"))]
@@ -428,28 +541,11 @@ impl Network {
                 "no WebSockets are listened for, so a browser's players cannot join: {why}"
             ),
         }
-        if let Some((name, at)) = &relay {
-            udp.host_through(*at, Duration::ZERO);
+        if let Some((name, Way::Udp(at))) = relay {
+            udp.host_through(at, Duration::ZERO);
             bevy_log::info!("hosting through the relay at {name}");
         }
-
-        self.started = Some(Instant::now());
-        self.role = Role::Server {
-            udp: Box::new(udp),
-            host,
-            to_server: Vec::new(),
-            to_host: Vec::new(),
-            relay_told: None,
-        };
-        if let Some(host) = host {
-            joined(&mut self.told, host, 0, &[]);
-            self.told.push(CONNECTED);
-            self.told.extend_from_slice(&host.to_le_bytes());
-            bevy_log::info!("hosting on port {port}, as player {host}");
-        } else {
-            bevy_log::info!("serving on port {port}");
-        }
-        Ok(())
+        Ok(udp)
     }
 
     /// Joins the server at `address` - `play.example.com:7777`, `192.168.1.20`, the port
@@ -517,11 +613,7 @@ impl Network {
             )));
         };
         let relay = relay.map(str::trim).filter(|relay| !relay.is_empty());
-        let relay = relay.unwrap_or(if cfg!(target_arch = "wasm32") {
-            ENGINE_RELAY_PAGE
-        } else {
-            ENGINE_RELAY
-        });
+        let relay = relay.unwrap_or(engine_relay());
         let way = Way::to(relay)?;
         self.stop();
 
@@ -556,12 +648,12 @@ impl Network {
         let now = self.now();
         match std::mem::take(&mut self.role) {
             Role::Off => {}
-            Role::Server { mut udp, .. } => {
+            Role::Server { mut socket, .. } => {
                 // Its goodbyes said at once, not held as a worse network would.
-                udp.simulate(Conditions::default());
-                udp.server().disconnect_all();
-                udp.write(now);
-                udp.leave_relay();
+                socket.simulate(Conditions::default());
+                socket.server().disconnect_all();
+                socket.write(now);
+                socket.leave_relay();
                 bevy_log::info!("stopped serving");
             }
             Role::Client { mut socket, .. } => {
@@ -580,8 +672,8 @@ impl Network {
     /// Lets `player` go, telling it so; nothing for a player the server does not have, or a host's
     /// own.
     pub fn kick(&mut self, player: ClientId) {
-        if let Role::Server { udp, .. } = &mut self.role {
-            udp.server().disconnect(player);
+        if let Role::Server { socket, .. } = &mut self.role {
+            socket.server().disconnect(player);
         }
     }
 
@@ -592,7 +684,7 @@ impl Network {
     pub fn stats(&mut self, player: ClientId) -> Option<NetworkInfo> {
         match &mut self.role {
             Role::Off => None,
-            Role::Server { udp, .. } => udp.server().network_info(player),
+            Role::Server { socket, .. } => socket.server().network_info(player),
             Role::Client { socket, .. } => Some(socket.client().network_info()),
         }
     }
@@ -610,9 +702,9 @@ impl Network {
 
         let read = match &mut self.role {
             Role::Off => Ok(()),
-            Role::Server { udp, host, to_server, to_host, relay_told } => {
-                let read = udp.read(now);
-                let relaying = udp.relaying();
+            Role::Server { socket, host, to_server, to_host, relay_told } => {
+                let read = socket.read(now);
+                let relaying = socket.relaying();
                 if relaying != *relay_told {
                     let code = match relaying {
                         Some(HostingStatus::Open(code)) => code.as_str().as_bytes().to_vec(),
@@ -624,7 +716,7 @@ impl Network {
                     self.received.extend_from_slice(&code);
                     *relay_told = relaying;
                 }
-                let server = udp.server();
+                let server = socket.server();
                 while let Some(event) = server.take_event() {
                     match event {
                         ServerEvent::Connected(player) => {
@@ -739,26 +831,28 @@ impl Network {
             let message = Bytes::copy_from_slice(message);
 
             match (&mut self.role, kind) {
-                (Role::Server { udp, host, to_server, to_host, .. }, _) => match (kind, target) {
-                    (TO_SERVER, _) if host.is_some() => to_server.push(message),
-                    (TO_PLAYER, Some(player)) if Some(player) == *host => to_host.push(message),
-                    (TO_PLAYER, Some(player)) => udp.server().send(player, channel, message),
-                    (TO_ALL, Some(except)) => {
-                        if host.is_some() && *host != Some(except) {
-                            to_host.push(message.clone());
+                (Role::Server { socket, host, to_server, to_host, .. }, _) => {
+                    match (kind, target) {
+                        (TO_SERVER, _) if host.is_some() => to_server.push(message),
+                        (TO_PLAYER, Some(player)) if Some(player) == *host => to_host.push(message),
+                        (TO_PLAYER, Some(player)) => socket.server().send(player, channel, message),
+                        (TO_ALL, Some(except)) => {
+                            if host.is_some() && *host != Some(except) {
+                                to_host.push(message.clone());
+                            }
+                            let except = (except != 0).then_some(except);
+                            socket.server().broadcast(channel, message, except);
                         }
-                        let except = (except != 0).then_some(except);
-                        udp.server().broadcast(channel, message, except);
+                        _ => {}
                     }
-                    _ => {}
-                },
+                }
                 (Role::Client { socket, .. }, TO_SERVER) => socket.client().send(channel, message),
                 _ => {}
             }
         };
 
         match &mut self.role {
-            Role::Server { udp, .. } => udp.write(now),
+            Role::Server { socket, .. } => socket.write(now),
             Role::Client { socket, .. } => socket.write(now),
             Role::Off => {}
         }
@@ -771,7 +865,7 @@ impl Network {
     pub fn simulate(&mut self, conditions: Conditions) {
         self.conditions = conditions;
         match &mut self.role {
-            Role::Server { udp, .. } => udp.simulate(conditions),
+            Role::Server { socket, .. } => socket.simulate(conditions),
             Role::Client { socket, .. } => socket.simulate(conditions),
             Role::Off => {}
         }
@@ -817,14 +911,14 @@ impl Network {
             }
             return;
         }
-        let Role::Server { udp, host, .. } = &mut self.role else {
+        let Role::Server { socket, host, .. } = &mut self.role else {
             return;
         };
         if !self.replication.due(now) {
             return;
         }
         let (gathered, told) = self.replication.gather(world, now);
-        let server = udp.server();
+        let server = socket.server();
         let connected: Vec<ClientId> =
             server.clients().filter(|player| Some(*player) != *host).collect();
         let (have, joined) = self.replication.audience(&connected);
@@ -936,6 +1030,12 @@ fn websocket_url(address: &str) -> Option<String> {
     }
     #[cfg(not(target_arch = "wasm32"))]
     None
+}
+
+/// The engine's own relay as this platform reaches it: over a WebSocket in a browser, over UDP
+/// elsewhere.
+fn engine_relay() -> &'static str {
+    if cfg!(target_arch = "wasm32") { ENGINE_RELAY_PAGE } else { ENGINE_RELAY }
 }
 
 /// `address` as the first machine it names, a numbered one, or one its name finds: the port

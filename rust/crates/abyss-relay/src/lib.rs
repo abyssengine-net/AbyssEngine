@@ -1,6 +1,7 @@
 //! The relay a game's players play through when they cannot reach its host: a host behind a home
-//! router, a player in a browser. Each side connects out to it - over UDP, or a WebSocket where it
-//! has no UDP - and it passes their datagrams along, sealed between them, reading none.
+//! router or in a browser, a player in a browser. Each side connects out to it - over UDP, or a
+//! WebSocket where it has no UDP - and it passes their datagrams along, sealed between them,
+//! reading none.
 //!
 //! Its protocol and its games are abyss-net's ([`abyss_net::relay`]); this is its sockets: UDP on a
 //! port, and WebSockets on the TCP port of the same number, which a proxy in front of it may answer
@@ -130,9 +131,20 @@ impl RelayServer {
             }
             relay.update(started.elapsed(), |to, datagram| send(socket, websockets, to, datagram));
         }
-        websockets.read(|from, datagram| arrived.push((from, datagram.to_vec())));
+        let mut closed = Vec::new();
+        websockets.read(
+            |from, datagram| arrived.push((from, datagram.to_vec())),
+            |from| {
+                closed.push(from);
+            },
+        );
         for (from, datagram) in arrived.drain(..) {
             relay.receive(from, &datagram, |to, datagram| send(socket, websockets, to, datagram));
+        }
+        // A page closed is its host's game over, or its player's place let go, at once rather than
+        // once it has been quiet too long.
+        for from in closed {
+            relay.gone(from, |to, datagram| send(socket, websockets, to, datagram));
         }
         websockets.flush();
         Ok(())

@@ -349,10 +349,11 @@ scripts.set("#engine", {
     return given ? new URL(given, location.href).href : null;
   },
 
-  // The server the page was opened to join as the game starts - ?join=, what --join is to a game on
-  // a desktop - or null.
-  joinAddress() {
-    return new URLSearchParams(location.search).get("join") || null;
+  // What the page was opened with for the game's network as it starts, as a desktop's command line
+  // says it - ?join= the server it joins, ?code= the game it joins through the relay, ?relay= a
+  // relay other than the engine's own - or null.
+  networkOption(name) {
+    return new URLSearchParams(location.search).get(name) || null;
   },
 });
 

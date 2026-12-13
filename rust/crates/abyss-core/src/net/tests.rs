@@ -408,7 +408,8 @@ fn addresses_and_ports() {
     assert!(matches!(resolved("no such machine.invalid"), Err(AbyssError::Network(_))));
 
     let (server, _) = served(false);
-    let Role::Server { udp, .. } = &server.role else { panic!("it serves") };
+    let Role::Server { socket, .. } = &server.role else { panic!("it serves") };
+    let ServerSocket::Udp(udp) = socket.as_ref() else { panic!("it serves on UDP") };
     assert!(udp.local_addr().unwrap().ip().is_loopback(), "on this computer alone, as asked");
     let mut another = here();
     let taken = another.serve(server.port(), 4, PROTOCOL, false, None, None, &[1; 32]);
@@ -469,37 +470,73 @@ fn a_worse_network_holds_what_is_sent() {
     }
 }
 
-/// A relay on this computer's own address: abyss-net's, on a UDP socket, pumped by hand.
+/// A relay on this computer's own address: abyss-net's, on a UDP socket and WebSockets, pumped by
+/// hand.
 struct LocalRelay {
     socket: std::net::UdpSocket,
+    websockets: abyss_net::ws::WebSockets,
     relay: abyss_net::relay::Relay,
     started: Instant,
+}
+
+/// Sends `datagram` to `to` as the relay program does: over its WebSocket for a side on one.
+fn relay_send(
+    socket: &std::net::UdpSocket,
+    websockets: &mut abyss_net::ws::WebSockets,
+    to: SocketAddr,
+    datagram: &[u8],
+) {
+    if abyss_net::ws::is_marked(&to) {
+        websockets.send(to, datagram);
+    } else {
+        let _ = socket.send_to(datagram, to);
+    }
 }
 
 impl LocalRelay {
     fn new() -> Self {
         let socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
         socket.set_nonblocking(true).unwrap();
+        let websockets = abyss_net::ws::WebSockets::bind("127.0.0.1:0".parse().unwrap()).unwrap();
         let limits = abyss_net::relay::Limits::default();
         let relay = abyss_net::relay::Relay::new(limits, &[4; 32], Duration::ZERO);
-        Self { socket, relay, started: Instant::now() }
+        Self { socket, websockets, relay, started: Instant::now() }
     }
 
     fn address(&self) -> String {
         self.socket.local_addr().unwrap().to_string()
     }
 
+    fn websocket_url(&self) -> String {
+        format!("ws://{}", self.websockets.local_addr().unwrap())
+    }
+
     fn pump(&mut self) {
-        let Self { socket, relay, started } = self;
-        relay.update(started.elapsed(), |to, datagram| {
-            let _ = socket.send_to(datagram, to);
-        });
+        let Self { socket, websockets, relay, started } = self;
+        relay
+            .update(started.elapsed(), |to, datagram| relay_send(socket, websockets, to, datagram));
         let mut buffer = [0u8; 2048];
         while let Ok((length, from)) = socket.recv_from(&mut buffer) {
             relay.receive(from, &buffer[..length], |to, datagram| {
-                let _ = socket.send_to(datagram, to);
+                relay_send(socket, websockets, to, datagram);
             });
         }
+        let (mut arrived, mut closed) = (Vec::new(), Vec::new());
+        websockets.read(
+            |from, datagram| arrived.push((from, datagram.to_vec())),
+            |from| {
+                closed.push(from);
+            },
+        );
+        for (from, datagram) in arrived {
+            relay.receive(from, &datagram, |to, datagram| {
+                relay_send(socket, websockets, to, datagram);
+            });
+        }
+        for from in closed {
+            relay.gone(from, |to, datagram| relay_send(socket, websockets, to, datagram));
+        }
+        websockets.flush();
     }
 }
 
@@ -557,6 +594,40 @@ fn a_player_joins_a_host_by_its_relay_code() {
     });
     assert!(told[0].contains(&Arrived::ToServer(2, b"through".to_vec())));
     assert!(!told[0].iter().any(|arrived| matches!(arrived, Arrived::Relay(..))), "told once");
+
+    host.stop();
+    relayed_frames(&mut relay, &mut [&mut player], |told| {
+        told[0].contains(&Arrived::Disconnected(2))
+    });
+    assert_eq!(relay.relay.games(), 0);
+}
+
+/// A host through a relay on a WebSocket, as a browser's always is, listens on no port and is given
+/// a code; a player joins by it, and is told as the host stops.
+#[test]
+fn a_host_through_a_relay_on_a_websocket_listens_on_no_port() {
+    let mut relay = LocalRelay::new();
+    let mut host = here();
+    host.serve(0, 4, PROTOCOL, true, None, Some(&relay.websocket_url()), &[1; 32]).unwrap();
+    assert_eq!((host.mode(), host.port()), (NetMode::Host, 0));
+    let told = relayed_frames(&mut relay, &mut [&mut host], |told| {
+        told[0].iter().any(|arrived| matches!(arrived, Arrived::Relay(2, _)))
+    });
+    let Some(Arrived::Relay(_, code)) =
+        told[0].iter().find(|arrived| matches!(arrived, Arrived::Relay(2, _)))
+    else {
+        panic!("{told:?}");
+    };
+
+    let mut player = Network::default();
+    player.join_code(code, Some(&relay.address()), PROTOCOL, None, &[2; 32]).unwrap();
+    relayed_frames(&mut relay, &mut [&mut host, &mut player], |told| {
+        told[0].contains(&Arrived::Joined(2)) && told[1].contains(&Arrived::Connected(2))
+    });
+    host.send(&Sending::default().for_player(2, 0, b"from a page").0).unwrap();
+    relayed_frames(&mut relay, &mut [&mut host, &mut player], |told| {
+        told[1].contains(&Arrived::ToClient(b"from a page".to_vec()))
+    });
 
     host.stop();
     relayed_frames(&mut relay, &mut [&mut player], |told| {

@@ -14,7 +14,7 @@ Start it with [`GameNetwork.Host`](abyss.core.gamenetwork.md#host), [`GameNetwor
 
 The frame's systems and the fixed systems ([`Schedule.Fixed`](abyss.core.schedule.md#fixed)) each read what arrived once: a frame's systems in the frame it arrived, as it is gone the frame after, and the fixed systems in the first step after it arrived, though a frame may take no step or several. Who joined and left, and whether this player just connected, are read the same way. A player of another version of the game - another Product, Version or engine - is refused.
 
-A server takes players over UDP, and over WebSockets on the TCP port of the same number, as a game in a browser has no UDP: desktop, mobile and browser players play together. A game in a browser joins, and cannot serve.
+A server takes players over UDP, and over WebSockets on the TCP port of the same number, as a game in a browser has no UDP: desktop, mobile and browser players play together. A game in a browser, which cannot listen, always hosts and serves through the relay alone.
 
 A host on a network at home is reached only by players on the same network, or after its router forwards the port. Hosted with `relay: true`, it is reached from anywhere through the engine's relay too, which gives it a code ([`NetServer.JoinCode`](abyss.core.netserver.md#joincode)) its players join by with [`GameNetwork.JoinByCode`](abyss.core.gamenetwork.md#joinbycode).
 
@@ -76,7 +76,7 @@ Whether it is doing anything.
 public int Port { get; private set; }
 ```
 
-The port it serves on: the one the system picked where it was asked for port 0; 0 when it does not serve.
+The port it serves on: the one the system picked where it was asked for port 0; 0 when it does not serve, or serves through a relay alone.
 
 ### Protocol
 
@@ -117,7 +117,7 @@ Serves on `port` and plays on it too: a host, its own player one of `maxPlayers`
 - `port`: The port, on every network of this machine: [`GameNetwork.DefaultPort`](abyss.core.gamenetwork.md#defaultport) unless it says; 0 for one the system picks.
 - `maxPlayers`: How many players at most, its own among them.
 - `key`: Where it names one, only players with a [`NetToken`](abyss.core.nettoken.md) made with it join; with none, anyone who plays the same version does.
-- `relay`: Whether it hosts through the engine's relay too, for players who cannot reach this machine: a moment later the relay gives it a [`NetServer.JoinCode`](abyss.core.netserver.md#joincode), which they join by with [`GameNetwork.JoinByCode`](abyss.core.gamenetwork.md#joinbycode) from anywhere. Players on its own network still join at its address. The relay takes 16 players a game at most, its host not counted.
+- `relay`: Whether it hosts through the engine's relay too, for players who cannot reach this machine: a moment later the relay gives it a [`NetServer.JoinCode`](abyss.core.netserver.md#joincode), which they join by with [`GameNetwork.JoinByCode`](abyss.core.gamenetwork.md#joinbycode) from anywhere. Players on its own network still join at its address. The relay takes 16 players a game at most, its host not counted. A game in a browser, which cannot listen, always hosts through the relay alone, on no port.
 
 **Exceptions**
 
@@ -137,7 +137,7 @@ Serves on `port` for `maxPlayers`, playing none of its own: a dedicated server. 
 - `port`: The port, on every network of this machine: [`GameNetwork.DefaultPort`](abyss.core.gamenetwork.md#defaultport) unless it says; 0 for one the system picks.
 - `maxPlayers`: How many players at most.
 - `key`: Where it names one, only players with a [`NetToken`](abyss.core.nettoken.md) made with it join; with none, anyone who plays the same version does.
-- `relay`: Whether it serves through the engine's relay too, as [`GameNetwork.Host`](abyss.core.gamenetwork.md#host) does.
+- `relay`: Whether it serves through the engine's relay too, as [`GameNetwork.Host`](abyss.core.gamenetwork.md#host) does; in a browser, always.
 
 **Exceptions**
 

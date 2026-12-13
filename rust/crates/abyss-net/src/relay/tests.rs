@@ -268,6 +268,27 @@ fn a_host_gives_up_on_a_relay_that_does_not_answer() {
     assert!((38..=42).contains(&asks), "{asks} asks in ten seconds");
 }
 
+/// A way to the relay cut off - a WebSocket that closed - is a game asked for not answered, and a
+/// game had lost; neither asks or says goodbye again.
+#[test]
+fn a_host_cut_off_from_its_relay_is_told() {
+    let mut asking = Hosting::new(Duration::ZERO);
+    asking.cut_off();
+    assert_eq!(asking.status(), HostingStatus::NoAnswer);
+
+    let mut wire = Wire::new(Limits::default());
+    let mut hosting = Hosting::new(Duration::ZERO);
+    wire.open(HOST, &mut hosting);
+    hosting.cut_off();
+    assert_eq!(hosting.status(), HostingStatus::Lost);
+    for cut in [&mut asking, &mut hosting] {
+        cut.cut_off();
+        assert!(cut.update(seconds(5.0)).is_none());
+        assert!(cut.bye().is_none());
+    }
+    assert_eq!((asking.status(), hosting.status()), (HostingStatus::NoAnswer, HostingStatus::Lost));
+}
+
 /// A side speaking another version of the protocol is refused as such.
 #[test]
 fn another_version_is_refused() {

@@ -20,13 +20,18 @@
 //! C#'s `ClientWebSocket`). Plain `ws://` either way on a desktop; a browser opens `wss://` too, whose
 //! TLS a proxy in front of the server answers. A connection that closes or fails is told the player at
 //! once ([`Client::lost`]) rather than after its timeout.
+//!
+//! # A host's
+//!
+//! [`WsServer`]: a server whose players all come through a relay, on one WebSocket to it - a
+//! browser's, as a page cannot listen. A connection to the relay that closes is its game lost.
 
 use std::io;
 use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
-use crate::link::Client;
-use crate::relay::{self, Code, Joining};
+use crate::link::{Client, Server};
+use crate::relay::{self, Code, Hosting, HostingStatus, Joining};
 use crate::udp::{Conditions, Held};
 
 /// What marks a WebSocket's player's address: its flow label, which no UDP player's has.
@@ -89,12 +94,13 @@ mod native {
 
     type Shaking = MidHandshake<ServerHandshake<TcpStream, NoCallback>>;
 
-    /// A server's WebSockets: the players connected over them, by their marked addresses, and the
-    /// connections still shaking hands.
+    /// A server's WebSockets: the players connected over them, by their marked addresses, the
+    /// connections still shaking hands, and those let go since they were last read.
     pub struct WebSockets {
         listener: TcpListener,
         shaking: Vec<(SocketAddr, Instant, Shaking)>,
         open: HashMap<SocketAddr, WebSocket<TcpStream>>,
+        gone: Vec<SocketAddr>,
     }
 
     impl std::fmt::Debug for WebSockets {
@@ -115,7 +121,7 @@ mod native {
         pub fn bind(address: SocketAddr) -> io::Result<Self> {
             let listener = TcpListener::bind(address)?;
             listener.set_nonblocking(true)?;
-            Ok(Self { listener, shaking: Vec::new(), open: HashMap::new() })
+            Ok(Self { listener, shaking: Vec::new(), open: HashMap::new(), gone: Vec::new() })
         }
 
         /// Where it listens.
@@ -135,8 +141,13 @@ mod native {
 
         /// Takes the connections waiting and carries their handshakes on, then hands each datagram
         /// that came to `deliver`, with the marked address of the player it came from. A connection
-        /// closed, failed or sending what is no datagram is let go.
-        pub fn read(&mut self, mut deliver: impl FnMut(SocketAddr, &[u8])) {
+        /// closed, failed or sending what is no datagram is let go, and handed to `closed`, as are
+        /// those let go as they were written to since the last read.
+        pub fn read(
+            &mut self,
+            mut deliver: impl FnMut(SocketAddr, &[u8]),
+            mut closed: impl FnMut(SocketAddr),
+        ) {
             let now = Instant::now();
             loop {
                 match self.listener.accept() {
@@ -182,19 +193,27 @@ mod native {
                 }
             }
 
+            let gone = &mut self.gone;
             self.open.retain(|&from, socket| {
-                loop {
+                let open = loop {
                     match socket.read() {
                         Ok(Message::Binary(datagram)) => deliver(from, &datagram),
                         Ok(Message::Ping(_) | Message::Pong(_) | Message::Frame(_)) => {}
-                        Ok(Message::Text(_) | Message::Close(_)) => return false,
+                        Ok(Message::Text(_) | Message::Close(_)) => break false,
                         Err(Error::Io(error)) if error.kind() == ErrorKind::WouldBlock => {
-                            return true;
+                            break true;
                         }
-                        Err(_) => return false,
+                        Err(_) => break false,
                     }
+                };
+                if !open {
+                    gone.push(from);
                 }
+                open
             });
+            for from in gone.drain(..) {
+                closed(from);
+            }
         }
 
         /// Sends `datagram` to the player at the marked address `to`, written as the next
@@ -209,16 +228,24 @@ mod native {
                 Err(Error::Io(error)) if error.kind() == ErrorKind::WouldBlock => {}
                 Err(_) => {
                     self.open.remove(&to);
+                    self.gone.push(to);
                 }
             }
         }
 
         /// Writes what each connection holds unsent, as much as the system takes now.
         pub fn flush(&mut self) {
-            self.open.retain(|_, socket| match socket.flush() {
-                Ok(()) => true,
-                Err(Error::Io(error)) => error.kind() == ErrorKind::WouldBlock,
-                Err(_) => false,
+            let gone = &mut self.gone;
+            self.open.retain(|&to, socket| {
+                let open = match socket.flush() {
+                    Ok(()) => true,
+                    Err(Error::Io(error)) => error.kind() == ErrorKind::WouldBlock,
+                    Err(_) => false,
+                };
+                if !open {
+                    gone.push(to);
+                }
+                open
             });
         }
     }
@@ -545,6 +572,117 @@ impl WsClient {
             self.socket.send(bye);
             self.socket.flush();
         }
+    }
+}
+
+/// A server hosting through a relay on a WebSocket to it: a browser's, as a page has no UDP and
+/// cannot listen. Every player of its game is the relay's.
+pub struct WsServer {
+    socket: Socket,
+    server: Server,
+    held: Held,
+    relay: Option<Hosting>,
+}
+
+impl std::fmt::Debug for WsServer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WsServer").field("server", &self.server).finish_non_exhaustive()
+    }
+}
+
+impl WsServer {
+    /// `server` hosting through the relay at `url`, on a WebSocket to it, asking it for a game from
+    /// `now`; its dice for a worse network rolled from `seed`.
+    ///
+    /// # Errors
+    ///
+    /// As [`WsClient::connect`].
+    pub fn host_through(url: &str, server: Server, now: Duration, seed: u64) -> io::Result<Self> {
+        Ok(Self {
+            socket: Socket::open(url)?,
+            server,
+            held: Held::new(seed),
+            relay: Some(Hosting::new(now)),
+        })
+    }
+
+    /// What its relay is doing for it; none once it left.
+    #[must_use]
+    pub fn relaying(&self) -> Option<HostingStatus> {
+        self.relay.as_ref().map(Hosting::status)
+    }
+
+    /// Tells its relay it leaves, ending its game there.
+    pub fn leave_relay(&mut self) {
+        if let Some(bye) = self.relay.take().as_ref().and_then(Hosting::bye) {
+            self.socket.send(bye);
+            self.socket.flush();
+        }
+    }
+
+    /// Makes its sending `conditions`: a worse network, or with the default, the network as it is,
+    /// what is held sent at once.
+    pub fn simulate(&mut self, conditions: Conditions) {
+        let Self { socket, held, relay, .. } = self;
+        held.make(conditions, |to, datagram| {
+            if let Some(framed) = relay.as_mut().and_then(|hosting| hosting.frame(to, datagram)) {
+                socket.send(framed);
+            }
+        });
+        socket.flush();
+    }
+
+    /// The server, for what is sent and what arrived.
+    pub fn server(&mut self) -> &mut Server {
+        &mut self.server
+    }
+
+    /// Moves the server's clock on to `now`, then reads what came from the relay, handing each
+    /// player's datagram to the server: what a frame does first. A connection to the relay that
+    /// closed or failed is its game lost ([`Hosting::cut_off`]).
+    ///
+    /// # Errors
+    ///
+    /// None yet: a WebSocket that fails is the relay's game lost, not the socket's error.
+    pub fn read(&mut self, now: Duration) -> io::Result<()> {
+        self.server.advance(now);
+        let Self { socket, server, relay, .. } = self;
+        let open = socket.read(|datagram| {
+            if let Some(hosting) = relay.as_mut() {
+                hosting.receive(datagram, |from, datagram| server.receive(from, datagram));
+            }
+        });
+        if !open && let Some(hosting) = relay.as_mut() {
+            hosting.cut_off();
+        }
+        Ok(())
+    }
+
+    /// Moves the server's clock on to `now` and sends what it packed, and what its relay is to be
+    /// asked: what a frame does last.
+    pub fn write(&mut self, now: Duration) {
+        self.server.update(now);
+        let Self { socket, server, held, relay } = self;
+        if let Some(ask) = relay.as_mut().and_then(|hosting| hosting.update(now)) {
+            socket.send(ask);
+        }
+        held.pass(now, server.take_datagrams(), |to, datagram| {
+            if let Some(framed) = relay.as_mut().and_then(|hosting| hosting.frame(to, datagram)) {
+                socket.send(framed);
+            }
+        });
+        socket.flush();
+    }
+
+    /// Reads, then moves the clock on and sends: a frame with nothing in between.
+    ///
+    /// # Errors
+    ///
+    /// As [`read`](Self::read).
+    pub fn pump(&mut self, now: Duration) -> io::Result<()> {
+        self.read(now)?;
+        self.write(now);
+        Ok(())
     }
 }
 

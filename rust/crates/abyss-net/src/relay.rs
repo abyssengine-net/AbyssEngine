@@ -1,6 +1,7 @@
 //! Players joining a server through a relay: what a game plays over when its players cannot reach
-//! its host - one behind a home router, or a player in a browser, which reaches only WebSockets -
-//! each side connecting out to the relay, which passes their datagrams along.
+//! its host - one behind a home router, or in a browser, which cannot listen - or the player is in
+//! a browser, which reaches only WebSockets: each side connecting out to the relay, which passes
+//! their datagrams along.
 //!
 //! # Who does what
 //!
@@ -346,6 +347,22 @@ impl Hosting {
     pub fn bye(&self) -> Option<&'static [u8]> {
         matches!(self.status, HostingStatus::Opening | HostingStatus::Open(_)).then_some(&[BYE])
     }
+
+    /// Takes the way to the relay as gone, as a WebSocket to it that closed or never opened: a game
+    /// it had is lost, and one it asked for not answered.
+    pub fn cut_off(&mut self) {
+        match self.status {
+            HostingStatus::Opening => {
+                self.status = HostingStatus::NoAnswer;
+                log::warn!("the relay could not be reached");
+            }
+            HostingStatus::Open(_) => {
+                self.status = HostingStatus::Lost;
+                log::warn!("the connection to the relay was lost");
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Where a player is in joining a game through a relay.
@@ -665,6 +682,12 @@ impl Relay {
             }
             _ => {}
         }
+    }
+
+    /// Takes the side at `from` as gone, as though it said goodbye: one whose WebSocket closed. A
+    /// host's game ends, its players told; a player's place is let go.
+    pub fn gone(&mut self, from: SocketAddr, send: impl FnMut(SocketAddr, &[u8])) {
+        self.receive(from, &[BYE], send);
     }
 
     fn open(

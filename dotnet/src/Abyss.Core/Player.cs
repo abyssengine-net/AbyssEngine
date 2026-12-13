@@ -221,7 +221,8 @@ public static class Player
     /// <see cref="GameNetwork.DefaultPort"/>, through the relay too with <c>--relay</c>; nothing for none.
     /// <c>--relay address</c> names a relay other than the engine's own, such as one on this computer. With
     /// <c>--ping milliseconds</c> and <c>--loss percent</c>, over a worse network made on purpose
-    /// (<see cref="GameNetwork.Simulate"/>). One that cannot start is said in the log, and the game plays on with no network.
+    /// (<see cref="GameNetwork.Simulate"/>). In a browser, its page's <c>?join=</c>, <c>?code=</c> and <c>?relay=</c> say
+    /// the same. One that cannot start is said in the log, and the game plays on with no network.
     /// </summary>
     internal static void StartNetwork(World world, IReadOnlyList<string> args)
     {
@@ -238,16 +239,16 @@ public static class Player
             }
 
             bool relays = args.Contains("--relay");
-            if (Named(args, "--relay") is { Length: > 0 } relay && !relay.StartsWith("--", StringComparison.Ordinal))
+            if ((Named(args, "--relay") ?? PageSays("relay")) is { Length: > 0 } relay && !relay.StartsWith("--", StringComparison.Ordinal))
             {
                 world.Network.RelayAddress = relay;
             }
 
-            if ((Named(args, "--join") ?? PageJoins()) is { Length: > 0 } address)
+            if ((Named(args, "--join") ?? PageSays("join")) is { Length: > 0 } address)
             {
                 world.Network.Join(address);
             }
-            else if (Named(args, "--code") is { Length: > 0 } code)
+            else if ((Named(args, "--code") ?? PageSays("code")) is { Length: > 0 } code)
             {
                 world.Network.JoinByCode(code);
             }
@@ -267,10 +268,11 @@ public static class Player
     }
 
     /// <summary>
-    /// The server a game in a browser joins as it starts, as its page's <c>?join=</c> names it - a link to play on a
-    /// server, as <c>--join</c> is on a desktop; null for none, or elsewhere than in a browser.
+    /// What a game in a browser's page says of its network as it starts, as the command line does on a desktop:
+    /// <c>?join=</c> the server it joins - a link to play on a server - <c>?code=</c> the game it joins through the relay,
+    /// <c>?relay=</c> a relay other than the engine's own. Null for none, or elsewhere than in a browser.
     /// </summary>
-    private static string? PageJoins()
+    private static string? PageSays(string option)
     {
         if (!Browser.IsHost)
         {
@@ -279,7 +281,7 @@ public static class Player
 
         try
         {
-            return JSCalls.Read(JSCalls.Call("#engine", "joinAddress", "[]"), JSCalls.ReadString);
+            return JSCalls.Read(JSCalls.Call("#engine", "networkOption", $"[\"{option}\"]"), JSCalls.ReadString);
         }
         catch (JSException)
         {

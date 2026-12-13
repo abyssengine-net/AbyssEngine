@@ -17,8 +17,8 @@
 //! - **Transports** ([`udp`], [`ws`]): a socket under a peer, moving its datagrams: UDP, and
 //!   WebSockets for a browser's players, which a server listens for beside its UDP socket.
 //! - **Relays** ([`relay`]): a server hosting through a relay, which gives it a code its players
-//!   join by, for players who cannot reach the server itself: what a relay reads, a host's and a
-//!   player's side of it, and the relay's own.
+//!   join by, for players who cannot reach the server itself, and for a host in a browser, which
+//!   cannot listen: what a relay reads, a host's and a player's side of it, and the relay's own.
 //!
 //! Time is the caller's: a [`std::time::Duration`] since whatever it counts from, handed to every
 //! call that needs one, so a test runs any clock it likes.

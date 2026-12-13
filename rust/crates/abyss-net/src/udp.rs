@@ -337,7 +337,8 @@ impl UdpServer {
         let Self { server, buffer, outlets, .. } = self;
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(websockets) = &mut outlets.websockets {
-            websockets.read(|from, datagram| server.receive(from, datagram));
+            // A player whose WebSocket closed is let go by its goodbye, or by its silence.
+            websockets.read(|from, datagram| server.receive(from, datagram), |_| {});
         }
         loop {
             match outlets.socket.recv_from(buffer) {

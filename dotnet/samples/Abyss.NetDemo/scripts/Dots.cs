@@ -30,8 +30,9 @@ public partial struct Spin
 
 /// <summary>
 /// Players on one field, each a dot. The server builds a dot for each player who joins and gives it to them; each player
-/// moves its own, and replication shows every dot to every player. H hosts, J joins this machine, Esc stops; or
-/// <c>--host</c>, <c>--serve</c> and <c>--join address</c> on the command line, which the engine takes itself.
+/// moves its own, and replication shows every dot to every player. H hosts - in a browser, which cannot listen, through
+/// the relay - J joins this machine, Esc stops; or <c>--host</c>, <c>--serve</c>, <c>--join address</c>,
+/// <c>--relay</c> and <c>--code code</c> on the command line, which the engine takes itself.
 /// </summary>
 public sealed class Dots : IPlugin
 {
