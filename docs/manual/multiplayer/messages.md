@@ -198,6 +198,7 @@ A host has both sides. What its own player and its server send each other never 
 | `RoundTripTime` | Seconds from a packet sent to its answer, smoothed. A ping in milliseconds is this times 1000. |
 | `PacketLoss` | The share of packets lost lately, 0 to 1. |
 | `BytesSentPerSecond`, `BytesReceivedPerSecond` | What the connection moves a second, lately. |
+| `CorrectionsPerSecond` | How many times, over the last second, a player put the copies it predicts where the server has them (see [Predicted movement](replication.md#predicted-movement)). None while its prediction agrees with the server, and none on a server. More than a few a second means the predicted systems move a copy otherwise than the server does. |
 
 ```csharp
 NetStats stats = context.Network.Client.Stats;

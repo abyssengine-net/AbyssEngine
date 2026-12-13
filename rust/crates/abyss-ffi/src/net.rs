@@ -41,6 +41,8 @@ pub struct AbyssNetStats {
     pub sent_per_second: f32,
     /// Bytes received a second, lately.
     pub received_per_second: f32,
+    /// How many times the player put right the copies it predicts, over the last second.
+    pub corrections: u32,
 }
 
 /// Serves on `port` for up to `max_players`, a host's own player among them where `how` has
@@ -277,14 +279,16 @@ pub unsafe extern "C" fn abyss_net_stats(
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
+        let mut network = handle.world.network()?;
+        // A server corrects nothing, so its players' records say none.
+        let corrections = network.corrections();
         let stats =
-            handle.world.network()?.stats(player).map_or_else(AbyssNetStats::default, |info| {
-                AbyssNetStats {
-                    round_trip: info.rtt as f32,
-                    packet_loss: info.packet_loss as f32,
-                    sent_per_second: info.bytes_sent_per_second as f32,
-                    received_per_second: info.bytes_received_per_second as f32,
-                }
+            network.stats(player).map_or_else(AbyssNetStats::default, |info| AbyssNetStats {
+                round_trip: info.rtt as f32,
+                packet_loss: info.packet_loss as f32,
+                sent_per_second: info.bytes_sent_per_second as f32,
+                received_per_second: info.bytes_received_per_second as f32,
+                corrections,
             });
         // SAFETY: as above.
         unsafe { write_out(out_stats, stats, "out_stats") }
@@ -565,7 +569,8 @@ mod tests {
         assert_eq!(core::mem::size_of::<AbyssNetState>(), 24);
         assert_eq!(core::mem::offset_of!(AbyssNetState, player), 8);
         assert_eq!(core::mem::offset_of!(AbyssNetState, players), 16);
-        assert_eq!(core::mem::size_of::<AbyssNetStats>(), 16);
+        assert_eq!(core::mem::size_of::<AbyssNetStats>(), 20);
         assert_eq!(core::mem::offset_of!(AbyssNetStats, received_per_second), 12);
+        assert_eq!(core::mem::offset_of!(AbyssNetStats, corrections), 16);
     }
 }

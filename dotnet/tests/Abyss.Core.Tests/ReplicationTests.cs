@@ -487,6 +487,8 @@ public sealed class ReplicationTests : IDisposable
 
         game.Steps(() => game.Agree && game.MineZ >= 1f);
         Assert.True(game.Replays > 0, "the steps since were run again");
+        Assert.True(game.Player.Network.Client.Stats.CorrectionsPerSecond > 0, "the player's stats count it");
+        Assert.Equal(0, game.Server.Network.Server.Stats(game.Player.Network.Client.Player).CorrectionsPerSecond);
         Assert.Equal(1f, game.MineZ, 3);
     }
 

@@ -38,6 +38,9 @@ public struct NativeNetStats
 
     /// <summary>Bytes received a second, lately.</summary>
     public float ReceivedPerSecond;
+
+    /// <summary>How many times the player put right the copies it predicts, over the last second.</summary>
+    public uint Corrections;
 }
 
 public static unsafe partial class AbyssFfi

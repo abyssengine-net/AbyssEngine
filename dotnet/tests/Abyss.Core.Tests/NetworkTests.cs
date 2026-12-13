@@ -650,8 +650,9 @@ public sealed class NetworkTests
         Assert.Equal(24, sizeof(NativeNetState));
         Assert.Equal(8, (int)Marshal.OffsetOf<NativeNetState>(nameof(NativeNetState.Player)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeNetState>(nameof(NativeNetState.Players)));
-        Assert.Equal(16, sizeof(NativeNetStats));
+        Assert.Equal(20, sizeof(NativeNetStats));
         Assert.Equal(12, (int)Marshal.OffsetOf<NativeNetStats>(nameof(NativeNetStats.ReceivedPerSecond)));
+        Assert.Equal(16, (int)Marshal.OffsetOf<NativeNetStats>(nameof(NativeNetStats.Corrections)));
     }
 
     private static List<Received<T>> Read<T>(ServerMessages<T> messages)

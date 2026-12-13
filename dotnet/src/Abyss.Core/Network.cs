@@ -151,7 +151,11 @@ public readonly record struct NetLeft(NetPlayer Player, NetLeaveReason Reason);
 /// <param name="PacketLoss">The share of packets lost lately, 0 to 1.</param>
 /// <param name="BytesSentPerSecond">Bytes sent a second, lately.</param>
 /// <param name="BytesReceivedPerSecond">Bytes received a second, lately.</param>
-public readonly record struct NetStats(float RoundTripTime, float PacketLoss, float BytesSentPerSecond, float BytesReceivedPerSecond);
+/// <param name="CorrectionsPerSecond">
+/// How many times, over the last second, a player put the copies it predicts where the server has them
+/// (<see cref="NetMovement.Predicted"/>): none while its prediction agrees with the server; on a server, none.
+/// </param>
+public readonly record struct NetStats(float RoundTripTime, float PacketLoss, float BytesSentPerSecond, float BytesReceivedPerSecond, int CorrectionsPerSecond);
 
 /// <summary>A message a server received, and the player who sent it.</summary>
 /// <typeparam name="T">The message.</typeparam>
@@ -789,7 +793,7 @@ public sealed unsafe partial class GameNetwork
     {
         NativeNetStats stats;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_stats(_world.CheckedHandle, player, &stats));
-        return new NetStats(stats.RoundTrip, stats.PacketLoss, stats.SentPerSecond, stats.ReceivedPerSecond);
+        return new NetStats(stats.RoundTrip, stats.PacketLoss, stats.SentPerSecond, stats.ReceivedPerSecond, (int)stats.Corrections);
     }
 
     /// <summary>Where the entry after the one at <paramref name="at"/> begins.</summary>
