@@ -8,10 +8,10 @@ namespace Abyss.Core;
 /// </summary>
 /// <remarks>
 /// Put it on a struct that wraps such a number, or on a component's field that holds one as a plain number. The field
-/// is hinted so (<see cref="FieldHint.ProcessLocal"/>), so whatever copies a component to another copy of the game - its
-/// replication to other players - does not copy the number as it is: an entity and a shared text it translates, and the
-/// rest it leaves out. It costs nothing while the game runs: the build reads it, and the hint is one flag a component's
-/// type keeps.
+/// is hinted so (<see cref="FieldHint.ProcessLocal"/>). A network copies bytes, and names an <see cref="EntityRef"/>'s
+/// entity as each copy of the game knows it; the build warns of any other such number in a message, a replicated
+/// component or an input (ABYSS075, ABYSS076, ABYSS077), which the other side would read as something else. It costs
+/// nothing while the game runs: the build reads it, and the hint is one flag a component's type keeps.
 /// </remarks>
 /// <example>
 /// <code>
