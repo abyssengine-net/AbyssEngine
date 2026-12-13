@@ -49,7 +49,12 @@
         "Networked": {
           "movement": "Predicted"
         },
-        "Abyss.NetDemo.Steer": {}
+        "Abyss.NetDemo.Steer": {},
+        "Abyss.Physics3D.Rigidbody3D": {
+          "Type": 1
+        },
+        "Abyss.Physics3D.SphereCollider3D": {},
+        "Abyss.Physics3D.CharacterController3D": {}
       }
     },
     {

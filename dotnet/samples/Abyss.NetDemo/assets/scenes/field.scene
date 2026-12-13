@@ -16,6 +16,22 @@
       ],
       "metallic": 0,
       "roughness": 0.9
+    },
+    {
+      "name": "Cube",
+      "kind": "mesh"
+    },
+    {
+      "name": "wall",
+      "kind": "material",
+      "color": [
+        0.55,
+        0.57,
+        0.6,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.8
     }
   ],
   "entities": [
@@ -59,6 +75,74 @@
       "transform": {
         "scale.x": 12,
         "scale.z": 12
+      },
+      "components": {
+        "Abyss.Physics3D.BoxCollider3D": {
+          "Size.X": 1,
+          "Size.Y": 0.2,
+          "Size.Z": 1,
+          "Offset.Y": -0.1
+        }
+      }
+    },
+    {
+      "name": "East Wall",
+      "mesh": "Cube",
+      "material": "wall",
+      "transform": {
+        "translation.x": 6.25,
+        "translation.y": 0.75,
+        "scale.x": 0.5,
+        "scale.y": 1.5,
+        "scale.z": 13
+      },
+      "components": {
+        "Abyss.Physics3D.BoxCollider3D": {}
+      }
+    },
+    {
+      "name": "West Wall",
+      "mesh": "Cube",
+      "material": "wall",
+      "transform": {
+        "translation.x": -6.25,
+        "translation.y": 0.75,
+        "scale.x": 0.5,
+        "scale.y": 1.5,
+        "scale.z": 13
+      },
+      "components": {
+        "Abyss.Physics3D.BoxCollider3D": {}
+      }
+    },
+    {
+      "name": "North Wall",
+      "mesh": "Cube",
+      "material": "wall",
+      "transform": {
+        "translation.y": 0.75,
+        "translation.z": -6.25,
+        "scale.x": 12,
+        "scale.y": 1.5,
+        "scale.z": 0.5
+      },
+      "components": {
+        "Abyss.Physics3D.BoxCollider3D": {}
+      }
+    },
+    {
+      "name": "South Wall",
+      "mesh": "Cube",
+      "material": "wall",
+      "transform": {
+        "translation.y": 0.75,
+        "translation.z": 6.25,
+        "scale.x": 12,
+        "scale.y": 1.5,
+        "scale.z": 0.5
+      },
+      "components": {
+        "Abyss.Physics3D.BoxCollider3D": {}
       }
     },
     {
