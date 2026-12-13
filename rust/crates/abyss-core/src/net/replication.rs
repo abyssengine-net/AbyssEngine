@@ -66,6 +66,11 @@
 //! [`SCENES_TOLD`](super::SCENES_TOLD) batch entry, which loads the scenes it lacks and unloads those
 //! the server no longer has, so the players are in the server's levels.
 //!
+//! # Spawned ahead
+//!
+//! An instance a player's press spawns, such as a thrown ball, is made in that player's game at
+//! once, and made the server's copy as the server's comes: see [`ahead`].
+//!
 //! # Moved by its owner
 //!
 //! An entity whose [`Networked::movement`] is [`NetMovement::Owner`] is moved by its owner: the owner's copy keeps
@@ -177,6 +182,26 @@ pub struct Predicting;
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NetPrefab(pub [u64; 2]);
 
+/// Marks, on a server, an instance its owner's game spawned ahead of it ([`ahead`]): the player, and
+/// which of that player's spawns it was, which the player finds its own by.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NetAhead {
+    /// The player who spawned it, by the server's number for them.
+    pub owner: u64,
+    /// Which of their spawns it was.
+    pub made: Made,
+}
+
+/// Which of a player's spawns of a prefab an instance is: the same in the player's game and on its
+/// server, as both take the step with the same inputs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Made {
+    /// The step it was spawned in, by the number the player and the server share.
+    pub step: u64,
+    /// How many of the prefab the player spawned in that step before it.
+    pub nth: u32,
+}
+
 /// How many times a second, at most, a server sends what changed.
 pub const RATE: f64 = 60.0;
 
@@ -228,6 +253,16 @@ struct Origin {
     kind: Kind,
     /// A prefab's identity, by its two halves; or what the place is under, and the place.
     key: [u64; 2],
+    /// Which of its owner's spawns an instance is, where its owner's game spawned it ahead and it is
+    /// still theirs: what the owner finds the one it made by.
+    ahead: Option<Made>,
+}
+
+impl Origin {
+    /// Where an entity comes from that no one spawned ahead.
+    fn of(kind: Kind, key: [u64; 2]) -> Self {
+        Self { kind, key, ahead: None }
+    }
 }
 
 /// How a player has its copy of an entity.
@@ -383,6 +418,18 @@ struct Session {
     /// snapshot read says, by the copy's number: what its prediction is checked against, and put
     /// back to where it is wrong, rather than written as they arrive.
     heard: HashMap<u64, Values>,
+
+    /// A spawn ahead asked for, until the C# says which entity it made for it.
+    asked: Option<ahead::Asked>,
+    /// A server's instances spawned ahead and not built yet, each with its mark.
+    marking: Vec<(Entity, NetAhead)>,
+    /// A player's instances spawned ahead that are not the server's copies yet.
+    stand_ins: Vec<ahead::StandIn>,
+    /// How many stand-ins a player made: what the next is numbered by.
+    stand_ins_made: u64,
+    /// The stand-ins that became the server's copies since this was last asked: each one's number
+    /// as a stand-in, and the server's.
+    adopted: Vec<(u64, u64)>,
 }
 
 /// A server's entities copied, as they are now: each one's number, where it comes from, and its
@@ -499,6 +546,8 @@ impl Replication {
             // `reserve`). Forgotten once the id names nothing.
             world.entities().get(entity).is_ok()
         });
+        // The same for an instance spawned ahead, marked as it is built.
+        session.marking.retain(|(entity, _)| world.entities().get(*entity).is_ok());
 
         // Every networked entity numbered first, so one under another is found by that one's.
         let mut numbered: Vec<Mut<Networked>> = Vec::new();
@@ -518,15 +567,20 @@ impl Replication {
         let mut origins: Vec<(Entity, Origin)> = world
             .query_filtered::<(Entity, &NetPrefab), With<Networked>>()
             .iter(world)
-            .map(|(entity, prefab)| (entity, Origin { kind: Kind::Prefab, key: prefab.0 }))
+            .map(|(entity, prefab)| (entity, Origin::of(Kind::Prefab, prefab.0)))
             .collect();
         origins.extend(identify(world));
 
         let mut found: Vec<(Entity, Networked, Origin)> = Vec::with_capacity(origins.len());
-        for (entity, origin) in origins {
+        for (entity, mut origin) in origins {
             let Some(&networked) = world.get::<Networked>(entity) else {
                 continue;
             };
+            // Its mark goes while it is its spawner's: given to another, it is no stand-in of theirs.
+            origin.ahead = world
+                .get::<NetAhead>(entity)
+                .filter(|ahead| ahead.owner == networked.owner)
+                .map(|ahead| ahead.made);
             found.push((entity, networked, origin));
             session.entities.insert(networked.id, entity);
         }
@@ -757,17 +811,24 @@ impl Replication {
                 (id, waited, carried, cost)
             })
             .collect();
-        // What the player predicts first, whatever waited longer: a prediction is checked against
-        // each snapshot as a whole, so one that left it out would be wrong of it.
-        let ahead: HashSet<u64> = gathered
+        // What the player predicts or spawned ahead first, whatever waited longer: a prediction is
+        // checked against each snapshot as a whole, so one that left it out would be wrong of it,
+        // and a stand-in a snapshot of its step leaves out is taken for one never made.
+        let mut predicts = false;
+        let first: HashSet<u64> = gathered
             .entities
             .iter()
-            .filter(|(_, _, values)| networked_of(values).is_some_and(|n| n.predicted_by(player)))
+            .filter(|(_, origin, values)| {
+                networked_of(values).is_some_and(|n| {
+                    predicts |= n.predicted_by(player);
+                    n.predicted_by(player) || (origin.ahead.is_some() && n.owner == player)
+                })
+            })
             .map(|(id, _, _)| *id)
             .collect();
         waiting.sort_unstable_by(|a, b| {
-            let first = |id: &u64| !ahead.contains(id);
-            first(&a.0).cmp(&first(&b.0)).then(b.1.cmp(&a.1)).then(a.0.cmp(&b.0))
+            let later = |id: &u64| !first.contains(id);
+            later(&a.0).cmp(&later(&b.0)).then(b.1.cmp(&a.1)).then(a.0.cmp(&b.0))
         });
         let mut carried = must;
         let mut still = HashMap::new();
@@ -782,7 +843,7 @@ impl Replication {
         view.waiting = still;
         // A player that predicts is sent one each time, changed or not: that nothing changed on
         // the server is what tells it a step it predicted moving was wrong.
-        if carried.is_empty() && ahead.is_empty() {
+        if carried.is_empty() && !predicts {
             return Vec::new();
         }
 
@@ -871,6 +932,7 @@ impl Replication {
             }
             self.apply(world, batch, snapshot.carried);
         }
+        self.unmade(batch);
 
         for (&id, pending) in &mut self.session.pending {
             if pending.told {
@@ -927,7 +989,7 @@ impl Replication {
                         break;
                     };
                     let kind = if kind == UNDER { Kind::Under } else { Kind::Scene };
-                    self.session.gone.insert(Origin { kind, key: [above, place] });
+                    self.session.gone.insert(Origin::of(kind, [above, place]));
                 }
                 KEYS => {
                     let Some(count) = reader.word() else {
@@ -969,6 +1031,8 @@ impl Replication {
                         self.take(world, id, entity, values);
                     } else if let Some(pending) = self.session.pending.get_mut(&id) {
                         pending.values = values;
+                    } else if let Some(stand_in) = self.stand_in_of(&origin, &values) {
+                        self.adopt(world, id, origin, stand_in, values);
                     } else {
                         // One placed in a scene, or a part of a copy, is the player's own, never
                         // built for it.
@@ -1317,14 +1381,17 @@ impl Replication {
         self.session.heard.get(&id)
     }
 
-    /// The copies this player predicts, by the server's numbers, in their order.
+    /// The copies this player predicts, by the server's numbers, in their order, and after them its
+    /// stand-ins it predicts, by their own ([`ahead`]).
     pub(super) fn predicted(&self, world: &World) -> Vec<(u64, Entity)> {
-        let mut predicted: Vec<(u64, Entity)> = self
-            .session
+        let session = &self.session;
+        let stand_ins = session.stand_ins.iter().map(|stand_in| (stand_in.number, stand_in.entity));
+        let mut predicted: Vec<(u64, Entity)> = session
             .live
             .iter()
-            .filter(|&(_, &entity)| world.get::<Predicting>(entity).is_some())
             .map(|(&id, &entity)| (id, entity))
+            .chain(stand_ins)
+            .filter(|&(_, entity)| world.get::<Predicting>(entity).is_some())
             .collect();
         predicted.sort_unstable_by_key(|(id, _)| *id);
         predicted
@@ -1522,7 +1589,7 @@ fn identify(world: &mut World) -> Vec<(Entity, Origin)> {
                     let path = &world.get::<Scene>(scene)?.path;
                     ids.reverse();
                     let key = [fnv1a(&asset_path(path)), place_key(&ids)];
-                    return Some((entity, Origin { kind: Kind::Scene, key }));
+                    return Some((entity, Origin::of(Kind::Scene, key)));
                 };
                 if let Some(above) = world.get::<Networked>(parent) {
                     if above.id == 0 {
@@ -1530,7 +1597,7 @@ fn identify(world: &mut World) -> Vec<(Entity, Origin)> {
                     }
                     ids.reverse();
                     let key = [above.id, place_key(&ids)];
-                    return Some((entity, Origin { kind: Kind::Under, key }));
+                    return Some((entity, Origin::of(Kind::Under, key)));
                 }
                 at = parent;
             }
@@ -1688,6 +1755,7 @@ pub(super) fn number_at(bytes: &[u8], at: usize) -> Option<u64> {
     Some(u64::from_le_bytes(bytes.get(at..at + 8)?.try_into().ok()?))
 }
 
+pub mod ahead;
 #[cfg(test)]
 mod tests;
 mod wire;

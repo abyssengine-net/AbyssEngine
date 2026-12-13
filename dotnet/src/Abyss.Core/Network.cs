@@ -1260,4 +1260,10 @@ public sealed partial class World
 
     /// <summary>Whether fixed steps are taken: by the frame loop's fixed clock, or by a step run with none.</summary>
     internal bool TakesFixedSteps { get; set; }
+
+    /// <summary>
+    /// The command buffer of the predicted system running, which <see cref="GameNetwork.Spawn"/> records into; null while
+    /// none runs. A world's field, as predicted systems are fixed ones, which run one at a time.
+    /// </summary>
+    internal CommandBuffer? PredictedCommands { get; set; }
 }

@@ -40,6 +40,9 @@
 //! A component copied for prediction only (`replication`) is put back with the rest, and never
 //! checked: what it holds, such as a velocity, shows wrong in the Transform a step later, where a
 //! step run again need not give it to the last digit.
+//!
+//! An instance the player spawned ahead of the server is predicted as a copy is, kept under a number
+//! of its own until the server's copy comes (`replication::ahead`).
 
 use std::collections::{HashMap, VecDeque};
 use std::time::Duration;
@@ -135,6 +138,20 @@ impl Prediction {
         if let Some(step) = self.steps.iter_mut().rev().find(|step| step.local == local) {
             step.states = states;
         }
+    }
+
+    /// Keeps what was kept of the copy numbered `from` under `to` from now on: a stand-in become the
+    /// server's copy (`super::replication::ahead`).
+    pub fn rename(&mut self, from: u64, to: u64) {
+        let states = self.steps.iter_mut().flat_map(|step| step.states.iter_mut());
+        for (id, _) in states.filter(|(id, _)| *id == from) {
+            *id = to;
+        }
+    }
+
+    /// Forgets where `entity` was drawn as the copies were put right: it goes before they slide.
+    pub fn forget_shown(&mut self, entity: Entity) {
+        self.shown.retain(|(shown, _)| *shown != entity);
     }
 
     /// The shared number of the step `local` kept; none for one not kept.

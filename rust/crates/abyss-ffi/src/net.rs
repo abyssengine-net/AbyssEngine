@@ -477,17 +477,78 @@ pub unsafe extern "C" fn abyss_net_step_taken(world: *mut AbyssWorldHandle, step
     })
 }
 
-/// Ends a replay, after its last step.
+/// Ends a replay, after its last step, and writes where the entities to despawn are and how many
+/// to `out_entities` and `out_count`: the stand-ins it did not spawn again, valid until the next
+/// call. See `abyss_core::net::replication::ahead`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; the out pointers must be valid for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_replay_end(
+    world: *mut AbyssWorldHandle,
+    out_entities: *mut *const u64,
+    out_count: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let unspawned = handle.world.net_replay_end()?;
+        let (pointer, count) = (unspawned.as_ptr(), unspawned.len() as u32);
+        // SAFETY: as above.
+        unsafe {
+            write_out(out_entities, pointer, "out_entities")?;
+            write_out(out_count, count, "out_count")
+        }
+    })
+}
+
+/// What a predicted system's spawn of an instance of the prefab whose identity is `low` and `high`,
+/// for the player `owner`, does in this copy of the game, written to `out_what`: 0 nothing, 1 make
+/// the instance and say which entity with [`abyss_net_spawn_made`], 2 make nothing new, as a replay
+/// spawns again the stand-in written to `out_entity`. See `abyss_core::net::replication::ahead`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; the out pointers must be valid for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_spawn(
+    world: *mut AbyssWorldHandle,
+    low: u64,
+    high: u64,
+    owner: u64,
+    out_what: *mut u32,
+    out_entity: *mut u64,
+) -> i32 {
+    use abyss_core::net::replication::ahead::Spawn;
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let (what, entity) = match handle.world.net_spawn([low, high], owner)? {
+            Spawn::Nothing => (0, 0),
+            Spawn::Make => (1, 0),
+            Spawn::Again(entity) => (2, entity.to_bits()),
+        };
+        // SAFETY: as above.
+        unsafe {
+            write_out(out_what, what, "out_what")?;
+            write_out(out_entity, entity, "out_entity")
+        }
+    })
+}
+
+/// Says which entity the C# made for the last spawn [`abyss_net_spawn`] said to make: the instance's
+/// top, reserved.
 ///
 /// # Safety
 ///
 /// See [`abyss_world_create`].
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn abyss_net_replay_end(world: *mut AbyssWorldHandle) -> i32 {
+pub unsafe extern "C" fn abyss_net_spawn_made(world: *mut AbyssWorldHandle, entity: u64) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        handle.world.net_replay_end()
+        handle.world.net_spawn_made(entity)
     })
 }
 

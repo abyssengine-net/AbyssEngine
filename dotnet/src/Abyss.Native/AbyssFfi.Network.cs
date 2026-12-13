@@ -143,10 +143,20 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_net_step_taken(nint world, ulong step);
 
-    /// <summary>Ends a replay, after its last step.</summary>
+    /// <summary>Ends a replay, after its last step, and gives the stand-ins it did not spawn again, to despawn: valid until the next call.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_net_replay_end(nint world);
+    public static partial int abyss_net_replay_end(nint world, ulong** entities, uint* count);
+
+    /// <summary>What a predicted system's spawn of a prefab's instance, by the prefab's identity's two halves, for a player does here: 0 nothing, 1 make it and say which entity, 2 a replay spawns again the stand-in given.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_spawn(nint world, ulong low, ulong high, ulong owner, uint* what, ulong* entity);
+
+    /// <summary>Says which entity was made for the last spawn <see cref="abyss_net_spawn"/> said to make: the instance's top.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_spawn_made(nint world, ulong entity);
 
     /// <summary>Marks an entity just built as an instance of a prefab, by the prefab's identity's two halves, as one a server copies where its top is networked.</summary>
     [LibraryImport(Library)]

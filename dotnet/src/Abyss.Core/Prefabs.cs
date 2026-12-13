@@ -165,8 +165,11 @@ public sealed partial class World
     }
 }
 
-/// <summary>An instance asked for: the entity reserved for its top, the prefab, and where it goes.</summary>
-internal readonly record struct InstanceAsk(ulong Root, PrefabId Prefab, Vector3 Position, Quaternion Rotation, ulong Parent, SceneId Scene);
+/// <summary>
+/// An instance asked for: the entity reserved for its top, the prefab, and where it goes; or, <paramref name="Again"/>, one
+/// built before, to be placed again where it goes (<see cref="GameNetwork.Spawn"/>).
+/// </summary>
+internal readonly record struct InstanceAsk(ulong Root, PrefabId Prefab, Vector3 Position, Quaternion Rotation, ulong Parent, SceneId Scene, bool Again = false);
 
 /// <summary>
 /// The prefabs a game loaded, each read off the frame and held for as many loads as were requested,
@@ -276,6 +279,18 @@ internal sealed class PrefabLoads
             return _byId.TryGetValue(prefab.Value, out Entry? entry) ? entry.State : AssetState.Unloaded;
         }
     }
+
+    /// <summary>A prefab's identity, which a server's copies of its instances are built by; none for one given back, or never loaded.</summary>
+    public AssetGuid GuidOf(PrefabId prefab)
+    {
+        lock (_gate)
+        {
+            return _byId.TryGetValue(prefab.Value, out Entry? entry) ? entry.Guid : AssetGuid.None;
+        }
+    }
+
+    /// <summary>Places again an instance built before, where <paramref name="ask"/> says, its scale as it is; nothing where it is not built yet.</summary>
+    public void PlaceAgain(InstanceAsk ask) => Place(ask);
 
     /// <summary>Gives back one load; with the last, and no instance waiting, the prefab goes.</summary>
     public void Release(PrefabId prefab)

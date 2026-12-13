@@ -10,21 +10,21 @@ use abyss_net::Conditions;
 /// A component of the game's, copied: as a C# component is, by its bytes.
 #[repr(C)]
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
-struct Health(u32);
+pub(super) struct Health(pub(super) u32);
 
 /// The key `Health` crosses under.
-const HEALTH: u64 = 0xBEEF;
+pub(super) const HEALTH: u64 = 0xBEEF;
 
 /// One side: its network and its world, `Health` copied.
-struct Side {
-    network: Network,
-    world: World,
+pub(super) struct Side {
+    pub(super) network: Network,
+    pub(super) world: World,
     /// What its frames read, gathered.
     arrived: Vec<Arrived>,
 }
 
 impl Side {
-    fn new(network: Network) -> Self {
+    pub(super) fn new(network: Network) -> Self {
         let mut world = World::new();
         let health = world.register_component::<Health>();
         let mut side = Self { network, world, arrived: Vec::new() };
@@ -788,7 +788,7 @@ fn a_place_emptied_is_told_every_player() {
 }
 
 /// The player a server copies to in [`snapshots_carry_what_is_now_until_read`].
-const ONE: ClientId = 7;
+pub(super) const ONE: ClientId = 7;
 
 /// The server compares at `seconds` and its snapshot for [`ONE`], if any, is read by the player,
 /// each copy it is told to build built and each it is told to despawn despawned: the snapshot's
@@ -813,7 +813,12 @@ fn hand_over(
 }
 
 /// The player reads `snapshot` at `seconds`, building and despawning as told.
-fn give(player: &mut Side, built: &mut HashMap<u64, Entity>, snapshot: &[u8], seconds: u64) {
+pub(super) fn give(
+    player: &mut Side,
+    built: &mut HashMap<u64, Entity>,
+    snapshot: &[u8],
+    seconds: u64,
+) {
     let replication = &mut player.network.replication;
     replication.snapshot_arrived(snapshot.to_vec().into());
     let mut batch = Vec::new();

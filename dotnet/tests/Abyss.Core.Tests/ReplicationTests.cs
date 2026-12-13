@@ -56,6 +56,15 @@ public partial struct TestShot
     public float SawX;
 }
 
+/// <summary>A player's throw for one step: whether it throws a ball.</summary>
+[AbyssComponent]
+[NetInput]
+public partial struct TestThrow
+{
+    /// <summary>1 to throw one; 0 not to.</summary>
+    public int Count;
+}
+
 /// <summary>A runner's speed, which only the player predicting it is sent: what a step starts from.</summary>
 [AbyssComponent]
 [Replicated(PredictionOnly = true)]
@@ -78,6 +87,9 @@ public sealed class ReplicationTests : IDisposable
 
     /// <summary>A ship its owner's game moves ahead of the server.</summary>
     private const string Runner = "prefabs/runner.prefab";
+
+    /// <summary>A ball a runner throws, which its owner's game predicts.</summary>
+    private const string Ball = "prefabs/ball.prefab";
 
     /// <summary>A level the server loads.</summary>
     private const string Castle = "scenes/castle.scene";
@@ -107,6 +119,7 @@ public sealed class ReplicationTests : IDisposable
         File.WriteAllText(Path.Combine(_root, Glider), SceneJson.ToJson(ship));
         ship.Entities[0].Components[0] = new SceneComponent { Name = "Networked", Fields = [new SceneField("movement", [], "\"Predicted\"")] };
         File.WriteAllText(Path.Combine(_root, Runner), SceneJson.ToJson(ship));
+        File.WriteAllText(Path.Combine(_root, Ball), SceneJson.ToJson(ship));
         Directory.CreateDirectory(Path.Combine(_root, "scenes"));
         foreach (string level in (string[])[Castle, Cellar])
         {
@@ -146,6 +159,7 @@ public sealed class ReplicationTests : IDisposable
         TestPush.Register(world);
         TestSpeed.Register(world);
         TestShot.Register(world);
+        TestThrow.Register(world);
         world.SceneLoader.Database = AssetDatabase.Open(_root);
         world.SceneLoader.Prefabs = new PrefabFolder(world.SceneLoader.Database);
         return world;
@@ -752,6 +766,300 @@ public sealed class ReplicationTests : IDisposable
             return schedule;
         }
 
+    }
+
+    /// <summary>
+    /// A ball the player throws is in its game from the step it threw it, before the server's copy could be, and is that
+    /// copy once it comes: the same entity, built once, and right, so nothing is put right.
+    /// </summary>
+    [Fact]
+    public void ABallThrownAheadIsBuiltAtOnceAndIsTheServersCopy()
+    {
+        using var game = new Throwing(this);
+        game.Steps(30);
+        game.Replays = 0;
+
+        game.Throw();
+        game.Steps(() => game.Made.Count == 1);
+        Assert.Empty(game.Balls(game.Server));
+        ulong mine = game.Made[0];
+        Assert.Equal([mine], game.Balls(game.Player).Select(ball => ball.Entity));
+
+        game.Steps(() => game.Balls(game.Server) is [var served] && game.Balls(game.Player) is [var copy] && copy.Mark.Id == served.Mark.Id);
+        Assert.Equal(mine, game.Balls(game.Player)[0].Entity);
+        game.Steps(30);
+        Assert.Equal(0, game.Replays);
+        Assert.Single(game.Made);
+        Assert.Equal(0, game.ThrownAgain);
+    }
+
+    /// <summary>A ball the player threw that the server never did goes from the player's game as the server's state of its step comes.</summary>
+    [Fact]
+    public void ABallTheServerNeverThrewGoes()
+    {
+        using var game = new Throwing(this);
+        game.Steps(30);
+        game.ServerThrows = false;
+
+        game.Throw();
+        game.Steps(() => game.Made.Count == 1);
+        Assert.Equal([game.Made[0]], game.Balls(game.Player).Select(ball => ball.Entity));
+        game.Steps(() => game.Balls(game.Player).Count == 0);
+        game.Steps(30);
+        Assert.Empty(game.Balls(game.Server));
+        Assert.Empty(game.Balls(game.Player));
+    }
+
+    /// <summary>
+    /// A throw run again, as the server puts the player's runner right at every step, builds no second ball: it finds the
+    /// one it built and places it where the runner is now, and that ball is the server's copy once it comes.
+    /// </summary>
+    [Fact]
+    public void AThrowRunAgainBuildsNoSecondBall()
+    {
+        using var game = new Throwing(this) { Drift = 0.01f };
+        game.Steps(30);
+
+        game.Throw();
+        int most = 0;
+        game.Steps(() =>
+        {
+            most = Math.Max(most, game.Balls(game.Player).Count);
+            return game.Balls(game.Server) is [var served] && game.Balls(game.Player) is [var copy] && copy.Mark.Id == served.Mark.Id;
+        });
+        Assert.Equal(1, most);
+        Assert.True(game.ThrownAgain > 0, "a correction ran the throw again");
+        Assert.Equal([game.Made[0]], game.Balls(game.Player).Select(ball => ball.Entity));
+
+        // Where the server threw it from, on the runner it moved, once the server's state of a step since comes.
+        game.Steps(() => game.BallsAgree);
+    }
+
+    /// <summary>
+    /// A spawn ahead is a predicted system's alone, as only one runs for the same step in every copy of the game; in a game
+    /// of one, it builds the instance as <see cref="CommandBuffer.Instantiate"/> does.
+    /// </summary>
+    [Fact]
+    public void ASpawnAheadIsAPredictedSystemsAlone()
+    {
+        World world = Game();
+        PrefabId ball = world.LoadPrefab(Ball);
+        Frames([world], () => world.StateOf(ball) == AssetState.Loaded);
+        CommandBuffer commands = world.CreateCommandBuffer();
+        commands.Spawn(world.CreateArchetype(world.Transform().Id), 1);
+        world.Apply(commands);
+        Assert.Throws<InvalidOperationException>(() => world.Network.Spawn(ball, Vector3.Zero, Quaternion.Identity, NetPlayer.None));
+
+        using var schedule = new Schedule(world);
+        InvalidOperationException? refused = null;
+        ulong made = 0;
+        schedule.Fixed.Add("Unpredicted", [world.Transform().Read()], context =>
+        {
+            GameNetwork network = context.Network;
+            refused = Assert.Throws<InvalidOperationException>(() => network.Spawn(ball, Vector3.Zero, Quaternion.Identity, NetPlayer.None));
+        }, structural: StructuralAccess.Everything);
+        SystemId spawning = schedule.Fixed.Add("Spawn", [world.Transform().Read()], context => made = context.Network.Spawn(ball, new Vector3(1f, 2f, 3f), Quaternion.Identity, NetPlayer.None), structural: StructuralAccess.Everything);
+        schedule.Fixed.Predict(spawning);
+        schedule.Run(0f);
+        schedule.RunFixed(0.02f);
+
+        Assert.NotNull(refused);
+        Assert.NotEqual(0UL, made);
+        Assert.Equal(new Vector3(1f, 2f, 3f), Assert.Single(Copies(world), copy => copy.Entity == made).Position);
+    }
+
+    /// <summary>
+    /// A server and a player, the server's runner the player's, each running the same predicted systems: one throwing a
+    /// ball from the runner, spawned ahead, as the player's input says, and one flying each ball up by its speed.
+    /// </summary>
+    private sealed class Throwing : IDisposable
+    {
+        private readonly Schedule _serving;
+        private readonly Schedule _playing;
+        private readonly ulong _made;
+        private readonly ulong _copy;
+        private bool _throw;
+
+        public Throwing(ReplicationTests tests)
+        {
+            Server = tests.Game();
+            Player = tests.Game();
+            Server.Network.Serve(port: 0);
+            Player.Network.Join($"127.0.0.1:{Server.Network.Port}");
+            Frames([Server, Player], () => Player.Network.Client.IsConnected);
+
+            PrefabId runner = Server.LoadPrefab(Runner);
+            PrefabId serversBall = Server.LoadPrefab(Ball);
+            PrefabId playersBall = Player.LoadPrefab(Ball);
+            Frames([Server, Player], () => Server.StateOf(runner) == AssetState.Loaded && Server.StateOf(serversBall) == AssetState.Loaded && Player.StateOf(playersBall) == AssetState.Loaded);
+            CommandBuffer commands = Server.CreateCommandBuffer();
+            _made = commands.Instantiate(runner, Vector3.Zero, Quaternion.Identity);
+            commands.AddComponents(Server.CreateArchetype(Server.Component<TestThrow>().Id), [_made]);
+            Server.Apply(commands);
+            Server.Network.Server.SetOwner(_made, Player.Network.Client.Player);
+            Frames([Server, Player], () => Copies(Player) is [{ Mark.Movement: NetMovement.Predicted } copy] && copy.Mark.Owner == Player.Network.Client.Player);
+            _copy = Copies(Player)[0].Entity;
+
+            // The throw is the player's input, which its copy reads as the server's does.
+            commands = Player.CreateCommandBuffer();
+            commands.AddComponents(Player.CreateArchetype(Player.Component<TestThrow>().Id), [_copy]);
+            Player.Apply(commands);
+
+            _serving = Playing(Server, serversBall, serving: true);
+            _playing = Playing(Player, playersBall, serving: false);
+            _playing.Input.Add("Throw", [], context =>
+            {
+                context.Network.SetInput(new TestThrow { Count = _throw ? 1 : 0 });
+                _throw = false;
+            });
+            _serving.Run(0f);
+            _playing.Run(0f);
+        }
+
+        public World Server { get; }
+
+        public World Player { get; }
+
+        /// <summary>Whether the server's game throws as its player does; a server that knows better does not.</summary>
+        public bool ServerThrows { get; set; } = true;
+
+        /// <summary>Meters along Z the server moves the runner each step by what the player's game cannot know.</summary>
+        public float Drift { get; set; }
+
+        /// <summary>The balls the player's game built, in the order it built them.</summary>
+        public List<ulong> Made { get; } = [];
+
+        /// <summary>How many times the player's game ran its throw again over a ball it built.</summary>
+        public int ThrownAgain { get; private set; }
+
+        /// <summary>How many times the player's game ran its predicted systems again.</summary>
+        public int Replays { get; set; }
+
+        /// <summary>Whether the player's ball, flown on, is where the server's was a step of its own before: on the same path.</summary>
+        public bool BallsAgree => Balls(Server) is [var served] && Balls(Player) is [var mine]
+            && Math.Abs(mine.Position.X - served.Position.X) < 1e-3f && Math.Abs(mine.Position.Z - served.Position.Z) < 1e-3f;
+
+        /// <summary>The player throws a ball in its next step.</summary>
+        public void Throw() => _throw = true;
+
+        /// <summary>Every ball in <paramref name="world"/>: what is networked but the runner.</summary>
+        public List<(ulong Entity, Networked Mark, Vector3 Position, int? Health)> Balls(World world)
+        {
+            ulong runner = world == Server ? _made : _copy;
+            return [.. Copies(world).Where(copy => copy.Entity != runner)];
+        }
+
+        /// <summary><paramref name="count"/> fixed steps of both, a frame each.</summary>
+        public void Steps(int count)
+        {
+            int taken = 0;
+            Steps(() => taken++ == count);
+        }
+
+        /// <summary>Fixed steps of both, a frame each, until <paramref name="done"/> says so; twenty seconds at most.</summary>
+        public void Steps(Func<bool> done)
+        {
+            var clock = Stopwatch.StartNew();
+            while (!done())
+            {
+                foreach ((World world, Schedule schedule) in (ReadOnlySpan<(World, Schedule)>)[(Server, _serving), (Player, _playing)])
+                {
+                    world.Network.BeginFrame();
+                    schedule.RunFixed(0.02f);
+                    world.Network.EndFrame();
+                    world.RunBevyFrame();
+                    world.Tick();
+                }
+
+                Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), "it never came");
+                Thread.Sleep(2);
+            }
+        }
+
+        public void Dispose()
+        {
+            _serving.Dispose();
+            _playing.Dispose();
+        }
+
+        /// <summary>
+        /// A schedule throwing a ball of <paramref name="ball"/> from each runner whose input says so, at two meters a
+        /// second up, and flying each ball, both predicted; on the <paramref name="serving"/> side, the runner drifting.
+        /// </summary>
+        private Schedule Playing(World world, PrefabId ball, bool serving)
+        {
+            var schedule = new Schedule(world);
+            Archetype flying = world.CreateArchetype(world.Component<TestSpeed>().Id);
+            SystemId fly = schedule.Fixed.Add("Fly", [world.Component<TestSpeed>().Read(), world.Transform().Write()], context =>
+            {
+                if (context.Network.IsReplaying)
+                {
+                    Replays++;
+                }
+
+                foreach (Chunk chunk in context.Chunks)
+                {
+                    ReadOnlySpan<TestSpeed> speeds = chunk.GetReadOnlySpan<TestSpeed>(0);
+                    Span<Transform> placed = chunk.GetSpan<Transform>(1);
+                    for (int at = 0; at < speeds.Length; at++)
+                    {
+                        placed[at].Translation += new Vector3(0f, speeds[at].X * context.DeltaTime, 0f);
+                    }
+                }
+            });
+            SystemId throws = schedule.Fixed.Add("Throw", [world.Component<TestThrow>().Read(), world.Networked().Read(), world.Transform().Read()], context =>
+            {
+                if (serving && !ServerThrows)
+                {
+                    return;
+                }
+
+                foreach (Chunk chunk in context.Chunks)
+                {
+                    ReadOnlySpan<TestThrow> asked = chunk.GetReadOnlySpan<TestThrow>(0);
+                    ReadOnlySpan<Networked> marks = chunk.GetReadOnlySpan<Networked>(1);
+                    ReadOnlySpan<Transform> placed = chunk.GetReadOnlySpan<Transform>(2);
+                    for (int at = 0; at < asked.Length; at++)
+                    {
+                        if (asked[at].Count == 0)
+                        {
+                            continue;
+                        }
+
+                        ulong thrown = context.Network.Spawn(ball, placed[at].Translation, Quaternion.Identity, marks[at].Owner);
+                        Assert.NotEqual(0UL, thrown);
+                        context.Commands.AddComponents(flying, [thrown]).GetSpan<TestSpeed>(0)[0] = new TestSpeed { X = 2f };
+                        if (serving)
+                        {
+                            continue;
+                        }
+
+                        if (context.Network.IsReplaying)
+                        {
+                            ThrownAgain++;
+                        }
+                        else
+                        {
+                            Made.Add(thrown);
+                        }
+                    }
+                }
+            }, structural: StructuralAccess.Using(flying).AndInstantiate);
+            schedule.Fixed.Predict(fly);
+            schedule.Fixed.Predict(throws);
+            if (serving)
+            {
+                schedule.Fixed.Add("Drift", [world.Component<TestThrow>().Read(), world.Transform().Write()], context =>
+                {
+                    foreach (Chunk chunk in context.Chunks)
+                    {
+                        chunk.GetSpan<Transform>(1)[0].Translation += new Vector3(0f, 0f, Drift);
+                    }
+                });
+            }
+
+            return schedule;
+        }
     }
 
     /// <summary>

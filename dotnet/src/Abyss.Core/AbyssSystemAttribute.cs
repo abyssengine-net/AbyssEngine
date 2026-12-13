@@ -133,8 +133,10 @@ public sealed class AbyssSystemAttribute : Attribute
     /// of anything the server does not copy is not put right.
     /// </para>
     /// <para>
-    /// As it runs again, <see cref="GameNetwork.IsReplaying"/> is true: a sound, an effect or a spawn belongs in its first
-    /// run alone.
+    /// As it runs again, <see cref="GameNetwork.IsReplaying"/> is true: a sound or an effect belongs in its first run alone.
+    /// A networked instance a player's input makes, such as a thrown ball, is spawned with
+    /// <see cref="GameNetwork.Spawn"/>, which builds it at once in that player's game and spawns it again in place as a step
+    /// runs again.
     /// </para>
     /// <code>
     /// [AbyssSystem(Fixed = true, Predicted = true)]

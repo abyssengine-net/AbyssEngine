@@ -111,7 +111,7 @@ impl Sending {
 
 /// Frames of every side, each receiving then sending nothing, until `done` says so of what they
 /// received, which is gathered per side; five seconds at most.
-fn frames(
+pub(super) fn frames(
     sides: &mut [&mut Network],
     mut done: impl FnMut(&[Vec<Arrived>]) -> bool,
 ) -> Vec<Vec<Arrived>> {
@@ -693,7 +693,7 @@ fn a_host_is_told_why_the_relay_refused_its_project() {
 struct Steer(f32);
 
 /// A world with `Steer` an input of `network`'s.
-fn steering(network: &mut Network) -> (World, ComponentId) {
+pub(super) fn steering(network: &mut Network) -> (World, ComponentId) {
     let mut world = World::new();
     let steer = world.register_component::<Steer>();
     network.input_kind(&mut world, steer, 7, Vec::new()).unwrap();

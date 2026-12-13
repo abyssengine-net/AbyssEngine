@@ -28,7 +28,7 @@ Everything that crosses is encrypted, and a packet changed on the way or sent ag
 public bool IsReplaying { get; private set; }
 ```
 
-Whether the predicted fixed systems are running again over steps already taken, as a player puts the copies it predicts where the server has them ([`NetMovement.Predicted`](abyss.core.netmovement.md)): what a sound, an effect or a spawn checks, as each belongs in a step's first run alone.
+Whether the predicted fixed systems are running again over steps already taken, as a player puts the copies it predicts where the server has them ([`NetMovement.Predicted`](abyss.core.netmovement.md)): what a sound, an effect or an instance of this player's alone checks, as each belongs in a step's first run alone. A networked instance spawned with [`GameNetwork.Spawn`](abyss.core.gamenetwork.md#spawn) needs no check: a step run again spawns it again in place.
 
 While it is true, [`GameTime.FixedSteps`](abyss.core.gametime.md#fixedsteps) and [`GameTime.ElapsedTime`](abyss.core.gametime.md#elapsedtime) are the step's run again, and only the systems marked [`AbyssSystemAttribute.Predicted`](abyss.core.abysssystemattribute.md#predicted) run, over the copies the player predicts, each with the input it had in that step.
 
@@ -171,6 +171,33 @@ Whether this copy of the game moves an entity marked `networked` itself, rather 
 - `networked`: The entity's [`Networked`](abyss.core.networked.md).
 
 What a system that steps entities checks, such as physics: one moved elsewhere is where its Transform puts it.
+
+### Spawn
+
+```csharp
+public ulong Spawn(PrefabId prefab, Vector3 position, Quaternion rotation, NetPlayer owner)
+```
+
+Spawns an instance of `prefab`, a prefab whose top is [`Networked`](abyss.core.networked.md), for `owner`, from a system marked [`AbyssSystemAttribute.Predicted`](abyss.core.abysssystemattribute.md#predicted): built at once in the owner's game too, rather than a round trip later as the server's copy comes, and made that copy as it does. A thrown ball, a rocket, a mine put down.
+
+**Parameters**
+
+- `prefab`: The prefab, loaded, its top [`Networked`](abyss.core.networked.md).
+- `position`: Where its top goes.
+- `rotation`: How its top is turned.
+- `owner`: Whose it is: the player whose input spawned it.
+
+**Returns** Its top entity, as [`CommandBuffer.Instantiate`](abyss.core.commandbuffer.md#instantiate) returns one; 0 where this copy of the game builds none: another player's.
+
+**Exceptions**
+
+- `InvalidOperationException`: Not called from a predicted system, or the system did not declare [`StructuralAccess.AndInstantiate`](abyss.core.structuralaccess.md#andinstantiate).
+
+Call it as [`CommandBuffer.Instantiate`](abyss.core.commandbuffer.md#instantiate) is called, in the same predicted system on every side, for the player whose input it answers: `context.Network.Spawn(ball, at, Quaternion.Identity, networked.Owner)`. It is built when the system's commands apply, at its place among them, so what the system records after it finds it.
+
+A server builds it, theirs at once, and marks it with the step and how many of the prefab they spawned in it before. The owner's game builds it too, a stand-in it predicts as its own copies ([`NetMovement.Predicted`](abyss.core.netmovement.md)), until the server's copy comes with the same mark: then the stand-in is that copy, the same entity, put right where the two differ. A stand-in the server's state of its step comes without goes, as the server never made it. A step run again ([`GameNetwork.IsReplaying`](abyss.core.gamenetwork.md#isreplaying)) builds nothing new: its spawn places the stand-in it built before where it now says, and one it no longer spawns goes as the replay ends. Another player's game builds nothing, and has the server's copy as it comes; a game of one builds it as [`CommandBuffer.Instantiate`](abyss.core.commandbuffer.md#instantiate) does.
+
+The prefab is to be loaded before: one still loading is built once loaded, later than the server's. A value a predicted system changes in the instance is to be [`ReplicatedAttribute`](abyss.core.replicatedattribute.md), as for any copy predicted: what a step run again starts from is what crosses.
 
 ### Host
 

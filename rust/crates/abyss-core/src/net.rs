@@ -241,6 +241,13 @@ pub struct Network {
     prediction: prediction::Prediction,
     /// Where a server's entities were after each of its steps, for where each player saw them.
     rewind: rewind::Rewind,
+    /// This copy's own number of the step being taken: the one last begun, or a replay's.
+    taking: u64,
+    /// How many of each prefab each player spawned ahead in the step being taken, by player and
+    /// prefab: which of their spawns the next is ([`replication::ahead`]).
+    spawned: HashMap<(u64, [u64; 2]), u32>,
+    /// The stand-ins the last replay did not spawn again, as their bits, for the C# to despawn.
+    unspawned: Vec<u64>,
 }
 
 #[derive(Default)]
@@ -1084,6 +1091,7 @@ impl Network {
     /// this copy's own numbers: the first, and how many. None elsewhere. See [`prediction`].
     pub fn step_begin(&mut self, world: &mut World, step: u64) -> (u64, u64) {
         self.step = step;
+        self.begin_taking(step);
         if !matches!(self.role, Role::Client { .. }) {
             return (0, 0);
         }
@@ -1105,13 +1113,22 @@ impl Network {
         let replay = self.prediction.replay(due);
         if replay.1 == 0 {
             self.prediction.settle(world);
+        } else if let Some(from) = self.prediction.shared_of(replay.0) {
+            self.replication.park(world, from);
         }
         replay
+    }
+
+    /// Begins taking this copy's step `step`, or a replay's of it: no prefab spawned ahead in it yet.
+    fn begin_taking(&mut self, step: u64) {
+        self.taking = step;
+        self.spawned.clear();
     }
 
     /// Writes the inputs this copy's step `step` was taken with into the copies it predicts, as a
     /// replay takes the step again.
     pub fn replay_inputs(&mut self, world: &mut World, step: u64) {
+        self.begin_taking(step);
         let Some(batch) = self.prediction.inputs_of(step).map(<[u8]>::to_vec) else {
             return;
         };
@@ -1136,6 +1153,7 @@ impl Network {
         if !matches!(self.role, Role::Client { .. }) {
             return;
         }
+        self.replication.unpark(world);
         let states: Vec<(u64, replication::Values)> = self
             .replication
             .predicted(world)
@@ -1175,9 +1193,58 @@ impl Network {
         self.rewind.limit()
     }
 
-    /// Ends a replay: each copy put right drawn where it was, sliding to where it is.
-    pub fn replay_end(&mut self, world: &mut World) {
+    /// Ends a replay: each copy put right drawn where it was, sliding to where it is; and the
+    /// stand-ins spawned in the steps it ran again that it did not spawn again, as their bits, for
+    /// the C# to despawn ([`replication::ahead`]), kept until the next call.
+    pub fn replay_end(&mut self, world: &mut World) -> &[u64] {
+        self.begin_taking(self.step);
+        let unspawned = self.replication.unspawned();
+        for &entity in &unspawned {
+            self.prediction.forget_shown(entity);
+        }
         self.prediction.settle(world);
+        self.unspawned = unspawned.into_iter().map(Entity::to_bits).collect();
+        &self.unspawned
+    }
+
+    /// What a predicted system's spawn of an instance of `prefab`, by its identity's halves, for the
+    /// player `owner` does in this copy of the game, in the step being taken; see
+    /// [`replication::ahead`]. A prefab of no identity is no networked one, and spawned ahead nowhere.
+    pub fn spawn(&mut self, prefab: [u64; 2], owner: u64) -> replication::ahead::Spawn {
+        use replication::ahead::Spawn;
+        let networked = prefab != [0, 0] && owner != 0;
+        match self.role {
+            Role::Off => Spawn::Make,
+            Role::Server { .. } => {
+                if networked {
+                    let made = replication::Made { step: self.step, nth: self.nth(owner, prefab) };
+                    self.replication.spawn_marked(owner, prefab, made);
+                }
+                Spawn::Make
+            }
+            Role::Client { .. } => {
+                let shared = self.prediction.shared_of(self.taking);
+                let me = self.player();
+                let (Some(step), true) = (shared, networked && owner == me) else {
+                    return Spawn::Nothing;
+                };
+                let made = replication::Made { step, nth: self.nth(owner, prefab) };
+                self.replication.spawn_ahead(prefab, made).map_or(Spawn::Make, Spawn::Again)
+            }
+        }
+    }
+
+    /// Which of `owner`'s spawns of `prefab` in the step being taken the next is, counted.
+    fn nth(&mut self, owner: u64, prefab: [u64; 2]) -> u32 {
+        let count = self.spawned.entry((owner, prefab)).or_default();
+        *count += 1;
+        *count - 1
+    }
+
+    /// The entity the C# made for the last spawn [`spawn`](Self::spawn) said to make.
+    pub fn spawn_made(&mut self, entity: Entity) {
+        let server = matches!(self.role, Role::Server { .. });
+        self.replication.spawn_made(entity, server);
     }
 
     /// How many times a second this player's game put right the copies it predicts, over the last
@@ -1252,6 +1319,10 @@ impl Network {
             Role::Client { .. } => {
                 let (now, me) = (self.now(), self.player());
                 self.replication.read(world, &mut self.received, now, me);
+                // What was kept of a stand-in is kept of the copy it became, checked as it is.
+                for (number, id) in self.replication.take_adopted() {
+                    self.prediction.rename(number, id);
+                }
                 if let Some(server) = self.replication.heard() {
                     let predicted: Vec<u64> =
                         self.replication.predicted(world).into_iter().map(|(id, _)| id).collect();
@@ -1273,6 +1344,12 @@ impl Network {
     /// copied of it is written on it as it is built.
     pub fn bind(&mut self, world: &mut World, id: u64, entity: Entity) {
         self.replication.bind(world, id, entity);
+    }
+
+    /// An instance just built, `entity`: where it was spawned ahead, its owner's at once, and
+    /// marked on a server or a stand-in on a player; see [`replication::ahead`].
+    pub fn instance_built(&mut self, world: &mut World, entity: Entity) {
+        self.replication.built(world, entity);
     }
 
     /// Gives a server's `entity` to `owner`, a player's number, as its [`Networked`](replication::Networked)
@@ -1616,7 +1693,38 @@ impl crate::world::AbyssWorld {
         {
             found.insert(replication::NetPrefab(prefab));
         }
+        // Only a world with a network spawns ahead: one that never asked for it is not given one.
+        if world.contains_resource::<Network>() {
+            world.resource_scope(|world, mut network: Mut<Network>| {
+                network.instance_built(world, entity);
+            });
+        }
         Ok(())
+    }
+
+    /// What a predicted system's spawn of an instance of `prefab` for the player `owner` does here;
+    /// see [`Network::spawn`].
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn net_spawn(
+        &mut self,
+        prefab: [u64; 2],
+        owner: u64,
+    ) -> AbyssResult<replication::ahead::Spawn> {
+        self.with_network(|network, _| network.spawn(prefab, owner))
+    }
+
+    /// The entity the C# made for the last spawn [`net_spawn`](Self::net_spawn) said to make; see
+    /// [`Network::spawn_made`].
+    ///
+    /// # Errors
+    ///
+    /// As [`net_bind`](Self::net_bind).
+    pub fn net_spawn_made(&mut self, entity: u64) -> AbyssResult<()> {
+        let entity = crate::world::entity_of(entity)?;
+        self.with_network(|network, _| network.spawn_made(entity))
     }
 
     /// Copies the component numbered `component` from a server to its players, under `key`, its
@@ -1725,13 +1833,17 @@ impl crate::world::AbyssWorld {
         self.with_network(|network, world| network.step_taken(world, step))
     }
 
-    /// Ends a replay; see [`Network::replay_end`].
+    /// Ends a replay, and gives the stand-ins it did not spawn again, as their bits; see
+    /// [`Network::replay_end`]. Kept until the next call.
     ///
     /// # Errors
     ///
     /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
-    pub fn net_replay_end(&mut self) -> AbyssResult<()> {
-        self.with_network(|network, world| network.replay_end(world))
+    pub fn net_replay_end(&mut self) -> AbyssResult<&[u64]> {
+        self.with_network(|network, world| {
+            network.replay_end(world);
+        })?;
+        Ok(&self.try_bevy_world()?.resource::<Network>().unspawned)
     }
 
     /// Where the player `player` saw the server's entities as it set its inputs for the step last

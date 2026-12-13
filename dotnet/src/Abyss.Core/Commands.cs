@@ -382,6 +382,18 @@ public sealed partial class CommandBuffer
     }
 
     /// <summary>
+    /// Records placing again an instance of <paramref name="prefab"/> built before, its top <paramref name="root"/>, at
+    /// <paramref name="position"/> with <paramref name="rotation"/>, its scale as it is: a stand-in a replay spawns again
+    /// (<see cref="GameNetwork.Spawn"/>), placed where the replay's spawn says at the place in the recording an instance
+    /// would be built, so what was recorded after it finds it there.
+    /// </summary>
+    internal void InstantiateAgain(ulong root, PrefabId prefab, Vector3 position, Quaternion rotation)
+    {
+        Require(_access.AllowsInstantiate, $"an instance of {prefab}");
+        _instances.Add((_headers.Count, new InstanceAsk(root, prefab, position, rotation, 0, SceneId.None, Again: true)));
+    }
+
+    /// <summary>
     /// Records putting one entity with no parent, and everything under it, in a scene. One with a parent is
     /// skipped, as a child is in its parent's scene; so are an entity gone and a scene unloaded by then.
     /// </summary>
@@ -885,7 +897,11 @@ public sealed partial class CommandBuffer
     {
         for (int at = from; at < _instances.Count; at++)
         {
-            _world.Prefabs.Abandon(_instances[at].Ask);
+            // One placed again was built before and holds nothing.
+            if (!_instances[at].Ask.Again)
+            {
+                _world.Prefabs.Abandon(_instances[at].Ask);
+            }
         }
 
         _instances.Clear();
@@ -939,7 +955,14 @@ public sealed partial class CommandBuffer
                 (int at, InstanceAsk ask) = _instances[asked];
                 Add(ref outcome, ApplyNative(from, at));
                 from = at;
-                _world.Prefabs.Ask(ask);
+                if (ask.Again)
+                {
+                    _world.Prefabs.PlaceAgain(ask);
+                }
+                else
+                {
+                    _world.Prefabs.Ask(ask);
+                }
             }
 
             Add(ref outcome, ApplyNative(from, _headers.Count));

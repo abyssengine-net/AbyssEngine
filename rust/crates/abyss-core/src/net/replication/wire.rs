@@ -14,10 +14,12 @@
 //!
 //! The kinds, in order of their numbers from 0:
 //!
-//! - spawned: how a player has it (2 bits: built as a prefab's instance, placed in a scene, or a
-//!   part of another's copy); the prefab's identity, the key of the scene's path and of the place
-//!   in it, or the number of the entity it is under and the key of the place under it (two 64-bit
-//!   numbers); every value it has;
+//! - spawned: how a player has it (2 bits: built as a prefab's instance, placed in a scene, a part
+//!   of another's copy, or built as a prefab's instance its owner's game spawned ahead); the
+//!   prefab's identity, the key of the scene's path and of the place in it, or the number of the
+//!   entity it is under and the key of the place under it (two 64-bit numbers); for one spawned
+//!   ahead, which of its owner's spawns it was ([`Made`]: two variable-length numbers); every
+//!   value it has;
 //! - changed: values;
 //! - removed: the component's place among the keys (a variable-length number);
 //! - despawned: nothing more.
@@ -48,7 +50,8 @@ use abyss_net::bits::{BitReader, BitWriter};
 use bevy_math::{Quat, Vec3};
 
 use super::{
-    Carried, Kind, NETWORKED_KEY, Origin, TRANSFORM_KEY, Values, transform_bytes, transform_of,
+    Carried, Kind, Made, NETWORKED_KEY, Origin, TRANSFORM_KEY, Values, transform_bytes,
+    transform_of,
 };
 use crate::engine::Transform;
 
@@ -67,6 +70,12 @@ const SPAWNED: u64 = 0;
 const CHANGED: u64 = 1;
 const REMOVED: u64 = 2;
 const DESPAWNED: u64 = 3;
+
+/// How a player has a spawned entry's entity, as its 2 bits say.
+const PREFAB: u64 = 0;
+const SCENE: u64 = 1;
+const UNDER: u64 = 2;
+const AHEAD: u64 = 3;
 
 /// A snapshot read: its number, the server's time of it in seconds, the server's fixed step it is
 /// of, and what it carries.
@@ -122,16 +131,22 @@ fn put_entry(writer: &mut BitWriter, keys: &[u64], carried: &Carried, before: u6
     writer.varint(carried.id() - before);
     match carried {
         Carried::Spawned(_, origin, values) => {
+            let ahead = origin.ahead.filter(|_| origin.kind == Kind::Prefab);
             writer.bits(
                 match origin.kind {
-                    Kind::Prefab => 0,
-                    Kind::Scene => 1,
-                    Kind::Under => 2,
+                    Kind::Prefab if ahead.is_some() => AHEAD,
+                    Kind::Prefab => PREFAB,
+                    Kind::Scene => SCENE,
+                    Kind::Under => UNDER,
                 },
                 2,
             );
             writer.bits(origin.key[0], 64);
             writer.bits(origin.key[1], 64);
+            if let Some(made) = ahead {
+                writer.varint(made.step);
+                writer.varint(u64::from(made.nth));
+            }
             put_values(writer, keys, values);
         }
         Carried::Changed(_, values) => put_values(writer, keys, values),
@@ -168,12 +183,18 @@ pub(super) fn snapshot_of(bytes: &[u8], keys: &[u64]) -> Option<Snapshot> {
         before = id;
         carried.push(match kind {
             SPAWNED => {
-                let kind = match reader.bits(2)? {
-                    0 => Kind::Prefab,
-                    1 => Kind::Scene,
-                    _ => Kind::Under,
+                let how = reader.bits(2)?;
+                let kind = match how {
+                    SCENE => Kind::Scene,
+                    UNDER => Kind::Under,
+                    _ => Kind::Prefab,
                 };
-                let origin = Origin { kind, key: [reader.bits(64)?, reader.bits(64)?] };
+                let mut origin = Origin::of(kind, [reader.bits(64)?, reader.bits(64)?]);
+                if how == AHEAD {
+                    let step = reader.varint()?;
+                    let nth = u32::try_from(reader.varint()?).ok()?;
+                    origin.ahead = Some(Made { step, nth });
+                }
                 Carried::Spawned(id, origin, take_values(&mut reader, keys, id)?)
             }
             CHANGED => Carried::Changed(id, take_values(&mut reader, keys, id)?),
@@ -419,12 +440,18 @@ mod tests {
         assert_eq!(turned(Transform::from_rotation(-Quat::IDENTITY)).rotation, Quat::IDENTITY);
     }
 
-    /// A snapshot is read back as it was written, each entity's values by the keys it names; one
-    /// naming more keys than the player has is not read.
+    /// A snapshot is read back as it was written, each entity's values by the keys it names, one
+    /// spawned ahead with which of its owner's spawns it was; one naming more keys than the player
+    /// has is not read.
     #[test]
     fn a_snapshot_is_read_as_it_was_written() {
         let keys = dictionary(&[0xBEEF]);
-        let place = Origin { kind: Kind::Under, key: [7, u64::MAX] };
+        let place = Origin::of(Kind::Under, [7, u64::MAX]);
+        let thrown = Origin {
+            kind: Kind::Prefab,
+            key: [3, 4],
+            ahead: Some(Made { step: 1 << 40, nth: u32::MAX }),
+        };
         let transform = Transform::from_xyz(1.0, 2.0, 3.0);
         let networked = [9u64.to_le_bytes(), 4u64.to_le_bytes()].concat();
         let carried = vec![
@@ -440,6 +467,7 @@ mod tests {
             ),
             Carried::Changed(12, vec![(0xBEEF, vec![1, 0, 0, 0, 0])]),
             Carried::Removed(12, 0xBEEF),
+            Carried::Spawned(40, thrown, vec![(TRANSFORM_KEY, transform_bytes(&transform))]),
         ];
         let bytes = snapshot(3, 12.345, 640, &keys, &carried);
         let read = snapshot_of(&bytes, &keys).unwrap();

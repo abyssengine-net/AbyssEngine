@@ -1176,6 +1176,11 @@ public sealed partial class Schedule : IDisposable
 
         try
         {
+            if (system.Predicted)
+            {
+                _world.PredictedCommands = system.Commands;
+            }
+
             fixed (nint* resourcePointers = resources)
             {
                 system.Body(new SystemContext(
@@ -1197,6 +1202,11 @@ public sealed partial class Schedule : IDisposable
         }
         finally
         {
+            if (system.Predicted)
+            {
+                _world.PredictedCommands = null;
+            }
+
             // Even when the body threw: it wrote what it wrote, and borrows left out would break every later
             // frame. Resources are scoped to the run as components are.
             lock (_native)
