@@ -462,7 +462,7 @@ impl AbyssWorld {
             reflected_component::<engine::Transform>(world, "Transform"),
             reflected_component::<engine::GlobalTransform>(world, "GlobalTransform"),
             engine_component::<engine::LayoutProbe>(world, "LayoutProbe"),
-            engine_component::<crate::net::replication::Networked>(world, "Networked"),
+            reflected_component::<crate::net::replication::Networked>(world, "Networked"),
             // `ReflectProbe` is not here: it stands in for a plugin's component, so it is reached
             // as one is, through Bevy's type registry.
         ];

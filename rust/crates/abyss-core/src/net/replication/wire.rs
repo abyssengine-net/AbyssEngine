@@ -24,8 +24,8 @@
 //! Values are a bit for each key the snapshot names, set where there is a value of it, then each
 //! value in the keys' order:
 //!
-//! - a [`Networked`](super::Networked): its owner (a variable-length number) and whether its owner moves it (1 bit);
-//!   its number is the entity's;
+//! - a [`Networked`](super::Networked): its owner (a variable-length number) and who moves it
+//!   ([`NetMovement`](super::NetMovement), 2 bits); its number is the entity's;
 //! - a Transform: its translation (three 32-bit floats); its rotation as its three smallest numbers,
 //!   [`ROTATION_BITS`] bits each, after 2 bits naming the largest, which is taken as positive and
 //!   made of the others; and whether its scale is one every way (1 bit), its three floats where not;
@@ -54,6 +54,9 @@ use crate::engine::Transform;
 /// How many bits each of a rotation's three smallest numbers takes: about two thousandths of a
 /// degree, finer than a screen shows.
 pub const ROTATION_BITS: u32 = 15;
+
+/// How many bits a [`NetMovement`](super::NetMovement) takes: room for four.
+const MOVEMENT_BITS: u32 = 2;
 
 /// The steps a rotation's number is taken to, an even count so that 0 is one of them exactly.
 const ROTATION_STEPS: f32 = ((1u32 << ROTATION_BITS) - 2) as f32;
@@ -228,7 +231,7 @@ fn put_values(writer: &mut BitWriter, keys: &[u64], values: &Values) {
                     .get(8..16)
                     .map_or(0, |owner| u64::from_le_bytes(owner.try_into().unwrap_or_default()));
                 writer.varint(owner);
-                writer.bool(bytes.get(16).is_some_and(|&moves| moves != 0));
+                writer.bits(u64::from(bytes.get(16).copied().unwrap_or(0)), MOVEMENT_BITS);
             }
             TRANSFORM_KEY => {
                 let transform = transform_of(bytes).unwrap_or_default();
@@ -259,11 +262,11 @@ fn take_values(reader: &mut BitReader<'_>, keys: &[u64], id: u64) -> Option<Valu
         let bytes = match key {
             NETWORKED_KEY => {
                 let owner = reader.varint()?;
-                let moves = reader.bool()?;
+                let movement = reader.bits(MOVEMENT_BITS)? as u8;
                 let mut bytes = Vec::with_capacity(17);
                 bytes.extend_from_slice(&id.to_le_bytes());
                 bytes.extend_from_slice(&owner.to_le_bytes());
-                bytes.push(u8::from(moves));
+                bytes.push(movement);
                 bytes
             }
             TRANSFORM_KEY => transform_bytes(&take_transform(reader)?),

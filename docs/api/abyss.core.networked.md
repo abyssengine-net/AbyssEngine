@@ -30,10 +30,10 @@ public NetPlayer Owner
 
 The player it belongs to, as the server gave it ([`NetServer.SetOwner`](abyss.core.netserver.md#setowner)); none for nobody's.
 
-### OwnerMoves
+### Movement
 
 ```csharp
-public bool OwnerMoves
+public NetMovement Movement
 ```
 
-Whether its owner moves it: the owner's copy keeps the Transform the owner's systems give it, which is sent to the server and from there to everyone else, rather than the server's. Set on the prefab, in the Inspector.
+Who moves it, and so whose Transform of it every copy follows. Set on the prefab, in the Inspector.

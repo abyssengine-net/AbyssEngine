@@ -63,7 +63,7 @@
 //!
 //! # Moved by its owner
 //!
-//! An entity whose [`Networked::owner_moves`] is set is moved by its owner: the owner's copy keeps
+//! An entity whose [`Networked::movement`] is [`NetMovement::Owner`] is moved by its owner: the owner's copy keeps
 //! the Transform the owner gives it, and sends it to the server as it sends, at most [`RATE`] times
 //! a second, on [`OWNED`](super::OWNED), a channel of its own where only the newest is read, after
 //! the number of the snapshot it read last and its clock, packed as a snapshot is. The server takes it for an entity the sender owns alone: it shows the entity [`DELAY`]
@@ -95,7 +95,6 @@ use bevy_reflect::std_traits::ReflectDefault;
 
 use super::Reader;
 use crate::engine::Transform;
-use crate::layout::FieldKind;
 use crate::scene::{InScene, Scene};
 
 /// Marks an entity a server copies to its players, with what the server says of it: an instance of
@@ -109,16 +108,43 @@ pub struct Networked {
     pub id: u64,
     /// The player it belongs to, by the server's number for them; 0 for none.
     pub owner: u64,
-    /// Whether its owner moves it: the owner's copy's Transform is the one every copy follows, sent
-    /// to the server and passed on, rather than the server's.
-    pub owner_moves: bool,
+    /// Who moves it.
+    pub movement: NetMovement,
 }
 
-crate::describe_layout!(Networked {
-    id: FieldKind::U64 => 1,
-    owner: FieldKind::U64 => 1,
-    owner_moves: FieldKind::Bool => 1,
-});
+/// Who moves a [`Networked`] entity, and so whose Transform of it every copy follows. One byte, as
+/// `NetMovement` is in C#.
+#[repr(u8)]
+#[derive(Reflect, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[reflect(Default, PartialEq)]
+pub enum NetMovement {
+    /// The server: its owner's copy is where the server has it, like every other.
+    #[default]
+    Server = 0,
+    /// Its owner: the owner's copy's Transform is the one every copy follows, sent to the server
+    /// and passed on.
+    Owner = 1,
+}
+
+impl NetMovement {
+    /// The movement a byte names; the server's for one it does not.
+    #[must_use]
+    pub fn of(byte: u8) -> Self {
+        match byte {
+            1 => Self::Owner,
+            _ => Self::Server,
+        }
+    }
+}
+
+impl Networked {
+    /// Whether player `player`, by the server's number, moves this entity itself: it owns it and
+    /// its owner moves it.
+    #[must_use]
+    pub fn moved_by(&self, player: u64) -> bool {
+        self.movement == NetMovement::Owner && self.owner == player && player != 0
+    }
+}
 
 /// The prefab an entity is an instance of, by its identity's two halves: what a player builds its
 /// copy from.
@@ -922,9 +948,7 @@ impl Replication {
     /// Whether this player moves its copy `entity`: it owns it, and its owner moves it.
     fn moves_here(&self, world: &World, entity: Entity) -> bool {
         let me = self.session.me;
-        world
-            .get::<Networked>(entity)
-            .is_some_and(|networked| networked.owner_moves && networked.owner == me && me != 0)
+        world.get::<Networked>(entity).is_some_and(|networked| networked.moved_by(me))
     }
 
     /// What a player sends the server of replication, `now` by its clock: the newest snapshot it
@@ -975,7 +999,7 @@ impl Replication {
                 };
                 let owns = world
                     .get::<Networked>(entity)
-                    .is_some_and(|networked| networked.owner_moves && networked.owner == player);
+                    .is_some_and(|networked| networked.moved_by(player));
                 if !owns {
                     continue;
                 }
@@ -1000,9 +1024,7 @@ impl Replication {
         let Session { entities, moved, newest, clocks, .. } = &mut self.session;
         moved.retain(|id, (from, samples)| {
             let owned = entities.get(id).copied().filter(|&entity| {
-                world
-                    .get::<Networked>(entity)
-                    .is_some_and(|networked| networked.owner_moves && networked.owner == *from)
+                world.get::<Networked>(entity).is_some_and(|networked| networked.moved_by(*from))
             });
             let Some(entity) = owned else {
                 newest.remove(id);
@@ -1047,10 +1069,7 @@ impl Replication {
                 return false;
             };
             // A copy this player moves is where it put it.
-            if world
-                .get::<Networked>(entity)
-                .is_some_and(|networked| networked.owner_moves && networked.owner == me && me != 0)
-            {
+            if world.get::<Networked>(entity).is_some_and(|networked| networked.moved_by(me)) {
                 return false;
             }
             while samples.len() >= 2 && samples[1].0 <= shown {
@@ -1123,7 +1142,7 @@ impl Replication {
         let mut mine = Vec::with_capacity(16);
         mine.extend_from_slice(&networked.id.to_le_bytes());
         mine.extend_from_slice(&networked.owner.to_le_bytes());
-        mine.push(u8::from(networked.owner_moves));
+        mine.push(networked.movement as u8);
         values.push((NETWORKED_KEY, mine));
 
         let found = world.entity(entity);
@@ -1158,16 +1177,13 @@ impl Replication {
         for (key, bytes) in values {
             match *key {
                 NETWORKED_KEY => {
-                    let (Some(id), Some(owner), Some(&moves)) =
+                    let (Some(id), Some(owner), Some(&movement)) =
                         (number_at(bytes, 0), number_at(bytes, 8), bytes.get(16))
                     else {
                         continue;
                     };
-                    world.entity_mut(entity).insert(Networked {
-                        id,
-                        owner,
-                        owner_moves: moves != 0,
-                    });
+                    let movement = NetMovement::of(movement);
+                    world.entity_mut(entity).insert(Networked { id, owner, movement });
                 }
                 TRANSFORM_KEY => {
                     let Some(transform) = transform_of(bytes) else {

@@ -33,11 +33,21 @@ public struct Networked
     /// <summary>The player it belongs to, as the server gave it (<see cref="NetServer.SetOwner"/>); none for nobody's.</summary>
     public NetPlayer Owner;
 
+    /// <summary>Who moves it, and so whose Transform of it every copy follows. Set on the prefab, in the Inspector.</summary>
+    public NetMovement Movement;
+}
+
+/// <summary>Who moves a <see cref="Networked"/> entity: its <see cref="Networked.Movement"/>.</summary>
+public enum NetMovement : byte
+{
+    /// <summary>The server: its owner's copy is where the server has it, a little behind, like every other.</summary>
+    Server,
+
     /// <summary>
-    /// Whether its owner moves it: the owner's copy keeps the Transform the owner's systems give it, which is sent to the
-    /// server and from there to everyone else, rather than the server's. Set on the prefab, in the Inspector.
+    /// Its owner: the owner's copy keeps the Transform the owner's systems give it, which is sent to the server and from
+    /// there to everyone else. At once for its owner, and as the owner says: a cheat can put it anywhere.
     /// </summary>
-    public bool OwnerMoves;
+    Owner,
 }
 
 public sealed partial class World

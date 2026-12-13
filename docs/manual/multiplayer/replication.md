@@ -34,7 +34,7 @@ Players are in the server's levels. As the server loads a scene, each player loa
 | --- | --- |
 | `Id` | The server's number for it, the same in every copy of the game. 0 until the server first sends it. |
 | `Owner` | The player it belongs to, as the server gave it: `NetPlayer.None` for nobody's. |
-| `OwnerMoves` | Whether its owner moves it (see [Owners move their own](#owners-move-their-own)). Set on the prefab, as **Owner Moves**. |
+| `Movement` | Who moves it: `Server`, the default, or `Owner` (see [Owners move their own](#owners-move-their-own)). Set on the prefab, as **Movement**. |
 
 The server gives an entity to a player with `Server.SetOwner`, at once after instantiating it:
 
@@ -136,7 +136,7 @@ An input holds what the player did, not what came of it: a direction and a butto
 
 ## Owners move their own
 
-A player's own character should answer at once, not after a trip to the server and back. Tick **Owner Moves** on the prefab's **Networked**: the owner's copy keeps the Transform its own systems give it, which goes to the server and from there to everyone else. Move it as a game of one would:
+A player's own character should answer at once, not after a trip to the server and back. Set **Movement** to **Owner** on the prefab's **Networked**: the owner's copy keeps the Transform its own systems give it, which goes to the server and from there to everyone else. Move it as a game of one would:
 
 ```csharp
 schedule.Add("Move my ship", [world.Networked().Read(), world.Transform().Write()], context =>
@@ -164,7 +164,7 @@ The server takes a Transform only from the player who owns the entity, and trust
 
 - The instance's top entity, and each entity under it that has its own `Networked`, such as a tank's turret: its Transform, which is where it is on its parent, and its `[Replicated]` components. The rest of the instance is the prefab's on every side, so a character's bones, animated on each player, cost nothing.
 - Instances of networked prefabs the server builds while it plays, and networked entities placed in a scene once the player has loaded the scene.
-- A networked part is found on each player by the ids its prefab file gives the entities above it, which the editor writes as it saves. A part the game adds while it plays is not copied. Each part has its own `Owner` and **Owner Moves**, and a part the server despawns stays despawned for players who join later.
+- A networked part is found on each player by the ids its prefab file gives the entities above it, which the editor writes as it saves. A part the game adds while it plays is not copied. Each part has its own `Owner` and **Movement**, and a part the server despawns stays despawned for players who join later.
 - Values, as their bytes. An `EntityRef` names, on a player, the player's copy of the same entity, and nothing where that entity is not networked. Any other field holding a number that means something only in this copy of the game, such as a `MeshId`, reads as something else on a player's: the build warns of it (`ABYSS076`). Hold a `NetPlayer`, an `EntityRef` or a number of the game's own instead.
 - Up to 60 times a second, and only what changed since what the player last received.
 

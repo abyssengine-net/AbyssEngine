@@ -113,7 +113,7 @@ fn a_networked_instance_is_copied_and_follows_the_server() {
     assert_eq!(player.world.get::<Transform>(copy).unwrap().translation, Vec3::new(1.0, 2.0, 3.0));
     assert_eq!(
         player.world.get::<Networked>(copy),
-        Some(&Networked { id, owner: 0, owner_moves: false })
+        Some(&Networked { id, owner: 0, movement: NetMovement::Server })
     );
 
     let me = player.network.player();
@@ -356,9 +356,9 @@ fn an_entity_named_in_a_copied_value_is_the_players_copy_of_it() {
 fn an_owner_moves_its_own() {
     let (mut server, mut player) = joined();
     let me = player.network.player();
-    let mine = Networked { id: 0, owner: me, owner_moves: true };
+    let mine = Networked { id: 0, owner: me, movement: NetMovement::Owner };
     let ours = server.world.spawn((mine, NetPrefab([1, 0]), Transform::default())).id();
-    let nobodys = Networked { owner_moves: true, ..Networked::default() };
+    let nobodys = Networked { movement: NetMovement::Owner, ..Networked::default() };
     let theirs = server.world.spawn((nobodys, NetPrefab([2, 0]), Transform::default())).id();
     let held = Networked { owner: me, ..Networked::default() };
     let kept = server.world.spawn((held, NetPrefab([3, 0]), Transform::default())).id();
@@ -406,7 +406,7 @@ fn an_owner_moves_its_own() {
 fn a_server_glides_what_an_owner_moves() {
     let (mut server, mut player) = joined();
     let me = player.network.player();
-    let glider = Networked { id: 0, owner: me, owner_moves: true };
+    let glider = Networked { id: 0, owner: me, movement: NetMovement::Owner };
     let made = server.world.spawn((glider, NetPrefab([1, 0]), Transform::default())).id();
     frames(&mut [&mut server, &mut player], |sides| !spawned_on(sides[1]).is_empty());
     let id = server.world.get::<Networked>(made).unwrap().id;
@@ -1124,4 +1124,24 @@ fn a_part_taken_before_a_player_joined_stays_taken() {
         sides[1].arrived.contains(&Arrived::Despawn(copies[0].to_bits()))
             && sides[1].world.get::<Health>(copies[1]) == Some(&Health(2))
     });
+}
+
+/// Who moves a networked entity is a choice, kept by its name in a scene and picked from a list in
+/// the Inspector, beside its number and owner, which are its fields.
+#[test]
+fn who_moves_it_is_a_choice_by_name() {
+    let world = crate::world::AbyssWorld::new();
+    let networked = world.engine_component("Networked").unwrap();
+    let fields: Vec<&str> =
+        networked.fields.iter().map(|field| field.name.to_str().unwrap()).collect();
+    assert_eq!(fields, ["id", "owner"]);
+
+    let id = ComponentId::new(networked.id as usize);
+    let choices = crate::choice::choices_of(world.bevy_world(), id);
+    let [choice] = &choices[..] else {
+        panic!("one choice, not {choices:?}");
+    };
+    assert_eq!(choice.path, "movement");
+    let names: Vec<&str> = choice.variants.iter().map(|variant| variant.name).collect();
+    assert_eq!(names, ["Server", "Owner"]);
 }

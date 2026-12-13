@@ -2355,6 +2355,12 @@
           "summary": "Marks a struct as a message the game sends over the network: the build makes it one (INetMessage), so it can be sent with NetServer.Send and NetClient.Send and read with their Received."
         },
         {
+          "page": "abyss.core.netmovement",
+          "title": "NetMovement",
+          "kind": "Enum",
+          "summary": "Who moves a Networked entity: its Networked.Movement."
+        },
+        {
           "page": "abyss.core.netplayer",
           "title": "NetPlayer",
           "kind": "Record struct",

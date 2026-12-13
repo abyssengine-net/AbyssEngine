@@ -41,7 +41,7 @@ fn batch(component: ComponentId, steer: Steer) -> Vec<u8> {
 }
 
 fn networked(owner: u64) -> Networked {
-    Networked { id: owner + 100, owner, owner_moves: false }
+    Networked { id: owner + 100, owner, ..Networked::default() }
 }
 
 /// No entity is named on this side.
@@ -188,7 +188,7 @@ fn an_entity_named_crosses_as_its_networked_id() {
     let aim = player.register_component::<Aim>();
     let mut sent = Inputs::default();
     sent.kind(&mut player, aim, 7, vec![AIM_TARGET]).unwrap();
-    let target = player.spawn(Networked { id: 77, owner: 0, owner_moves: false }).id();
+    let target = player.spawn(Networked { id: 77, owner: 0, ..Networked::default() }).id();
     let plain = player.spawn_empty().id();
     let aimed = |target: Entity| Aim { strength: 2, target: target.to_bits() };
     let bytes = |aim: Aim| [aim.strength.to_le_bytes(), aim.target.to_le_bytes()].concat();

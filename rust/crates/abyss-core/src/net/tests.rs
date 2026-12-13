@@ -716,10 +716,10 @@ fn a_player_s_inputs_reach_the_entity_it_owns_on_its_server() {
     let (mut served_world, _) = steering(&mut server);
     let (mut playing, steer) = steering(&mut player);
     let theirs = served_world
-        .spawn((Steer(0.0), replication::Networked { id: 1, owner: me, owner_moves: false }))
+        .spawn((Steer(0.0), replication::Networked { id: 1, owner: me, ..Default::default() }))
         .id();
     let mine = playing
-        .spawn((Steer(0.0), replication::Networked { id: 1, owner: me, owner_moves: false }))
+        .spawn((Steer(0.0), replication::Networked { id: 1, owner: me, ..Default::default() }))
         .id();
 
     let mut read = Vec::new();

@@ -72,7 +72,7 @@ public sealed class ReplicationTests : IDisposable
             ],
         });
         File.WriteAllText(Path.Combine(_root, Ship), SceneJson.ToJson(ship));
-        ship.Entities[0].Components[0] = new SceneComponent { Name = "Networked", Fields = [new SceneField("owner_moves", [1])] };
+        ship.Entities[0].Components[0] = new SceneComponent { Name = "Networked", Fields = [new SceneField("movement", [], "\"Owner\"")] };
         File.WriteAllText(Path.Combine(_root, Glider), SceneJson.ToJson(ship));
         Directory.CreateDirectory(Path.Combine(_root, "scenes"));
         foreach (string level in (string[])[Castle, Cellar])
@@ -241,7 +241,7 @@ public sealed class ReplicationTests : IDisposable
         Frames([server], () => server.StateOf(glider) == AssetState.Loaded);
         ulong made = server.Instantiate(glider, Vector3.Zero, Quaternion.Identity);
         server.Network.Server.SetOwner(made, player.Network.Client.Player);
-        Frames([server, player], () => Copies(player) is [{ Mark.OwnerMoves: true } copy] && copy.Mark.Owner == player.Network.Client.Player);
+        Frames([server, player], () => Copies(player) is [{ Mark.Movement: NetMovement.Owner } copy] && copy.Mark.Owner == player.Network.Client.Player);
 
         using (Query query = player.CreateQuery(player.Transform().Write()))
         {
