@@ -31,7 +31,7 @@ public sealed partial class Physics3DTests
         Assert.InRange(Y(person), 0.1f + Standing - 0.03f, 0.1f + Standing + 0.03f);
         CharacterController3D stood = Controller(person);
         Assert.True(stood.IsGrounded);
-        Assert.Equal(ground, stood.Ground);
+        Assert.Equal(ground, stood.Ground.Entity);
         Assert.True(stood.GroundNormal.Y > 0.99f, $"{stood.GroundNormal}");
         Assert.False(stood.OnWall || stood.OnCeiling);
         Assert.InRange(Body(person).LinearVelocity.Length(), 0f, 0.01f);
@@ -78,7 +78,7 @@ public sealed partial class Physics3DTests
         ulong walker = Character(new Vector3(0f, 0.1f + Standing, 0f));
         ulong heavy = Character(new Vector3(0f, 0.74f + Standing, 5f));
         Run(60);
-        Assert.Equal(under, Controller(heavy).Ground);
+        Assert.Equal(under, Controller(heavy).Ground.Entity);
         float underY = Y(under);
 
         // Two meters into the crate, as a second of steps run again; then still.
@@ -93,7 +93,7 @@ public sealed partial class Physics3DTests
         Run(30);
         Assert.InRange(X(pushed), 1.499f, 1.501f);
         Assert.InRange(Y(under), underY - 0.005f, underY + 0.005f);
-        Assert.Equal(under, Controller(heavy).Ground);
+        Assert.Equal(under, Controller(heavy).Ground.Entity);
     }
 
     /// <summary>A character walks as its velocity says, which it keeps; a wall stops it, its speed into it taken, and says it is on a wall.</summary>
@@ -120,7 +120,7 @@ public sealed partial class Physics3DTests
         // Jumping against it, it stands on nothing: the wall holds it up not.
         Write(person, Body(person) with { LinearVelocity = new Vector3(3f, 5f, 0f) });
         Run(10);
-        Assert.Equal((false, 0UL), (Controller(person).IsGrounded, Controller(person).Ground));
+        Assert.Equal((false, 0UL), (Controller(person).IsGrounded, Controller(person).Ground.Entity));
 
         // Pressed into it as it falls, as code walking it on does each step: down to the ground, not
         // held over it by the ground a little under its feet.
@@ -258,7 +258,7 @@ public sealed partial class Physics3DTests
         Run(60);
 
         Assert.InRange(X(person), 0.9f, 1.1f);
-        Assert.Equal(platform, Controller(person).Ground);
+        Assert.Equal(platform, Controller(person).Ground.Entity);
         Assert.InRange(Body(person).LinearVelocity.Length(), 0f, 0.05f);
     }
 

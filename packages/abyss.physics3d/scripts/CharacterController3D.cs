@@ -59,9 +59,9 @@ public partial struct CharacterController3D
     [HideInInspector]
     public Vector3 GroundNormal;
 
-    /// <summary>The body it stood on - the entity with its Rigidbody 3D, or ground - or 0.</summary>
+    /// <summary>The body it stood on - the entity with its Rigidbody 3D, or ground - or none.</summary>
     [HideInInspector]
-    public ulong Ground;
+    public EntityRef Ground;
 
     /// <summary>Whether something steeper than <see cref="SlopeLimit"/> was beside it after the last step.</summary>
     [HideInInspector]

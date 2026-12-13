@@ -25,7 +25,7 @@ public sealed partial class Physics2DTests
         Assert.Equal(StandingOn(0.1f), Y(hero), 0.01f);
         CharacterController2D stood = Controller(hero);
         Assert.True(stood.IsGrounded);
-        Assert.Equal(ground, stood.Ground);
+        Assert.Equal(ground, stood.Ground.Entity);
         Near(Vector2.UnitY, stood.GroundNormal);
         Assert.False(stood.OnWall);
         Assert.False(stood.OnCeiling);
@@ -363,7 +363,7 @@ public sealed partial class Physics2DTests
         Run(60);
         Assert.Equal(1f, X(hero) - from, 0.05f);
         Assert.True(Controller(hero).IsGrounded);
-        Assert.Equal(platform, Controller(hero).Ground);
+        Assert.Equal(platform, Controller(hero).Ground.Entity);
         Assert.Equal(StandingOn(1.1f), Y(hero), 0.02f);
 
         Jump(hero, 3f);
@@ -406,7 +406,7 @@ public sealed partial class Physics2DTests
         ulong hero = Character(new Vector2(0f, StandingOn(0.1f)));
         Run(5);
         Assert.True(Controller(hero).IsGrounded);
-        Assert.Equal(raft, Controller(hero).Ground);
+        Assert.Equal(raft, Controller(hero).Ground.Entity);
         float from = _world.ReadTransform(raft)!.Value.TranslationY;
 
         Run(30);
@@ -467,7 +467,7 @@ public sealed partial class Physics2DTests
         Assert.Equal(-1.9f + 0.25f - 0.005f, X(hero), 0.01f);
         CharacterController2D stood = Controller(hero);
         Assert.True(stood.IsGrounded);
-        Assert.Equal(wall, stood.Ground);
+        Assert.Equal(wall, stood.Ground.Entity);
         Near(Vector2.UnitX, stood.GroundNormal);
     }
 
@@ -565,7 +565,7 @@ public sealed partial class Physics2DTests
         {
             CharacterController2D stood = Controller(hero);
             Assert.True(stood.IsGrounded);
-            Assert.Equal(ground, stood.Ground);
+            Assert.Equal(ground, stood.Ground.Entity);
             Near(Vector2.UnitY, stood.GroundNormal);
         }
     }

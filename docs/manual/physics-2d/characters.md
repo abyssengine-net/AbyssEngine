@@ -23,7 +23,7 @@ After each step, the controller records what the character touches. These fields
 | Field | Description |
 | --- | --- |
 | `IsGrounded` | It stands on something no steeper than **Slope Limit**. |
-| `Ground` | The body it stands on, or ground. 0 for none. |
+| `Ground` | The body it stands on, or ground, as an `EntityRef`: `None` when it stands on nothing. |
 | `GroundNormal` | The unit normal of the ground. Zero off the ground. |
 | `OnWall` | Something steeper than **Slope Limit** is beside it. |
 | `OnCeiling` | Something facing down is above it. |
@@ -68,7 +68,7 @@ schedule.Fixed.Add("Walk", [rigidbody.Write(), character.Read()], context =>
 To drop a character through a one-way platform, stop the two from meeting until it has fallen clear, then let them meet again (see [Pairs that do not meet](queries.md#pairs-that-do-not-meet)):
 
 ```csharp
-// In a fixed system, when the player presses Drop while IsGrounded. ground: its CharacterController2D.Ground.
+// In a fixed system, when the player presses Drop while IsGrounded. ground: its CharacterController2D.Ground.Entity.
 Physics2D physics = context.Services.Get<Physics2D>();
 ComponentId oneWay = world.Component<PlatformEffector2D>().Id;
 if (world.ComponentsOf(ground).Contains(oneWay))

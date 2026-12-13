@@ -47,7 +47,7 @@ public sealed class Character3DCheck : IPlugin
                     bodies[row].LinearVelocity = velocity;
 
                     string now = stood.IsGrounded
-                        ? $"standing on {Name(stood.Ground)}{(stood.OnWall ? ", at a wall" : "")}{(stood.OnCeiling ? ", under a ceiling" : "")}"
+                        ? $"standing on {Name(stood.Ground.Entity)}{(stood.OnWall ? ", at a wall" : "")}{(stood.OnCeiling ? ", under a ceiling" : "")}"
                         : $"in the air{(stood.OnWall ? ", at a wall" : "")}{(stood.OnCeiling ? ", under a ceiling" : "")}";
                     if (!said.TryGetValue(entities[row], out string? before) || before != now)
                     {

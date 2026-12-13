@@ -22,7 +22,7 @@ These fields hold what the character touched in the last step. They show in the 
 | Field | Description |
 | --- | --- |
 | `IsGrounded` | It stands on something no steeper than **Slope Limit**. |
-| `Ground` | The body it stands on, or ground. 0 for none. |
+| `Ground` | The body it stands on, or ground, as an `EntityRef`: `None` when it stands on nothing. |
 | `GroundNormal` | The unit normal of the ground. Zero off the ground. |
 | `OnWall` | Something steeper than **Slope Limit** is beside it. |
 | `OnCeiling` | Something facing down, as steeply as a wall, is above it. |

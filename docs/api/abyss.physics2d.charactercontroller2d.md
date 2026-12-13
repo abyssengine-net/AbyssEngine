@@ -59,10 +59,10 @@ The normal of the ground it stood on, a unit long; zero off the ground.
 ### Ground
 
 ```csharp
-public ulong Ground
+public EntityRef Ground
 ```
 
-The body it stood on - the entity with its Rigidbody 2D, or ground - or 0.
+The body it stood on - the entity with its Rigidbody 2D, or ground - or none.
 
 ### OnWall
 

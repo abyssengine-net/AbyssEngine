@@ -69,7 +69,7 @@ internal sealed partial class PhysicsWorld3D
 
         controller.IsGrounded = body.Standing == Jolt.Standing.OnGround;
         controller.GroundNormal = controller.IsGrounded ? body.GroundNormal : Vector3.Zero;
-        controller.Ground = body.Standing is Jolt.Standing.OnGround or Jolt.Standing.OnSteepGround ? body.GroundEntity : 0;
+        controller.Ground = new EntityRef(body.Standing is Jolt.Standing.OnGround or Jolt.Standing.OnSteepGround ? body.GroundEntity : 0);
         controller.OnWall = (body.Touching & 1u) != 0;
         controller.OnCeiling = (body.Touching & 2u) != 0;
     }

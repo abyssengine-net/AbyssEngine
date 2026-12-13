@@ -61,7 +61,7 @@ internal sealed partial class PhysicsWorld2D
 
         controller.IsGrounded = mover.Grounded;
         controller.GroundNormal = mover.GroundNormal;
-        controller.Ground = mover.Ground;
+        controller.Ground = new EntityRef(mover.Ground);
         controller.OnWall = mover.OnWall;
         controller.OnCeiling = mover.OnCeiling;
         return true;

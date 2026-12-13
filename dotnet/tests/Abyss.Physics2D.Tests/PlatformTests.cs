@@ -206,7 +206,7 @@ public sealed partial class Physics2DTests
         Assert.InRange(highest, openHighest - 0.01f, openHighest + 0.03f);
         Assert.Equal(StandingOn(1.6f), Y(hero), 0.02f);
         Assert.True(Controller(hero).IsGrounded);
-        Assert.Equal(platform, Controller(hero).Ground);
+        Assert.Equal(platform, Controller(hero).Ground.Entity);
 
         _physics.IgnoreCollision(hero, platform);
         Assert.True(_physics.GetIgnoreCollision(platform, hero));
