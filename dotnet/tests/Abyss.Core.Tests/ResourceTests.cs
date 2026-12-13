@@ -228,13 +228,6 @@ public static partial class ResourceTests
             Assert.True(world.AreCompatible(writesResource, writesComponent));
         }
 
-        [Fact]
-        public void ASystemMustTouchSomething()
-        {
-            using var world = World.Create();
-            Assert.Throws<ArgumentException>(() => world.RegisterSystem("Nothing", []));
-        }
-
         // ---------------------------------------------------------------------------------------
         // Through the scheduler and the generator
         // ---------------------------------------------------------------------------------------

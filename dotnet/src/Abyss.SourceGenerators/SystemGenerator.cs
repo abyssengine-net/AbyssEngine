@@ -108,11 +108,10 @@ public sealed class SystemGenerator : IIncrementalGenerator
             diagnostics.Add(Diagnostic.Create(Diagnostics.MixedForms, location, method.Name));
         }
 
-        // A system touching only resources is legitimate - a clock advancing, say, and so is an input
-        // system touching neither, which reads the devices and sets the step's inputs. Any other
-        // touching neither components nor resources does nothing at all.
-        bool sawResource = parameters.Any(p => p.Role == ParameterRole.Resource);
-        if (!sawEntity && !sawChunk && !sawResource && !ResolveFlag(context, "Input"))
+        // A system touching only resources is legitimate - a clock advancing, say - and so is one
+        // taking only the context, which reads the devices or the messages, sets the step's inputs or
+        // records commands. One taking nothing at all can reach nothing of the world.
+        if (method.Parameters.IsEmpty)
         {
             diagnostics.Add(Diagnostic.Create(Diagnostics.MustHaveAComponent, location, method.Name));
         }

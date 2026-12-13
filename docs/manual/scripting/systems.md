@@ -27,7 +27,7 @@ SystemId fall = Falling.AddFall(schedule, world.Component<Velocity>(), world.Res
 
 [Writing a system](../concepts/csharp.md#writing-a-system) lists the parameters a method can take. The generated `Add` also takes optional `filters`, `markChanged` and `structural`, and the attribute an optional `Name` for the Logs panel and the Profiler.
 
-The build reports a signature the engine can't run. The method must be `static` (`ABYSS001`), in a type that's `partial` along with every type around it (`ABYSS002`), not generic (`ABYSS007`), and return nothing (`ABYSS009`). It needs a component or a resource (`ABYSS008`), each component once (`ABYSS003`) and as an `unmanaged` struct (`ABYSS004`). It can't mix per-entity (`ref T`, `in T`) and per-chunk (`Span<T>`, `ReadOnlySpan<T>`) parameters (`ABYSS005`), or take a parameter of another form (`ABYSS006`). Without `[MethodImpl(MethodImplOptions.AggressiveInlining)]`, a per-entity system runs several times slower, and the build warns (`ABYSS010`).
+The build reports a signature the engine can't run. The method must be `static` (`ABYSS001`), in a type that's `partial` along with every type around it (`ABYSS002`), not generic (`ABYSS007`), and return nothing (`ABYSS009`). It takes a component, a resource or the context (`ABYSS008`), each component once (`ABYSS003`) and as an `unmanaged` struct (`ABYSS004`). It can't mix per-entity (`ref T`, `in T`) and per-chunk (`Span<T>`, `ReadOnlySpan<T>`) parameters (`ABYSS005`), or take a parameter of another form (`ABYSS006`). Without `[MethodImpl(MethodImplOptions.AggressiveInlining)]`, a per-entity system runs several times slower, and the build warns (`ABYSS010`).
 
 ### By hand
 
@@ -72,7 +72,7 @@ schedule.Add("Remove the fallen", [health.Read()], static context =>
 
 ### Resources
 
-A generated system takes `Res<T>` to read a resource and `ResMut<T>` to write one. By hand, pass resource terms such as `score.Write()` after the filters, and reach each by index with `context.Resource<T>(i)` or `context.ResourceMut<T>(i).Value`. A system with only resources runs once a frame.
+A generated system takes `Res<T>` to read a resource and `ResMut<T>` to write one. By hand, pass resource terms such as `score.Write()` after the filters, and reach each by index with `context.Resource<T>(i)` or `context.ResourceMut<T>(i).Value`. A system with only resources runs once a frame, and so does one that names no component and no resource, taking only the context: one that reads the devices or the messages, or only records commands.
 
 ## The order systems run in
 

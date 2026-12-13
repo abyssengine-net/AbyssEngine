@@ -6489,7 +6489,7 @@ Declares a system by the access it will take, validated as a query's would be, s
 **Parameters**
 
 - `name`: Display name, used in conflict diagnostics.
-- `terms`: The components the system reads and writes.
+- `terms`: The components the system reads and writes: none for one that only reads the devices or the network, or records commands.
 - `filters`: Presence constraints narrowing which entities it applies to.
 - `resources`: The resources the system reads and writes.
 

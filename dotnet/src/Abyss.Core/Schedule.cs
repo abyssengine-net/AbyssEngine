@@ -636,8 +636,8 @@ public sealed partial class Schedule : IDisposable
 
         SystemId id = _world.RegisterSystem(name, terms, filters, resources);
 
-        // A system touching only resources has no entities to iterate, so it has no query. The
-        // body still runs once per frame, with an empty chunk collection.
+        // A system touching no component, with resources or none, has no entities to iterate, so it has no
+        // query. The body still runs once per frame, with an empty chunk collection.
         Query? query = terms.IsEmpty ? null : _world.CreateQuery(terms, filters);
 
         // Kept as native terms rather than ids because the same array is what takes and gives

@@ -36,6 +36,39 @@ public sealed class ScheduleTests
     }
 
     [Fact]
+    public void ASystemThatDeclaresNothingRunsOnceAFrameAndRecordsCommands()
+    {
+        using var world = World.Create();
+        var position = world.RegisterComponent<Position>();
+        var spark = world.CreateArchetype(position);
+        world.Spawn(4, position);
+
+        int runs = 0;
+        int chunks = 0;
+        using var schedule = new Schedule(world);
+        schedule.Add("Move", [position.Write()], _ => { });
+        schedule.Add("Listen", [], context =>
+        {
+            runs++;
+            foreach (Chunk chunk in context.Chunks)
+            {
+                chunks++;
+            }
+
+            context.Commands.Spawn(spark, 1);
+        }, structural: StructuralAccess.Using(spark));
+
+        schedule.Run(Dt);
+        schedule.Run(Dt);
+
+        // Touching no component, it walks none of the world's entities, and meets no other system.
+        Assert.Equal(2, runs);
+        Assert.Equal(0, chunks);
+        Assert.Equal(6, world.EntityCount);
+        Assert.Empty(world.ComputeSystemConflicts());
+    }
+
+    [Fact]
     public void SystemsSeeResolvedChunksAndContext()
     {
         using var world = World.Create();

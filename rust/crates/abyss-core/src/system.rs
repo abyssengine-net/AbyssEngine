@@ -166,12 +166,9 @@ impl SystemRegistry {
     /// catching a duplicate term or a contradictory filter at registration turns a bug that would
     /// otherwise surface mid-frame into one that surfaces at startup.
     pub fn register(&mut self, world: &AbyssWorld, spec: &SystemSpec) -> AbyssResult<u32> {
-        // A system with no component terms is legitimate when it only touches resources, but one
-        // with neither touches nothing at all.
-        if spec.terms.is_empty() && spec.resources.is_empty() {
-            return Err(AbyssError::EmptyQuery);
-        }
-
+        // A system with no component terms is legitimate, with resources or without: one that reads
+        // only the devices or the network, or records commands, touches no component, and has no
+        // entities to iterate and no access to conflict with another's.
         if spec.terms.is_empty() && !spec.filters.is_empty() {
             // Filters narrow a set of entities; with no terms there is no set to narrow.
             return Err(AbyssError::EmptyQuery);
@@ -461,12 +458,38 @@ mod tests {
     }
 
     #[test]
+    fn a_system_that_declares_nothing_is_registered_and_conflicts_with_nothing() {
+        let f = fixture();
+        let mut registry = SystemRegistry::new();
+
+        // One that reads only the devices or the network, beside a writer of everything it could
+        // otherwise have met.
+        registry.register(&f.world, &SystemSpec::new("Listen", vec![], vec![])).unwrap();
+        registry
+            .register(
+                &f.world,
+                &SystemSpec::new(
+                    "Write",
+                    vec![QueryTerm::write(f.position), QueryTerm::write(f.velocity)],
+                    vec![],
+                ),
+            )
+            .unwrap();
+
+        assert_eq!(registry.len(), 2);
+        assert!(registry.conflicts().is_empty());
+    }
+
+    #[test]
     fn registration_rejects_what_a_query_would_reject() {
         let f = fixture();
         let mut registry = SystemRegistry::new();
 
         assert!(matches!(
-            registry.register(&f.world, &SystemSpec::new("Empty", vec![], vec![])),
+            registry.register(
+                &f.world,
+                &SystemSpec::new("Filtered", vec![], vec![QueryFilter::with(f.player)]),
+            ),
             Err(AbyssError::EmptyQuery),
         ));
 

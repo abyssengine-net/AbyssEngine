@@ -348,9 +348,12 @@ public sealed class DiagnosticTests
             """);
     }
 
-    /// <summary>A system of neither components nor resources is refused, saying both; one of resources alone is not.</summary>
+    /// <summary>
+    /// A system taking nothing is refused, saying what it could take; one of resources alone is not,
+    /// nor one of the context alone, which reads messages and records commands.
+    /// </summary>
     [Fact]
-    public void ASystemWithNoComponentsIsRejected()
+    public void ASystemTakingNothingIsRejected()
     {
         Diagnostic reported = Assert.Single(Run("""
             using Abyss.Core;
@@ -358,10 +361,20 @@ public sealed class DiagnosticTests
             public static partial class Systems
             {
                 [AbyssSystem]
-                private static void Move(in SystemContext context) { }
+                private static void Move() { }
             }
             """), d => d.Id == "ABYSS008");
-        Assert.Contains("declares no component and no resource", reported.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("no component, no resource and no context", reported.GetMessage(), StringComparison.Ordinal);
+
+        Assert.DoesNotContain(Run("""
+            using Abyss.Core;
+
+            public static partial class Systems
+            {
+                [AbyssSystem]
+                private static void Listen(in SystemContext context) { }
+            }
+            """), d => d.Severity == DiagnosticSeverity.Error);
 
         Assert.DoesNotContain(Run("""
             using Abyss.Core;

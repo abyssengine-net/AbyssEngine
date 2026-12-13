@@ -126,7 +126,7 @@ public sealed unsafe partial class World
     /// would reject is refused here rather than mid-frame.
     /// </summary>
     /// <param name="name">Display name, used in conflict diagnostics.</param>
-    /// <param name="terms">The components the system reads and writes.</param>
+    /// <param name="terms">The components the system reads and writes: none for one that only reads the devices or the network, or records commands.</param>
     /// <param name="filters">Presence constraints narrowing which entities it applies to.</param>
     /// <param name="resources">The resources the system reads and writes.</param>
     public SystemId RegisterSystem(
@@ -137,15 +137,6 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
-        // A system touching only resources is legitimate - a clock advancing, say - but one
-        // touching neither components nor resources does nothing at all.
-        if (terms.IsEmpty && resources.IsEmpty)
-        {
-            throw new ArgumentException(
-                "A system must declare at least one component or resource.",
-                nameof(terms));
-        }
 
         Span<NativeQueryTerm> nativeTerms = terms.Length <= 16
             ? stackalloc NativeQueryTerm[terms.Length]

@@ -574,7 +574,9 @@ public sealed class AliasingTests
         using var world = World.Create();
         var position = world.RegisterComponent<Position>();
 
-        Assert.Throws<ArgumentException>(() => world.RegisterSystem("Empty", []));
+        var filtered = Assert.Throws<AbyssException>(
+            () => world.RegisterSystem("Filtered", [], [position.With()]));
+        Assert.Equal(AbyssStatus.EmptyQuery, filtered.Status);
 
         var duplicate = Assert.Throws<AbyssException>(
             () => world.RegisterSystem("Duplicate", [position.Read(), position.Write()]));

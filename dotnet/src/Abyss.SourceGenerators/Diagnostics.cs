@@ -73,8 +73,8 @@ internal static class Diagnostics
 
     internal static readonly DiagnosticDescriptor MustHaveAComponent = new(
         id: "ABYSS008",
-        title: "A system must touch a component or a resource",
-        messageFormat: "System '{0}' declares no component and no resource, so it has nothing to read or write",
+        title: "A system must take a component, a resource or the context",
+        messageFormat: "System '{0}' takes no component, no resource and no context, so it can reach nothing of the world",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
