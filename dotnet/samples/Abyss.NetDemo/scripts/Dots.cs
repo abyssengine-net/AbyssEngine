@@ -19,7 +19,7 @@ public partial struct Field
     public PrefabRef MyDot;
 }
 
-/// <summary>Which way a player steers its dot, set each step: the server moves every dot by its owner's.</summary>
+/// <summary>Which way a player steers its dot, set each step: the server moves every dot by its owner's, and the owner's game its own at once.</summary>
 [AbyssComponent]
 [NetInput]
 public partial struct Steer
@@ -39,7 +39,7 @@ public partial struct Spin
 
 /// <summary>
 /// Players on one field, each a dot. The server builds a dot for each player who joins and gives it to them; each player
-/// steers its own, the server moves every dot by its owner's steering, and replication shows every dot to every player. H hosts - in a browser, which cannot listen, through
+/// steers its own, which moves at once on its screen and on the server by the same steering a moment later, and replication shows every dot to every player. H hosts - in a browser, which cannot listen, through
 /// the relay - R hosts through the relay, listed as a lobby, J joins this machine, Q joins the fullest lobby with room,
 /// Esc stops; or <c>--host</c>, <c>--serve</c>, <c>--join address</c>, <c>--relay</c> and <c>--code code</c> on the
 /// command line, which the engine takes itself. The relay and the lobbies are the game's online project's: link it in
@@ -77,7 +77,8 @@ public sealed class Dots : IPlugin
         schedule.Add("Load the field", [_world.Component<Field>().Read()], Load);
         schedule.Add("Play over the network", [_world.Networked().Read()], Play, structural: StructuralAccess.Everything);
         schedule.Input.Add("Steer my dot", [], SteerMyDot);
-        schedule.Fixed.Add("Move the dots", [_world.Component<Steer>().Read(), _world.Transform().Write()], MoveTheDots);
+        SystemId move = schedule.Fixed.Add("Move the dots", [_world.Component<Steer>().Read(), _world.Transform().Write()], MoveTheDots);
+        schedule.Fixed.Predict(move);
         schedule.Add("Swing the pointers", [_world.Component<Spin>().Read(), _world.Transform().Write()], Swing);
         schedule.AddFlow("Join a lobby", JoinALobby);
     }
@@ -247,9 +248,14 @@ public sealed class Dots : IPlugin
         {
             status.Line.SetText($"Hosting {network.Server.Players.Count} players on port {network.Port}");
         }
+        else if (network.IsClient && network.Client.IsConnected)
+        {
+            NetStats stats = network.Client.Stats;
+            status.Line.SetText($"Joined, {stats.RoundTripTime * 1000f:0} ms, {stats.CorrectionsPerSecond} corrections a second");
+        }
         else if (network.IsClient)
         {
-            status.Line.SetText(network.Client.IsConnected ? "Joined" : "Joining...");
+            status.Line.SetText("Joining...");
         }
         else
         {
@@ -260,14 +266,12 @@ public sealed class Dots : IPlugin
     /// <summary>A player steers its own dot each step, by the keys; the engine sends it to the server.</summary>
     private void SteerMyDot(SystemContext context) => context.Network.SetInput(new Steer { Move = Way(_world.ReadInput()) });
 
-    /// <summary>The server moves each dot by its owner's steering; a player's copies are where the server puts them.</summary>
+    /// <summary>
+    /// Moves each dot by its owner's steering: on the server every dot, and on a player its own at once, ahead of the
+    /// server, which puts it right where the two differ.
+    /// </summary>
     private static void MoveTheDots(SystemContext context)
     {
-        if (!context.Network.IsServer)
-        {
-            return;
-        }
-
         foreach (Chunk chunk in context.Chunks)
         {
             ReadOnlySpan<Steer> steering = chunk.GetReadOnlySpan<Steer>(0);
