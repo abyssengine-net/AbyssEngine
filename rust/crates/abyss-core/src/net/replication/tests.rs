@@ -441,6 +441,51 @@ fn only_its_owner_predicts_a_copy_and_the_server_writes_none_of_it() {
     assert_eq!(player.network.replication.heard_of(id), None);
 }
 
+/// A server sends an entity a player predicts as its last fixed step left it, not as the frame drew
+/// it since - a body drawn between two steps - which the player's own of that step never is; any
+/// other entity as it is.
+#[test]
+fn a_predicted_entity_is_sent_as_its_step_left_it() {
+    let (mut server, mut player) = joined();
+    let me = player.network.player();
+    let runner = Networked { id: 0, owner: me, movement: NetMovement::Predicted };
+    let ours = server.world.spawn((runner, NetPrefab([1, 0]), Transform::default())).id();
+    let crate_ = (Networked::default(), NetPrefab([2, 0]), Transform::default());
+    let theirs = server.world.spawn(crate_).id();
+    frames(&mut [&mut server, &mut player], |sides| spawned_on(sides[1]).len() == 2);
+    let id = server.world.get::<Networked>(ours).unwrap().id;
+    build(&mut player, id);
+    let other = build(&mut player, server.world.get::<Networked>(theirs).unwrap().id);
+    let heard = |side: &Side| {
+        let heard = side.network.replication.heard_of(id);
+        heard.and_then(|values| placement_of(values)).map(|placed| placed.translation.x)
+    };
+
+    let place = |server: &mut Side, x: f32| {
+        for made in [ours, theirs] {
+            server.world.get_mut::<Transform>(made).unwrap().translation.x = x;
+        }
+    };
+    place(&mut server, 1.0);
+    server.network.step_begin(&mut server.world, 1);
+    server.network.step_taken(&mut server.world, 1);
+    place(&mut server, 1.5);
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].world.get::<Transform>(other).unwrap().translation.x == 1.5
+            && heard(sides[1]) == Some(1.0)
+    });
+    let mut count = 0;
+    frames(&mut [&mut server, &mut player], |sides| {
+        assert_eq!(heard(sides[1]), Some(1.0), "as the step left it");
+        count += 1;
+        count == 30
+    });
+
+    server.network.step_begin(&mut server.world, 2);
+    server.network.step_taken(&mut server.world, 2);
+    frames(&mut [&mut server, &mut player], |sides| heard(sides[1]) == Some(1.5));
+}
+
 /// The server shows an entity a player moves a little behind the player, gliding between the
 /// Transforms that came: a jump on the owner's copy is a glide on the server, ending where the
 /// owner put it.

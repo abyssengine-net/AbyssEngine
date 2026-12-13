@@ -319,6 +319,9 @@ struct Session {
     owners: Vec<(Entity, u64)>,
     /// When the server last compared, by the network's clock.
     compared: Option<Duration>,
+    /// The values of each entity a player predicts as the server's last fixed step left them, by
+    /// its number: what the server sends of it, as the player checks its own of that step by them.
+    stepped: HashMap<u64, Values>,
 
     /// What arrived for a player on the reliable channel, to read into the world.
     arrived: Vec<abyss_net::Bytes>,
@@ -457,7 +460,8 @@ impl Replication {
     }
 
     /// A server's look at what it copies, `now` by the network's clock and after its fixed step
-    /// `step`: each entity as it is now, and what every player that has the rest is to be told
+    /// `step`: each entity as it is now, one a player predicts as that step left it
+    /// ([`Self::keep_stepped`]), and what every player that has the rest is to be told
     /// reliably - the places whose entities it despawned since, and the scenes it has, where they
     /// changed - empty where there is nothing.
     pub(super) fn gather(
@@ -515,7 +519,18 @@ impl Replication {
 
         let mut entities = Vec::with_capacity(found.len());
         for (entity, networked, origin) in found {
-            let mut values = self.copied_values(world, entity, networked);
+            let stepped = self.session.stepped.get(&networked.id).filter(|_| predicted(networked));
+            let mut values = match stepped {
+                // As its step left it, whose it is now.
+                Some(stepped) => {
+                    let mut values = stepped.clone();
+                    if let Some(value) = values.iter_mut().find(|(key, _)| *key == NETWORKED_KEY) {
+                        value.1 = networked_bytes(networked);
+                    }
+                    values
+                }
+                None => self.copied_values(world, entity, networked),
+            };
             // An entity a player moves is copied where its owner has it now, not where the server
             // shows it, a little behind.
             if let Some(newest) = self.session.newest.get(&networked.id)
@@ -1304,6 +1319,23 @@ impl Replication {
         values
     }
 
+    /// Keeps, on a server, each entity a player predicts as the fixed step just taken left it: what
+    /// is sent of it until the next step ends, rather than what the frame drew since - a body drawn
+    /// between two steps - which the player's own of the step would never be.
+    pub(super) fn keep_stepped(&mut self, world: &mut World) {
+        let found: Vec<(Entity, Networked)> = world
+            .query::<(Entity, &Networked)>()
+            .iter(world)
+            .filter(|&(_, &networked)| networked.id != 0 && predicted(networked))
+            .map(|(entity, &networked)| (entity, networked))
+            .collect();
+        self.session.stepped.clear();
+        for (entity, networked) in found {
+            let values = self.copied_values(world, entity, networked);
+            self.session.stepped.insert(networked.id, values);
+        }
+    }
+
     /// Writes `values` - a copy's state, as [`Self::state_of`] gives it - on the copy `entity`.
     pub(super) fn restore(&mut self, world: &mut World, entity: Entity, values: &Values) {
         self.write(world, entity, values);
@@ -1313,11 +1345,7 @@ impl Replication {
     /// component copied that it has.
     fn copied_values(&self, world: &World, entity: Entity, networked: Networked) -> Values {
         let mut values = Vec::with_capacity(2 + self.copied.len());
-        let mut mine = Vec::with_capacity(16);
-        mine.extend_from_slice(&networked.id.to_le_bytes());
-        mine.extend_from_slice(&networked.owner.to_le_bytes());
-        mine.push(networked.movement as u8);
-        values.push((NETWORKED_KEY, mine));
+        values.push((NETWORKED_KEY, networked_bytes(networked)));
 
         let found = world.entity(entity);
         if let Some(transform) = found.get::<Transform>() {
@@ -1597,6 +1625,20 @@ fn networked_of(values: &[(u64, Vec<u8>)]) -> Option<Networked> {
 fn networked_from(bytes: &[u8]) -> Option<Networked> {
     let (id, owner, movement) = (number_at(bytes, 0)?, number_at(bytes, 8)?, *bytes.get(16)?);
     Some(Networked { id, owner, movement: NetMovement::of(movement) })
+}
+
+/// A `Networked` as it crosses: what [`networked_from`] reads.
+fn networked_bytes(networked: Networked) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(17);
+    bytes.extend_from_slice(&networked.id.to_le_bytes());
+    bytes.extend_from_slice(&networked.owner.to_le_bytes());
+    bytes.push(networked.movement as u8);
+    bytes
+}
+
+/// Whether a player predicts an entity marked `networked`: its owner, where it has one.
+fn predicted(networked: Networked) -> bool {
+    networked.movement == NetMovement::Predicted && networked.owner != 0
 }
 
 fn transform_bytes(transform: &Transform) -> Vec<u8> {

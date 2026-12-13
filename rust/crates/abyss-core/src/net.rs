@@ -1106,8 +1106,13 @@ impl Network {
     }
 
     /// Ends this copy's fixed step `step`, after its fixed systems, or a replay's of it: a player
-    /// keeps what each copy it predicts is now.
+    /// keeps what each copy it predicts is now, and a server each entity a player predicts, which
+    /// it sends as the step left it.
     pub fn step_taken(&mut self, world: &mut World, step: u64) {
+        if matches!(self.role, Role::Server { .. }) {
+            self.replication.keep_stepped(world);
+            return;
+        }
         if !matches!(self.role, Role::Client { .. }) {
             return;
         }
