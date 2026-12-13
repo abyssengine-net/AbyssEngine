@@ -564,7 +564,12 @@ pub(crate) fn install(app: &mut bevy_app::App) {
 
     actions::install(app);
     app.init_resource::<StepInput>();
-    app.add_systems(bevy_app::PreUpdate, gather_for_step.after(bevy_input::InputSystems));
+    // Before the frame's actions are worked out, and so before all that reads them: it reads what
+    // they say of who has the keys, and they say it the same before as after.
+    app.add_systems(
+        bevy_app::PreUpdate,
+        gather_for_step.after(bevy_input::InputSystems).before(actions::InputActionSystems),
+    );
     app.add_systems(bevy_app::FixedFirst, begin_fixed_step);
 }
 
