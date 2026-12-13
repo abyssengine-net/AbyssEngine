@@ -22,7 +22,7 @@ What the host says of its lobby - its name, whether it is listed, its properties
 public string Name { get; set; }
 ```
 
-The name of the host's lobby, which players see in a list: a lobby while it has one, none while it is empty. Kept while the game hosts again.
+The name of the host's lobby, which players see in a list: a lobby while it has one, none while it is empty or blank. Kept while the game hosts again.
 
 **Exceptions**
 

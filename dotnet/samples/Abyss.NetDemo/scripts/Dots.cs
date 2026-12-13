@@ -31,8 +31,10 @@ public partial struct Spin
 /// <summary>
 /// Players on one field, each a dot. The server builds a dot for each player who joins and gives it to them; each player
 /// moves its own, and replication shows every dot to every player. H hosts - in a browser, which cannot listen, through
-/// the relay - J joins this machine, Esc stops; or <c>--host</c>, <c>--serve</c>, <c>--join address</c>,
-/// <c>--relay</c> and <c>--code code</c> on the command line, which the engine takes itself.
+/// the relay - R hosts through the relay, listed as a lobby, J joins this machine, Q joins the fullest lobby with room,
+/// Esc stops; or <c>--host</c>, <c>--serve</c>, <c>--join address</c>, <c>--relay</c> and <c>--code code</c> on the
+/// command line, which the engine takes itself. The relay and the lobbies are the game's online project's: link it in
+/// Project Settings > Services.
 /// </summary>
 public sealed class Dots : IPlugin
 {
@@ -56,6 +58,9 @@ public sealed class Dots : IPlugin
     /// <summary>Whether a phone hosted as it started.</summary>
     private bool _phoneHosted;
 
+    /// <summary>What came of the last look for a lobby, said while the game plays alone.</summary>
+    private string _said = string.Empty;
+
     /// <inheritdoc/>
     public void Build(Schedule schedule)
     {
@@ -64,6 +69,40 @@ public sealed class Dots : IPlugin
         schedule.Add("Play over the network", [_world.Networked().Read()], Play, structural: StructuralAccess.Everything);
         schedule.Add("Move my dot", [_world.Networked().Read(), _world.Transform().Write()], Move);
         schedule.Add("Swing the pointers", [_world.Component<Spin>().Read(), _world.Transform().Write()], Swing);
+        schedule.AddFlow("Join a lobby", JoinALobby);
+    }
+
+    /// <summary>Q joins the fullest lobby with room, as a player picks a game from a list; what came of it is said.</summary>
+    private async Task JoinALobby(Flow flow)
+    {
+        while (!flow.Stopping.IsCancellationRequested)
+        {
+            await flow.NextFrame();
+            GameNetwork network = flow.World.Network;
+            if (network.IsActive || !flow.World.ReadInput().WasPressed(Key.Q))
+            {
+                continue;
+            }
+
+            _said = "Looking for a lobby...";
+            try
+            {
+                NetLobby? lobby = await network.Lobbies.QuickJoinAsync(cancellationToken: flow.Stopping);
+                _said = lobby is null ? "No lobby has room: R hosts one" : $"Joining {lobby.Name}, {lobby.Code}";
+            }
+            catch (HttpRequestException failed)
+            {
+                _said = $"The lobbies could not be reached: {failed.Message}";
+            }
+            catch (InvalidOperationException failed)
+            {
+                _said = failed.Message;
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
     }
 
     /// <summary>The server swings each dot's pointer around it; replication shows every player where.</summary>
@@ -118,10 +157,11 @@ public sealed class Dots : IPlugin
             }
         }
 
-        // Started and stopped from the keyboard.
-        if (!network.IsActive && input.WasPressed(Key.H))
+        // Started and stopped from the keyboard. A game hosted through the relay is listed as a lobby by this name.
+        if (!network.IsActive && (input.WasPressed(Key.H) || input.WasPressed(Key.R)))
         {
-            network.Host();
+            network.Lobbies.Name = "Dots";
+            network.Host(relay: input.WasPressed(Key.R));
         }
         else if (!network.IsActive && input.WasPressed(Key.J))
         {
@@ -172,6 +212,38 @@ public sealed class Dots : IPlugin
         else
         {
             _marked = 0;
+        }
+
+        Say(network);
+    }
+
+    /// <summary>Says over the field what the network is doing: the code to join by, once the relay gave one.</summary>
+    private void Say(GameNetwork network)
+    {
+        if (StatusView.Current is not { } status)
+        {
+            return;
+        }
+
+        if (network.IsServer && network.Server.JoinCode is { } code)
+        {
+            status.Line.SetText($"Hosting {network.Server.Players.Count} players, code {code}{(network.Lobbies.IsOpen ? ", listed" : string.Empty)}");
+        }
+        else if (network.IsServer && network.Server.Relay != NetRelayStatus.None)
+        {
+            status.Line.SetText($"Hosting, the relay: {network.Server.Relay}");
+        }
+        else if (network.IsServer)
+        {
+            status.Line.SetText($"Hosting {network.Server.Players.Count} players on port {network.Port}");
+        }
+        else if (network.IsClient)
+        {
+            status.Line.SetText(network.Client.IsConnected ? "Joined" : "Joining...");
+        }
+        else
+        {
+            status.Line.SetText(_said);
         }
     }
 

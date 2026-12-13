@@ -67,7 +67,7 @@ NetLobby? joined = await world.Network.Lobbies.QuickJoinAsync();
 
 | Member | Description |
 | --- | --- |
-| `Name` | The name of the host's lobby, 64 characters at most. The game has a lobby while the name isn't empty: it opens once the relay gives the game its code. |
+| `Name` | The name of the host's lobby, 64 characters at most. The game has a lobby while the name isn't empty or blank: it opens once the relay gives the game its code. |
 | `Listed` | Whether the lobby is in the lists. A lobby that isn't is found by its code alone. Listed unless you say otherwise. |
 | `Lobbies[key]` | A property of the lobby, which players filter the lists on: up to 16, each key 32 letters, digits, `_`, `-` or `.`, each value 128 characters. Set to null, it's removed. |
 | `IsOpen` | Whether the lobby service has the host's lobby now. |
@@ -100,6 +100,8 @@ iOS stops the game while it asks, and a join waits for the answer: allowed, it g
 **Project Settings > Multiplayer** sets **Players in Play**, up to 4. With more than one, Play opens a window of the game for each other player, each a copy of it running on its own as the editor last built it, and Stop closes them. What each says in its log shows in **Logs**, from `player 2` on.
 
 With **Connect Automatically**, Play hosts by itself and every other window joins it, before the game's code runs, so every player is connected as the game starts. Turn it off for a game whose own menu hosts and joins.
+
+With **Through Relay** as well, Play hosts through the engine's relay, and the other windows join by its code once the relay gives it, as players on the internet would: a way to try the relay before the game ships. The game must be linked to an [online project](../editor/online-projects.md). If the relay doesn't take the game, **Logs** says why, and the other windows join on this computer.
 
 **Simulated Ping** and **Simulated Packet Loss** make Play's network worse on purpose, every player's, to try the game as players far away would play it: milliseconds more to each round trip, and the percent of packets lost. A game makes the same with `world.Network.Simulate(ping, loss)`, and a built game with `--ping 150 --loss 5` on its command line.
 

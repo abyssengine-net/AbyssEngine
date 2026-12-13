@@ -11,8 +11,9 @@ namespace Abyss.Editor.App;
 /// </summary>
 /// <remarks>
 /// Connected automatically, the editor's Play hosts on a port the system picks, and each copy is started joining it
-/// (<c>--join</c>, which a game's player takes before the game's code runs); otherwise each starts as a game on its own
-/// does, and the game's code hosts and joins. A copy is the game as it was last built, which the editor's Play plays
+/// (<c>--join</c>, which a game's player takes before the game's code runs); through the relay, it hosts there too, and the
+/// copies are started joining by its code (<c>--code</c>) once the relay gave it. Otherwise each starts as a game on its
+/// own does, and the game's code hosts and joins. A copy is the game as it was last built, which the editor's Play plays
 /// too, its folder the project's. What each says in its log is said in the editor's Logs, from <c>player 2</c> and on,
 /// the editor's own being the first.
 /// </remarks>
@@ -22,6 +23,9 @@ internal static partial class OtherPlayers
 
     /// <summary>The copies running, which Stop and the editor's end close.</summary>
     private static readonly List<Process> Running = [];
+
+    /// <summary>The copies to start once the relay gave the game its code; null for none.</summary>
+    private static Waiting? s_waiting;
 
     static OtherPlayers() => AppDomain.CurrentDomain.ProcessExit += (_, _) => Stop();
 
@@ -47,13 +51,64 @@ internal static partial class OtherPlayers
             return;
         }
 
-        string? join = null;
-        if (settings.ConnectAutomatically)
+        if (!settings.ConnectAutomatically)
         {
-            world.Network.Host(port: 0, maxPlayers: Math.Max(settings.PlayersInPlay, 8));
-            join = $"127.0.0.1:{world.Network.Port}";
+            Launch(program, home, others, settings, [], "to host or join as the game says", notes.Add);
+            return;
         }
 
+        world.Network.Host(port: 0, maxPlayers: Math.Max(settings.PlayersInPlay, 8), relay: settings.ThroughRelay);
+        if (settings.ThroughRelay)
+        {
+            // Started by Frame, once the relay gave the game its code.
+            s_waiting = new Waiting(program, home, others, settings, world.Network.Port);
+            return;
+        }
+
+        string join = $"127.0.0.1:{world.Network.Port}";
+        Launch(program, home, others, settings, ["--join", join], $"joining {join}", notes.Add);
+    }
+
+    /// <summary>
+    /// Once a frame while the game plays: starts the players that wait for the relay's code, joining by it once the relay
+    /// gave it, or on this computer once the relay will not.
+    /// </summary>
+    internal static void Frame(World world)
+    {
+        if (s_waiting is not { } waiting)
+        {
+            return;
+        }
+
+        if (Joining(world.Network.Server.Relay, world.Network.Server.JoinCode, waiting.Port) is not { } joining)
+        {
+            return;
+        }
+
+        s_waiting = null;
+        if (joining[0] == "--join")
+        {
+            Log.Write(LogSeverity.Warning, Source, $"the relay did not take the game ({world.Network.Server.Relay}), so the other players join on this computer");
+        }
+
+        Launch(waiting.Program, waiting.Home, waiting.Others, waiting.Settings, joining, $"joining {joining[1]}", why => Log.Write(LogSeverity.Warning, Source, why));
+    }
+
+    /// <summary>
+    /// What the other players are started with to join a host through the relay: its code once the relay gave it, the
+    /// host's port on this computer once the relay will not give one; null while it may yet.
+    /// </summary>
+    internal static string[]? Joining(NetRelayStatus relay, string? code, int port) => relay switch
+    {
+        NetRelayStatus.Opening => null,
+        NetRelayStatus.Open when code is not null => ["--code", code],
+        NetRelayStatus.Open => null,
+        _ => ["--join", $"127.0.0.1:{port}"],
+    };
+
+    /// <summary>Starts <paramref name="others"/> copies of the game, each with <paramref name="join"/> on its command line, said in the log as <paramref name="doing"/>; one that cannot be started is said to <paramref name="refused"/>.</summary>
+    private static void Launch(string program, string home, int others, MultiplayerSettings settings, string[] join, string doing, Action<string> refused)
+    {
         for (int player = 0; player < others; player++)
         {
             // Its console is the editor's to keep closed: the game's window is the copy.
@@ -65,10 +120,9 @@ internal static partial class OtherPlayers
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
             };
-            if (join is not null)
+            foreach (string argument in join)
             {
-                start.ArgumentList.Add("--join");
-                start.ArgumentList.Add(join);
+                start.ArgumentList.Add(argument);
             }
 
             if (settings.SimulatedPing > 0 || settings.SimulatedLoss > 0)
@@ -92,21 +146,20 @@ internal static partial class OtherPlayers
                     Running.Add(started);
                 }
             }
-            catch (Win32Exception refused)
+            catch (Win32Exception failed)
             {
-                notes.Add($"another player could not be started: {refused.Message}");
+                refused($"another player could not be started: {failed.Message}");
                 return;
             }
         }
 
-        Log.Write(LogSeverity.Info, Source, join is null
-            ? $"{others} other {(others == 1 ? "player" : "players")} started, to host or join as the game says"
-            : $"{others} other {(others == 1 ? "player" : "players")} started, joining {join}");
+        Log.Write(LogSeverity.Info, Source, $"{others} other {(others == 1 ? "player" : "players")} started, {doing}");
     }
 
     /// <summary>Closes every copy started: what Stop does, and the editor as it ends.</summary>
     internal static void Stop()
     {
+        s_waiting = null;
         foreach (Process running in Running)
         {
             try
@@ -169,4 +222,7 @@ internal static partial class OtherPlayers
     /// <summary>The program built beside a game's assembly: <c>Game.exe</c> beside <c>Game.dll</c>, or <c>Game</c> elsewhere than Windows.</summary>
     internal static string ProgramOf(string built) =>
         OperatingSystem.IsWindows() ? Path.ChangeExtension(built, ".exe") : Path.ChangeExtension(built, null);
+
+    /// <summary>Copies of the game to start once the relay gave the game its code: the program, its folder, how many, as what settings, and the host's port.</summary>
+    private sealed record Waiting(string Program, string Home, int Others, MultiplayerSettings Settings, int Port);
 }

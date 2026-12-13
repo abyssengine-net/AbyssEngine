@@ -9,9 +9,9 @@ namespace Abyss.Core;
 /// <remarks>
 /// With more than one player, Play opens a window of the game for each player besides the editor's, each a copy of it
 /// running on its own, and Stop closes them. Connected automatically, the editor's Play hosts and every other window
-/// joins it, before the game's code runs; otherwise the game's own code hosts and joins, as from a menu. A simulated
-/// ping and packet loss make Play's network worse on purpose, every player's. It is the editor's alone: a built game
-/// never reads it.
+/// joins it, before the game's code runs, on this computer or through the engine's relay; otherwise the game's own
+/// code hosts and joins, as from a menu. A simulated ping and packet loss make Play's network worse on purpose, every
+/// player's. It is the editor's alone: a built game never reads it.
 /// </remarks>
 public sealed class MultiplayerSettings
 {
@@ -32,6 +32,13 @@ public sealed class MultiplayerSettings
 
     /// <summary>Whether, with more than one player, the editor's Play hosts by itself and every other window joins it.</summary>
     public bool ConnectAutomatically { get; set; } = true;
+
+    /// <summary>
+    /// Whether Play, connecting by itself, hosts through the engine's relay and every other window joins by its code, as
+    /// players on the internet would: the game linked to an online project, as the relay asks. Otherwise they join on this
+    /// computer.
+    /// </summary>
+    public bool ThroughRelay { get; set; }
 
     /// <summary>The longest simulated ping, in milliseconds.</summary>
     public const int LongestPing = 2000;
@@ -82,6 +89,11 @@ public sealed class MultiplayerSettings
                 settings.ConnectAutomatically = connect.GetBoolean();
             }
 
+            if (root.TryGetProperty("throughRelay", out JsonElement relay))
+            {
+                settings.ThroughRelay = relay.GetBoolean();
+            }
+
             if (root.TryGetProperty("simulatedPing", out JsonElement ping))
             {
                 settings.SimulatedPing = Math.Clamp(ping.GetInt32(), 0, LongestPing);
@@ -109,6 +121,7 @@ public sealed class MultiplayerSettings
             writer.WriteNumber("abyssMultiplayer", CurrentVersion);
             writer.WriteNumber("playersInPlay", PlayersInPlay);
             writer.WriteBoolean("connectAutomatically", ConnectAutomatically);
+            writer.WriteBoolean("throughRelay", ThroughRelay);
             writer.WriteNumber("simulatedPing", SimulatedPing);
             writer.WriteNumber("simulatedLoss", SimulatedLoss);
             writer.WriteEndObject();

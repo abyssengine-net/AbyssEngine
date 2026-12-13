@@ -43,8 +43,10 @@ public sealed class MultiplayerSettingsViewModelTests : IDisposable
 
         multiplayer.SetPlayersInPlay(3);
         multiplayer.SetConnectAutomatically(false);
+        multiplayer.SetThroughRelay(true);
         MultiplayerSettings written = MultiplayerSettings.Read(_game);
-        Assert.Equal((3, false), (written.PlayersInPlay, written.ConnectAutomatically));
+        Assert.Equal((3, false, true), (written.PlayersInPlay, written.ConnectAutomatically, written.ThroughRelay));
+        Assert.True(multiplayer.ThroughRelay);
 
         multiplayer.SetSimulatedPing(5000);
         multiplayer.SetSimulatedLoss(-3);

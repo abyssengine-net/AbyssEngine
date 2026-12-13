@@ -1158,6 +1158,18 @@ internal sealed partial class Panels
             multiplayer.SetConnectAutomatically(connect);
         }
 
+        ImGui.BeginDisabled(!multiplayer.ConnectAutomatically);
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Through Relay");
+        Tooltips.ForItem("Play hosts through the engine's relay and every other window joins by its code, as players on the internet would. The game must be linked to an online project");
+        ImGui.SameLine(label);
+        bool relay = multiplayer.ThroughRelay;
+        if (ImGui.Checkbox("##through-relay", ref relay))
+        {
+            multiplayer.SetThroughRelay(relay);
+        }
+
+        ImGui.EndDisabled();
         ImGui.EndDisabled();
 
         ImGui.AlignTextToFramePadding();

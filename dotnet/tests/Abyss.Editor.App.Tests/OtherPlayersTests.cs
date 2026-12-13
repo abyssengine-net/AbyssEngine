@@ -50,6 +50,20 @@ public sealed class OtherPlayersTests
         Assert.Null(OtherPlayers.Read("   "));
     }
 
+    /// <summary>
+    /// Players joining a host through the relay wait while the relay opens its game, join by the code once the relay gave
+    /// it, and join on this computer once the relay will not have the game.
+    /// </summary>
+    [Fact]
+    public void PlayersThroughTheRelayJoinByItsCodeOrOnThisComputer()
+    {
+        Assert.Null(OtherPlayers.Joining(NetRelayStatus.Opening, null, 7777));
+        Assert.Null(OtherPlayers.Joining(NetRelayStatus.Open, null, 7777));
+        Assert.Equal(["--code", "K7Q2MX"], OtherPlayers.Joining(NetRelayStatus.Open, "K7Q2MX", 7777) ?? []);
+        NetRelayStatus[] refused = [NetRelayStatus.None, NetRelayStatus.Busy, NetRelayStatus.Unreachable, NetRelayStatus.Lost, NetRelayStatus.OtherVersion, NetRelayStatus.UnknownProject, NetRelayStatus.OverAllowance];
+        Assert.All(refused, status => Assert.Equal(["--join", "127.0.0.1:7777"], OtherPlayers.Joining(status, null, 7777) ?? []));
+    }
+
     /// <summary>The program is the assembly's name: an executable beside it on Windows, a file of no extension elsewhere.</summary>
     [Fact]
     public void TheProgramIsBesideTheAssembly()

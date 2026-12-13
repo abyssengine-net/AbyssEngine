@@ -10,7 +10,7 @@ public sealed class MultiplayerSettings
 
 ## Remarks
 
-With more than one player, Play opens a window of the game for each player besides the editor's, each a copy of it running on its own, and Stop closes them. Connected automatically, the editor's Play hosts and every other window joins it, before the game's code runs; otherwise the game's own code hosts and joins, as from a menu. A simulated ping and packet loss make Play's network worse on purpose, every player's. It is the editor's alone: a built game never reads it.
+With more than one player, Play opens a window of the game for each player besides the editor's, each a copy of it running on its own, and Stop closes them. Connected automatically, the editor's Play hosts and every other window joins it, before the game's code runs, on this computer or through the engine's relay; otherwise the game's own code hosts and joins, as from a menu. A simulated ping and packet loss make Play's network worse on purpose, every player's. It is the editor's alone: a built game never reads it.
 
 ## Properties
 
@@ -29,6 +29,14 @@ public bool ConnectAutomatically { get; set; }
 ```
 
 Whether, with more than one player, the editor's Play hosts by itself and every other window joins it.
+
+### ThroughRelay
+
+```csharp
+public bool ThroughRelay { get; set; }
+```
+
+Whether Play, connecting by itself, hosts through the engine's relay and every other window joins by its code, as players on the internet would: the game linked to an online project, as the relay asks. Otherwise they join on this computer.
 
 ### SimulatedPing
 

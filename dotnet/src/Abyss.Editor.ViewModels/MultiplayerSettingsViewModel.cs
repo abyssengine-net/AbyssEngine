@@ -3,7 +3,8 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Project Settings' Multiplayer: how many players the editor's Play plays with, and whether they connect by themselves.
+/// Project Settings' Multiplayer: how many players the editor's Play plays with, and whether they connect by themselves,
+/// on this computer or through the engine's relay.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -34,6 +35,9 @@ public sealed class MultiplayerSettingsViewModel
 
     /// <summary>Whether, with more than one player, the editor's Play hosts by itself and every other window joins it.</summary>
     public bool ConnectAutomatically => _settings.ConnectAutomatically;
+
+    /// <summary>Whether Play, connecting by itself, hosts through the engine's relay and every other window joins by its code.</summary>
+    public bool ThroughRelay => _settings.ThroughRelay;
 
     /// <summary>Milliseconds a worse network made on purpose adds to each round trip in Play.</summary>
     public int SimulatedPing => _settings.SimulatedPing;
@@ -85,6 +89,18 @@ public sealed class MultiplayerSettingsViewModel
         }
 
         _settings.ConnectAutomatically = connect;
+        Write();
+    }
+
+    /// <summary>Connects the players through the engine's relay, by its code, or on this computer.</summary>
+    public void SetThroughRelay(bool relay)
+    {
+        if (WhyNot is not null || relay == _settings.ThroughRelay)
+        {
+            return;
+        }
+
+        _settings.ThroughRelay = relay;
         Write();
     }
 

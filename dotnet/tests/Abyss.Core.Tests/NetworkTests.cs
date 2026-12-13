@@ -494,7 +494,7 @@ public sealed class NetworkTests
         });
         Assert.Single(service.Asked);
 
-        host.Network.Lobbies.Name = string.Empty;
+        host.Network.Lobbies.Name = "  ";
         Frames([host], () => !host.Network.Lobbies.IsOpen);
         Assert.Equal(("DELETE", "/api/v1/lobbies/K7Q2MX"), (service.Asked[^1].Method, service.Asked[^1].Path));
     }

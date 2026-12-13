@@ -1820,6 +1820,12 @@ internal static partial class Program
             play.Frame(delta);
             double gameMs = System.Diagnostics.Stopwatch.GetElapsedTime(gameStarted).TotalMilliseconds;
 
+            // The other players that wait for the relay's code, started once it is given.
+            if (play.IsPlaying)
+            {
+                OtherPlayers.Frame(world);
+            }
+
             // A quit from the game's code stops Play, as the Stop button does.
             if (world.Application.TakeQuit() && play.IsPlaying)
             {

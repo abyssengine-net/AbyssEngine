@@ -106,8 +106,8 @@ public sealed class NetLobbies
     internal static TimeSpan RetryAfter { get; set; } = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// The name of the host's lobby, which players see in a list: a lobby while it has one, none while it is empty. Kept
-    /// while the game hosts again.
+    /// The name of the host's lobby, which players see in a list: a lobby while it has one, none while it is empty or
+    /// blank. Kept while the game hosts again.
     /// </summary>
     /// <exception cref="ArgumentException">A name longer than <see cref="NameLength"/>.</exception>
     public string Name
@@ -290,7 +290,7 @@ public sealed class NetLobbies
         }
 
         TimeSpan since = Stopwatch.GetElapsedTime(_saidAt);
-        if (_name.Length == 0)
+        if (string.IsNullOrWhiteSpace(_name))
         {
             // A lobby said under this code is taken away, until the service says it is gone.
             if (_saidCode == code && (_failures == 0 || since >= RetryAfter))

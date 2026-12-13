@@ -41,9 +41,10 @@ public sealed class MultiplayerSettingsTests : IDisposable
         MultiplayerSettings none = MultiplayerSettings.Read(_game);
         Assert.Equal((1, true), (none.PlayersInPlay, none.ConnectAutomatically));
 
-        new MultiplayerSettings { PlayersInPlay = 3, ConnectAutomatically = false, SimulatedPing = 150, SimulatedLoss = 5 }.Write(_game);
+        Assert.False(none.ThroughRelay);
+        new MultiplayerSettings { PlayersInPlay = 3, ConnectAutomatically = false, ThroughRelay = true, SimulatedPing = 150, SimulatedLoss = 5 }.Write(_game);
         MultiplayerSettings read = MultiplayerSettings.Read(_game);
-        Assert.Equal((3, false, 150, 5), (read.PlayersInPlay, read.ConnectAutomatically, read.SimulatedPing, read.SimulatedLoss));
+        Assert.Equal((3, false, true, 150, 5), (read.PlayersInPlay, read.ConnectAutomatically, read.ThroughRelay, read.SimulatedPing, read.SimulatedLoss));
         MultiplayerSettings held = MultiplayerSettings.Parse("""{ "abyssMultiplayer": 1, "simulatedPing": 9000, "simulatedLoss": 90 }""");
         Assert.Equal((2000, 50), (held.SimulatedPing, held.SimulatedLoss));
 

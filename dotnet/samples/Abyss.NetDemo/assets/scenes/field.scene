@@ -43,7 +43,13 @@
         "rotation.w": 0.92387953
       },
       "components": {
-        "Camera3d": {}
+        "Camera3d": {},
+        "UiDocument": {
+          "document": {
+            "ui": "ui/status.ui",
+            "guid": "74370b7ca22e4f01a898ebc201ff14bc"
+          }
+        }
       }
     },
     {
