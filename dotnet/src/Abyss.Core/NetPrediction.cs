@@ -17,6 +17,32 @@ public sealed unsafe partial class GameNetwork
     public bool IsReplaying { get; private set; }
 
     /// <summary>
+    /// Whether this copy of the game moves an entity marked <paramref name="networked"/> itself, rather than showing it where
+    /// another copy puts it: every entity in a game of one; on a server, all but those a player moves
+    /// (<see cref="NetMovement.Owner"/>) other than its own player; on a player, its own that it moves or predicts
+    /// (<see cref="NetMovement.Predicted"/>).
+    /// </summary>
+    /// <remarks>
+    /// What a system that steps entities checks, such as physics: one moved elsewhere is where its Transform puts it.
+    /// </remarks>
+    /// <param name="networked">The entity's <see cref="Networked"/>.</param>
+    public bool MovesHere(in Networked networked)
+    {
+        if (_mode == 0)
+        {
+            return true;
+        }
+
+        bool mine = !networked.Owner.IsNone && networked.Owner == Client.Player;
+        if (IsServer)
+        {
+            return networked.Movement != NetMovement.Owner || networked.Owner.IsNone || mine;
+        }
+
+        return mine && networked.Movement != NetMovement.Server;
+    }
+
+    /// <summary>
     /// Begins a fixed step, before its input systems: on a player with a correction due, the server's values are written
     /// into the copies it predicts, and the steps to run their predicted systems again for are given, by
     /// <see cref="GameTime.FixedSteps"/>: the first, and how many. None elsewhere.

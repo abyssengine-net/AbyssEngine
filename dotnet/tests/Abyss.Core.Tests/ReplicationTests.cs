@@ -46,6 +46,15 @@ public partial struct TestPush
     public float X;
 }
 
+/// <summary>A runner's speed, which only the player predicting it is sent: what a step starts from.</summary>
+[AbyssComponent]
+[Replicated(PredictionOnly = true)]
+public partial struct TestSpeed
+{
+    /// <summary>Meters a second along X.</summary>
+    public float X;
+}
+
 /// <summary>
 /// Replication as a game uses it: a server and a player in this process, over this machine's own network, the server
 /// building instances of a networked prefab and the player's copies following it.
@@ -125,6 +134,7 @@ public sealed class ReplicationTests : IDisposable
         TestAim.Register(world);
         TestAimInput.Register(world);
         TestPush.Register(world);
+        TestSpeed.Register(world);
         world.SceneLoader.Database = AssetDatabase.Open(_root);
         world.SceneLoader.Prefabs = new PrefabFolder(world.SceneLoader.Database);
         return world;
@@ -184,6 +194,26 @@ public sealed class ReplicationTests : IDisposable
                 if (entities[at] == wanted)
                 {
                     return hulls[at].Health;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static float? SpeedOf(World world, ulong wanted)
+    {
+        using Query query = world.CreateQuery(world.Component<TestSpeed>().Read());
+        using var chunks = query.Resolve();
+        foreach (var chunk in chunks)
+        {
+            ReadOnlySpan<ulong> entities = chunk.Entities;
+            ReadOnlySpan<TestSpeed> speeds = chunk.GetReadOnlySpan<TestSpeed>(0);
+            for (int at = 0; at < entities.Length; at++)
+            {
+                if (entities[at] == wanted)
+                {
+                    return speeds[at].X;
                 }
             }
         }
@@ -493,6 +523,82 @@ public sealed class ReplicationTests : IDisposable
     }
 
     /// <summary>
+    /// A value copied for prediction only, such as a speed, never puts a predicted copy right by itself, as a player's
+    /// game has its own and would put it right at every step; it is written with the rest as the copy is put right, so
+    /// the steps since run from it again.
+    /// </summary>
+    [Fact]
+    public void APredictedRunnersSpeedIsPutRightWithItAndNeverAlone()
+    {
+        using var game = new Race(this);
+        game.Steps(() => game.Servers >= 0.5f);
+        game.Push = 0f;
+        game.Steps(() => game.Agree && game.Servers == game.ServersBefore);
+        game.Replays = 0;
+
+        game.ServersSpeed = 5f;
+        game.Steps(30);
+        Assert.Equal(0, game.Replays);
+        Assert.Equal(0f, game.MySpeed);
+
+        using (Query query = game.Server.CreateQuery(game.Server.Transform().Write()))
+        {
+            using var chunks = query.Resolve();
+            foreach (var chunk in chunks)
+            {
+                chunk.GetSpan<Transform>(0)[0].Translation += Vector3.UnitZ;
+            }
+        }
+
+        game.Steps(() => game.Agree && game.MineZ >= 1f);
+        Assert.True(game.Replays > 0, "the steps since were run again");
+        Assert.Equal(5f, game.MySpeed);
+    }
+
+    /// <summary>
+    /// Which copy of a game moves a networked entity itself: every entity in a game of one; on a server, all but those
+    /// another player moves; on a player, its own that it moves or predicts.
+    /// </summary>
+    [Fact]
+    public void EachCopyOfAGameMovesWhatItsMovementSaysItDoes()
+    {
+        World server = Game();
+        World player = Game();
+        var other = new NetPlayer(77);
+        Networked Of(NetPlayer owner, NetMovement movement) => new() { Owner = owner, Movement = movement };
+
+        foreach (NetMovement movement in Enum.GetValues<NetMovement>())
+        {
+            Assert.True(player.Network.MovesHere(Of(other, movement)), $"a game of one moves {movement}");
+        }
+
+        server.Network.Serve(port: 0);
+        player.Network.Join($"127.0.0.1:{server.Network.Port}");
+        Frames([server, player], () => player.Network.Client.IsConnected);
+        NetPlayer me = player.Network.Client.Player;
+
+        Assert.True(server.Network.MovesHere(Of(NetPlayer.None, NetMovement.Owner)));
+        Assert.True(server.Network.MovesHere(Of(me, NetMovement.Server)));
+        Assert.True(server.Network.MovesHere(Of(me, NetMovement.Predicted)));
+        Assert.False(server.Network.MovesHere(Of(me, NetMovement.Owner)));
+
+        Assert.True(player.Network.MovesHere(Of(me, NetMovement.Owner)));
+        Assert.True(player.Network.MovesHere(Of(me, NetMovement.Predicted)));
+        Assert.False(player.Network.MovesHere(Of(me, NetMovement.Server)));
+        Assert.False(player.Network.MovesHere(Of(other, NetMovement.Predicted)));
+        Assert.False(player.Network.MovesHere(Of(NetPlayer.None, NetMovement.Server)));
+
+        World host = Game();
+        host.Network.Host(port: 0);
+        host.Network.BeginFrame();
+        NetPlayer own = host.Network.Client.Player;
+        Assert.True(host.Network.MovesHere(Of(own, NetMovement.Owner)));
+        Assert.True(host.Network.MovesHere(Of(other, NetMovement.Predicted)));
+        Assert.False(host.Network.MovesHere(Of(other, NetMovement.Owner)));
+        host.Network.EndFrame();
+    }
+
+    /// <summary>
     /// A server and a player, the server's runner the player's, each running the same predicted system that moves it by
     /// its push; the player pushes it along X.
     /// </summary>
@@ -515,10 +621,10 @@ public sealed class ReplicationTests : IDisposable
             Frames([Server], () => Server.StateOf(runner) == AssetState.Loaded);
             CommandBuffer commands = Server.CreateCommandBuffer();
             _made = commands.Instantiate(runner, Vector3.Zero, Quaternion.Identity);
-            commands.AddComponents(Server.CreateArchetype(Server.Component<TestPush>().Id), [_made]);
+            commands.AddComponents(Server.CreateArchetype(Server.Component<TestPush>().Id, Server.Component<TestSpeed>().Id), [_made]);
             Server.Apply(commands);
             Server.Network.Server.SetOwner(_made, Player.Network.Client.Player);
-            Frames([Server, Player], () => Copies(Player) is [{ Mark.Movement: NetMovement.Predicted } copy] && copy.Mark.Owner == Player.Network.Client.Player);
+            Frames([Server, Player], () => Copies(Player) is [{ Mark.Movement: NetMovement.Predicted } copy] && copy.Mark.Owner == Player.Network.Client.Player && SpeedOf(Player, copy.Entity) is not null);
             _copy = Copies(Player)[0].Entity;
 
             // The push is the player's input, which its copy reads as the server's does.
@@ -554,6 +660,24 @@ public sealed class ReplicationTests : IDisposable
 
         /// <summary>Where the player's copy is along Z.</summary>
         public float MineZ => PlaceOf(Player, _copy).Z;
+
+        /// <summary>The speed of the server's runner, along X.</summary>
+        public float ServersSpeed
+        {
+            get => SpeedOf(Server, _made)!.Value;
+            set
+            {
+                using Query query = Server.CreateQuery(Server.Component<TestSpeed>().Write());
+                using var chunks = query.Resolve();
+                foreach (var chunk in chunks)
+                {
+                    chunk.GetSpan<TestSpeed>(0)[0].X = value;
+                }
+            }
+        }
+
+        /// <summary>The speed of the player's copy, along X.</summary>
+        public float MySpeed => SpeedOf(Player, _copy)!.Value;
 
         /// <summary>Whether the player's copy is where the server's runner is, give or take a millimeter.</summary>
         public bool Agree => Math.Abs(Mine - Servers) < 1e-3f && Math.Abs(MineZ - PlaceOf(Server, _made).Z) < 1e-3f;

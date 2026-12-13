@@ -113,10 +113,10 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_net_send(nint world, byte* bytes, uint length);
 
-    /// <summary>Copies a component of each networked entity from a server to its players, under a key the same in every copy of the game, its fields naming an entity at the offsets given; with a key of 0, no longer.</summary>
+    /// <summary>Copies a component of each networked entity from a server to its players, under a key the same in every copy of the game, its fields naming an entity at the offsets given, to the player that predicts an entity alone where prediction only is not 0; with a key of 0, no longer.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_net_replicate(nint world, uint component, ulong key, uint* entities, uint entitiesLength);
+    public static partial int abyss_net_replicate(nint world, uint component, ulong key, uint* entities, uint entitiesLength, byte predictionOnly);
 
     /// <summary>Makes a component an input, a player's controls, under a key the same in every copy of the game, its fields naming an entity at the offsets given; with a key of 0, no longer.</summary>
     [LibraryImport(Library)]

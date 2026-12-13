@@ -28,7 +28,7 @@ impl Side {
         let mut world = World::new();
         let health = world.register_component::<Health>();
         let mut side = Self { network, world, arrived: Vec::new() };
-        side.network.replicate(&side.world, health, HEALTH, Vec::new());
+        side.network.replicate(&side.world, health, HEALTH, Vec::new(), false);
         side
     }
 
@@ -316,7 +316,7 @@ fn an_entity_named_in_a_copied_value_is_the_players_copy_of_it() {
     let (mut server, mut player) = joined();
     for side in [&mut server, &mut player] {
         let aim = side.world.register_component::<Aim>();
-        side.network.replicate(&side.world, aim, 0xA1, vec![0]);
+        side.network.replicate(&side.world, aim, 0xA1, vec![0], false);
     }
     let ship =
         server.world.spawn((Networked::default(), NetPrefab([1, 0]), Transform::default())).id();
@@ -899,12 +899,73 @@ fn a_component_copied_later_reaches_a_player_that_joined_before() {
     const ARMOR: u64 = 0xA4;
     for side in [&mut server, &mut player] {
         let armor = side.world.register_component::<Armor>();
-        side.network.replicate(&side.world, armor, ARMOR, Vec::new());
+        side.network.replicate(&side.world, armor, ARMOR, Vec::new(), false);
     }
     server.world.entity_mut(made).insert(Armor(3));
     frames(&mut [&mut server, &mut player], |sides| {
         sides[1].world.get::<Armor>(copy) == Some(&Armor(3))
     });
+}
+
+/// A component copied for prediction only reaches the player that predicts the entity alone, heard
+/// as the rest of what it predicts is. Another player's copy is neither sent it nor has it taken
+/// away: one the player no longer predicts keeps what it had, as the server changes it, until the
+/// player predicts it again and is sent it afresh.
+#[test]
+fn a_value_copied_for_prediction_only_reaches_the_player_predicting_it_alone() {
+    let (mut server, mut player) = joined();
+    const ARMOR: u64 = 0xA4;
+    for side in [&mut server, &mut player] {
+        let armor = side.world.register_component::<Armor>();
+        side.network.replicate(&side.world, armor, ARMOR, Vec::new(), true);
+    }
+    let me = player.network.player();
+    let runner = Networked { id: 0, owner: me, movement: NetMovement::Predicted };
+    let ours = server.world.spawn((runner, NetPrefab([1, 0]), Transform::default(), Armor(3)));
+    let ours = ours.id();
+    let crate_ = (Networked::default(), NetPrefab([2, 0]), Transform::default(), Armor(5));
+    let theirs = server.world.spawn(crate_).id();
+    frames(&mut [&mut server, &mut player], |sides| spawned_on(sides[1]).len() == 2);
+    let id = server.world.get::<Networked>(ours).unwrap().id;
+    let mine = build(&mut player, id);
+    let other = build(&mut player, server.world.get::<Networked>(theirs).unwrap().id);
+    let heard = |side: &Side, armor: u8| {
+        side.network
+            .replication
+            .heard_of(id)
+            .is_some_and(|heard| heard.contains(&(ARMOR, vec![armor])))
+    };
+    frames(&mut [&mut server, &mut player], |sides| heard(sides[1], 3));
+    assert_eq!(player.world.get::<Armor>(mine), Some(&Armor(3)), "made with what the server has");
+    server.world.get_mut::<Armor>(ours).unwrap().0 = 4;
+    frames(&mut [&mut server, &mut player], |sides| heard(sides[1], 4));
+    assert_eq!(player.world.get::<Armor>(mine), Some(&Armor(3)), "heard, not written");
+
+    let mut count = 0;
+    frames(&mut [&mut server, &mut player], |_| {
+        count += 1;
+        count == 30
+    });
+    assert_eq!(player.world.get::<Armor>(other), None, "never sent to one not predicting it");
+
+    // No longer the player's: what it heard is written, and the server's changes are not sent.
+    server.network.own(ours, 0);
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].world.get::<Predicting>(mine).is_none()
+    });
+    assert_eq!(player.world.get::<Armor>(mine), Some(&Armor(4)));
+    server.world.get_mut::<Armor>(ours).unwrap().0 = 7;
+    let mut count = 0;
+    frames(&mut [&mut server, &mut player], |_| {
+        count += 1;
+        count == 30
+    });
+    assert_eq!(player.world.get::<Armor>(mine), Some(&Armor(4)), "neither sent nor taken away");
+
+    // The player's again: sent what the server has now.
+    server.network.own(ours, me);
+    frames(&mut [&mut server, &mut player], |sides| heard(sides[1], 7));
+    assert!(player.world.get::<Predicting>(mine).is_some());
 }
 
 /// A level of more entities than a snapshot has room for reaches a player over several, none larger

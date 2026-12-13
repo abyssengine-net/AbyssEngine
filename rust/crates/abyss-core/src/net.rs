@@ -1003,15 +1003,17 @@ impl Network {
 
     /// Copies `component` of each [`Networked`](replication::Networked) entity from a server to its
     /// players, under `key`, the same in every copy of the game, each field naming an entity at the
-    /// byte offsets `entities` crossing as that entity; see [`replication`].
+    /// byte offsets `entities` crossing as that entity: to every player, or where `prediction_only`
+    /// to the player that predicts the entity alone; see [`replication`] and [`prediction`].
     pub fn replicate(
         &mut self,
         world: &World,
         component: ComponentId,
         key: u64,
         entities: Vec<usize>,
+        prediction_only: bool,
     ) {
-        self.replication.copy(world, component, key, entities);
+        self.replication.copy(world, component, key, entities, prediction_only);
     }
 
     /// Makes `component` an input under `key`, the same in every copy of the game, its fields
@@ -1075,7 +1077,6 @@ impl Network {
         if due.is_some() {
             self.prediction.note_shown(world, predicted.iter().map(|&(_, entity)| entity));
         }
-        self.prediction.unapply(world, predicting);
         let Some(due) = due else {
             return (0, 0);
         };
@@ -1103,8 +1104,7 @@ impl Network {
     }
 
     /// Ends this copy's fixed step `step`, after its fixed systems, or a replay's of it: a player
-    /// keeps what each copy it predicts is now, and after a step of its own draws the copies put
-    /// right where their easing says.
+    /// keeps what each copy it predicts is now.
     pub fn step_taken(&mut self, world: &mut World, step: u64) {
         if !matches!(self.role, Role::Client { .. }) {
             return;
@@ -1122,7 +1122,6 @@ impl Network {
         if let Some(shared) = self.prediction.shared_of(step).or_else(|| self.clock.step(step)) {
             self.prediction.keep(shared, step, states);
         }
-        self.prediction.apply(world);
     }
 
     /// Ends a replay: each copy put right drawn where it was, sliding to where it is.
@@ -1205,12 +1204,11 @@ impl Network {
                 if let Some(server) = self.replication.heard() {
                     let predicted: Vec<u64> =
                         self.replication.predicted(world).into_iter().map(|(id, _)| id).collect();
+                    let unchecked = self.replication.prediction_only();
                     let replication = &self.replication;
-                    self.prediction.check(server, &predicted, |id| replication.heard_of(id));
+                    let heard = |id| replication.heard_of(id);
+                    self.prediction.check(server, &predicted, heard, &unchecked);
                 }
-                self.prediction.unapply(world, predicting);
-                self.prediction.slide(now);
-                self.prediction.apply(world);
             }
             Role::Server { .. } => {
                 let now = self.now();
@@ -1396,12 +1394,41 @@ pub(crate) fn predicts_only(world: &World) -> bool {
     world.get_resource::<Network>().is_some_and(|network| network.mode() == NetMode::Client)
 }
 
-/// Nudges a player's fixed clock each frame, before its steps are taken: see [`clock`].
+/// Nudges a player's fixed clock each frame, before its steps are taken: see [`clock`]. And draws
+/// the copies it predicts that were put right eased, as Transforms are propagated, and no longer
+/// once they were: see [`prediction`].
 pub(crate) fn install(app: &mut bevy_app::App) {
+    use bevy_transform::TransformSystems;
     app.add_systems(
         bevy_app::RunFixedMainLoop,
         nudge_fixed_clock.in_set(bevy_app::RunFixedMainLoopSystems::BeforeFixedMainLoop),
     );
+    app.add_systems(
+        bevy_app::PostUpdate,
+        (
+            draw_eased.before(TransformSystems::Propagate),
+            undraw_eased.after(TransformSystems::Propagate),
+        ),
+    );
+}
+
+/// Draws each copy a player predicts that was put right where its easing says now.
+fn draw_eased(world: &mut World) {
+    if world.contains_resource::<Network>() {
+        world.resource_scope(|world, mut network: Mut<Network>| {
+            let now = network.now();
+            network.prediction.draw(world, now);
+        });
+    }
+}
+
+/// Puts each copy drawn eased back where it is, once its Transform was propagated.
+fn undraw_eased(world: &mut World) {
+    if world.contains_resource::<Network>() {
+        world.resource_scope(|world, mut network: Mut<Network>| {
+            network.prediction.undraw(world, predicting);
+        });
+    }
 }
 
 /// A [`JOINED`] entry: `player`, the `account` its token named, and the `data` it carried.
@@ -1543,15 +1570,23 @@ impl crate::world::AbyssWorld {
     }
 
     /// Copies the component numbered `component` from a server to its players, under `key`, its
-    /// fields naming an entity at the byte offsets `entities`; see [`Network::replicate`].
+    /// fields naming an entity at the byte offsets `entities`, to the player that predicts an entity
+    /// alone where `prediction_only`; see [`Network::replicate`].
     ///
     /// # Errors
     ///
     /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
-    pub fn net_replicate(&mut self, component: u32, key: u64, entities: &[u32]) -> AbyssResult<()> {
+    pub fn net_replicate(
+        &mut self,
+        component: u32,
+        key: u64,
+        entities: &[u32],
+        prediction_only: bool,
+    ) -> AbyssResult<()> {
         let entities = entities.iter().map(|&at| at as usize).collect();
+        let component = ComponentId::new(component as usize);
         self.with_network(|network, world| {
-            network.replicate(world, ComponentId::new(component as usize), key, entities);
+            network.replicate(world, component, key, entities, prediction_only);
         })
     }
 

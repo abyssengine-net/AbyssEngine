@@ -144,6 +144,20 @@ Sets this player's `T` for the fixed step beginning: from an input system, which
 
 As the input systems end, the engine writes it into `T` on every entity this player controls, and a player's game sends it to its server, which writes it into the same entities there at its step of the same number; see [`NetInputAttribute`](abyss.core.netinputattribute.md). A server with no player of its own ([`GameNetwork.Serve`](abyss.core.gamenetwork.md#serve)) has nothing to set, and nothing is.
 
+### MovesHere
+
+```csharp
+public bool MovesHere(in Networked networked)
+```
+
+Whether this copy of the game moves an entity marked `networked` itself, rather than showing it where another copy puts it: every entity in a game of one; on a server, all but those a player moves ([`NetMovement.Owner`](abyss.core.netmovement.md)) other than its own player; on a player, its own that it moves or predicts ([`NetMovement.Predicted`](abyss.core.netmovement.md)).
+
+**Parameters**
+
+- `networked`: The entity's [`Networked`](abyss.core.networked.md).
+
+What a system that steps entities checks, such as physics: one moved elsewhere is where its Transform puts it.
+
 ### Host
 
 ```csharp

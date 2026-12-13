@@ -31,6 +31,15 @@
 //! it has those inputs too. What the replay moved a copy by is not shown at once but eased away
 //! over [`EASE`]: the copy is drawn where it was, sliding to where it is, while its steps run from
 //! where it is. One moved further than [`SNAP`] is drawn there at once.
+//!
+//! The easing is drawn alone: each frame it is put in a copy's Transform as Bevy propagates
+//! Transforms, and the Transform put back as it was after, so a fixed step, a system of the
+//! game's and what writes a Transform every frame - a body drawn between its steps - all find
+//! where the copy is, never where it is drawn.
+//!
+//! A component copied for prediction only (`replication`) is put back with the rest, and never
+//! checked: what it holds, such as a velocity, shows wrong in the Transform a step later, where a
+//! step run again need not give it to the last digit.
 
 use std::collections::{HashMap, VecDeque};
 use std::time::Duration;
@@ -82,8 +91,10 @@ struct Eased {
     by: (Vec3, Quat),
     /// Seconds left of [`EASE`].
     left: f64,
-    /// How much of it the copy's Transform holds now.
-    applied: (Vec3, Quat),
+    /// How much of it the copy was last drawn with.
+    drawn: (Vec3, Quat),
+    /// While it is drawn: the copy's Transform as it is, to be put back, and as it was drawn.
+    held: Option<(Transform, Transform)>,
 }
 
 /// A player's prediction; see the module's notes.
@@ -154,14 +165,15 @@ impl Prediction {
 
     /// Checks the server's values of each copy predicted, `predicted` by the server's numbers and
     /// `heard` giving the server's values of one, as of its step `server`, against what was kept of
-    /// that step; a correction is due where any is wrong, and none where all are right. Only the
-    /// newest step heard counts: a correction writes the server's newest values, and runs again
-    /// only the steps after theirs.
+    /// that step, but for the components keyed `unchecked`, copied for prediction only; a correction
+    /// is due where any is wrong, and none where all are right. Only the newest step heard counts:
+    /// a correction writes the server's newest values, and runs again only the steps after theirs.
     pub fn check<'a>(
         &mut self,
         server: u64,
         predicted: &[u64],
         heard: impl Fn(u64) -> Option<&'a Values>,
+        unchecked: &[u64],
     ) {
         let kept = self.steps.iter().find(|step| step.shared == server);
         let wrong = predicted.iter().any(|&id| {
@@ -169,7 +181,7 @@ impl Prediction {
                 return false;
             };
             let mine = kept.and_then(|step| step.states.iter().find(|(has, _)| *has == id));
-            mine.is_none_or(|(_, mine)| differ(mine, theirs))
+            mine.is_none_or(|(_, mine)| differ(mine, theirs, unchecked))
         });
         self.due = wrong.then_some(server);
     }
@@ -199,12 +211,17 @@ impl Prediction {
         self.replaying
     }
 
-    /// Notes where each copy predicted, `entities`, is drawn now, as it is put right.
+    /// Notes where each copy predicted, `entities`, was drawn last, as it is put right: where it is,
+    /// eased as it was drawn.
     pub fn note_shown(&mut self, world: &World, entities: impl IntoIterator<Item = Entity>) {
         self.shown.clear();
         for entity in entities {
             if let Some(&transform) = world.get::<Transform>(entity) {
-                self.shown.push((entity, transform));
+                let drawn = self
+                    .eased
+                    .get(&entity)
+                    .map_or(transform, |eased| eased_by(transform, eased.drawn));
+                self.shown.push((entity, drawn));
             }
         }
     }
@@ -226,45 +243,57 @@ impl Prediction {
                 continue;
             }
             let none = (Vec3::ZERO, Quat::IDENTITY);
-            self.eased.insert(entity, Eased { by: (moved, turned), left: EASE, applied: none });
+            let eased = Eased { by: (moved, turned), left: EASE, drawn: none, held: None };
+            self.eased.insert(entity, eased);
         }
     }
 
-    /// Takes back what each copy's Transform holds of its easing, so its steps run from where it
-    /// is; one no longer predicted, `predicting` says, is let go.
-    pub fn unapply(&mut self, world: &mut World, predicting: impl Fn(&World, Entity) -> bool) {
-        self.eased.retain(|&entity, eased| {
-            let (moved, turned) =
-                std::mem::replace(&mut eased.applied, (Vec3::ZERO, Quat::IDENTITY));
-            if let Some(mut transform) = world.get_mut::<Transform>(entity) {
-                transform.translation -= moved;
-                transform.rotation = (turned.inverse() * transform.rotation).normalize();
-            }
-            predicting(world, entity) && eased.left > 0.0
-        });
-    }
-
-    /// Draws each copy eased where its easing says now: the part of it left.
-    pub fn apply(&mut self, world: &mut World) {
-        for (&entity, eased) in &mut self.eased {
-            let part = (eased.left / EASE).clamp(0.0, 1.0) as f32;
-            let applied = (eased.by.0 * part, Quat::IDENTITY.slerp(eased.by.1, part));
-            if let Some(mut transform) = world.get_mut::<Transform>(entity) {
-                transform.translation += applied.0;
-                transform.rotation = (applied.1 * transform.rotation).normalize();
-                eased.applied = applied;
-            }
-        }
-    }
-
-    /// Lets the easings run on to `now`, by the network's clock: what of them is left shrinks by
-    /// the time since they last did.
-    pub fn slide(&mut self, now: Duration) {
+    /// Draws each copy eased where its easing says at `now`, by the network's clock, as Bevy is
+    /// about to propagate Transforms: the part of it left, in its Transform, which
+    /// [`undraw`](Self::undraw) puts back as it was.
+    pub fn draw(&mut self, world: &mut World, now: Duration) {
         let since = self.slid.map_or(0.0, |slid| now.saturating_sub(slid).as_secs_f64());
         self.slid = Some(now);
-        for eased in self.eased.values_mut() {
+        for (&entity, eased) in &mut self.eased {
             eased.left -= since;
+            let part = (eased.left / EASE).clamp(0.0, 1.0) as f32;
+            let drawn = (eased.by.0 * part, Quat::IDENTITY.slerp(eased.by.1, part));
+            let Some(mut transform) = world.get_mut::<Transform>(entity) else {
+                continue;
+            };
+            // Put back first where a frame drew it and never undrew it.
+            if let Some((was, _)) = eased.held.take() {
+                *transform = was;
+            }
+            let was = *transform;
+            *transform = eased_by(was, drawn);
+            eased.held = Some((was, *transform));
+            eased.drawn = drawn;
         }
+    }
+
+    /// Puts back each copy's Transform as it was before it was [drawn](Self::draw) eased, once Bevy
+    /// has propagated it: to the last digit where nothing wrote it since, and less its easing where
+    /// something did. One no longer predicted, `predicting` says, or slid all the way, is let go.
+    pub fn undraw(&mut self, world: &mut World, predicting: impl Fn(&World, Entity) -> bool) {
+        for (&entity, eased) in &mut self.eased {
+            let Some((was, drawn)) = eased.held.take() else {
+                continue;
+            };
+            let Some(mut transform) = world.get_mut::<Transform>(entity) else {
+                continue;
+            };
+            *transform = if *transform == drawn {
+                was
+            } else {
+                Transform {
+                    translation: transform.translation - eased.drawn.0,
+                    rotation: (eased.drawn.1.inverse() * transform.rotation).normalize(),
+                    scale: transform.scale,
+                }
+            };
+        }
+        self.eased.retain(|&entity, eased| predicting(world, entity) && eased.left > 0.0);
     }
 
     /// How many corrections there were in the second before `now`, by the network's clock.
@@ -283,9 +312,10 @@ impl Prediction {
 }
 
 /// Whether `mine`, a copy's values as a player kept them, are wrong of `theirs`, the server's: a
-/// Transform past the slack, or any other value of the server's not the same.
-pub fn differ(mine: &Values, theirs: &Values) -> bool {
-    theirs.iter().any(|(key, bytes)| {
+/// Transform past the slack, or any other value of the server's not the same, but for those keyed
+/// `unchecked`.
+pub fn differ(mine: &Values, theirs: &Values, unchecked: &[u64]) -> bool {
+    theirs.iter().filter(|(key, _)| !unchecked.contains(key)).any(|(key, bytes)| {
         let Some((_, kept)) = mine.iter().find(|(has, _)| has == key) else {
             return true;
         };
@@ -301,6 +331,15 @@ pub fn differ(mine: &Values, theirs: &Values) -> bool {
             _ => kept != bytes,
         }
     })
+}
+
+/// `transform` drawn `by` a move, and a turn before its own.
+fn eased_by(transform: Transform, by: (Vec3, Quat)) -> Transform {
+    Transform {
+        translation: transform.translation + by.0,
+        rotation: (by.1 * transform.rotation).normalize(),
+        scale: transform.scale,
+    }
 }
 
 /// How far `turn` turns, in degrees, from the gap between its numbers and none's: two unit rotations

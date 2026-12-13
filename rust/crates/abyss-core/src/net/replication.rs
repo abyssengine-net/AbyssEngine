@@ -23,6 +23,11 @@
 //! So a value is copied as it is, not each time it changed: one that changes twice between two
 //! snapshots crosses once, as the newer. What must arrive every time is a message.
 //!
+//! A component copied for prediction only crosses to the player that predicts the entity alone
+//! ([`Networked::predicted_by`]), not to the others, who are neither sent it nor told it went: what
+//! a player was sent of an entity it no longer predicts is forgotten, and sent again should it
+//! predict the entity again.
+//!
 //! What a player must have in order - the scenes the server has loaded, the places whose entities
 //! it despawned - crosses on [`REPLICATION`](super::REPLICATION), reliable and in order.
 //!
@@ -78,6 +83,7 @@
 //! clock is read off the stamps, as the earliest each could have arrived, drifting slowly later.
 //! Other values are written as they arrive.
 
+use std::borrow::Cow;
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Duration;
@@ -198,13 +204,18 @@ pub const NETWORKED_KEY: u64 = 1;
 pub const TRANSFORM_KEY: u64 = 2;
 
 /// A component copied: the key it crosses under, the same in every copy of the game, where it is in
-/// this one, and where in its bytes each field naming an entity is.
+/// this one, where in its bytes each field naming an entity is, and whether only the player that
+/// predicts an entity is sent it.
 #[derive(Clone, Debug)]
 struct Copied {
     key: u64,
     id: ComponentId,
     size: usize,
     entities: Vec<usize>,
+    /// Sent only to the player that predicts the entity ([`Networked::predicted_by`]): what that
+    /// player's game runs its steps again from, such as a velocity, which no other needs. It is
+    /// never checked against the player's own (`super::prediction`).
+    prediction_only: bool,
 }
 
 /// An entity's values, each its component's key and bytes.
@@ -382,7 +393,8 @@ pub(super) struct Replication {
 
 impl Replication {
     /// Copies `component`, under `key`, from now on, its fields naming an entity at the byte
-    /// offsets `entities`; with a `key` of 0, no longer. Registered again, it is copied as it now
+    /// offsets `entities`, to every player, or where `prediction_only` to the player that predicts
+    /// the entity alone; with a `key` of 0, no longer. Registered again, it is copied as it now
     /// says.
     pub(super) fn copy(
         &mut self,
@@ -390,6 +402,7 @@ impl Replication {
         component: ComponentId,
         key: u64,
         entities: Vec<usize>,
+        prediction_only: bool,
     ) {
         self.copied.retain(|existing| existing.id != component);
         if key == 0 {
@@ -398,8 +411,18 @@ impl Replication {
         if let Some(info) = world.components().get_info(component) {
             let size = info.layout().size();
             let entities = entities.into_iter().filter(|at| at + 8 <= size).collect();
-            self.copied.push(Copied { key, id: component, size, entities });
+            self.copied.push(Copied { key, id: component, size, entities, prediction_only });
         }
+    }
+
+    /// The keys of the components copied only to the player that predicts an entity: what a
+    /// prediction is not checked by.
+    pub(super) fn prediction_only(&self) -> Vec<u64> {
+        self.copied
+            .iter()
+            .filter(|copied| copied.prediction_only)
+            .map(|copied| copied.key)
+            .collect()
     }
 
     /// The entity of this copy of the game that the server's number `id` names: a server's own, or
@@ -584,6 +607,7 @@ impl Replication {
     /// of each it has, what was taken away, and again whatever the server sent it that it has not
     /// said it read; empty where there is nothing to say.
     pub(super) fn snapshot(&mut self, player: ClientId, gathered: &Gathered) -> Vec<u8> {
+        let only = self.prediction_only();
         let Some(view) = self.session.views.get_mut(&player) else {
             return Vec::new();
         };
@@ -613,7 +637,18 @@ impl Replication {
         // waits where there is no room for it, by entity: `fresh`.
         let mut must = Vec::new();
         let mut fresh: HashMap<u64, Vec<Carried>> = HashMap::new();
+        // What the player had that only the player predicting an entity is sent, of one it no
+        // longer predicts: not taken away, as the server has it still, but forgotten, so it is
+        // sent again should the player predict the entity again.
+        let mut unsent: Vec<(u64, u64)> = Vec::new();
         for (id, origin, values) in &gathered.entities {
+            let predicts = networked_of(values).is_some_and(|n| n.predicted_by(player));
+            let values: Cow<Values> = if predicts || only.is_empty() {
+                Cow::Borrowed(values)
+            } else {
+                Cow::Owned(values.iter().filter(|(key, _)| !only.contains(key)).cloned().collect())
+            };
+            let values: &Values = &values;
             let Some((_, known)) = view.known.get(id) else {
                 let spawned = Carried::Spawned(*id, *origin, values.clone());
                 if spawning.contains(id) {
@@ -642,6 +677,10 @@ impl Replication {
             }
             for (key, _) in known {
                 if !values.iter().any(|(has, _)| has == key) {
+                    if !predicts && only.contains(key) {
+                        unsent.push((*id, *key));
+                        continue;
+                    }
                     let removed = Carried::Removed(*id, *key);
                     if touched.contains(&(*id, *key)) {
                         must.push(removed);
@@ -649,6 +688,11 @@ impl Replication {
                         fresh.entry(*id).or_default().push(removed);
                     }
                 }
+            }
+        }
+        for (id, key) in unsent {
+            if let Some((_, known)) = view.known.get_mut(&id) {
+                known.retain(|(has, _)| *has != key);
             }
         }
         let present: HashSet<u64> = gathered.entities.iter().map(|(id, _, _)| *id).collect();

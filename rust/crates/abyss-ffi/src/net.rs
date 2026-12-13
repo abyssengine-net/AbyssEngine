@@ -345,7 +345,8 @@ pub unsafe extern "C" fn abyss_net_send(
 /// Copies the component numbered `component` of each networked entity from a server to its
 /// players, under `key`, the same in every copy of the game; with a `key` of 0, no longer. The
 /// `entities_len` byte offsets at `entities` are its fields naming an entity, which cross as the
-/// entity. See `abyss_core::net::replication`.
+/// entity. Where `prediction_only` is not 0, only the player that predicts an entity is sent it,
+/// and its prediction is never checked by it. See `abyss_core::net::replication`.
 ///
 /// # Safety
 ///
@@ -358,13 +359,14 @@ pub unsafe extern "C" fn abyss_net_replicate(
     key: u64,
     entities: *const u32,
     entities_len: u32,
+    prediction_only: u8,
 ) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
         // SAFETY: as above.
         let entities = unsafe { slice_from(entities, entities_len, "entities") }?;
-        handle.world.net_replicate(component, key, entities)
+        handle.world.net_replicate(component, key, entities, prediction_only != 0)
     })
 }
 

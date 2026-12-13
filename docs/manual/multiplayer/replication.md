@@ -151,9 +151,9 @@ A system added by hand is made one with `schedule.Fixed.Predict(id)`, where `id`
 
 On a player's machine, a predicted system sees only the copies that player predicts: its own entities whose **Movement** is **Predicted**. Everything else there is where the server has it, as ever. On the server, and in a game of one, it sees every entity it matches, as any fixed system does.
 
-After each step, a player keeps what each copy it predicts is: its Transform and its `[Replicated]` components. The server's state of each step comes back with its updates. The player then compares the server's state with what it kept for the same step. If the server's Transform is more than a millimeter away, or turned more than a tenth of a degree, or any other value differs at all, the player puts the copy right before its next step. It writes the server's values into the copy, then runs the predicted systems again for each step since, with the inputs it had. The copy ends where the server will have it once the server has those inputs too. While the two agree, as they do while nothing but the player's input moves the copy, nothing is run again.
+After each step, a player keeps what each copy it predicts is: its Transform and its `[Replicated]` components. The server's state of each step comes back with its updates. The player then compares the server's state with what it kept for the same step. If the server's Transform is more than a millimeter away, or turned more than a tenth of a degree, or any other value differs at all, other than one copied for prediction only (below), the player puts the copy right before its next step. It writes the server's values into the copy, then runs the predicted systems again for each step since, with the inputs it had. The copy ends where the server will have it once the server has those inputs too. While the two agree, as they do while nothing but the player's input moves the copy, nothing is run again.
 
-A correction is not shown as a jump. The copy is drawn where it was and slides to where it is over a tenth of a second, while its steps run from where it is. A copy moved further than 2 meters, such as by a teleport, is drawn there at once.
+A correction is not shown as a jump. The copy is drawn where it was and slides to where it is over a tenth of a second, while its Transform, which its steps and every system read, is where it is at once. A copy moved further than 2 meters, such as by a teleport, is drawn there at once.
 
 While the steps since run again, `context.Network.IsReplaying` is true. Only the predicted systems run, and `Time.FixedSteps` and `Time.ElapsedTime` are those of the step being run again. A sound, an effect, a message or a spawn belongs in a step's first run only:
 
@@ -164,7 +164,19 @@ if (steer.Jump && !context.Network.IsReplaying)
 }
 ```
 
-A predicted system moves a copy by its input and by what is copied of it: its Transform and its `[Replicated]` components. Nothing else it reads is put right. Keep everything that decides where the copy goes, such as its velocity, on the entity in a `[Replicated]` component.
+A predicted system moves a copy by its input and by what is copied of it: its Transform and its `[Replicated]` components. Nothing else it reads is put right. Keep everything else that decides where the copy goes, such as its velocity, on the entity in a component marked `[Replicated(PredictionOnly = true)]`:
+
+```csharp
+[AbyssComponent, Replicated(PredictionOnly = true)]
+public partial struct Velocity
+{
+    public Vector3 Value;
+}
+```
+
+Such a component is sent only to the player predicting the entity, and only to put its copy right: it is written into the copy with the server's Transform, and never compared, so a speed a hair off what the server has does not put the copy right at every step. The other players are not sent it.
+
+A system that moves entities by itself rather than through a predicted system, such as a physics step, asks `context.Network.MovesHere(networked)` whether this copy of the game moves an entity. A copy it does not move is where its Transform puts it.
 
 ## Owners move their own
 
@@ -220,9 +232,9 @@ A player's copies are despawned as its connection ends or it stops.
 ## In the Scripting API
 
 - [Networked](../../api/abyss.core.networked.md): the mark of an entity a server copies.
-- [ReplicatedAttribute](../../api/abyss.core.replicatedattribute.md): a component a server copies.
+- [ReplicatedAttribute](../../api/abyss.core.replicatedattribute.md): a component a server copies, and `PredictionOnly`.
 - [NetInputAttribute](../../api/abyss.core.netinputattribute.md): a component holding a player's controls for a step.
-- [GameNetwork](../../api/abyss.core.gamenetwork.md): `SetInput`, from an input system, and `IsReplaying`, in a predicted one.
+- [GameNetwork](../../api/abyss.core.gamenetwork.md): `SetInput`, from an input system, `IsReplaying`, in a predicted one, and `MovesHere`.
 - [AbyssSystemAttribute](../../api/abyss.core.abysssystemattribute.md): `Predicted`, a fixed system run again in a correction.
 - [NetServer](../../api/abyss.core.netserver.md): `SetOwner`, among the server's side.
 

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace Abyss.Core;
@@ -13,7 +14,19 @@ namespace Abyss.Core;
 /// <see cref="MeshId"/>) reads as something else on a player's. A player's own change to it stands until the server's next.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Struct, Inherited = false)]
-public sealed class ReplicatedAttribute : Attribute;
+public sealed class ReplicatedAttribute : Attribute
+{
+    /// <summary>
+    /// Whether only the player that predicts an entity is sent it (<see cref="NetMovement.Predicted"/>): what that player's
+    /// game runs its steps again from, such as a velocity, which no other player needs.
+    /// </summary>
+    /// <remarks>
+    /// It is written into the player's copy as a correction puts the copy right, and is never compared with the copy's
+    /// own: a step run again need not give it to the last digit, and what goes wrong in it shows in the copy's Transform
+    /// a step later. Every other player's copy keeps its own.
+    /// </remarks>
+    public bool PredictionOnly { get; set; }
+}
 
 /// <summary>
 /// The engine's mark of an entity a server copies to its players, put on a prefab: every instance of it the server
@@ -73,18 +86,19 @@ public sealed partial class World
     /// </summary>
     private unsafe void Replicated<T>(uint id, string name, ReadOnlySpan<ComponentFieldSpec> fields, ReadOnlySpan<FieldHint> hints)
     {
-        if (typeof(T).IsDefined(typeof(ReplicatedAttribute), inherit: false))
+        if (typeof(T).GetCustomAttribute<ReplicatedAttribute>(inherit: false) is { } replicated)
         {
             _replicated.Add(id);
             uint[] entities = EntityOffsets(fields, hints);
+            byte predictionOnly = replicated.PredictionOnly ? (byte)1 : (byte)0;
             fixed (uint* offsets = entities)
             {
-                Native.AbyssFfi.ThrowIfFailed(Native.AbyssFfi.abyss_net_replicate(_handle, id, GameNetwork.Fnv1a(name), offsets, (uint)entities.Length));
+                Native.AbyssFfi.ThrowIfFailed(Native.AbyssFfi.abyss_net_replicate(_handle, id, GameNetwork.Fnv1a(name), offsets, (uint)entities.Length, predictionOnly));
             }
         }
         else if (_replicated.Remove(id))
         {
-            Native.AbyssFfi.ThrowIfFailed(Native.AbyssFfi.abyss_net_replicate(_handle, id, 0, null, 0));
+            Native.AbyssFfi.ThrowIfFailed(Native.AbyssFfi.abyss_net_replicate(_handle, id, 0, null, 0, 0));
         }
     }
 
