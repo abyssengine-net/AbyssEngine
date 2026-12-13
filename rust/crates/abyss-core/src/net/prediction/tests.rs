@@ -1,7 +1,20 @@
+use bevy_ecs::system::SystemState;
 use bevy_math::{Quat, Vec3};
 
 use super::*;
 use crate::net::replication::{TRANSFORM_KEY, Values};
+
+/// `prediction` drawing its eased copies in `world` at `now`, as the frame's system does.
+fn draw(prediction: &mut Prediction, world: &mut World, now: Duration) {
+    let mut state = SystemState::<Query<&mut Transform>>::new(world);
+    prediction.draw(&mut state.get_mut(world).unwrap(), now);
+}
+
+/// `prediction` putting its eased copies in `world` back, those still `predicted`.
+fn undraw(prediction: &mut Prediction, world: &mut World, predicted: bool) {
+    let mut state = SystemState::<Query<&mut Transform>>::new(world);
+    prediction.undraw(&mut state.get_mut(world).unwrap(), |_| predicted);
+}
 
 /// The values a copy has at `x` along, turned `degrees` about the up axis, with `health`.
 fn at(x: f32, degrees: f32, health: u8) -> Values {
@@ -120,18 +133,18 @@ fn a_copy_put_right_slides_there() {
 
     let x = |world: &World, entity| world.get::<Transform>(entity).unwrap().translation.x;
     let start = Duration::from_secs(1);
-    prediction.draw(&mut world, start);
+    draw(&mut prediction, &mut world, start);
     assert!((x(&world, near) - 1.0).abs() < 1e-6, "drawn where it was");
     assert_eq!(x(&world, far), 0.0);
     let mut drawn = vec![x(&world, near)];
-    prediction.undraw(&mut world, |_, _| true);
+    undraw(&mut prediction, &mut world, true);
     assert_eq!(*world.get::<Transform>(near).unwrap(), is, "its steps run from where it is");
 
     // Six frames of 16 ms: still short of the tenth of a second.
     for frame in 1..=6u32 {
-        prediction.draw(&mut world, start + Duration::from_millis(u64::from(frame) * 16));
+        draw(&mut prediction, &mut world, start + Duration::from_millis(u64::from(frame) * 16));
         drawn.push(x(&world, near));
-        prediction.undraw(&mut world, |_, _| true);
+        undraw(&mut prediction, &mut world, true);
         assert_eq!(*world.get::<Transform>(near).unwrap(), is);
     }
     assert!(drawn.windows(2).all(|pair| pair[1] > pair[0]), "it slid back: {drawn:?}");
@@ -140,18 +153,18 @@ fn a_copy_put_right_slides_there() {
     prediction.note_shown(&world, [near]);
     prediction.settle(&world);
     let last = start + Duration::from_millis(96);
-    prediction.draw(&mut world, last);
+    draw(&mut prediction, &mut world, last);
     assert!((x(&world, near) - drawn[6]).abs() < 1e-6, "{} after {}", x(&world, near), drawn[6]);
 
     // Moved by something else as it was drawn: less its easing.
     world.get_mut::<Transform>(near).unwrap().translation.x += 1.0;
-    prediction.undraw(&mut world, |_, _| true);
+    undraw(&mut prediction, &mut world, true);
     assert!((x(&world, near) - 2.5).abs() < 1e-6, "{}", x(&world, near));
     world.get_mut::<Transform>(near).unwrap().translation.x = 1.5;
 
-    prediction.draw(&mut world, last + Duration::from_millis(200));
+    draw(&mut prediction, &mut world, last + Duration::from_millis(200));
     assert_eq!(x(&world, near), 1.5);
-    prediction.undraw(&mut world, |_, _| true);
+    undraw(&mut prediction, &mut world, true);
     assert_eq!(x(&world, near), 1.5);
     assert!(prediction.eased.is_empty(), "let go once there");
 }
@@ -166,10 +179,10 @@ fn a_copy_no_longer_predicted_is_drawn_where_it_is() {
     world.get_mut::<Transform>(copy).unwrap().translation.x = 1.5;
     prediction.settle(&world);
 
-    prediction.draw(&mut world, Duration::from_secs(1));
-    prediction.undraw(&mut world, |_, _| false);
+    draw(&mut prediction, &mut world, Duration::from_secs(1));
+    undraw(&mut prediction, &mut world, false);
     assert_eq!(world.get::<Transform>(copy).unwrap().translation.x, 1.5);
     assert!(prediction.eased.is_empty());
-    prediction.draw(&mut world, Duration::from_secs(1));
+    draw(&mut prediction, &mut world, Duration::from_secs(1));
     assert_eq!(world.get::<Transform>(copy).unwrap().translation.x, 1.5);
 }

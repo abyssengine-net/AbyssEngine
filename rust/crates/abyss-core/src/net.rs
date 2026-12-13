@@ -86,11 +86,13 @@ use abyss_net::{
 };
 use bevy_ecs::component::ComponentId;
 use bevy_ecs::entity::Entity;
+use bevy_ecs::query::With;
 use bevy_ecs::resource::Resource;
 use bevy_ecs::schedule::IntoScheduleConfigs;
-use bevy_ecs::system::{Res, ResMut};
+use bevy_ecs::system::{Query, Res, ResMut};
 use bevy_ecs::world::{Mut, World};
 
+use crate::engine::Transform;
 use crate::error::{AbyssError, AbyssResult};
 
 /// A message to the server: what arrived from a player, or what a player sends.
@@ -1383,11 +1385,6 @@ fn nudge_fixed_clock(
     }
 }
 
-/// Whether `entity` is a copy this player predicts.
-fn predicting(world: &World, entity: Entity) -> bool {
-    world.get::<replication::Predicting>(entity).is_some()
-}
-
 /// Whether `world` plays as a player of a server elsewhere: where a predicted system sees only the
 /// copies the player predicts ([`prediction`]).
 pub(crate) fn predicts_only(world: &World) -> bool {
@@ -1403,31 +1400,35 @@ pub(crate) fn install(app: &mut bevy_app::App) {
         bevy_app::RunFixedMainLoop,
         nudge_fixed_clock.in_set(bevy_app::RunFixedMainLoopSystems::BeforeFixedMainLoop),
     );
-    app.add_systems(
-        bevy_app::PostUpdate,
-        (
-            draw_eased.before(TransformSystems::Propagate),
-            undraw_eased.after(TransformSystems::Propagate),
-        ),
-    );
+    // After what else moves what is drawn - the clips and the tweens - and before where everything
+    // is is worked out from it.
+    let draw = draw_eased
+        .after(crate::animation::AnimatorsSettled)
+        .after(crate::tween::advance)
+        .before(TransformSystems::Propagate);
+    // And after the interface is styled, which ends what moves it, and before a document following
+    // a point in the world reads where its copy is drawn.
+    #[cfg(feature = "ui")]
+    let draw = draw.after(crate::ui::canvas::settle_styled).before(crate::ui::follow::follow);
+    app.add_systems(bevy_app::PostUpdate, (draw, undraw_eased.after(TransformSystems::Propagate)));
 }
 
 /// Draws each copy a player predicts that was put right where its easing says now.
-fn draw_eased(world: &mut World) {
-    if world.contains_resource::<Network>() {
-        world.resource_scope(|world, mut network: Mut<Network>| {
-            let now = network.now();
-            network.prediction.draw(world, now);
-        });
+fn draw_eased(network: Option<ResMut<Network>>, mut transforms: Query<&mut Transform>) {
+    if let Some(mut network) = network {
+        let now = network.now();
+        network.prediction.draw(&mut transforms, now);
     }
 }
 
 /// Puts each copy drawn eased back where it is, once its Transform was propagated.
-fn undraw_eased(world: &mut World) {
-    if world.contains_resource::<Network>() {
-        world.resource_scope(|world, mut network: Mut<Network>| {
-            network.prediction.undraw(world, predicting);
-        });
+fn undraw_eased(
+    network: Option<ResMut<Network>>,
+    mut transforms: Query<&mut Transform>,
+    predicted: Query<(), With<replication::Predicting>>,
+) {
+    if let Some(mut network) = network {
+        network.prediction.undraw(&mut transforms, |entity| predicted.contains(entity));
     }
 }
 

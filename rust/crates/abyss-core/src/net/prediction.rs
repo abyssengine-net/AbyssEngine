@@ -45,6 +45,7 @@ use std::collections::{HashMap, VecDeque};
 use std::time::Duration;
 
 use bevy_ecs::entity::Entity;
+use bevy_ecs::system::Query;
 use bevy_ecs::world::World;
 use bevy_math::{Quat, Vec3};
 
@@ -251,14 +252,14 @@ impl Prediction {
     /// Draws each copy eased where its easing says at `now`, by the network's clock, as Bevy is
     /// about to propagate Transforms: the part of it left, in its Transform, which
     /// [`undraw`](Self::undraw) puts back as it was.
-    pub fn draw(&mut self, world: &mut World, now: Duration) {
+    pub fn draw(&mut self, transforms: &mut Query<&mut Transform>, now: Duration) {
         let since = self.slid.map_or(0.0, |slid| now.saturating_sub(slid).as_secs_f64());
         self.slid = Some(now);
         for (&entity, eased) in &mut self.eased {
             eased.left -= since;
             let part = (eased.left / EASE).clamp(0.0, 1.0) as f32;
             let drawn = (eased.by.0 * part, Quat::IDENTITY.slerp(eased.by.1, part));
-            let Some(mut transform) = world.get_mut::<Transform>(entity) else {
+            let Ok(mut transform) = transforms.get_mut(entity) else {
                 continue;
             };
             // Put back first where a frame drew it and never undrew it.
@@ -275,12 +276,16 @@ impl Prediction {
     /// Puts back each copy's Transform as it was before it was [drawn](Self::draw) eased, once Bevy
     /// has propagated it: to the last digit where nothing wrote it since, and less its easing where
     /// something did. One no longer predicted, `predicting` says, or slid all the way, is let go.
-    pub fn undraw(&mut self, world: &mut World, predicting: impl Fn(&World, Entity) -> bool) {
+    pub fn undraw(
+        &mut self,
+        transforms: &mut Query<&mut Transform>,
+        predicting: impl Fn(Entity) -> bool,
+    ) {
         for (&entity, eased) in &mut self.eased {
             let Some((was, drawn)) = eased.held.take() else {
                 continue;
             };
-            let Some(mut transform) = world.get_mut::<Transform>(entity) else {
+            let Ok(mut transform) = transforms.get_mut(entity) else {
                 continue;
             };
             *transform = if *transform == drawn {
@@ -293,7 +298,7 @@ impl Prediction {
                 }
             };
         }
-        self.eased.retain(|&entity, eased| predicting(world, entity) && eased.left > 0.0);
+        self.eased.retain(|&entity, eased| predicting(entity) && eased.left > 0.0);
     }
 
     /// How many corrections there were in the second before `now`, by the network's clock.
