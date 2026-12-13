@@ -48,8 +48,11 @@ public enum CollisionDetection2D
 /// Forces, impulses and a move to a place are asked of <see cref="Physics2D"/>, which applies them at
 /// the next step. An entity with colliders and no body at or above it is ground: it does not move. A
 /// child with a Rigidbody 2D of its own is a body of its own.
+/// In a networked game, a server sends it to the player predicting a character, whose game moves the
+/// character again from the server's velocity as it puts the character right.
 /// </remarks>
 [AbyssComponent(Page = "manual/physics-2d/bodies#rigidbody-2d")]
+[Replicated(PredictionOnly = true)]
 [StructLayout(LayoutKind.Sequential)]
 public partial struct Rigidbody2D
 {

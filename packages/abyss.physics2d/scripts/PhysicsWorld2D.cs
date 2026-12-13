@@ -245,6 +245,13 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     /// <summary>The friction of a collider no material is given to, nor a default: Physics Material 2D's own.</summary>
     private const float DefaultFriction = 0.4f;
 
+    /// <summary>
+    /// How far a body another copy of the game moves goes in a step before it is put there rather than
+    /// moved there, in meters: as far as the engine slides a predicted copy put right, past which it is
+    /// a teleport.
+    /// </summary>
+    private const float Teleport = 2f;
+
     private readonly Dictionary<ulong, Body> _bodies = [];
     private readonly HashSet<ulong> _seen = [];
     private readonly List<Body> _steered = [];
@@ -293,6 +300,12 @@ internal sealed partial class PhysicsWorld2D : IDisposable
 
     /// <summary>Each entity with children, and where its Transform puts it: the top of a hierarchy, a body's parent's place reached from.</summary>
     internal Dictionary<ulong, Frame2D> Holders { get; } = [];
+
+    /// <summary>
+    /// Each networked body this copy of the game does not move, as the network system found it this
+    /// step: a Kinematic body where its Transform puts it, written by the network, not by physics.
+    /// </summary>
+    internal HashSet<ulong> Followers { get; } = [];
 
     /// <summary>How many bodies there are: those with a Rigidbody 2D and ground.</summary>
     internal int BodyCount => _bodies.Count;
@@ -376,6 +389,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         Parents.Clear();
         Holders.Clear();
         Characters.Clear();
+        Followers.Clear();
         Joints.Clear();
         GroundScales.Clear();
         Effectors.Clear();
@@ -460,12 +474,28 @@ internal sealed partial class PhysicsWorld2D : IDisposable
             Box2D.SetTargetPose(body.Id, target, step);
         }
 
-        // Each character slid to where it goes, after code's asking and what it stands on is set going.
+        // Each body another copy of the game moves sent where the network put it, before what stands on
+        // it is carried with it.
         foreach (Body body in _bodies.Values)
         {
-            if (body.Mover is { } mover)
+            if (body.Follows)
             {
-                MoveCharacter(body, mover, settings, step);
+                Follow(body, step);
+            }
+        }
+
+        // Each character slid to where it goes, after code's asking and what it stands on is set going;
+        // one put somewhere since the last step from what it stands on there.
+        foreach (Body body in _bodies.Values)
+        {
+            if (body.Mover is { } mover && !body.Follows)
+            {
+                if (mover.Teleported)
+                {
+                    Landed(body, mover, settings);
+                }
+
+                MoveCharacter(body, mover, settings, step, again: false);
             }
         }
 
@@ -520,7 +550,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
             ReadOnlySpan<ulong> entities = chunk.Entities;
             for (int row = 0; row < entities.Length; row++)
             {
-                if (_bodies.TryGetValue(entities[row], out Body? body) && body.Type != BodyType2D.Static)
+                if (_bodies.TryGetValue(entities[row], out Body? body) && body.Type != BodyType2D.Static && !body.Follows)
                 {
                     WriteBack(body, ref transforms[row], ref rigidbodies[row]);
                 }
@@ -641,7 +671,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     /// </summary>
     internal bool Interpolate(ulong entity, ref Transform transform, float between)
     {
-        if (!_bodies.TryGetValue(entity, out Body? body) || !body.Interpolate || body.Type == BodyType2D.Static)
+        if (!_bodies.TryGetValue(entity, out Body? body) || !body.Interpolate || body.Type == BodyType2D.Static || body.Follows)
         {
             return false;
         }
@@ -957,7 +987,16 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         Frame2D parent = ParentOf(entity);
         Pose2D pose = parent.Place(PoseOf(transform));
         Body body = Made(entity, rigidbody.Type, pose);
-        body.Interpolate = rigidbody.Interpolate == Interpolation2D.Interpolate;
+
+        // Another copy of the game moves it: a Kinematic body sent where its Transform puts it, which
+        // the network writes, drawn there, and none of what the step leaves of it written. Given back,
+        // it is where its Transform and Rigidbody 2D say from then on.
+        bool follows = Followers.Contains(entity);
+        bool released = body.Follows && !follows;
+        body.Follows = follows;
+        body.Following = pose;
+        body.Layer = Layers.GetValueOrDefault(entity, LayerSettings.Default);
+        body.Interpolate = !follows && rigidbody.Interpolate == Interpolation2D.Interpolate;
 
         // Its parent moved, turned or scaled since the last step: a Kinematic or Static body goes with
         // it, as its Transform puts it; a Dynamic one stays where the world has it, as no parent
@@ -975,7 +1014,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
             mover.Velocity = rigidbody.LinearVelocity;
         }
 
-        var held = new BodySettings(character ? BodyType2D.Kinematic : rigidbody.Type, rigidbody.Mass, rigidbody.GravityScale, rigidbody.LinearDamping, rigidbody.AngularDamping, rigidbody.FreezeRotation, rigidbody.CollisionDetection == CollisionDetection2D.Continuous, rigidbody.UseAutoMass);
+        var held = new BodySettings(character || follows ? BodyType2D.Kinematic : rigidbody.Type, rigidbody.Mass, rigidbody.GravityScale, rigidbody.LinearDamping, rigidbody.AngularDamping, rigidbody.FreezeRotation, rigidbody.CollisionDetection == CollisionDetection2D.Continuous, rigidbody.UseAutoMass);
         bool reshaped = Shaped(world, settings, entity, body);
         if (held.Type != body.Type)
         {
@@ -1001,19 +1040,28 @@ internal sealed partial class PhysicsWorld2D : IDisposable
             Weigh(body);
         }
 
+        if (follows)
+        {
+            return;
+        }
+
         // Moved by the game's code since physics wrote it: there at once, and awake, as Box2D sets a
         // body somewhere without waking it; awake, it wakes what rests on it and what it now meets.
-        if (raw != body.Written || carried)
+        if (raw != body.Written || carried || released)
         {
             Box2D.SetPose(body.Id, new Box2D.Vec2(pose.X, pose.Y), Box2D.Rot.Of(pose.Angle));
             Box2D.SetAwake(body.Id, true);
             body.Written = raw;
             body.Previous = pose;
             body.Current = pose;
+            if (body.Mover is { } put)
+            {
+                put.Teleported = true;
+            }
         }
 
         // Sped up or stopped by the game's code since physics wrote it.
-        if (rigidbody.LinearVelocity != body.LinearWritten || rigidbody.AngularVelocity != body.AngularWritten)
+        if (rigidbody.LinearVelocity != body.LinearWritten || rigidbody.AngularVelocity != body.AngularWritten || released)
         {
             Box2D.SetLinearVelocity(body.Id, new Box2D.Vec2(rigidbody.LinearVelocity.X, rigidbody.LinearVelocity.Y));
             Box2D.SetAngularVelocity(body.Id, rigidbody.AngularVelocity * (MathF.PI / 180f));
@@ -1218,10 +1266,10 @@ internal sealed partial class PhysicsWorld2D : IDisposable
             : (DefaultFriction, 0f);
     }
 
-    /// <summary>Does what code asked of a body, if it has one.</summary>
+    /// <summary>Does what code asked of a body, if it has one that this copy of the game moves.</summary>
     private void Do(Physics2D.Command command)
     {
-        if (!_bodies.TryGetValue(command.Entity, out Body? body) || body.Type == BodyType2D.Static)
+        if (!_bodies.TryGetValue(command.Entity, out Body? body) || body.Type == BodyType2D.Static || body.Follows)
         {
             return;
         }
@@ -1249,6 +1297,29 @@ internal sealed partial class PhysicsWorld2D : IDisposable
                 body.TargetAngle = command.Amount * (MathF.PI / 180f);
                 break;
         }
+    }
+
+    /// <summary>
+    /// A body another copy of the game moves, sent where its Transform puts it by the step's end at the
+    /// speed that takes it there, as a Kinematic body is moved, so what it meets is pushed and what
+    /// stands on it carried; put there at once where that is further than a teleport.
+    /// </summary>
+    private static void Follow(Body body, float step)
+    {
+        Box2D.Pose now = Box2D.GetPose(body.Id);
+        Pose2D to = body.Following;
+        var going = new Vector2(to.X - now.Position.X, to.Y - now.Position.Y);
+        if (going.LengthSquared() > Teleport * Teleport)
+        {
+            Box2D.SetPose(body.Id, new Box2D.Vec2(to.X, to.Y), Box2D.Rot.Of(to.Angle));
+            Box2D.SetLinearVelocity(body.Id, default);
+            Box2D.SetAngularVelocity(body.Id, 0f);
+            return;
+        }
+
+        float turning = MathF.IEEERemainder(to.Angle - now.Rotation.Angle, MathF.Tau);
+        Box2D.SetLinearVelocity(body.Id, new Box2D.Vec2(going.X / step, going.Y / step));
+        Box2D.SetAngularVelocity(body.Id, turning / step);
     }
 
     /// <summary>A body among those code asked to be somewhere by the end of this step, once.</summary>
@@ -1349,6 +1420,15 @@ internal sealed partial class PhysicsWorld2D : IDisposable
 
         /// <summary>How it moves as a character, where its entity has a Character Controller 2D; null otherwise.</summary>
         public Mover? Mover { get; set; }
+
+        /// <summary>Whether another copy of the game moves it, as the last step found: a Kinematic body sent where <see cref="Following"/> is.</summary>
+        public bool Follows { get; set; }
+
+        /// <summary>Where its Transform put it as the last step began: where a body another copy moves is sent.</summary>
+        public Pose2D Following { get; set; }
+
+        /// <summary>The layer its entity is on, as the last step found: what it moves among as a character.</summary>
+        public int Layer { get; set; }
 
         public List<Box2D.ShapeId> ShapeIds { get; } = [];
 

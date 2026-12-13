@@ -72,6 +72,33 @@ public sealed class Physics2DPlugin : IPlugin
             }
         });
 
+        // Each networked body this copy of the game does not move, where its Transform puts it: one
+        // another copy moves, and, on a player, one it predicts that is no character, as a step run
+        // again moves characters alone.
+        ComponentType<Networked> networked = world.Networked();
+        fixedRate.Add("Physics 2D networked", [networked.Read(), rigidbody.Read()], default, [turn.Write()], context =>
+        {
+            GameNetwork network = context.Network;
+            if (!network.IsActive)
+            {
+                return;
+            }
+
+            foreach (Chunk chunk in context.Chunks)
+            {
+                ReadOnlySpan<Networked> marks = chunk.GetReadOnlySpan<Networked>(0);
+                ReadOnlySpan<ulong> entities = chunk.Entities;
+                for (int row = 0; row < entities.Length; row++)
+                {
+                    bool unpredicted = !network.IsServer && marks[row].Movement == NetMovement.Predicted && !_physics.Characters.ContainsKey(entities[row]);
+                    if (!network.MovesHere(marks[row]) || unpredicted)
+                    {
+                        _physics.Followers.Add(entities[row]);
+                    }
+                }
+            }
+        });
+
         // Each joint, as its component says this step, which the step makes, sets or takes away.
         ComponentType<HingeJoint2D> hinge = world.Component<HingeJoint2D>();
         ComponentType<SliderJoint2D> slider = world.Component<SliderJoint2D>();
@@ -119,6 +146,31 @@ public sealed class Physics2DPlugin : IPlugin
                 }
             }
         });
+
+        // As a player's game runs its steps again, each character it predicts moved again as the step
+        // moved it, before the game's own predicted systems, as in the step; the step itself, and the
+        // rest of the world, is not run again.
+        SystemId replayed = fixedRate.Add("Physics 2D characters replayed", [transform.Write(), rigidbody.Write(), character.Write()], default, [settings.Read(), turn.Write()], context =>
+        {
+            if (!context.Network.IsReplaying)
+            {
+                return;
+            }
+
+            Physics2DSettings stepping = context.Resource<Physics2DSettings>(0).Value;
+            foreach (Chunk chunk in context.Chunks)
+            {
+                Span<Transform> transforms = chunk.GetSpan<Transform>(0);
+                Span<Rigidbody2D> rigidbodies = chunk.GetSpan<Rigidbody2D>(1);
+                Span<CharacterController2D> controllers = chunk.GetSpan<CharacterController2D>(2);
+                ReadOnlySpan<ulong> entities = chunk.Entities;
+                for (int row = 0; row < entities.Length; row++)
+                {
+                    _physics.Replayed(entities[row], ref transforms[row], ref rigidbodies[row], ref controllers[row], stepping, context.DeltaTime);
+                }
+            }
+        });
+        fixedRate.Predict(replayed);
 
         // What each joint made in the step was made with, where its component says to work it out, and
         // each that broke taken off its entity.

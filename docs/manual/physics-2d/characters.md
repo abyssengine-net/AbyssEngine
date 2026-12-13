@@ -80,8 +80,30 @@ if (world.ComponentsOf(ground).Contains(oneWay))
 physics.IgnoreCollision(player, ground, false);   // met again, from above
 ```
 
+## In a networked game
+
+A character the server moves shows its player what they press a round trip late. To have the player's own character answer at once, set **Movement** to **Predicted** on its prefab's **Networked**, and walk it from a predicted fixed system by the player's [input](../multiplayer/replication.md#inputs):
+
+```csharp
+[AbyssSystem(Fixed = true, Predicted = true)]
+[MethodImpl(MethodImplOptions.AggressiveInlining)]
+private static void Walk(ref Rigidbody2D body, in CharacterController2D character, in Steer steer)
+{
+    body.LinearVelocity.X = steer.Move.X * 4f;
+    if (steer.Jump && character.IsGrounded)
+    {
+        body.LinearVelocity.Y = 7f;
+    }
+}
+```
+
+The player's game moves its character at once, and the server moves its own by the same input a little later. Where the two differ, the player's game puts its character where the server has it, with the server's Rigidbody 2D, and walks it again over the steps since, through the world as it is now (see [Predicted movement](../multiplayer/replication.md#predicted-movement)). As steps are walked again, the character pushes nothing, and forces, impulses and moves asked of `Physics2D` are dropped: what those steps did was done as they were first taken.
+
+On a player, every other networked body is where its server or its owner puts it: a Kinematic body following its Transform, which pushes what it meets and carries what stands on it. Its controller still says what it stands on and touches. Only characters are predicted: a body that is no character is moved by its server, whatever its **Movement**.
+
 ## See also
 
+- [Replication](../multiplayer/replication.md)
 - [Bodies and colliders](bodies.md)
 - [Contacts and queries](queries.md)
 - [Input actions](../input/actions.md)

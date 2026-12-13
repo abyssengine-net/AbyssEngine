@@ -37,6 +37,27 @@ public sealed partial class Physics2DTests
         Assert.Equal(0f, X(hero), 0.0005f);
     }
 
+    /// <summary>
+    /// A character code puts in the air off the ground falls from the first step after: what it stands on is found again
+    /// where it is put, not kept from where it was.
+    /// </summary>
+    [Fact]
+    public void ACharacterPutInTheAirFallsAtOnce()
+    {
+        Ground(Vector2.Zero, new Vector2(20f, 0.2f));
+        ulong hero = Character(new Vector2(0f, StandingOn(0.1f)));
+        Run(5);
+        Assert.True(Controller(hero).IsGrounded);
+
+        Transform put = _world.ReadTransform(hero)!.Value;
+        put.TranslationY = 3f;
+        _world.WriteTransform(hero, put);
+        Run(1);
+
+        Assert.Equal(-9.81f * Step, Body(hero).LinearVelocity.Y, 0.001f);
+        Assert.False(Controller(hero).IsGrounded);
+    }
+
     /// <summary>A character walks at the speed it is given and stops at a wall, touching it, its speed into it gone.</summary>
     [Fact]
     public void ACharacterWalksAndStopsAtAWall()

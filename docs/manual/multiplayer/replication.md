@@ -178,6 +178,8 @@ Such a component is sent only to the player predicting the entity, and only to p
 
 A system that moves entities by itself rather than through a predicted system, such as a physics step, asks `context.Network.MovesHere(networked)` whether this copy of the game moves an entity. A copy it does not move is where its Transform puts it.
 
+A [Character Controller 2D](../physics-2d/characters.md#in-a-networked-game) is predicted this way: physics walks it again with the rest.
+
 ## Owners move their own
 
 A player's own character should answer at once, not after a trip to the server and back. Set **Movement** to **Owner** on the prefab's **Networked**: the owner's copy keeps the Transform its own systems give it, which goes to the server and from there to everyone else. Move it as a game of one would:

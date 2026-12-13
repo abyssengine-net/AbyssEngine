@@ -18,6 +18,12 @@ namespace Abyss.Physics2D;
 /// inside the tiles (a hair past a column's corner) is ignored, since a polygon's inside is no surface
 /// (<see cref="InsideTiles"/>); standing on it would pin a character against the column's side.
 /// </para>
+/// <para>
+/// In a networked game a character a player predicts is moved again alone as the player's game runs
+/// its steps again (<see cref="Replayed"/>), the world as it is, as Box2D can step no world back; and
+/// one another copy of the game moves follows where its Transform is, still found what it stands on,
+/// for what draws it.
+/// </para>
 /// </remarks>
 internal sealed partial class PhysicsWorld2D
 {
@@ -86,18 +92,63 @@ internal sealed partial class PhysicsWorld2D
     }
 
     /// <summary>
+    /// A character a player predicts moved again as a step moved it, while the player's game runs its
+    /// steps again (<see cref="GameNetwork.IsReplaying"/>): from where its Transform puts it, at its
+    /// Rigidbody 2D's velocity - the server's, or the step before's - through the world as it is now,
+    /// which is not stepped again, and nothing pushed. What it stands on and touches is written into
+    /// its controller, and where it went and its velocity back, as a step writes them.
+    /// </summary>
+    internal void Replayed(ulong entity, ref Transform transform, ref Rigidbody2D rigidbody, ref CharacterController2D controller, in Physics2DSettings settings, float step)
+    {
+        if (!_bodies.TryGetValue(entity, out Body? body) || body.Mover is not { } mover || body.Follows)
+        {
+            return;
+        }
+
+        mover.Settings = controller;
+        mover.Velocity = rigidbody.LinearVelocity;
+        if (Raw(transform) != body.Written)
+        {
+            Pose2D pose = body.Parent.Place(PoseOf(transform));
+            Box2D.SetPose(body.Id, new Box2D.Vec2(pose.X, pose.Y), Box2D.Rot.Of(pose.Angle));
+            body.Previous = pose;
+            body.Current = pose;
+            Landed(body, mover, settings);
+        }
+
+        MoveCharacter(body, mover, settings, step, again: true);
+        Probe(body, mover, settings);
+        WriteBack(body, ref transform, ref rigidbody);
+        Stood(entity, ref controller);
+    }
+
+    /// <summary>
+    /// What a character put somewhere - by code, or by its server - stands on and touches there,
+    /// before it moves from it: what it stood on before is not, and nothing carried it there.
+    /// </summary>
+    private void Landed(Body body, Mover mover, in Physics2DSettings settings)
+    {
+        mover.Teleported = false;
+        mover.Platform = Vector2.Zero;
+        Probe(body, mover, settings);
+    }
+
+    /// <summary>
     /// A character moved where its velocity takes it in this step, and told to Box2D to be there by
     /// the step's end: pulled by gravity off the ground, slid along what it meets, stepped up onto a
     /// ledge, kept to the ground going down, carried by what it stands on, and what it walks into pushed.
+    /// Moved <paramref name="again"/>, in a step run again, it pushes nothing and nothing bears its
+    /// weight, as the step did both as it was first run, and it is put where it goes at once, as no
+    /// Box2D step follows.
     /// </summary>
-    private void MoveCharacter(Body body, Mover mover, in Physics2DSettings settings, float step)
+    private void MoveCharacter(Body body, Mover mover, in Physics2DSettings settings, float step, bool again)
     {
         Box2D.Pose pose = Box2D.GetPose(body.Id);
         var start = new Vector2(pose.Position.X, pose.Position.Y);
         Vector2 up = Up(settings.Gravity);
         CharacterController2D controller = mover.Settings;
         float walkable = Walkable(controller);
-        ulong layers = settings.Collisions.MetBy(Layers.GetValueOrDefault(body.Entity, LayerSettings.Default)).Bits;
+        ulong layers = settings.Collisions.MetBy(body.Layer).Bits;
         Vector2 velocity = mover.Velocity;
         Vector2 gravity = settings.Gravity * body.Settings.GravityScale;
 
@@ -114,7 +165,7 @@ internal sealed partial class PhysicsWorld2D
         mover.Platform = Vector2.Zero;
         Body? ground = mover.Grounded && _bodies.TryGetValue(mover.Ground, out Body? under) && under.Type != BodyType2D.Static ? under : null;
         var foot = new Box2D.Vec2(mover.GroundPoint.X, mover.GroundPoint.Y);
-        if (standing && ground is { Type: BodyType2D.Dynamic })
+        if (!again && standing && ground is { Type: BodyType2D.Dynamic })
         {
             float mine = MathF.Max(body.Settings.Mass, 0f);
             float theirs = Box2D.GetMassData(ground.Id).Mass;
@@ -148,7 +199,10 @@ internal sealed partial class PhysicsWorld2D
             bool stepped = standing && controller.StepOffset > 0f && Blocked(met[..count], delta, up, walkable)
                 && shape.SteppedUp(start, delta, at, up, walkable, controller.StepOffset, ref at);
 
-            Push(body, met[..count], velocity);
+            if (!again)
+            {
+                Push(body, met[..count], velocity);
+            }
 
             // Its speed into a wall or a ceiling taken away; the ground takes nothing, its speed down
             // taken where it stands after the step, so going up a slope or over an edge sends it no
@@ -184,10 +238,16 @@ internal sealed partial class PhysicsWorld2D
             }
         }
 
+        mover.Velocity = velocity;
+        if (again)
+        {
+            Box2D.SetPose(body.Id, new Box2D.Vec2(at.X, at.Y), pose.Rotation);
+            return;
+        }
+
         // There by the step's end at the speed that takes it there, which a Kinematic body keeps to;
         // Box2D's own target pose leaves a body as it was where that speed would be a sleeping one's
         // (b2Body_SetTargetTransform, body.c:845-849), and one standing still would drift on.
-        mover.Velocity = velocity;
         Vector2 going = (at - start) / step;
         Box2D.SetLinearVelocity(body.Id, new Box2D.Vec2(going.X, going.Y));
         Box2D.SetAngularVelocity(body.Id, 0f);
@@ -211,7 +271,7 @@ internal sealed partial class PhysicsWorld2D
             Box2D.Pose pose = Box2D.GetPose(body.Id);
             Vector2 up = Up(settings.Gravity);
             float walkable = Walkable(mover.Settings);
-            ulong layers = settings.Collisions.MetBy(Layers.GetValueOrDefault(body.Entity, LayerSettings.Default)).Bits;
+            ulong layers = settings.Collisions.MetBy(body.Layer).Bits;
             var shape = new Moving(this, body, mover, pose.Rotation, layers);
             var at = new Vector2(pose.Position.X, pose.Position.Y);
             var ground = new Ground(up, walkable, shape.Floor(at, up));
@@ -640,5 +700,8 @@ internal sealed partial class PhysicsWorld2D
 
         /// <summary>The velocity of what carried it in the last step, kept as it leaves that.</summary>
         public Vector2 Platform { get; set; }
+
+        /// <summary>Whether it was put somewhere since the last step, where what it stands on is to be found again before it moves.</summary>
+        public bool Teleported { get; set; }
     }
 }
