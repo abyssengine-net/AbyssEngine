@@ -461,6 +461,17 @@ impl Network {
         }
     }
 
+    /// What a server's relay is doing for it, as [`relay_status`] numbers it: asking from the
+    /// moment it serves through one, so a game reading it then is not told it hosts through none;
+    /// 0 for a player and a server through no relay.
+    #[must_use]
+    pub fn relay(&self) -> u8 {
+        relay_status(match &self.role {
+            Role::Server { socket, .. } => socket.relaying(),
+            _ => None,
+        })
+    }
+
     /// How many players a server has, a host's own among them; 0 for a player.
     #[must_use]
     pub fn player_count(&mut self) -> u32 {

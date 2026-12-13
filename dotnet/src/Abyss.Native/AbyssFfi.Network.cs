@@ -19,8 +19,8 @@ public struct NativeNetState
     /// <summary>How many players a server has, a host's own among them.</summary>
     public uint Players;
 
-    /// <summary>Nothing: the record a whole number of eight bytes.</summary>
-    public uint Reserved;
+    /// <summary>What a server's relay is doing for it, as <c>NetRelayStatus</c> numbers it; 0 for none.</summary>
+    public uint Relay;
 }
 
 /// <summary>How a connection is doing, as the engine measures it; all zero for none. Layout must match <c>abyss_ffi::AbyssNetStats</c>.</summary>

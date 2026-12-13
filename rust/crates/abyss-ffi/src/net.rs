@@ -13,7 +13,8 @@ pub const ABYSS_NET_HERE_ONLY: u32 = 2;
 pub const ABYSS_NET_RELAYS: u32 = 4;
 
 /// What the network is doing, as one record: its mode (`abyss_core::net::NetMode`), the port a
-/// server listens on, this player's own number (0 for none) and how many players a server has.
+/// server listens on, this player's own number (0 for none), how many players a server has and
+/// what its relay is doing for it.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct AbyssNetState {
@@ -25,8 +26,9 @@ pub struct AbyssNetState {
     pub player: u64,
     /// How many players a server has, a host's own among them.
     pub players: u32,
-    /// Nothing: the record's size a whole number of eight bytes.
-    pub reserved: u32,
+    /// What a server's relay is doing for it, `NetRelayStatus`'s number
+    /// (`abyss_core::net::relay_status`); 0 for none.
+    pub relay: u32,
 }
 
 /// How a connection is doing, as one record: all zero where there is no connection.
@@ -256,7 +258,7 @@ pub unsafe extern "C" fn abyss_net_state(
             port: u32::from(network.port()),
             player: network.player(),
             players: network.player_count(),
-            reserved: 0,
+            relay: u32::from(network.relay()),
         };
         // SAFETY: as above.
         unsafe { write_out(out_state, state, "out_state") }
@@ -571,6 +573,7 @@ mod tests {
         assert_eq!(core::mem::size_of::<AbyssNetState>(), 24);
         assert_eq!(core::mem::offset_of!(AbyssNetState, player), 8);
         assert_eq!(core::mem::offset_of!(AbyssNetState, players), 16);
+        assert_eq!(core::mem::offset_of!(AbyssNetState, relay), 20);
         assert_eq!(core::mem::size_of::<AbyssNetStats>(), 20);
         assert_eq!(core::mem::offset_of!(AbyssNetStats, received_per_second), 12);
         assert_eq!(core::mem::offset_of!(AbyssNetStats, corrections), 16);

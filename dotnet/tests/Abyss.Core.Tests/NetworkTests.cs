@@ -414,9 +414,10 @@ public sealed class NetworkTests
     }
 
     /// <summary>
-    /// A host through a relay asks it for a game of its online project, is told the code the relay gives, which the game
-    /// shows, and its key, and is told as the relay no longer has the game; stopping forgets it all. A relay of this
-    /// test's own answers, on this computer.
+    /// A host through a relay is asking it from the moment it hosts, before any frame, so what waits for the code is not
+    /// told it hosts through none; it asks the relay for a game of its online project, is told the code the relay gives,
+    /// which the game shows, and its key, and is told as the relay no longer has the game; stopping forgets it all. A
+    /// relay of this test's own answers, on this computer.
     /// </summary>
     [Fact]
     public void AHostThroughARelayIsToldItsCode()
@@ -425,7 +426,7 @@ public sealed class NetworkTests
         using World host = Game(onlineProject: Project);
         host.Network.RelayAddress = relay.Client.LocalEndPoint!.ToString();
         host.Network.Host(port: 0, relay: true);
-        Assert.Null(host.Network.Server.JoinCode);
+        Assert.Equal((NetRelayStatus.Opening, null), (host.Network.Server.Relay, host.Network.Server.JoinCode));
 
         Frames([host], () => relay.Available > 0);
         var from = new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0);
@@ -650,6 +651,7 @@ public sealed class NetworkTests
         Assert.Equal(24, sizeof(NativeNetState));
         Assert.Equal(8, (int)Marshal.OffsetOf<NativeNetState>(nameof(NativeNetState.Player)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeNetState>(nameof(NativeNetState.Players)));
+        Assert.Equal(20, (int)Marshal.OffsetOf<NativeNetState>(nameof(NativeNetState.Relay)));
         Assert.Equal(20, sizeof(NativeNetStats));
         Assert.Equal(12, (int)Marshal.OffsetOf<NativeNetStats>(nameof(NativeNetStats.ReceivedPerSecond)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeNetStats>(nameof(NativeNetStats.Corrections)));

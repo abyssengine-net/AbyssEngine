@@ -468,13 +468,17 @@ public sealed unsafe partial class GameNetwork
         Refresh();
     }
 
-    /// <summary>What it is doing, from the engine: its mode and port.</summary>
+    /// <summary>
+    /// What it is doing, from the engine: its mode, its port, and what its relay is doing for it, asking from the moment
+    /// it serves through one, before any frame told it.
+    /// </summary>
     private void Refresh()
     {
         NativeNetState state;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_state(_world.CheckedHandle, &state));
         _mode = state.Mode;
         Port = (int)state.Port;
+        Relay = (NetRelayStatus)state.Relay;
     }
 
     private void Reset()
