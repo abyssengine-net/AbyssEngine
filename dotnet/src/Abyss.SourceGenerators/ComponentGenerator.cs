@@ -47,6 +47,9 @@ public sealed class ComponentGenerator : IIncrementalGenerator
 
     private const string LayerMatrixName = "Abyss.Core.LayerMatrix";
 
+    /// <summary>A player of a networked game, which a component holds as its number.</summary>
+    private const string NetPlayerName = "Abyss.Core.NetPlayer";
+
     private const string RangeAttributeName = "Abyss.Core.RangeAttribute";
 
     private const string TooltipAttributeName = "Abyss.Core.TooltipAttribute";
@@ -404,6 +407,16 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             {
                 fields.Add(new DescribedField(name, path, "U32", LayerMatrixName, count: 32));
                 Hint(field, name, kind: null, hints, diagnostics, at, shown: FieldShown.LayerMatrix);
+                continue;
+            }
+
+            // A player of a networked game is the one whole number every copy of the game knows them by,
+            // which a replicated component holds to say whose something is. Its only field is the one the
+            // compiler makes for its positional member, which no walk of its fields finds.
+            if (field.Type.ToDisplayString() == NetPlayerName)
+            {
+                fields.Add(new DescribedField(name, path, "U64", NetPlayerName));
+                Hint(field, name, "U64", hints, diagnostics, at);
                 continue;
             }
 

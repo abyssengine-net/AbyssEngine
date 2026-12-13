@@ -169,6 +169,31 @@ public sealed class ComponentGeneratorTests
         }
     }
 
+    /// <summary>A player of a networked game, which a replicated component holds to say whose something is, is one whole number.</summary>
+    [Fact]
+    public void APlayerIsOneWholeNumber()
+    {
+        const string source = """
+            using Abyss.Core;
+
+            namespace Game;
+
+            [AbyssComponent]
+            public partial struct Score
+            {
+                public NetPlayer Player;
+                public int Kills;
+            }
+            """;
+
+        (ImmutableArray<Diagnostic> diagnostics, string generated) = Run(source);
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(Errors(source));
+        Assert.Contains("new(\"Player\", ", generated, StringComparison.Ordinal);
+        Assert.Contains("global::Abyss.Core.FieldKind.U64, 1)", generated, StringComparison.Ordinal);
+    }
+
     /// <summary>A field the engine has no kind for is reported and left out.</summary>
     /// <remarks>
     /// A warning rather than an error, deliberately: a component with one <c>char</c> in it is
