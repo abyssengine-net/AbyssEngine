@@ -239,6 +239,8 @@ pub struct Network {
     step: u64,
     /// What a player predicts, and how it puts it right.
     prediction: prediction::Prediction,
+    /// Where a server's entities were after each of its steps, for where each player saw them.
+    rewind: rewind::Rewind,
 }
 
 #[derive(Default)]
@@ -740,6 +742,7 @@ impl Network {
         self.clock = clock::Clock::default();
         self.clocks_told.clear();
         self.prediction.end();
+        self.rewind.end();
     }
 
     /// Lets `player` go, telling it so; nothing for a player the server does not have, or a host's
@@ -1068,7 +1071,8 @@ impl Network {
         let named = |id: u64| replication.entity_of(id);
         self.inputs.commit(world, shared.unwrap_or(0), me, batch, named)?;
         if let (Role::Client { .. }, Some(shared)) = (&self.role, shared) {
-            self.inputs.keep(world, shared, batch);
+            let lag = self.replication.shown().map(|shown| shared as f64 - shown);
+            self.inputs.keep(world, shared, lag, batch);
             self.prediction.inputs(shared, step, batch);
         }
         Ok(())
@@ -1122,6 +1126,11 @@ impl Network {
     pub fn step_taken(&mut self, world: &mut World, step: u64) {
         if matches!(self.role, Role::Server { .. }) {
             self.replication.keep_stepped(world);
+            // A player says what its screen showed only with its inputs: with none, nothing asks.
+            if self.inputs.any() {
+                let replication = &self.replication;
+                self.rewind.keep(world, step, self.fixed_step, |id| replication.sent_of(id));
+            }
             return;
         }
         if !matches!(self.role, Role::Client { .. }) {
@@ -1140,6 +1149,30 @@ impl Network {
         if let Some(shared) = self.prediction.shared_of(step).or_else(|| self.clock.step(step)) {
             self.prediction.keep(shared, step, states);
         }
+    }
+
+    /// Where `player`'s screen showed a server's entities as the player set its inputs for the step
+    /// last begun: each it did not move itself that was elsewhere then, and each under it, as
+    /// [`rewind`] says. Empty elsewhere than on a server, for a host's own player, and for one that
+    /// saw everything where it is; kept until the next call.
+    pub fn seen_by(&mut self, world: &World, player: ClientId) -> &[u8] {
+        let lag = match &self.role {
+            Role::Server { host, .. } if *host != Some(player) => self.inputs.lag(player),
+            _ => None,
+        };
+        self.rewind.seen_by(world, player, self.inputs.step(), lag, self.fixed_step)
+    }
+
+    /// Checks where players saw a server's entities no further back than `seconds`, kept across
+    /// serving and joining; see [`rewind`].
+    pub fn set_rewind_limit(&mut self, seconds: f64) {
+        self.rewind.set_limit(seconds);
+    }
+
+    /// How far back, in seconds, a server checks where players saw its entities.
+    #[must_use]
+    pub fn rewind_limit(&self) -> f64 {
+        self.rewind.limit()
     }
 
     /// Ends a replay: each copy put right drawn where it was, sliding to where it is.
@@ -1701,6 +1734,38 @@ impl crate::world::AbyssWorld {
         self.with_network(|network, world| network.replay_end(world))
     }
 
+    /// Where the player `player` saw the server's entities as it set its inputs for the step last
+    /// begun; see [`Network::seen_by`]. Kept until the next call.
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn net_seen_by(&mut self, player: u64) -> AbyssResult<&[u8]> {
+        let world = self.try_bevy_world_mut()?;
+        world.init_resource::<Network>();
+        world.resource_scope(|world, mut network: Mut<Network>| {
+            network.seen_by(world, player);
+        });
+        Ok(self.try_bevy_world()?.resource::<Network>().rewind.answer())
+    }
+
+    /// Checks where players saw the server's entities no further back than `seconds`, 0 to
+    /// [`rewind::MOST_LIMIT`]; see [`Network::set_rewind_limit`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidChoice`] for a number of seconds outside that, and as
+    /// [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn net_rewind_limit(&mut self, seconds: f32) -> AbyssResult<()> {
+        if !(0.0..=rewind::MOST_LIMIT as f32).contains(&seconds) {
+            return Err(AbyssError::InvalidChoice(format!(
+                "a server checks where players saw its entities 0 to {} seconds back, not {seconds}",
+                rewind::MOST_LIMIT
+            )));
+        }
+        self.with_network(|network, _| network.set_rewind_limit(f64::from(seconds)))
+    }
+
     /// Gives a server's `entity` to the player `owner`; see [`Network::own`].
     ///
     /// # Errors
@@ -1716,6 +1781,7 @@ pub mod clock;
 pub mod inputs;
 pub mod prediction;
 pub mod replication;
+pub mod rewind;
 
 #[cfg(test)]
 mod tests;

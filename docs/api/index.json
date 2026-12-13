@@ -2373,6 +2373,12 @@
           "summary": "What the relay a server hosts through is doing for it (NetServer.Relay)."
         },
         {
+          "page": "abyss.core.netseen",
+          "title": "NetSeen",
+          "kind": "Struct",
+          "summary": "Where a player saw one of the server's entities as they set their inputs for a step: what NetServer.SeenBy answers with, and a physics package checks a shot against."
+        },
+        {
           "page": "abyss.core.netserver",
           "title": "NetServer",
           "kind": "Class",

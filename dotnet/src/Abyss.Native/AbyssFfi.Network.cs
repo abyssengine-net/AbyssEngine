@@ -167,4 +167,14 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_net_own(nint world, ulong entity, ulong owner);
+
+    /// <summary>Where a player saw the server's entities as it set its inputs for the step last begun, kept by the world until the next call.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_seen_by(nint world, ulong player, byte** outBytes, uint* outLength);
+
+    /// <summary>How far back, in seconds, a server checks where its players saw its entities.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_rewind_limit(nint world, float seconds);
 }

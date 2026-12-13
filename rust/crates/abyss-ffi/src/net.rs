@@ -545,6 +545,49 @@ pub unsafe extern "C" fn abyss_net_simulate(
     })
 }
 
+/// Where the player `player` saw the server's entities as it set its inputs for the step last
+/// begun, and writes where the answer is and how long to `out_bytes` and `out_len`: valid until the
+/// next call, or until the network stops. Empty elsewhere than on a server, and for a player that
+/// saw them where they are. See `abyss_core::net::rewind` for the answer.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; the out pointers must be valid for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_seen_by(
+    world: *mut AbyssWorldHandle,
+    player: u64,
+    out_bytes: *mut *const u8,
+    out_len: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let answer = handle.world.net_seen_by(player)?;
+        let (pointer, len) = (answer.as_ptr(), answer.len() as u32);
+        // SAFETY: as above.
+        unsafe {
+            write_out(out_bytes, pointer, "out_bytes")?;
+            write_out(out_len, len, "out_len")
+        }
+    })
+}
+
+/// Has a server check where players saw its entities no further back than `seconds`, 0 to 2,
+/// whether it serves now or later. See `abyss_core::net::rewind`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_rewind_limit(world: *mut AbyssWorldHandle, seconds: f32) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.net_rewind_limit(seconds)
+    })
+}
+
 /// Gives a server's `entity` to the player `owner`, as the server next sends what changed.
 ///
 /// # Safety

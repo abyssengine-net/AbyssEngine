@@ -21,6 +21,10 @@
 //!
 //! On a player's machine, an entity another player owns reads zero.
 //!
+//! Each step's inputs cross with how far behind it the player's screen showed the server as they
+//! were set, which a server checks the player's shots by ([`super::rewind`]); where they never came,
+//! the last that did says it for the step after it.
+//!
 //! # What is committed
 //!
 //! The batch C# hands over is entries, numbers little-endian: the component's number (`u32`), the
@@ -31,8 +35,9 @@
 //! A step's inputs are entries: each kind's key (`u64`), the value's length (`u16`) and its bytes,
 //! each field naming an entity crossing as that entity's `Networked` id, 0 for one not networked. A
 //! datagram of them is the newest step's number (`u64`), how many steps it carries (`u8`), and each
-//! step, newest first: how many steps before the newest it is (`u8`), its length (`u16`) and its
-//! entries.
+//! step, newest first: how many steps before the newest it is (`u8`), how many steps before it the
+//! player's screen showed the server, in 256ths of a step (`u16`, [`UNSEEN`] for none), its length
+//! (`u16`) and its entries.
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
@@ -64,6 +69,27 @@ pub const MOST_SENT_BYTES: usize = 1000;
 /// clock gone wrong, which the server's next word sets again.
 pub const MOST_AHEAD: u64 = 120;
 
+/// How far behind a step a player's screen showed the server as its inputs were set, where it
+/// showed none of it yet: as the inputs cross.
+pub const UNSEEN: u16 = u16::MAX;
+
+/// How far behind a step, in steps, a player's screen showed the server, as the inputs cross: in
+/// 256ths of a step, [`UNSEEN`] for none, as near as fits.
+#[must_use]
+pub fn lag_bits(lag: Option<f64>) -> u16 {
+    match lag.filter(|lag| lag.is_finite()) {
+        Some(lag) => (lag * 256.0).round().clamp(0.0, f64::from(UNSEEN - 1)) as u16,
+        None => UNSEEN,
+    }
+}
+
+/// How far behind a step, in steps, the bits [`lag_bits`] made say a player's screen showed the
+/// server; none for [`UNSEEN`].
+#[must_use]
+pub fn lag_of(bits: u16) -> Option<f64> {
+    (bits != UNSEEN).then(|| f64::from(bits) / 256.0)
+}
+
 /// The inputs a game has, and what was last committed of them.
 #[derive(Default)]
 pub struct Inputs {
@@ -75,8 +101,9 @@ pub struct Inputs {
     held: Vec<(Entity, Option<u64>)>,
     /// A value as this copy of the game holds it, made between commits so a step allocates nothing.
     value: Vec<u8>,
-    /// This player's steps' inputs as they cross, oldest first, each with its step.
-    kept: VecDeque<(u64, Vec<u8>)>,
+    /// This player's steps' inputs as they cross, oldest first, each with its step and how far
+    /// behind it the player's screen showed the server ([`lag_bits`]).
+    kept: VecDeque<(u64, u16, Vec<u8>)>,
     /// Whether a step was kept that the server has not been sent.
     unsent: bool,
     /// What each player sent a server, by player.
@@ -100,16 +127,25 @@ struct Kind {
 }
 
 /// What a server has of one player's inputs.
-#[derive(Default)]
 struct Player {
-    /// The inputs of the steps the server has not taken, as they crossed, by step.
-    ahead: BTreeMap<u64, Vec<u8>>,
+    /// The inputs of the steps the server has not taken, as they crossed, by step, each with how
+    /// far behind it the player's screen showed the server ([`lag_bits`]).
+    ahead: BTreeMap<u64, (u16, Vec<u8>)>,
     /// The inputs of the step last taken, as they crossed: taken again for a step whose own never
     /// came.
     last: Vec<u8>,
+    /// How far behind the step last taken the player's screen showed the server, as the inputs
+    /// that came last said ([`lag_bits`]).
+    lag: u16,
     /// The least margin the player's inputs arrived with since the server last said, and the newest
     /// step of those that arrived with it; see [`Inputs::margin`].
     margin: Option<(u64, i64)>,
+}
+
+impl Default for Player {
+    fn default() -> Self {
+        Self { ahead: BTreeMap::new(), last: Vec::new(), lag: UNSEEN, margin: None }
+    }
 }
 
 impl Player {
@@ -120,8 +156,9 @@ impl Player {
         {
             entry.remove();
         }
-        if let Some(crossed) = self.ahead.remove(&step) {
+        if let Some((lag, crossed)) = self.ahead.remove(&step) {
             self.last = crossed;
+            self.lag = lag;
         }
     }
 }
@@ -265,9 +302,11 @@ impl Inputs {
     }
 
     /// Keeps a player's step `step`'s inputs, which `batch` holds as committed, as they cross, to
-    /// send the server: each field naming an entity as that entity's `Networked` id. A step
-    /// numbered again - its clock set back - takes the place of those numbered after it.
-    pub fn keep(&mut self, world: &World, step: u64, batch: &[u8]) {
+    /// send the server: each field naming an entity as that entity's `Networked` id; with how many
+    /// steps before it the player's screen showed the server, `lag`, none where it showed none of
+    /// it yet. A step numbered again - its clock set back - takes the place of those numbered after
+    /// it.
+    pub fn keep(&mut self, world: &World, step: u64, lag: Option<f64>, batch: &[u8]) {
         let mut crossed = Vec::new();
         for (component, value) in entries(batch).flatten() {
             let Some(kind) = self.kinds.iter().find(|kind| kind.id.index() == component as usize)
@@ -286,10 +325,10 @@ impl Inputs {
                 crossed[at + offset..at + offset + 8].copy_from_slice(&id.to_le_bytes());
             }
         }
-        while self.kept.back().is_some_and(|(kept, _)| *kept >= step) {
+        while self.kept.back().is_some_and(|(kept, _, _)| *kept >= step) {
             self.kept.pop_back();
         }
-        self.kept.push_back((step, crossed));
+        self.kept.push_back((step, lag_bits(lag), crossed));
         while self.kept.len() > SENT_STEPS {
             self.kept.pop_front();
         }
@@ -302,18 +341,19 @@ impl Inputs {
         if !std::mem::take(&mut self.unsent) {
             return None;
         }
-        let &(newest, _) = self.kept.back()?;
+        let &(newest, _, _) = self.kept.back()?;
         let mut datagram = Vec::with_capacity(MOST_SENT_BYTES);
         datagram.extend_from_slice(&newest.to_le_bytes());
         datagram.push(0);
         let mut count = 0u8;
-        for (step, crossed) in self.kept.iter().rev() {
+        for (step, lag, crossed) in self.kept.iter().rev() {
             let back = newest - step;
-            let fits = datagram.len() + 3 + crossed.len() <= MOST_SENT_BYTES;
+            let fits = datagram.len() + 5 + crossed.len() <= MOST_SENT_BYTES;
             if (count > 0 && !fits) || back > u64::from(u8::MAX) {
                 break;
             }
             datagram.push(back as u8);
+            datagram.extend_from_slice(&lag.to_le_bytes());
             datagram.extend_from_slice(&(crossed.len() as u16).to_le_bytes());
             datagram.extend_from_slice(crossed);
             count += 1;
@@ -340,6 +380,10 @@ impl Inputs {
             let Some((&back, after)) = rest.split_first() else {
                 return;
             };
+            let Some((lag, after)) = after.split_first_chunk::<2>() else {
+                return;
+            };
+            let lag = u16::from_le_bytes(*lag);
             let Some((length, after)) = after.split_first_chunk::<2>() else {
                 return;
             };
@@ -352,7 +396,7 @@ impl Inputs {
                 continue;
             };
             if (next..=next + MOST_AHEAD).contains(&step) && length <= most {
-                arrived.ahead.entry(step).or_insert_with(|| crossed.to_vec());
+                arrived.ahead.entry(step).or_insert_with(|| (lag, crossed.to_vec()));
             }
         }
         let margin = newest as i64 - next as i64;
@@ -366,6 +410,13 @@ impl Inputs {
     /// 0 for late; and the step of the datagram it was. None where none arrived.
     pub fn margin(&mut self, player: ClientId) -> Option<(u64, i64)> {
         self.players.get_mut(&player)?.margin.take()
+    }
+
+    /// How many steps before the step last committed `player`'s screen showed the server as it set
+    /// its inputs for it, as the inputs that came last said; none where none said.
+    #[must_use]
+    pub fn lag(&self, player: ClientId) -> Option<f64> {
+        lag_of(self.players.get(&player)?.lag)
     }
 
     /// Forgets `player`, which left.

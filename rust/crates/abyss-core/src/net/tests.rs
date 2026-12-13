@@ -783,3 +783,126 @@ fn a_player_s_fixed_clock_runs_as_fast_as_its_clock_says() {
     world.run_system_once(nudge_fixed_clock).unwrap();
     assert_eq!(world.resource::<Time<Fixed>>().overstep(), Duration::ZERO);
 }
+
+/// A player's inputs say which moment of its server its screen showed as they were set, and the
+/// server, at its step of the same number, answers where the player saw its entities then: a runner
+/// a meter further each step, seen the delay copies are shown at and a little more behind. A shared
+/// clock, and so a moment, comes with the game's inputs.
+#[test]
+fn a_server_knows_where_a_player_saw_its_entities() {
+    let (mut server, address) = served(false);
+    let mut player = Network::default();
+    player.join(&address, PROTOCOL, None, &[31; 32]).unwrap();
+    frames(&mut [&mut server, &mut player], |seen| {
+        seen[1].iter().any(|arrived| matches!(arrived, Arrived::Connected(_)))
+    });
+    let me = player.player();
+
+    // A shared clock comes with inputs, which a shot crosses in.
+    let (mut served_world, _) = steering(&mut server);
+    let (mut playing, _) = steering(&mut player);
+    let runner = served_world
+        .spawn((
+            replication::Networked::default(),
+            replication::NetPrefab([5, 6]),
+            Transform::default(),
+        ))
+        .id();
+
+    let mut seen = Vec::new();
+    for step in 1..=150u64 {
+        server.receive().unwrap();
+        server.replicate_in(&mut served_world);
+        server.step_begin(&mut served_world, step);
+        server.commit_inputs(&mut served_world, step, &[]).unwrap();
+        if let Some(lag) = server.inputs.lag(me) {
+            let answer = server.seen_by(&served_world, me).to_vec();
+            seen.push((step, lag, answer));
+        }
+        served_world.get_mut::<Transform>(runner).unwrap().translation.x = step as f32;
+        server.step_taken(&mut served_world, step);
+        server.replicate_out(&mut served_world);
+        server.send(&[]).unwrap();
+
+        player.receive().unwrap();
+        player.replicate_in(&mut playing);
+        player.step_begin(&mut playing, step);
+        player.commit_inputs(&mut playing, step, &[]).unwrap();
+        player.step_taken(&mut playing, step);
+        player.replicate_out(&mut playing);
+        player.send(&[]).unwrap();
+        std::thread::sleep(Duration::from_millis(16));
+    }
+
+    assert!(seen.len() >= 30, "the player said its moment: {}", seen.len());
+    for (step, lag, answer) in &seen[seen.len() - 30..] {
+        // Six steps of delay, two of the player's margin, and what crossing took.
+        assert!((4.0..=30.0).contains(lag), "step {step}: {lag} steps behind");
+        assert_eq!(answer.len(), rewind::SEEN_BYTES, "step {step}: the runner alone");
+        assert_eq!(answer[..8], runner.to_bits().to_le_bytes());
+        let x = f32::from_le_bytes(answer[8..12].try_into().unwrap());
+        let moment = *step as f64 - lag;
+        assert!((f64::from(x) - moment).abs() < 1e-3, "step {step}: at {x}, seen at {moment}");
+    }
+    assert!(player.seen_by(&playing, me).is_empty(), "a player answers nothing");
+}
+
+/// A server whose game has no inputs keeps nothing of where its entities were: its players never
+/// say what their screens showed, so nothing would ask. One with inputs does.
+#[test]
+fn a_server_without_inputs_keeps_nothing_of_where_entities_were() {
+    let (mut server, _) = served(false);
+    let mut world = World::new();
+    let runner = world
+        .spawn((
+            replication::Networked::default(),
+            replication::NetPrefab([5, 6]),
+            Transform::default(),
+        ))
+        .id();
+    for step in 1..=10u64 {
+        world.get_mut::<Transform>(runner).unwrap().translation.x = step as f32;
+        server.step_taken(&mut world, step);
+    }
+    assert!(!server.rewind.keeps_any());
+
+    let (mut world, _) = steering(&mut server);
+    let runner = world
+        .spawn((
+            replication::Networked::default(),
+            replication::NetPrefab([5, 6]),
+            Transform::default(),
+        ))
+        .id();
+    for step in 1..=10u64 {
+        world.get_mut::<Transform>(runner).unwrap().translation.x = step as f32;
+        server.step_taken(&mut world, step);
+    }
+    assert!(server.rewind.keeps_any());
+}
+
+/// A host's own player sees its server's entities where they are, with no network between: a
+/// server never answers that it saw them elsewhere.
+#[test]
+fn a_host_s_own_player_saw_everything_where_it_is() {
+    let (mut host, _) = served(true);
+    let (mut world, _) = steering(&mut host);
+    let runner = world
+        .spawn((
+            replication::Networked::default(),
+            replication::NetPrefab([5, 6]),
+            Transform::default(),
+        ))
+        .id();
+    for step in 1..=20u64 {
+        host.receive().unwrap();
+        host.step_begin(&mut world, step);
+        host.commit_inputs(&mut world, step, &[]).unwrap();
+        let me = host.player();
+        assert!(host.seen_by(&world, me).is_empty(), "step {step}");
+        world.get_mut::<Transform>(runner).unwrap().translation.x = step as f32;
+        host.step_taken(&mut world, step);
+        host.replicate_out(&mut world);
+        host.send(&[]).unwrap();
+    }
+}

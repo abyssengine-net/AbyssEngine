@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Abyss.Core.Scenes;
 
 namespace Abyss.Core.Tests;
@@ -44,6 +45,15 @@ public partial struct TestPush
 {
     /// <summary>Meters a second along X.</summary>
     public float X;
+}
+
+/// <summary>A player's shot for one step: where along X its screen showed the target as it fired.</summary>
+[AbyssComponent]
+[NetInput]
+public partial struct TestShot
+{
+    /// <summary>Meters along X; zero before the player saw it.</summary>
+    public float SawX;
 }
 
 /// <summary>A runner's speed, which only the player predicting it is sent: what a step starts from.</summary>
@@ -135,6 +145,7 @@ public sealed class ReplicationTests : IDisposable
         TestAimInput.Register(world);
         TestPush.Register(world);
         TestSpeed.Register(world);
+        TestShot.Register(world);
         world.SceneLoader.Database = AssetDatabase.Open(_root);
         world.SceneLoader.Prefabs = new PrefabFolder(world.SceneLoader.Database);
         return world;
@@ -741,7 +752,119 @@ public sealed class ReplicationTests : IDisposable
             return schedule;
         }
 
-        private static Vector3 PlaceOf(World world, ulong entity) => Assert.Single(Copies(world), copy => copy.Entity == entity).Position;
+    }
+
+    /// <summary>
+    /// A server knows where its player's screen showed a target the server slides along, as the player fired: where the
+    /// player's copy of it was drawn then, behind where it is; the player's own gun, which never moved, is not answered.
+    /// </summary>
+    [Fact]
+    public void AServerKnowsWhereItsPlayerSawATarget()
+    {
+        World server = Game();
+        World player = Game();
+        server.Network.Serve(port: 0);
+        player.Network.Join($"127.0.0.1:{server.Network.Port}");
+        Frames([server, player], () => player.Network.Client.IsConnected);
+        NetPlayer shooter = player.Network.Client.Player;
+
+        PrefabId ship = server.LoadPrefab(Ship);
+        Frames([server], () => server.StateOf(ship) == AssetState.Loaded);
+        CommandBuffer commands = server.CreateCommandBuffer();
+        ulong target = commands.Instantiate(ship, Vector3.Zero, Quaternion.Identity);
+        commands.AddComponents(server.CreateArchetype(server.Component<TestHull>().Id), [target]);
+        ulong gun = commands.Instantiate(ship, new Vector3(0f, 5f, 0f), Quaternion.Identity);
+        commands.AddComponents(server.CreateArchetype(server.Component<TestShot>().Id), [gun]);
+        server.Apply(commands);
+        server.Network.Server.SetOwner(gun, shooter);
+        Frames([server, player], () => Copies(player).Count == 2 && Copies(player).Any(copy => copy.Mark.Owner == shooter));
+
+        // The target goes a meter a step; each step the server reads the shot and asks where the shooter saw what moved.
+        using var serving = new Schedule(server);
+        float now = 0f;
+        serving.Fixed.Add("Slide", [server.Component<TestHull>().Read(), server.Transform().Write()], context =>
+        {
+            foreach (Chunk chunk in context.Chunks)
+            {
+                foreach (ref Transform placed in chunk.GetSpan<Transform>(1))
+                {
+                    placed.Translation += Vector3.UnitX;
+                    now = placed.Translation.X;
+                }
+            }
+        });
+        var shots = new List<(float Saw, NetSeen[] Seen, float Now)>();
+        serving.Fixed.Add("Check", [server.Component<TestShot>().Read()], context =>
+        {
+            foreach (Chunk chunk in context.Chunks)
+            {
+                float saw = chunk.GetReadOnlySpan<TestShot>(0)[0].SawX;
+                if (saw > 0f)
+                {
+                    shots.Add((saw, context.Network.Server.SeenBy(shooter).ToArray(), now));
+                }
+            }
+        });
+        using var playing = new Schedule(player);
+        playing.Input.Add("Fire", [player.Component<TestHull>().Read(), player.Transform().Read()], context =>
+        {
+            foreach (Chunk chunk in context.Chunks)
+            {
+                context.Network.SetInput(new TestShot { SawX = chunk.GetReadOnlySpan<Transform>(1)[0].Translation.X });
+            }
+        });
+        serving.Run(0f);
+        playing.Run(0f);
+
+        // Steps as long as the network's own, so a tenth of a second behind is the six steps a game's is.
+        const float step = 1f / 60f;
+        var clock = Stopwatch.StartNew();
+        for (int taken = 0; shots.Count < 90; taken++)
+        {
+            foreach ((World world, Schedule schedule) in (ReadOnlySpan<(World, Schedule)>)[(server, serving), (player, playing)])
+            {
+                world.Network.BeginFrame();
+                schedule.RunFixed(step);
+                world.Network.EndFrame();
+                world.RunBevyFrame();
+                world.Tick();
+            }
+
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), "it never came");
+            Thread.Sleep(TimeSpan.FromSeconds(Math.Max(0.0, ((taken + 1) * step) - clock.Elapsed.TotalSeconds)));
+        }
+
+        foreach ((float saw, NetSeen[] seen, float then) in shots[^30..])
+        {
+            NetSeen where = Assert.Single(seen);
+            Assert.Equal(target, where.Entity);
+            Assert.InRange(then - saw, 4f, 40f);
+            Assert.Equal(saw, where.Position.X, 0.01f);
+            Assert.Equal(0f, where.Position.Y, 1e-4f);
+        }
+
+        Assert.True(player.Network.Server.SeenBy(shooter).IsEmpty, "a player is no server");
+    }
+
+    private static Vector3 PlaceOf(World world, ulong entity) => Assert.Single(Copies(world), copy => copy.Entity == entity).Position;
+
+    /// <summary>How far back a server checks is 0 to 2 seconds, kept as set.</summary>
+    [Fact]
+    public void HowFarBackAServerChecksIsZeroToTwoSeconds()
+    {
+        World world = Game();
+        Assert.Equal(0.6f, world.Network.LongestRewind);
+        world.Network.LongestRewind = 1.5f;
+        Assert.Equal(1.5f, world.Network.LongestRewind);
+        world.Network.LongestRewind = 0f;
+        Assert.Equal(0f, world.Network.LongestRewind);
+        foreach (float wrong in (float[])[-0.1f, 2.1f, float.NaN, float.PositiveInfinity])
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => world.Network.LongestRewind = wrong);
+        }
+
+        Assert.Equal(0f, world.Network.LongestRewind);
+        Assert.Equal(40, Unsafe.SizeOf<NetSeen>());
     }
 
     /// <summary>A player's copies of its server's entities go as its connection ends.</summary>

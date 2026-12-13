@@ -339,6 +339,12 @@ struct Session {
     stamp: f64,
     /// The player's clock less the server's, in seconds, as the stamps say; none until one came.
     offset: Option<f64>,
+    /// The server's time and step of each snapshot a player read: what the moment its copies show
+    /// is read off ([`super::rewind`]).
+    moments: super::rewind::Moments,
+    /// The moment of the server a player's copies were last shown at, as a step's number and how
+    /// far toward the next; none before its first snapshot.
+    shown: Option<f64>,
     /// Each copy's Transforms, oldest first, each with the server's time of it.
     samples: HashMap<u64, VecDeque<(f64, Transform)>>,
     /// The server's entities copied, by their numbers.
@@ -433,6 +439,18 @@ impl Replication {
     pub(super) fn entity_of(&self, id: u64) -> Option<Entity> {
         let session = &self.session;
         session.entities.get(&id).or_else(|| session.live.get(&id)).copied()
+    }
+
+    /// The moment of the server a player's copies were last shown at: the number of one of its
+    /// steps and how far toward the next; none before its first snapshot. See [`super::rewind`].
+    pub(super) fn shown(&self) -> Option<f64> {
+        self.session.shown
+    }
+
+    /// The Transform a server copies of its entity `id` where it is not the entity's own: the
+    /// newest its owner sent of one a player moves.
+    pub(super) fn sent_of(&self, id: u64) -> Option<Transform> {
+        self.session.newest.get(&id).copied()
     }
 
     /// Forgets the session: what was sent, built and waiting.
@@ -846,6 +864,7 @@ impl Replication {
             self.session.read = snapshot.number;
             self.session.unsaid = true;
             self.clock(snapshot.time, now);
+            self.session.moments.read(snapshot.time, snapshot.step);
             if snapshot.step > self.session.step {
                 self.session.step = snapshot.step;
                 self.session.step_new = true;
@@ -1209,6 +1228,7 @@ impl Replication {
             return;
         };
         let shown = now.as_secs_f64() - offset - DELAY;
+        self.session.shown = self.session.moments.at(shown);
         let me = self.session.me;
         let Session { live, samples, .. } = &mut self.session;
         samples.retain(|id, samples| {

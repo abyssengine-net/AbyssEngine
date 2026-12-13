@@ -498,6 +498,7 @@ public sealed unsafe partial class GameNetwork
         _owners.Clear();
         _followed.Clear();
         _serverScenes = [];
+        ForgetSeen();
         Client.Reset();
         DespawnCopies();
         foreach (PrefabId prefab in _prefabs.Values)
@@ -978,6 +979,24 @@ public sealed class NetServer
     /// </summary>
     /// <param name="player">Who.</param>
     public ReadOnlySpan<byte> TokenDataOf(NetPlayer player) => _network.TokenOf(player).Data;
+
+    /// <summary>
+    /// Where <paramref name="player"/>'s screen showed the server's entities as they set their inputs for the step being
+    /// taken: each networked entity they did not move themselves that was elsewhere then than now, and each entity under
+    /// it with it, where it was in the world. What a shot is checked against, so it hits what was under the shooter's
+    /// crosshair on their screen: a physics package's <c>AsSeenBy</c> asks it. Empty for a player who saw everything where
+    /// it is, such as a host's own, and where the game does not serve.
+    /// </summary>
+    /// <remarks>
+    /// A player's screen shows every copy a tenth of a second behind the server, and the server's word took a while to reach
+    /// it; their inputs for a step reach the server in time for that step. So each step's inputs say which moment of the
+    /// server the player's screen showed, and the server keeps where its entities were after each of its steps, no longer
+    /// than <see cref="GameNetwork.LongestRewind"/>. A player's controls cross as a component marked
+    /// <see cref="NetInputAttribute"/>: a game with none has no moment to answer by.
+    /// </remarks>
+    /// <param name="player">Who.</param>
+    /// <exception cref="InvalidOperationException">Asked first in a step inside <see cref="SystemContext.ForEachChunkParallel"/>, which may not reach the world.</exception>
+    public ReadOnlySpan<NetSeen> SeenBy(NetPlayer player) => _network.SeenBy(player);
 
     /// <summary>How the connection to <paramref name="player"/> is doing; all zero for a host's own player, one the server does not have, or where the game does not serve.</summary>
     /// <param name="player">Who.</param>

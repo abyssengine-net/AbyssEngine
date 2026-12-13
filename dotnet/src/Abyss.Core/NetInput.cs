@@ -175,5 +175,7 @@ public sealed unsafe partial class World
         {
             AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_commit_inputs(_handle, (ulong)Time.FixedSteps, bytes, (uint)batch.Length));
         }
+
+        _network?.InputsCommitted();
     }
 }

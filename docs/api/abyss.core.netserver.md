@@ -76,6 +76,24 @@ What the game's backend put in the [`NetToken`](abyss.core.nettoken.md) `player`
 
 - `player`: Who.
 
+### SeenBy
+
+```csharp
+public ReadOnlySpan<NetSeen> SeenBy(NetPlayer player)
+```
+
+Where `player`'s screen showed the server's entities as they set their inputs for the step being taken: each networked entity they did not move themselves that was elsewhere then than now, and each entity under it with it, where it was in the world. What a shot is checked against, so it hits what was under the shooter's crosshair on their screen: a physics package's `AsSeenBy` asks it. Empty for a player who saw everything where it is, such as a host's own, and where the game does not serve.
+
+**Parameters**
+
+- `player`: Who.
+
+**Exceptions**
+
+- `InvalidOperationException`: Asked first in a step inside [`SystemContext.ForEachChunkParallel`](abyss.core.systemcontext.md#foreachchunkparallel), which may not reach the world.
+
+A player's screen shows every copy a tenth of a second behind the server, and the server's word took a while to reach it; their inputs for a step reach the server in time for that step. So each step's inputs say which moment of the server the player's screen showed, and the server keeps where its entities were after each of its steps, no longer than [`GameNetwork.LongestRewind`](abyss.core.gamenetwork.md#longestrewind). A player's controls cross as a component marked [`NetInputAttribute`](abyss.core.netinputattribute.md): a game with none has no moment to answer by.
+
 ### Stats
 
 ```csharp

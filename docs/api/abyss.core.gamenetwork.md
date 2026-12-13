@@ -32,6 +32,20 @@ Whether the predicted fixed systems are running again over steps already taken, 
 
 While it is true, [`GameTime.FixedSteps`](abyss.core.gametime.md#fixedsteps) and [`GameTime.ElapsedTime`](abyss.core.gametime.md#elapsedtime) are the step's run again, and only the systems marked [`AbyssSystemAttribute.Predicted`](abyss.core.abysssystemattribute.md#predicted) run, over the copies the player predicts, each with the input it had in that step.
 
+### LongestRewind
+
+```csharp
+public float LongestRewind { get; set; }
+```
+
+How far back, in seconds, a server checks where a player saw its entities ([`NetServer.SeenBy`](abyss.core.netserver.md#seenby)): a player whose screen was further behind is checked as if it were that far, and leads their aim by the rest. 0.6 by default, which a round trip of about 450 milliseconds reaches, with the tenth of a second every copy is shown behind its server. Kept across hosting, serving and joining.
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: A value outside 0 to 2 seconds.
+
+Further back, a player with a slow connection hits a target that has been behind a wall on its own screen for longer. At 0 the server keeps nothing of where its entities were, for a game whose server never asks.
+
 ### Server
 
 ```csharp
