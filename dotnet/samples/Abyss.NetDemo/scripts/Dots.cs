@@ -12,11 +12,20 @@ namespace Abyss.NetDemo;
 [StructLayout(LayoutKind.Sequential)]
 public partial struct Field
 {
-    /// <summary>A player's dot: networked and moved by its owner, so the server builds one for each player and every player sees them all.</summary>
+    /// <summary>A player's dot: networked and steered by its owner, so the server builds one for each player and every player sees them all.</summary>
     public PrefabRef Dot;
 
     /// <summary>The mark each player puts over its own dot, there alone.</summary>
     public PrefabRef MyDot;
+}
+
+/// <summary>Which way a player steers its dot, set each step: the server moves every dot by its owner's.</summary>
+[AbyssComponent]
+[NetInput]
+public partial struct Steer
+{
+    /// <summary>Which way, at most one long: X by D and A, Y by S and W.</summary>
+    public Vector2 Move;
 }
 
 /// <summary>A part of a dot the server swings around it: a networked part of a networked prefab, so every player sees it swing.</summary>
@@ -30,7 +39,7 @@ public partial struct Spin
 
 /// <summary>
 /// Players on one field, each a dot. The server builds a dot for each player who joins and gives it to them; each player
-/// moves its own, and replication shows every dot to every player. H hosts - in a browser, which cannot listen, through
+/// steers its own, the server moves every dot by its owner's steering, and replication shows every dot to every player. H hosts - in a browser, which cannot listen, through
 /// the relay - R hosts through the relay, listed as a lobby, J joins this machine, Q joins the fullest lobby with room,
 /// Esc stops; or <c>--host</c>, <c>--serve</c>, <c>--join address</c>, <c>--relay</c> and <c>--code code</c> on the
 /// command line, which the engine takes itself. The relay and the lobbies are the game's online project's: link it in
@@ -67,7 +76,8 @@ public sealed class Dots : IPlugin
         _world = schedule.World;
         schedule.Add("Load the field", [_world.Component<Field>().Read()], Load);
         schedule.Add("Play over the network", [_world.Networked().Read()], Play, structural: StructuralAccess.Everything);
-        schedule.Add("Move my dot", [_world.Networked().Read(), _world.Transform().Write()], Move);
+        schedule.Input.Add("Steer my dot", [], SteerMyDot);
+        schedule.Fixed.Add("Move the dots", [_world.Component<Steer>().Read(), _world.Transform().Write()], MoveTheDots);
         schedule.Add("Swing the pointers", [_world.Component<Spin>().Read(), _world.Transform().Write()], Swing);
         schedule.AddFlow("Join a lobby", JoinALobby);
     }
@@ -247,27 +257,26 @@ public sealed class Dots : IPlugin
         }
     }
 
-    /// <summary>A player moves its own dot, as a game of one would: its owner moves it, so every copy follows.</summary>
-    private void Move(SystemContext context)
+    /// <summary>A player steers its own dot each step, by the keys; the engine sends it to the server.</summary>
+    private void SteerMyDot(SystemContext context) => context.Network.SetInput(new Steer { Move = Way(_world.ReadInput()) });
+
+    /// <summary>The server moves each dot by its owner's steering; a player's copies are where the server puts them.</summary>
+    private static void MoveTheDots(SystemContext context)
     {
-        GameNetwork network = context.Network;
-        Vector2 way = Way(_world.ReadInput());
-        if (!network.IsClient || !network.Client.IsConnected || way == Vector2.Zero)
+        if (!context.Network.IsServer)
         {
             return;
         }
 
         foreach (Chunk chunk in context.Chunks)
         {
-            ReadOnlySpan<Networked> marks = chunk.GetReadOnlySpan<Networked>(0);
+            ReadOnlySpan<Steer> steering = chunk.GetReadOnlySpan<Steer>(0);
             Span<Transform> transforms = chunk.GetSpan<Transform>(1);
-            for (int i = 0; i < marks.Length; i++)
+            for (int i = 0; i < steering.Length; i++)
             {
-                if (marks[i].Owner == network.Client.Player)
-                {
-                    Vector3 at = transforms[i].Translation + (new Vector3(way.X, 0f, way.Y) * Speed * context.DeltaTime);
-                    transforms[i].Translation = Vector3.Clamp(at, new Vector3(-Edge, 0.3f, -Edge), new Vector3(Edge, 0.3f, Edge));
-                }
+                Vector2 way = steering[i].Move;
+                Vector3 at = transforms[i].Translation + (new Vector3(way.X, 0f, way.Y) * Speed * context.DeltaTime);
+                transforms[i].Translation = Vector3.Clamp(at, new Vector3(-Edge, 0.3f, -Edge), new Vector3(Edge, 0.3f, Edge));
             }
         }
     }

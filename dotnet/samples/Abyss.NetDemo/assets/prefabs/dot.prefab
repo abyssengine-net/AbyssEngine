@@ -46,9 +46,8 @@
         "scale.z": 0.6
       },
       "components": {
-        "Networked": {
-          "owner_moves": true
-        }
+        "Networked": {},
+        "Abyss.NetDemo.Steer": {}
       }
     },
     {
