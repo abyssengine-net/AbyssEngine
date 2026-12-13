@@ -30,20 +30,18 @@ After each step, the controller records what the character touches. These fields
 
 ## Walk and jump
 
-Move a character from a fixed system. A frame can have no fixed step, so a frame system records a button press until a step uses it:
+Move a character from a fixed system. It sees each button press once, in the step after it (see [In a fixed system](../input/actions.md#in-a-fixed-system)):
 
 ```csharp
 // In a plugin's Build.
 World world = schedule.World;
 ComponentType<Rigidbody2D> rigidbody = world.Component<Rigidbody2D>();
 ComponentType<CharacterController2D> character = world.Component<CharacterController2D>();
-bool jump = false;
-
-schedule.Add("Jump input", [character.Read()], context => jump |= context.Input.Pressed(Actions.Player.Jump));
 
 schedule.Fixed.Add("Walk", [rigidbody.Write(), character.Read()], context =>
 {
     Vector2 move = context.Input.Vector(Actions.Player.Move);
+    bool jump = context.Input.Pressed(Actions.Player.Jump);
     foreach (Chunk chunk in context.Chunks)
     {
         Span<Rigidbody2D> bodies = chunk.GetSpan<Rigidbody2D>(0);
@@ -60,8 +58,6 @@ schedule.Fixed.Add("Walk", [rigidbody.Write(), character.Read()], context =>
             bodies[row].LinearVelocity = velocity;
         }
     }
-
-    jump = false;
 });
 ```
 

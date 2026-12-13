@@ -30,7 +30,7 @@ Mouse buttons currently down.
 public readonly MouseButtons MousePressed { get; }
 ```
 
-Mouse buttons that went down this frame.
+Mouse buttons that went down this frame; read in a fixed step, since the step before began.
 
 ### MouseReleased
 
@@ -38,7 +38,7 @@ Mouse buttons that went down this frame.
 public readonly MouseButtons MouseReleased { get; }
 ```
 
-Mouse buttons that came up this frame.
+Mouse buttons that came up this frame; read in a fixed step, since the step before began.
 
 ### HasWindow
 
@@ -78,7 +78,7 @@ Cursor y in logical pixels from the window's top left.
 public readonly float MotionX { get; }
 ```
 
-How far the mouse moved this frame, horizontally.
+How far the mouse moved this frame, horizontally; read in a fixed step, since the step before began.
 
 Not the same as the change in [`InputState.CursorX`](abyss.core.inputstate.md#cursorx): motion keeps accumulating when the cursor is locked or has run off the edge of the screen, which is what a first-person camera wants and what a cursor position cannot give it.
 
@@ -88,7 +88,7 @@ Not the same as the change in [`InputState.CursorX`](abyss.core.inputstate.md#cu
 public readonly float MotionY { get; }
 ```
 
-How far the mouse moved this frame, vertically.
+How far the mouse moved this frame, vertically; read in a fixed step, since the step before began.
 
 ### ScrollX
 
@@ -96,7 +96,7 @@ How far the mouse moved this frame, vertically.
 public readonly float ScrollX { get; }
 ```
 
-Horizontal scroll this frame, in [`InputState.ScrollUnit`](abyss.core.inputstate.md#scrollunit)s.
+Horizontal scroll this frame, in [`InputState.ScrollUnit`](abyss.core.inputstate.md#scrollunit)s; read in a fixed step, since the step before began.
 
 ### ScrollY
 
@@ -104,7 +104,7 @@ Horizontal scroll this frame, in [`InputState.ScrollUnit`](abyss.core.inputstate
 public readonly float ScrollY { get; }
 ```
 
-Vertical scroll this frame, in [`InputState.ScrollUnit`](abyss.core.inputstate.md#scrollunit)s.
+Vertical scroll this frame, in [`InputState.ScrollUnit`](abyss.core.inputstate.md#scrollunit)s; read in a fixed step, since the step before began.
 
 ### ScrollUnit
 
@@ -134,7 +134,7 @@ Whether a key is currently down.
 public readonly bool WasPressed(Key key)
 ```
 
-Whether a key went down this frame.
+Whether a key went down this frame; read in a fixed step, since the step before began.
 
 **Parameters**
 
@@ -146,7 +146,7 @@ Whether a key went down this frame.
 public readonly bool WasReleased(Key key)
 ```
 
-Whether a key came up this frame.
+Whether a key came up this frame; read in a fixed step, since the step before began.
 
 **Parameters**
 

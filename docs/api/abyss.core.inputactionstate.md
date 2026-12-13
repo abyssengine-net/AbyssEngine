@@ -10,7 +10,7 @@ public readonly struct InputActionState
 
 ## Remarks
 
-Laid out as `abyss_core::input::actions::ActionState` is, which is checked at startup.
+Read in a fixed step, what happened since the step before began: [`InputActionState.Pressed`](abyss.core.inputactionstate.md#pressed) and [`InputActionState.Released`](abyss.core.inputactionstate.md#released) are true for the one step after a press, however many frames come between steps or steps in a frame, and a value the mouse's motion or wheel gives is how far they went since then. Laid out as `abyss_core::input::actions::ActionState` is, which is checked at startup.
 
 ## Properties
 
@@ -44,7 +44,7 @@ Whether it is held: a button pressed past halfway, an axis or vector off zero.
 public bool Pressed { get; }
 ```
 
-Whether it went from not held to held this frame.
+Whether it went from not held to held this frame; in a fixed step, since the step before.
 
 ### Released
 
@@ -52,7 +52,7 @@ Whether it went from not held to held this frame.
 public bool Released { get; }
 ```
 
-Whether it went from held to not held this frame.
+Whether it went from held to not held this frame; in a fixed step, since the step before.
 
 ### HeldFor
 
@@ -68,4 +68,4 @@ Seconds since it was pressed, by the game's clock: zero the frame it is pressed,
 public float HeldBefore { get; }
 ```
 
-What [`InputActionState.HeldFor`](abyss.core.inputactionstate.md#heldfor) was the frame before: zero where it was not held.
+What [`InputActionState.HeldFor`](abyss.core.inputactionstate.md#heldfor) was the frame before, in a fixed step the step before: zero where it was not held.

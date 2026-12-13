@@ -23,14 +23,11 @@ public sealed class CharacterCheck : IPlugin
         ComponentType<Rigidbody2D> rigidbody = world.Component<Rigidbody2D>();
         ComponentType<CharacterController2D> character = world.Component<CharacterController2D>();
         var said = new Dictionary<ulong, string>();
-        bool jump = false;
-
-        // A press is a frame's, and a frame may have no step: held until a step takes it.
-        schedule.Add("Character check jump", [character.Read()], context => jump |= context.Input.Pressed(Actions.Player.Jump));
 
         schedule.Fixed.Add("Character check", [rigidbody.Write(), character.Read()], context =>
         {
             Vector2 move = context.Input.Vector(Actions.Player.Move);
+            bool jump = context.Input.Pressed(Actions.Player.Jump);
             foreach (Chunk chunk in context.Chunks)
             {
                 Span<Rigidbody2D> bodies = chunk.GetSpan<Rigidbody2D>(0);
@@ -58,8 +55,6 @@ public sealed class CharacterCheck : IPlugin
                     }
                 }
             }
-
-            jump = false;
         });
 
         string Name(ulong entity) => world.EntityName(entity) ?? $"#{entity}";

@@ -18,7 +18,16 @@
 //! each once, which an editor copies into its project. Most of what a game reads is an action
 //! (Jump, Move) bound to keys, buttons and gamepads alike; see [`actions`], the only place
 //! gamepads are read. Touch is not carried: `bevy_input` has it, and nothing needs it yet.
+//!
+//! # In a fixed step
+//!
+//! A fixed step reads what went down and up since the step before began, not this frame
+//! ([`capture_for_step`], [`StepInput`]; an action's the same way, [`actions`]): a frame may take
+//! no step or several, so a press read as the frame's would be missed by a step a frame later and
+//! seen twice by two steps in one frame.
 
+use bevy_ecs::resource::Resource;
+use bevy_ecs::system::{Res, ResMut};
 use bevy_ecs::world::World;
 
 pub mod actions;
@@ -438,6 +447,125 @@ pub fn game_has_keyboard(world: &World) -> bool {
     world
         .get_resource::<actions::InputActions>()
         .is_none_or(|actions| actions.gate().keyboard_mouse)
+}
+
+/// [`capture_for_game`] as a fixed step reads it: what went down and up, how far the mouse moved
+/// and the wheel turned, since the step before began, instead of this frame; what is held, and
+/// where the cursor is, as they are now.
+pub fn capture_for_step(world: &mut World) -> InputState {
+    let mut state = capture_for_game(world);
+    let Some(steps) = world.get_resource::<StepInput>() else {
+        return state;
+    };
+    if !game_has_keyboard(world) {
+        return state;
+    }
+    let seen = &steps.step;
+    state.keys_pressed = seen.keys_pressed;
+    state.keys_released = seen.keys_released;
+    state.mouse_pressed = seen.mouse_pressed;
+    state.mouse_released = seen.mouse_released;
+    (state.motion_x, state.motion_y) = (seen.motion[0], seen.motion[1]);
+    (state.scroll_x, state.scroll_y) = (seen.scroll[0], seen.scroll[1]);
+    state
+}
+
+/// The keyboard and mouse as fixed steps read them: what happened in the frames since the last step
+/// began, and what the step running, or the last one, sees of it.
+///
+/// A frame may take no step or several, so what a frame says went down - Bevy's `just_pressed` -
+/// would be missed by a step taken a frame later, and read twice by two steps in one frame. Kept
+/// here instead, gathered each frame after Bevy reads the devices, and handed to a step as it
+/// begins: the next step sees none of it again.
+#[derive(Resource, Default)]
+pub struct StepInput {
+    /// Gathered from the frames since the last step began.
+    since: Happened,
+    /// What the step running, or the last one taken, sees.
+    step: Happened,
+}
+
+/// What went down and up, and how far the mouse moved and the wheel turned, over some frames.
+#[derive(Clone, Copy, Default)]
+struct Happened {
+    keys_pressed: [u64; KEY_WORDS],
+    keys_released: [u64; KEY_WORDS],
+    mouse_pressed: u32,
+    mouse_released: u32,
+    motion: [f32; 2],
+    scroll: [f32; 2],
+}
+
+/// Gathers a frame's keyboard and mouse into what the next step sees: only while the game has them,
+/// so a key typed into an editor's field is no press of the game's once its Game panel has the keys.
+fn gather_for_step(
+    mut steps: ResMut<StepInput>,
+    keys: Option<Res<bevy_input::ButtonInput<bevy_input::keyboard::KeyCode>>>,
+    buttons: Option<Res<bevy_input::ButtonInput<bevy_input::mouse::MouseButton>>>,
+    motion: Option<Res<bevy_input::mouse::AccumulatedMouseMotion>>,
+    scroll: Option<Res<bevy_input::mouse::AccumulatedMouseScroll>>,
+    actions: Option<Res<actions::InputActions>>,
+) {
+    if actions.is_some_and(|actions| !actions.gate().keyboard_mouse) {
+        return;
+    }
+    let since = &mut steps.since;
+    if let Some(keys) = keys {
+        for key in keys.get_just_pressed().filter_map(|code| Key::from_bevy(*code)) {
+            set(&mut since.keys_pressed, key);
+        }
+        for key in keys.get_just_released().filter_map(|code| Key::from_bevy(*code)) {
+            set(&mut since.keys_released, key);
+        }
+    }
+    if let Some(buttons) = buttons {
+        since.mouse_pressed |= mouse_bits(buttons.get_just_pressed());
+        since.mouse_released |= mouse_bits(buttons.get_just_released());
+    }
+    if let Some(motion) = motion {
+        since.motion[0] += motion.delta.x;
+        since.motion[1] += motion.delta.y;
+    }
+    if let Some(scroll) = scroll {
+        since.scroll[0] += scroll.delta.x;
+        since.scroll[1] += scroll.delta.y;
+    }
+}
+
+impl StepInput {
+    /// Hands what was gathered to the step beginning.
+    fn begin(&mut self) {
+        self.step = core::mem::take(&mut self.since);
+    }
+}
+
+/// A fixed step begins: what the keyboard, the mouse and each player's actions did in the frames
+/// since the last one began becomes what this one reads. Bevy's fixed clock does it in `FixedFirst`;
+/// a step no engine's clock takes - a test's, a world's with no frame loop - calls it itself.
+pub fn begin_step(world: &mut World) {
+    if let Some(mut steps) = world.get_resource_mut::<StepInput>() {
+        steps.begin();
+    }
+    if let Some(mut actions) = world.get_resource_mut::<actions::InputActions>() {
+        actions.begin_step();
+    }
+}
+
+/// [`begin_step`] as Bevy's fixed clock runs it.
+fn begin_fixed_step(mut steps: ResMut<StepInput>, mut actions: ResMut<actions::InputActions>) {
+    steps.begin();
+    actions.begin_step();
+}
+
+/// Installs Bevy's input and the game's actions ([`actions::install`]), and what fixed steps read of
+/// them, into every world.
+pub(crate) fn install(app: &mut bevy_app::App) {
+    use bevy_ecs::schedule::IntoScheduleConfigs;
+
+    actions::install(app);
+    app.init_resource::<StepInput>();
+    app.add_systems(bevy_app::PreUpdate, gather_for_step.after(bevy_input::InputSystems));
+    app.add_systems(bevy_app::FixedFirst, begin_fixed_step);
 }
 
 fn mouse_bits<'a>(buttons: impl Iterator<Item = &'a bevy_input::mouse::MouseButton>) -> u32 {

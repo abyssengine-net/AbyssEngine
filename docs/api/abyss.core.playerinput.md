@@ -10,7 +10,7 @@ public sealed class PlayerInput
 
 ## Remarks
 
-A frame's first query reads every action's state in one call to the engine, and later queries answer from that, so querying is cheap from any system, including several at once. Actions are named as [`ActionName`](abyss.core.actionname.md) describes. Player zero reads every keyboard, mouse and gamepad; later players read nothing until devices can be assigned to players. Each player has its own enabled maps and its own bindings ([`PlayerInput.Rebind`](abyss.core.playerinput.md#rebind)).
+A frame's first query reads every action's state in one call to the engine, and later queries answer from that, so querying is cheap from any system, including several at once. A fixed system reads what happened since the step before began, so a press is seen by exactly one step whether a frame runs none, one or several. Actions are named as [`ActionName`](abyss.core.actionname.md) describes. Player zero reads every keyboard, mouse and gamepad; later players read nothing until devices can be assigned to players. Each player has its own enabled maps and its own bindings ([`PlayerInput.Rebind`](abyss.core.playerinput.md#rebind)).
 
 ## Properties
 
@@ -200,7 +200,7 @@ The action's state this frame.
 public bool Pressed(ActionName action)
 ```
 
-Whether it went down this frame.
+Whether it went down this frame; in a fixed step, since the step before.
 
 **Parameters**
 
@@ -232,7 +232,7 @@ Whether it is held.
 public bool Released(ActionName action)
 ```
 
-Whether it came up this frame.
+Whether it came up this frame; in a fixed step, since the step before.
 
 **Parameters**
 

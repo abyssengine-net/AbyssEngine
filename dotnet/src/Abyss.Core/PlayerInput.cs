@@ -5,7 +5,13 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>One action of one player's this frame, as the engine works it out from every device.</summary>
-/// <remarks>Laid out as <c>abyss_core::input::actions::ActionState</c> is, which is checked at startup.</remarks>
+/// <remarks>
+/// Read in a fixed step, what happened since the step before began: <see cref="Pressed"/> and
+/// <see cref="Released"/> are true for the one step after a press, however many frames come
+/// between steps or steps in a frame, and a value the mouse's motion or wheel gives is how far
+/// they went since then. Laid out as <c>abyss_core::input::actions::ActionState</c> is, which is
+/// checked at startup.
+/// </remarks>
 [StructLayout(LayoutKind.Sequential)]
 public readonly struct InputActionState
 {
@@ -24,16 +30,16 @@ public readonly struct InputActionState
     /// <summary>Whether it is held: a button pressed past halfway, an axis or vector off zero.</summary>
     public bool Held => (_flags & 1) != 0;
 
-    /// <summary>Whether it went from not held to held this frame.</summary>
+    /// <summary>Whether it went from not held to held this frame; in a fixed step, since the step before.</summary>
     public bool Pressed => (_flags & 2) != 0;
 
-    /// <summary>Whether it went from held to not held this frame.</summary>
+    /// <summary>Whether it went from held to not held this frame; in a fixed step, since the step before.</summary>
     public bool Released => (_flags & 4) != 0;
 
     /// <summary>Seconds since it was pressed, by the game's clock: zero the frame it is pressed, and on the frame it is let go, how long it was held.</summary>
     public float HeldFor => _heldFor;
 
-    /// <summary>What <see cref="HeldFor"/> was the frame before: zero where it was not held.</summary>
+    /// <summary>What <see cref="HeldFor"/> was the frame before, in a fixed step the step before: zero where it was not held.</summary>
     public float HeldBefore => _heldBefore;
 }
 
@@ -84,7 +90,9 @@ public readonly record struct MapName(string Name, ulong Id = 0)
 /// </summary>
 /// <remarks>
 /// A frame's first query reads every action's state in one call to the engine, and later queries
-/// answer from that, so querying is cheap from any system, including several at once. Actions are
+/// answer from that, so querying is cheap from any system, including several at once. A fixed
+/// system reads what happened since the step before began, so a press is seen by exactly one step
+/// whether a frame runs none, one or several. Actions are
 /// named as <see cref="ActionName"/> describes. Player zero reads every keyboard, mouse and gamepad; later
 /// players read nothing until devices can be assigned to players. Each player has its own enabled
 /// maps and its own bindings (<see cref="Rebind"/>).
@@ -97,6 +105,11 @@ public sealed partial class PlayerInput
     private InputDevice _device;
     private bool _deviceChanged;
     private bool _fresh;
+
+    /// <summary>The states as a fixed step reads them, and which step (<see cref="GameTime.StepsBegun"/>) they are of.</summary>
+    private InputActionState[] _stepStates = [];
+    private long _stepRead = -1;
+
     private Vector2? _pointer;
     private bool _pointerFresh;
 
@@ -117,7 +130,7 @@ public sealed partial class PlayerInput
         return Read()[index];
     }
 
-    /// <summary>Whether it went down this frame.</summary>
+    /// <summary>Whether it went down this frame; in a fixed step, since the step before.</summary>
     /// <inheritdoc cref="State" path="/exception"/>
     public bool Pressed(ActionName action) => State(action).Pressed;
 
@@ -125,7 +138,7 @@ public sealed partial class PlayerInput
     /// <inheritdoc cref="State" path="/exception"/>
     public bool Held(ActionName action) => State(action).Held;
 
-    /// <summary>Whether it came up this frame.</summary>
+    /// <summary>Whether it came up this frame; in a fixed step, since the step before.</summary>
     /// <inheritdoc cref="State" path="/exception"/>
     public bool Released(ActionName action) => State(action).Released;
 
@@ -218,12 +231,13 @@ public sealed partial class PlayerInput
         }
     }
 
-    /// <summary>Lets go of this frame's states, so the next question reads the next frame's.</summary>
+    /// <summary>Lets go of this frame's states and the step's, so the next question reads them again.</summary>
     internal void Forget()
     {
         lock (_lock)
         {
             _fresh = false;
+            _stepRead = -1;
             _pointerFresh = false;
         }
     }
@@ -233,14 +247,26 @@ public sealed partial class PlayerInput
 
     private static bool Tap(InputActionState state, float within) => state.Released && state.HeldFor <= within;
 
-    /// <summary>This frame's states, read from the engine once.</summary>
+    /// <summary>This frame's states, read from the engine once; in a fixed step, the step's, read once a step.</summary>
     private InputActionState[] Read()
     {
         lock (_lock)
         {
+            GameTime time = _world.Time;
+            if (time.InFixedStep)
+            {
+                if (_stepRead != time.StepsBegun)
+                {
+                    _stepStates = _world.ReadActionStates(Player, _stepStates, inStep: true, out _device, out _deviceChanged);
+                    _stepRead = time.StepsBegun;
+                }
+
+                return _stepStates;
+            }
+
             if (!_fresh)
             {
-                _states = _world.ReadActionStates(Player, _states, out _device, out _deviceChanged);
+                _states = _world.ReadActionStates(Player, _states, inStep: false, out _device, out _deviceChanged);
                 _fresh = true;
             }
 
@@ -631,7 +657,7 @@ public sealed unsafe partial class World
         return inUse.Find(action.Path) ?? throw new ArgumentException($"No input action in use is {action.Path}.", nameof(action));
     }
 
-    internal InputActionState[] ReadActionStates(int player, InputActionState[] into, out InputDevice device, out bool changed)
+    internal InputActionState[] ReadActionStates(int player, InputActionState[] into, bool inStep, out InputDevice device, out bool changed)
     {
         ThrowIfDisposed();
         lock (_inputLock)
@@ -642,7 +668,7 @@ public sealed unsafe partial class World
             fixed (InputActionState* pointer = states)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_input_action_states(_handle, (uint)player, pointer, (uint)states.Length, &count, &reading));
+                    AbyssFfi.abyss_input_action_states(_handle, (uint)player, inStep ? 1u : 0u, pointer, (uint)states.Length, &count, &reading));
             }
 
             device = new InputDevice((InputDeviceKind)reading.Kind, (ushort)reading.Vendor);

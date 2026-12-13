@@ -3014,6 +3014,8 @@ Reads the keyboard and mouse as the game has them into one snapshot, once a fram
 
 A game on its own has them all, its cursor in its window. A game the editor plays has them only while the Game view has them - none of the keys typed into the editor's fields - and its cursor where it is over the game's picture, in the game's logical pixels, as its input actions and [`PlayerInput.Pointer`](abyss.core.playerinput.md#pointer) do.
 
+Read in a fixed step ([`GameTime.InFixedStep`](abyss.core.gametime.md#infixedstep)), what went down and up, and how far the mouse moved and the wheel turned, are since the step before began rather than this frame: a frame takes no step or several, so a step would otherwise miss a press made in a frame that took none, and two steps in one frame would both take it.
+
 ### ReadWindowInput
 
 ```csharp

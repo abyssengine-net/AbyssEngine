@@ -9,6 +9,12 @@
 //! or up this frame, and how long it has been held. A frame's code reads them all in one crossing,
 //! as it reads [`super::InputState`].
 //!
+//! A fixed step reads them as of the step before instead ([`InputActions::step_states`]): pressed
+//! if the action went down in any frame since that step began, released if it came up, held and
+//! valued as it is now, but for a value the mouse's motion or wheel gives, which is how far they
+//! went since that step began. A frame may take no step or several, so a step reading the frame's would
+//! miss a press made in a frame that took none, and two steps in one frame would both take it.
+//!
 //! An action reads all its bindings and keeps the strongest: for a button the furthest pressed, for
 //! an axis the furthest from zero either way, for a vector the longest. So a stick and WASD both
 //! drive Move without knowing about each other.
@@ -294,6 +300,12 @@ impl Source {
             Self::Stick(_)
                 | Self::Mouse(MouseInput::Motion | MouseInput::Scroll | MouseInput::Position)
         )
+    }
+
+    /// Whether it reads how far something went this frame rather than where it is: the mouse's
+    /// motion and wheel, which a fixed step reads summed since the step before.
+    fn is_amount(self) -> bool {
+        matches!(self, Self::Mouse(MouseInput::Motion | MouseInput::Scroll))
     }
 
     /// Whether it is something pressed, zero to one, which is what a composite is made of.
@@ -989,6 +1001,13 @@ fn overridden(
 struct PlayerState {
     enabled: Vec<bool>,
     states: Vec<ActionState>,
+    /// Each action as the fixed step running, or the last one taken, sees it: see
+    /// [`PlayerState::begin_step`].
+    stepped: Vec<ActionState>,
+    /// What each action did in the frames since the last step began.
+    since: Vec<SinceStep>,
+    /// Whether each action's value this frame is an amount ([`Source::is_amount`]).
+    amounts: Vec<bool>,
     /// Each button switched on with its map while it was held: neither held nor pressed until it
     /// is let go, so a key that opened a menu is not taken by the menu's map as a press of its own,
     /// nor the key that closed it by the game's.
@@ -996,13 +1015,75 @@ struct PlayerState {
     overrides: Vec<Override>,
 }
 
+/// What an action did in the frames since the last fixed step began.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct SinceStep {
+    /// It went down in one of them.
+    pressed: bool,
+    /// It came up in one of them, last after being held this long.
+    released: Option<f32>,
+    /// Its values summed over those whose value was an amount ([`Source::is_amount`]).
+    moved: Vec2,
+}
+
 impl PlayerState {
     fn new(set: &ActionSet) -> Self {
         Self {
             enabled: set.maps.iter().map(|map| map.enabled).collect(),
             states: vec![ActionState::default(); set.actions.len()],
+            stepped: vec![ActionState::default(); set.actions.len()],
+            since: vec![SinceStep::default(); set.actions.len()],
+            amounts: vec![false; set.actions.len()],
             waiting: vec![false; set.actions.len()],
             overrides: Vec::new(),
+        }
+    }
+
+    /// Gathers what this frame's states say went down and up, and the amounts they read, into what
+    /// the next step sees.
+    fn gather(&mut self) {
+        for ((state, since), &amount) in self.states.iter().zip(&mut self.since).zip(&self.amounts)
+        {
+            if amount {
+                since.moved += Vec2::new(state.x, state.y);
+            }
+            if state.flags & action_flags::PRESSED != 0 {
+                since.pressed = true;
+            }
+            if state.flags & action_flags::RELEASED != 0 {
+                since.released = Some(state.held_for);
+            }
+        }
+    }
+
+    /// Each action as a step beginning sees it: its value, and whether it is held, as it is now, but
+    /// where its value is an amount, or zero, the amounts it read since the step before summed;
+    /// pressed or released if it went down or up in any frame since the step before began; held
+    /// for as long as it is, or was where it came up since; and held before for as long as the step
+    /// before saw, where it has been held ever since.
+    fn begin_step(&mut self) {
+        for (((state, since), stepped), &amount) in
+            self.states.iter().zip(&mut self.since).zip(&mut self.stepped).zip(&self.amounts)
+        {
+            let since = core::mem::take(since);
+            let now = Vec2::new(state.x, state.y);
+            let value = if amount || now == Vec2::ZERO { since.moved } else { now };
+            let held = state.flags & action_flags::HELD != 0;
+            let mut flags = if held { action_flags::HELD } else { 0 };
+            if since.pressed {
+                flags |= action_flags::PRESSED;
+            }
+            if since.released.is_some() {
+                flags |= action_flags::RELEASED;
+            }
+            let held_for = match since.released {
+                _ if held => state.held_for,
+                Some(was) => was,
+                None => 0.0,
+            };
+            let kept_held = stepped.flags & action_flags::HELD != 0 && since.released.is_none();
+            let held_before = if kept_held { stepped.held_for } else { 0.0 };
+            *stepped = ActionState { x: value.x, y: value.y, held_for, held_before, flags };
         }
     }
 
@@ -1030,6 +1111,9 @@ impl PlayerState {
         for (at, action) in set.actions.iter().enumerate() {
             if let Some(before) = was.actions.iter().position(|before| before.id == action.id) {
                 player.states[at] = self.states[before];
+                player.stepped[at] = self.stepped[before];
+                player.since[at] = self.since[before];
+                player.amounts[at] = self.amounts[before];
             }
         }
         // A player's own bindings, where the binding is still there and they still fit it.
@@ -1065,8 +1149,12 @@ impl PlayerState {
                 let devices = if typing == Some(map) { devices } else { others };
                 for index in set.maps[map].actions.clone() {
                     let action = &set.actions[index];
-                    let value =
-                        if on { strongest(action, self, devices, &claims) } else { Vec2::ZERO };
+                    let (value, amount) = if on {
+                        strongest(action, self, devices, &claims)
+                    } else {
+                        (Vec2::ZERO, false)
+                    };
+                    self.amounts[index] = amount;
                     let mut held = match action.kind {
                         ActionType::Button => value.x >= PRESS_POINT,
                         ActionType::Axis | ActionType::Vector2 => value != Vec2::ZERO,
@@ -1093,11 +1181,19 @@ impl PlayerState {
     }
 }
 
-/// The value of `action`'s strongest binding, as `player` has them.
-fn strongest(action: &Action, player: &PlayerState, devices: &Devices, claims: &Claims) -> Vec2 {
+/// The value of `action`'s strongest binding, as `player` has them, and whether that binding
+/// reads an amount ([`Source::is_amount`]).
+fn strongest(
+    action: &Action,
+    player: &PlayerState,
+    devices: &Devices,
+    claims: &Claims,
+) -> (Vec2, bool) {
     let mut best = Vec2::ZERO;
+    let mut amount = false;
     for binding in &action.bindings {
-        let value = binding.value(&player.input_of(binding, action.kind), devices, claims);
+        let input = player.input_of(binding, action.kind);
+        let value = binding.value(&input, devices, claims);
         let stronger = match action.kind {
             // A button's value is how far it is pressed, whichever way its binding turned it.
             ActionType::Button => value.x.abs() > best.x,
@@ -1110,9 +1206,10 @@ fn strongest(action: &Action, player: &PlayerState, devices: &Devices, claims: &
                 ActionType::Axis => Vec2::new(value.x, 0.0),
                 ActionType::Vector2 => value,
             };
+            amount = matches!(input, BindingInput::Single(source) if source.is_amount());
         }
     }
-    best
+    (best, amount)
 }
 
 /// The state after `was`, now `value` and `held`, `delta` seconds on.
@@ -1484,10 +1581,31 @@ impl InputActions {
                 _ => (&nothing, &nothing, None),
             };
             player.advance(&self.set, read, delta);
+            player.gather();
         }
         self.gated = gated;
 
         self.previous.clone_from(devices);
+    }
+
+    /// A fixed step begins: what each player's actions did in the frames since the last one began
+    /// becomes what this one reads ([`step_states`](Self::step_states)).
+    pub fn begin_step(&mut self) {
+        for player in &mut self.players {
+            player.begin_step();
+        }
+    }
+
+    /// `player`'s actions as the fixed step running, or the last one taken, reads them: pressed and
+    /// released since the step before began, not this frame, as a frame may take no step or several;
+    /// held, and their values, as they are now, but for a value the mouse's motion or wheel gives,
+    /// summed since the step before began. By their places in [`ActionSet::actions`].
+    ///
+    /// # Errors
+    ///
+    /// As [`states`](Self::states).
+    pub fn step_states(&mut self, player: u32) -> AbyssResult<&[ActionState]> {
+        Ok(&self.player(player)?.stepped)
     }
 
     /// Fills `keyless` from `gated` where a text field keeps keys from the maps but the one that
@@ -1682,7 +1800,7 @@ impl InputActions {
         let held: Vec<(usize, bool)> = buttons
             .into_iter()
             .map(|index| {
-                let value = strongest(
+                let (value, _) = strongest(
                     &self.set.actions[index],
                     &self.players[at],
                     devices,

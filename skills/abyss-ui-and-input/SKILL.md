@@ -144,6 +144,7 @@ public sealed class Pausing : IPlugin
 
 - The defaults: map **Player** (on): `Move` (Vector2), `Look` (Vector2), `Jump` and `Interact` (Button). Map **UI** (off, priority 10): `Navigate`, `Submit`, `Cancel`, `Point`, `Click`, `Scroll`.
 - Read them through `PlayerInput`: `context.Input` in a system, `world.Input` or `flow.World.Input` elsewhere. `Pressed`, `Held`, `Released`, `Value`, `Vector` (up is +Y), `HeldTime`, `HeldFor(a, s)`, `Tapped(a)`, plus `Enable`, `Disable` and `IsEnabled` for maps. A map change takes effect from the next frame.
+- In a fixed system (`[AbyssSystem(Fixed = true)]`, `schedule.Fixed`), `Pressed`, `Released`, `HeldFor` and `Tapped` mean since the step before, and `world.ReadInput()` reads keys the same way: each press is seen by exactly one step, however many steps a frame runs. A value from mouse motion or the wheel (`Look`) is summed since the step before. Read a jump straight in the fixed system that moves the character; don't carry it over from a frame system with `jump |= ...`.
 - Use the generated names, `Actions.Player.Jump` and `Actions.Maps.UI`, so a typo is a compile error. Words are joined: `New Action` becomes `NewAction`. A string path (`"Player/Jump"`) compiles even when misspelled, and then throws as the game runs.
 - When a map of higher priority is on, it claims its keys from lower maps. A button already held when its map comes on counts only after it is let go of and pressed again.
 

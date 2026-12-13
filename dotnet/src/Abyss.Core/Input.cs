@@ -175,10 +175,10 @@ public struct InputState
     /// <summary>Whether a key is currently down.</summary>
     public readonly bool IsDown(Key key) => Bit(in _held0, key);
 
-    /// <summary>Whether a key went down this frame.</summary>
+    /// <summary>Whether a key went down this frame; read in a fixed step, since the step before began.</summary>
     public readonly bool WasPressed(Key key) => Bit(in _pressed0, key);
 
-    /// <summary>Whether a key came up this frame.</summary>
+    /// <summary>Whether a key came up this frame; read in a fixed step, since the step before began.</summary>
     public readonly bool WasReleased(Key key) => Bit(in _released0, key);
 
     /// <summary>Whether every key in the combination is down.</summary>
@@ -202,10 +202,10 @@ public struct InputState
     /// <summary>Mouse buttons currently down.</summary>
     public readonly MouseButtons MouseHeld => (MouseButtons)_mouseHeld;
 
-    /// <summary>Mouse buttons that went down this frame.</summary>
+    /// <summary>Mouse buttons that went down this frame; read in a fixed step, since the step before began.</summary>
     public readonly MouseButtons MousePressed => (MouseButtons)_mousePressed;
 
-    /// <summary>Mouse buttons that came up this frame.</summary>
+    /// <summary>Mouse buttons that came up this frame; read in a fixed step, since the step before began.</summary>
     public readonly MouseButtons MouseReleased => (MouseButtons)_mouseReleased;
 
     /// <summary>Whether a window exists. Without one there is no input and every field is zero.</summary>
@@ -224,7 +224,7 @@ public struct InputState
     public readonly float CursorY => _cursorY;
 
     /// <summary>
-    /// How far the mouse moved this frame, horizontally.
+    /// How far the mouse moved this frame, horizontally; read in a fixed step, since the step before began.
     /// </summary>
     /// <remarks>
     /// Not the same as the change in <see cref="CursorX"/>: motion keeps accumulating when the
@@ -233,13 +233,13 @@ public struct InputState
     /// </remarks>
     public readonly float MotionX => _motionX;
 
-    /// <summary>How far the mouse moved this frame, vertically.</summary>
+    /// <summary>How far the mouse moved this frame, vertically; read in a fixed step, since the step before began.</summary>
     public readonly float MotionY => _motionY;
 
-    /// <summary>Horizontal scroll this frame, in <see cref="ScrollUnit"/>s.</summary>
+    /// <summary>Horizontal scroll this frame, in <see cref="ScrollUnit"/>s; read in a fixed step, since the step before began.</summary>
     public readonly float ScrollX => _scrollX;
 
-    /// <summary>Vertical scroll this frame, in <see cref="ScrollUnit"/>s.</summary>
+    /// <summary>Vertical scroll this frame, in <see cref="ScrollUnit"/>s; read in a fixed step, since the step before began.</summary>
     public readonly float ScrollY => _scrollY;
 
     /// <summary>Whether the scroll deltas are lines or pixels.</summary>
@@ -277,6 +277,12 @@ public sealed unsafe partial class World
     /// while the Game view has them - none of the keys typed into the editor's fields - and its cursor
     /// where it is over the game's picture, in the game's logical pixels, as its input actions and
     /// <see cref="PlayerInput.Pointer"/> do.
+    /// <para>
+    /// Read in a fixed step (<see cref="GameTime.InFixedStep"/>), what went down and up, and how far
+    /// the mouse moved and the wheel turned, are since the step before began rather than this frame:
+    /// a frame takes no step or several, so a step would otherwise miss a press made in a frame that
+    /// took none, and two steps in one frame would both take it.
+    /// </para>
     /// </remarks>
     public InputState ReadInput()
     {
@@ -284,9 +290,19 @@ public sealed unsafe partial class World
 
         InputState state;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_input_read(_handle, &state));
+            AbyssFfi.abyss_input_read(_handle, Time.InFixedStep ? 1u : 0u, &state));
 
         return state;
+    }
+
+    /// <summary>
+    /// A fixed step no engine's clock takes begins: what it reads of the keyboard, the mouse and the
+    /// actions moves on to it, as the engine's fixed clock moves it on before its own steps.
+    /// </summary>
+    internal void BeginInputStep()
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_begin_step(_handle));
     }
 
     /// <summary>

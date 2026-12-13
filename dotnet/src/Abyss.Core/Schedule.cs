@@ -368,6 +368,7 @@ public sealed partial class Schedule : IDisposable
         if (marked)
         {
             _world.TakesFixedSteps = true;
+            _world.BeginInputStep();
             _world.NetworkIfAny?.BeginStep();
         }
 

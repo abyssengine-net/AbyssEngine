@@ -14,10 +14,15 @@ public static unsafe partial class AbyssFfi
         uint* outKeyCount,
         uint* outKeyWords);
 
-    /// <summary>Writes the keyboard and mouse state as the game has them.</summary>
+    /// <summary>Writes the keyboard and mouse state as the game has them; with <paramref name="inStep"/> non-zero, pressed and released since the fixed step before began.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_input_read(nint world, void* outState);
+    public static partial int abyss_input_read(nint world, uint inStep, void* outState);
+
+    /// <summary>Begins a fixed step no engine's clock takes, for what the step reads of the keyboard, the mouse and the actions.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_begin_step(nint world);
 
     /// <summary>Writes the primary window's keyboard and mouse state, whoever it is for.</summary>
     [LibraryImport(Library)]
@@ -59,10 +64,10 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_input_cursor(nint world, uint* outLocked, uint* outHidden);
 
-    /// <summary>Copies a player's actions this frame, as many as <paramref name="capacity"/> holds, says how many there are, and the device the player last used.</summary>
+    /// <summary>Copies a player's actions this frame, or as a fixed step reads them with <paramref name="inStep"/> non-zero, as many as <paramref name="capacity"/> holds, says how many there are, and the device the player last used.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_input_action_states(nint world, uint player, void* outStates, uint capacity, uint* outCount, void* outDevice);
+    public static partial int abyss_input_action_states(nint world, uint player, uint inStep, void* outStates, uint capacity, uint* outCount, void* outDevice);
 
     /// <summary>Where the mouse's cursor is over the game's picture for a player, in the game's logical pixels, and whether it is over it.</summary>
     [LibraryImport(Library)]

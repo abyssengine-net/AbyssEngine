@@ -9,11 +9,22 @@ impl AbyssWorld {
     ///
     /// Read once per frame; see [`crate::input`] for why it is a snapshot. Everything is zero on a
     /// world with no window. Not cached: it reads Bevy's resources, and "pressed this frame" is
-    /// Bevy's own bookkeeping, so two reads in a frame agree.
-    pub fn input(&mut self) -> crate::input::InputState {
+    /// Bevy's own bookkeeping, so two reads in a frame agree. `in_step`, as a fixed step reads it:
+    /// pressed and released since the step before began ([`crate::input::capture_for_step`]).
+    pub fn input(&mut self, in_step: bool) -> crate::input::InputState {
         match self.try_bevy_world_mut() {
+            Ok(world) if in_step => crate::input::capture_for_step(world),
             Ok(world) => crate::input::capture_for_game(world),
             Err(_) => crate::input::InputState::default(),
+        }
+    }
+
+    /// A fixed step no engine's clock takes begins: what fixed steps read of the keyboard, the mouse
+    /// and the actions moves on to it, as Bevy's fixed clock moves it on for its own steps; see
+    /// [`crate::input::begin_step`]. Nothing on a world with no Bevy world.
+    pub fn begin_input_step(&mut self) {
+        if let Ok(world) = self.try_bevy_world_mut() {
+            crate::input::begin_step(world);
         }
     }
 

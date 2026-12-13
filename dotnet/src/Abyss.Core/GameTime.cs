@@ -65,6 +65,12 @@ public sealed class GameTime
     public bool InFixedStep => _stepping;
 
     /// <summary>
+    /// How many fixed steps this world has begun, never counted again from zero as <see cref="FixedSteps"/> is at
+    /// Play: what something kept for one step knows it by.
+    /// </summary>
+    internal long StepsBegun { get; private set; }
+
+    /// <summary>
     /// How many fixed steps the game has taken since it started: since Play, in the editor. Inside a fixed step, this
     /// one's number, counting from 1. Unlike <see cref="ElapsedTime"/>, a whole number that is the same on every machine
     /// for the same step: what a server and its players name a step by.
@@ -104,6 +110,7 @@ public sealed class GameTime
     {
         _step = time;
         _stepping = true;
+        StepsBegun++;
     }
 
     /// <summary>
@@ -120,6 +127,7 @@ public sealed class GameTime
 
         _step = _frame with { Elapsed = _step.Elapsed + step, Delta = step, UnscaledDelta = step, FixedDelta = step, FixedOverstep = 0f, FixedSteps = _step.FixedSteps + 1 };
         _stepping = true;
+        StepsBegun++;
         return true;
     }
 

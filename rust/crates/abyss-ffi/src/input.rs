@@ -170,6 +170,9 @@ pub unsafe extern "C" fn abyss_input_file_drops(
 ///
 /// Everything is zero on a world with no window, which is the truth rather than an error.
 ///
+/// With `in_step` non-zero, as a fixed step reads it: what went down and up, and how far the mouse
+/// moved, since the step before began; see `abyss_core::input::capture_for_step`.
+///
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_state` must be valid for writing an
@@ -177,6 +180,7 @@ pub unsafe extern "C" fn abyss_input_file_drops(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_input_read(
     world: *mut AbyssWorldHandle,
+    in_step: u32,
     out_state: *mut abyss_core::input::InputState,
 ) -> i32 {
     guard(|| {
@@ -187,10 +191,27 @@ pub unsafe extern "C" fn abyss_input_read(
             return Err(AbyssError::NullArgument("out_state"));
         }
 
-        let state = handle.world.input();
+        let state = handle.world.input(in_step != 0);
 
         // SAFETY: forwarded to the caller's obligation on `out_state`, checked non-null above.
         unsafe { out_state.write(state) };
+        Ok(())
+    })
+}
+
+/// Begins a fixed step no engine's clock takes - a test's, a world's with no frame loop - for what
+/// [`abyss_input_read`] and [`abyss_input_action_states`] read in it: what went down and up since
+/// the step before began; see `abyss_core::input::begin_step`. Bevy's fixed clock begins its own.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_begin_step(world: *mut AbyssWorldHandle) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.begin_input_step();
         Ok(())
     })
 }
@@ -280,7 +301,9 @@ pub unsafe extern "C" fn abyss_input_use_actions(
 /// Copies `player`'s actions this frame into `out_states`, as many as `capacity` holds, in the
 /// order the actions are written - every map's one after another's - writes how many there are
 /// into `out_count`, and the device the player last used into `out_device`. One crossing for every
-/// action a frame asks about.
+/// action a frame asks about. With `in_step` non-zero, as a fixed step reads them: pressed and
+/// released since the step before began; see
+/// `abyss_core::input::actions::InputActions::step_states`.
 ///
 /// # Safety
 ///
@@ -291,6 +314,7 @@ pub unsafe extern "C" fn abyss_input_use_actions(
 pub unsafe extern "C" fn abyss_input_action_states(
     world: *mut AbyssWorldHandle,
     player: u32,
+    in_step: u32,
     out_states: *mut abyss_core::input::actions::ActionState,
     capacity: u32,
     out_count: *mut u32,
@@ -305,7 +329,8 @@ pub unsafe extern "C" fn abyss_input_action_states(
             // SAFETY: the caller guarantees a non-null `out_device` is valid for a write.
             unsafe { out_device.write(device) };
         }
-        let states = actions.states(player)?;
+        let states =
+            if in_step != 0 { actions.step_states(player)? } else { actions.states(player)? };
         let copied = states.len().min(capacity as usize);
         if copied > 0 {
             if out_states.is_null() {

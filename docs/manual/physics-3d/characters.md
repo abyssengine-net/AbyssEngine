@@ -32,15 +32,14 @@ These fields hold what the character touched in the last step. They show in the 
 Set the body's velocity from a fixed system, which runs after the physics step. Keep the fall speed in Y and set X and Z from the input (see [Input actions](../input/actions.md)).
 
 ```csharp
-// In a plugin's Build. A frame may have no fixed step, so keep a press until a step takes it.
+// In a plugin's Build. A fixed system sees each press once, in the step after it.
 ComponentType<Rigidbody3D> rigidbody = world.Component<Rigidbody3D>();
 ComponentType<CharacterController3D> character = world.Component<CharacterController3D>();
-bool jump = false;
-schedule.Add("Read jump", [character.Read()], context => jump |= context.Input.Pressed(Actions.Player.Jump));
 
 schedule.Fixed.Add("Walk", [rigidbody.Write(), character.Read()], context =>
 {
     Vector2 move = context.Input.Vector(Actions.Player.Move);
+    bool jump = context.Input.Pressed(Actions.Player.Jump);
     foreach (Chunk chunk in context.Chunks)
     {
         Span<Rigidbody3D> bodies = chunk.GetSpan<Rigidbody3D>(0);
@@ -58,8 +57,6 @@ schedule.Fixed.Add("Walk", [rigidbody.Write(), character.Read()], context =>
             bodies[row].LinearVelocity = velocity;
         }
     }
-
-    jump = false;
 });
 ```
 

@@ -490,6 +490,44 @@ public sealed class InputActionsTests : IDisposable
     }
 
     /// <summary>
+    /// A fixed system reads what happened since the step before began: a press made in frames that
+    /// took no step is the next step's, and that step's alone however many steps a frame takes; the
+    /// keyboard's snapshot reads the same way, while a frame system goes on reading its frame.
+    /// </summary>
+    [Fact]
+    public void AFixedStepSeesEachPressOnce()
+    {
+        World world = Bare();
+        using var schedule = new Schedule(world);
+        var steps = new List<(bool Jump, bool Space, bool Held, bool Released)>();
+        schedule.Fixed.Add("Step", [world.Transform().Read()], context => steps.Add((
+            context.Input.Pressed("Jump"),
+            world.ReadInput().WasPressed(Key.Space),
+            context.Input.Held("Jump"),
+            context.Input.Released("Jump"))));
+        bool framePressed = false;
+        schedule.Add("Frame", [world.Transform().Read()], context => framePressed = context.Input.Pressed("Jump"));
+        schedule.Run(0f);
+
+        world.SimulateKey(Key.Space, down: true);
+        Frame(world);
+        Frame(world);
+        Assert.False(world.Input.Pressed("Jump"), "a frame later, the frame's press is over");
+        schedule.RunFixed(0.02f);
+        schedule.RunFixed(0.02f);
+        Assert.Equal([(true, true, true, false), (false, false, true, false)], steps);
+
+        world.SimulateKey(Key.Space, down: false);
+        Frame(world);
+        world.SimulateKey(Key.Space, down: true);
+        Frame(world);
+        schedule.Run(0f);
+        Assert.True(framePressed, "a frame system reads its frame");
+        schedule.RunFixed(0.02f);
+        Assert.Equal((true, true, true, true), steps[^1]);
+    }
+
+    /// <summary>
     /// A game plays with the actions its pack holds, or its folders; one with none has the default
     /// actions, and one whose file cannot be read has them too and says why, as it starts.
     /// </summary>

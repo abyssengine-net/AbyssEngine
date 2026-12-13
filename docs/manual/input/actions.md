@@ -71,6 +71,10 @@ The build generates `Actions` from `settings/input.json`, with a field for each 
 
 Pass `Pointer` to a camera's `ScreenRay` (see [What is under the pointer](../graphics/cameras.md#what-is-under-the-pointer)). Naming an action that doesn't exist throws, and so does a name two maps share.
 
+### In a fixed system
+
+A frame can run no fixed step or several, so a [fixed system](../concepts/ecs.md#systems-at-a-fixed-rate) reads what happened since the step before, not this frame. A press made in a frame with no step is seen by the next step, and only by that step. So `Pressed`, `Released`, `HeldFor` and `Tapped` work the same in a fixed system as in a frame system, and `Held`, `Value` and `Vector` read the input as it is now. A value from the mouse's motion or wheel is how far it moved since the step before, so a fixed system that turns with `Look` gets every bit of it.
+
 ### Maps and their priority
 
 `input.Enable(map)` and `input.Disable(map)` turn a map on and off from the next frame, such as `input.Enable(Actions.Maps.UI)`. A map that's off reads zero. When two maps that are on bind the same key, the one with higher priority gets it. A button held when its map turns on is ignored until it's released. While a [text field](../ui/documents.md#ui-text-field) has focus, only the UI map reads the keyboard.

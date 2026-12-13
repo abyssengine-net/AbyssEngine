@@ -298,6 +298,66 @@ fn a_button_is_pressed_held_and_released_and_says_how_long() {
     assert_eq!(after, ActionState::default());
 }
 
+/// Player zero's actions as a fixed step beginning now reads them.
+fn stepped(actions: &mut InputActions) -> Vec<ActionState> {
+    actions.begin_step();
+    actions.step_states(0).unwrap().to_vec()
+}
+
+/// A step reads what went down since the step before began: a press made in a frame that took no
+/// step is the next step's, and of two steps in one frame only the first takes it.
+#[test]
+fn a_step_takes_each_press_once_whatever_the_frames() {
+    let mut actions = using(only("Button", vec![bind(json!({"key": "Space"}))]));
+    let (up, down) = (keys(&[]), keys(&[Key::Space]));
+
+    step(&mut actions, &up);
+    assert_eq!(stepped(&mut actions)[0].flags, 0);
+
+    // Pressed in a frame of no step, held in the next, which takes one.
+    step(&mut actions, &down);
+    step(&mut actions, &down);
+    assert_eq!(stepped(&mut actions)[0].flags, action_flags::HELD | action_flags::PRESSED);
+
+    // Two steps in one frame: the second sees it held, not pressed again.
+    step(&mut actions, &down);
+    assert_eq!(stepped(&mut actions)[0].flags, action_flags::HELD);
+    assert_eq!(stepped(&mut actions)[0].flags, action_flags::HELD);
+
+    // Let go of and pressed again between two steps: both, and held.
+    step(&mut actions, &up);
+    step(&mut actions, &down);
+    let again = stepped(&mut actions)[0];
+    assert_eq!(again.flags, action_flags::HELD | action_flags::PRESSED | action_flags::RELEASED);
+    assert_eq!(again.held_before, 0.0, "held anew");
+}
+
+/// A tap between two steps - down and up again in frames that took none - is a press and a release
+/// to the next step, held for as long as it was; and a hold crosses a time in the one step that
+/// sees it reach it.
+#[test]
+fn a_step_sees_a_tap_between_steps_and_a_hold_cross_its_time() {
+    let mut actions = using(only("Button", vec![bind(json!({"key": "Space"}))]));
+    let (up, down) = (keys(&[]), keys(&[Key::Space]));
+
+    step(&mut actions, &down);
+    step(&mut actions, &down);
+    step(&mut actions, &up);
+    let tap = stepped(&mut actions)[0];
+    assert_eq!(tap.flags, action_flags::PRESSED | action_flags::RELEASED);
+    assert!(close(tap.held_for, 0.2), "held two frames: {tap:?}");
+    assert_eq!(stepped(&mut actions)[0], ActionState::default(), "taken once");
+
+    // Held across steps: each step's hold is the step before's and more.
+    step(&mut actions, &down);
+    let first = stepped(&mut actions)[0];
+    step(&mut actions, &down);
+    step(&mut actions, &down);
+    let second = stepped(&mut actions)[0];
+    assert!(close(second.held_for, 0.2) && close(second.held_before, first.held_for));
+    assert_eq!(second.flags, action_flags::HELD);
+}
+
 /// A trigger is held past halfway, and its value is how far it is pressed.
 #[test]
 fn a_button_is_held_past_the_press_point() {
@@ -728,6 +788,79 @@ fn a_world_s_actions_move_with_the_keys_written_into_it() {
 
     inject_key(world.bevy_world_mut(), Key::Space, false);
     assert_eq!(frame(&mut world)[0].flags, action_flags::RELEASED);
+}
+
+/// In a world, a fixed step beginning takes what went down since the step before, its keys and its
+/// actions alike: a press of a frame that took no step reaches the next, once.
+#[test]
+fn a_world_s_steps_take_each_press_once() {
+    let mut world = world_using(only("Button", vec![bind(json!({"key": "Space"}))]));
+    let begin_step = |world: &mut AbyssWorld| {
+        world.bevy_world_mut().run_schedule(bevy_app::FixedFirst);
+        let keys = crate::input::capture_for_step(world.bevy_world_mut());
+        let actions =
+            world.bevy_world_mut().resource_mut::<InputActions>().step_states(0).unwrap()[0];
+        (keys.pressed(Key::Space), keys.held(Key::Space), actions.flags)
+    };
+
+    inject_key(world.bevy_world_mut(), Key::Space, true);
+    frame(&mut world);
+    frame(&mut world);
+    let pressed = action_flags::HELD | action_flags::PRESSED;
+    assert_eq!(begin_step(&mut world), (true, true, pressed), "pressed two frames ago");
+    assert_eq!(begin_step(&mut world), (false, true, action_flags::HELD), "taken once");
+
+    inject_key(world.bevy_world_mut(), Key::Space, false);
+    frame(&mut world);
+    let state = crate::input::capture_for_step(world.bevy_world_mut());
+    assert!(!state.released(Key::Space), "not before its step begins");
+    assert_eq!(begin_step(&mut world), (false, false, action_flags::RELEASED));
+}
+
+#[test]
+fn a_step_reads_how_far_the_mouse_went_since_the_step_before() {
+    let mut world = world_using(vec![map(
+        "Player",
+        0,
+        true,
+        vec![
+            action("Look", "Vector2", vec![bind(json!({"mouse": "Motion"}))]),
+            action(
+                "Move",
+                "Vector2",
+                vec![
+                    bind(json!({"mouse": "Motion"})),
+                    bind(
+                        json!({"composite": {"up": {"key": "W"}, "down": {"key": "S"}, "left": {"key": "A"}, "right": {"key": "D"}}}),
+                    ),
+                ],
+            ),
+        ],
+    )]);
+    let step = |world: &mut AbyssWorld| {
+        crate::input::begin_step(world.bevy_world_mut());
+        let mut actions = world.bevy_world_mut().resource_mut::<InputActions>();
+        let states = actions.step_states(0).unwrap();
+        [(states[0].x, states[0].y), (states[1].x, states[1].y)]
+    };
+
+    inject_mouse_motion(world.bevy_world_mut(), Vec2::new(3.0, 1.0));
+    frame(&mut world);
+    inject_mouse_motion(world.bevy_world_mut(), Vec2::new(2.0, 4.0));
+    frame(&mut world);
+    frame(&mut world);
+    assert_eq!(
+        step(&mut world),
+        [(5.0, -5.0); 2],
+        "every frame's since the step before, up positive"
+    );
+    assert_eq!(step(&mut world), [(0.0, 0.0); 2], "taken once");
+
+    inject_mouse_motion(world.bevy_world_mut(), Vec2::new(1.0, 0.0));
+    frame(&mut world);
+    inject_key(world.bevy_world_mut(), Key::W, true);
+    frame(&mut world);
+    assert_eq!(step(&mut world), [(1.0, 0.0), (0.0, 1.0)], "a key held now is where it is");
 }
 
 #[test]

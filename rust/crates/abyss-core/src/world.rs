@@ -425,7 +425,7 @@ impl AbyssWorld {
         crate::scene::install(&mut app);
         // Bevy's input and the game's actions read from it, in every world: one with no window
         // has no devices, and a test writes into it what a device would.
-        crate::input::actions::install(&mut app);
+        crate::input::install(&mut app);
         // Where a player's own data is kept, none until a game or an editor says.
         crate::preferences::install(&mut app);
         // When each frame begins and ends, which the session's watchdog reads; see

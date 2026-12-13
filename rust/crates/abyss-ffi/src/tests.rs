@@ -1722,6 +1722,7 @@ fn input_actions_cross_as_their_files_text_and_their_states_in_one_call() {
                 abyss_input_action_states(
                     world,
                     0,
+                    0,
                     states.as_mut_ptr(),
                     2,
                     &mut count,
@@ -1758,12 +1759,20 @@ fn input_actions_cross_as_their_files_text_and_their_states_in_one_call() {
         // Fewer asked for than there are: as many copied, and how many there are said.
         let mut one = [ActionState::default(); 1];
         assert_eq!(
-            abyss_input_action_states(world, 0, one.as_mut_ptr(), 1, &mut count, ptr::null_mut()),
+            abyss_input_action_states(
+                world,
+                0,
+                0,
+                one.as_mut_ptr(),
+                1,
+                &mut count,
+                ptr::null_mut()
+            ),
             ABYSS_OK
         );
         assert_eq!(count, 2);
         assert_eq!(
-            abyss_input_action_states(world, 0, ptr::null_mut(), 0, &mut count, ptr::null_mut()),
+            abyss_input_action_states(world, 0, 0, ptr::null_mut(), 0, &mut count, ptr::null_mut()),
             ABYSS_OK
         );
 
@@ -1771,7 +1780,15 @@ fn input_actions_cross_as_their_files_text_and_their_states_in_one_call() {
         assert_eq!(abyss_input_use_actions(world, c"{}".as_ptr(), 0, &mut count), refused);
         assert_eq!(abyss_input_map_enabled(world, 0, 1, &mut enabled), refused);
         assert_eq!(
-            abyss_input_action_states(world, 8, one.as_mut_ptr(), 1, &mut count, ptr::null_mut()),
+            abyss_input_action_states(
+                world,
+                8,
+                0,
+                one.as_mut_ptr(),
+                1,
+                &mut count,
+                ptr::null_mut()
+            ),
             refused
         );
         assert_eq!(abyss_input_inject_key(world, 103, 1), refused);
@@ -1924,7 +1941,7 @@ fn a_player_s_data_and_bindings_cross_the_abi() {
         let mut states = [ActionState::default(); 1];
         let mut device = DeviceState::default();
         assert_eq!(
-            abyss_input_action_states(world, 0, states.as_mut_ptr(), 1, &mut count, &mut device),
+            abyss_input_action_states(world, 0, 0, states.as_mut_ptr(), 1, &mut count, &mut device),
             ABYSS_OK
         );
         assert_eq!(states[0].x, 1.0, "F is Jump now");
