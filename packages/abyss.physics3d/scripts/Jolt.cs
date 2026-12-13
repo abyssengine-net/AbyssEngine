@@ -151,6 +151,18 @@ internal static partial class Jolt
         private readonly uint _pad;
     }
 
+    /// <summary>
+    /// A body a player saw elsewhere than it is: <c>abyss_jolt_seen</c>. Where it is now, turned by <see cref="Turn"/>
+    /// about the world's origin and then moved by <see cref="Shift"/>, is where the player saw it.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Seen
+    {
+        public uint Body;
+        public Vector3 Shift;
+        public Quaternion Turn;
+    }
+
     /// <summary>What a step left of a body: <c>abyss_jolt_state</c>.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public readonly struct State
@@ -243,14 +255,14 @@ internal static partial class Jolt
     public static unsafe partial int Contacts(nint world, Touch* touches, int capacity);
 
     [LibraryImport(Library, EntryPoint = "abyss_jolt_cast_ray")]
-    public static unsafe partial int CastRay(nint world, Vector3* origin, Vector3* translation, uint mask, QueryFlags flags, Hit* hits, int capacity, int all);
+    public static unsafe partial int CastRay(nint world, Vector3* origin, Vector3* translation, uint mask, QueryFlags flags, Seen* seen, int seenCount, Hit* hits, int capacity, int all);
 
     [LibraryImport(Library, EntryPoint = "abyss_jolt_cast_shape")]
-    public static unsafe partial int CastShape(nint world, PartKind kind, Vector3* size, Vector3* position, Quaternion* rotation, Vector3* translation, uint mask, QueryFlags flags, Hit* hit);
+    public static unsafe partial int CastShape(nint world, PartKind kind, Vector3* size, Vector3* position, Quaternion* rotation, Vector3* translation, uint mask, QueryFlags flags, Seen* seen, int seenCount, Hit* hit);
 
     /// <summary>The bodies whose colliders are at a point (<paramref name="kind"/> 3) or in a shape: how many found, as many as fit copied.</summary>
     [LibraryImport(Library, EntryPoint = "abyss_jolt_overlap")]
-    public static unsafe partial int Overlap(nint world, int kind, Vector3* size, Vector3* position, Quaternion* rotation, uint mask, QueryFlags flags, ulong* entities, int capacity);
+    public static unsafe partial int Overlap(nint world, int kind, Vector3* size, Vector3* position, Quaternion* rotation, uint mask, QueryFlags flags, Seen* seen, int seenCount, ulong* entities, int capacity);
 
     /// <summary>Where the library's particle colliders are, the function the engine is handed with a cell holding the world: see <see cref="ParticleColliders3D"/>.</summary>
     [LibraryImport(Library, EntryPoint = "abyss_jolt_particle_cast_address")]

@@ -409,3 +409,17 @@ The bodies whose colliders on `layers` are in or touch a capsule, each once.
 - `height`: How long it is end to end, its round ends among it.
 - `rotation`: How it is turned from upright; not at all, left out.
 - `layers`: The layers whose colliders are found; every layer, left out.
+
+### AsSeenBy
+
+```csharp
+public SeenPhysics3D AsSeenBy(NetPlayer player)
+```
+
+The same queries as a player saw the world as they set their inputs for the step being taken: each entity the server's network says they saw elsewhere ([`NetServer.SeenBy`](abyss.core.netserver.md#seenby)), with every collider of its bodies, is found where they saw it, and the rest where it is. What a server checks a player's shot with, so it hits what was under their crosshair on their screen. The same as these queries where the game does not serve, and for a host's own player.
+
+**Parameters**
+
+- `player`: Who.
+
+Nothing in the world moves: each query asks of each body where it was seen. Ask from a fixed system: a player's inputs say which moment of the server they saw, so a game whose controls cross as a component marked [`NetInputAttribute`](abyss.core.netinputattribute.md) has one, and a game with none has none. The first query of a step for a player reaches the world, which a parallel slice may not: there, ask only for a player a system before it asked about.

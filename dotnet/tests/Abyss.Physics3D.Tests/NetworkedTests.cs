@@ -16,6 +16,18 @@ public partial struct TestStride
     public float X;
 }
 
+/// <summary>A player's sight for one step: where along X its screen showed a crate and a guard as it fired.</summary>
+[AbyssComponent]
+[NetInput]
+public partial struct TestSight
+{
+    /// <summary>The crate's X, in meters; zero before the player saw it.</summary>
+    public float CrateX;
+
+    /// <summary>The guard's X, in meters.</summary>
+    public float GuardX;
+}
+
 /// <summary>
 /// Physics 3D in a networked game: a server and a player in this process, over this machine's own network, each with
 /// Physics 3D and ground of its own in the same place; a character the player predicts, walked by its stride, a
@@ -33,6 +45,9 @@ public sealed class NetworkedTests : IDisposable
 
     /// <summary>A body the server moves.</summary>
     private const string Crate = "prefabs/crate.prefab";
+
+    /// <summary>What a player aims with: no body, its sight its input.</summary>
+    private const string Gun = "prefabs/gun.prefab";
 
     /// <summary>The engine's own around a frame's systems, which a frame loop calls and a test of a package's has no other way to.</summary>
     private static readonly MethodInfo BeginFrame = typeof(GameNetwork).GetMethod("BeginFrame", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -53,6 +68,7 @@ public sealed class NetworkedTests : IDisposable
         Prefab(Runner, new SceneComponent { Name = "Networked", Fields = [new SceneField("movement", [], "\"Predicted\"")] }, placed, new SceneComponent { Name = nameof(Rigidbody3D) }, new SceneComponent { Name = nameof(CapsuleCollider3D) }, new SceneComponent { Name = nameof(CharacterController3D) }, new SceneComponent { Name = nameof(TestStride) });
         Prefab(Guard, new SceneComponent { Name = "Networked" }, placed, new SceneComponent { Name = nameof(Rigidbody3D) }, new SceneComponent { Name = nameof(CapsuleCollider3D) }, new SceneComponent { Name = nameof(CharacterController3D) });
         Prefab(Crate, new SceneComponent { Name = "Networked" }, placed, new SceneComponent { Name = nameof(Rigidbody3D) }, new SceneComponent { Name = nameof(BoxCollider3D) });
+        Prefab(Gun, new SceneComponent { Name = "Networked" }, placed, new SceneComponent { Name = nameof(TestSight) });
 
         (_server, _serving) = Game();
         (_player, _playing) = Game();
@@ -76,6 +92,9 @@ public sealed class NetworkedTests : IDisposable
 
     /// <summary>Each game's character that takes root motion, as an animator would give it, before each step.</summary>
     private Dictionary<World, ulong> Rooted { get; } = [];
+
+    /// <summary>What the server's fixed system over each sight does, after Physics 3D's step.</summary>
+    private Action<SystemContext>? Sighted { get; set; }
 
     public void Dispose()
     {
@@ -232,6 +251,90 @@ public sealed class NetworkedTests : IDisposable
         Assert.Equal(X(_server, made), X(_player, copy), 3);
     }
 
+    /// <summary>
+    /// A server checks a player's shot where the player's screen showed what the server moves, a crate and a walking
+    /// guard well behind where they are: a ray down there hits each, a ball and a point too, as the player saw them;
+    /// asked of the world as it is, the same ray misses.
+    /// </summary>
+    [Fact]
+    public void AShotHitsWhereItsPlayerSawWhatTheServerMoves()
+    {
+        ulong crate = Made(Crate, new Vector3(-20f, 3f, 0f));
+        Put(_server, crate, Body(_server, crate) with { Type = BodyType3D.Kinematic });
+        ulong guard = Made(Guard, new Vector3(-20f, 2f, 3f));
+        ulong gun = Made(Gun, new Vector3(0f, 1f, -10f));
+        NetPlayer shooter = _player.Network.Client.Player;
+        _server.Network.Server.SetOwner(gun, shooter);
+        Frames(() => Copy(_player, Crate) is not null && Copy(_player, Guard) is not null && Controller(_server, guard).IsGrounded);
+        ulong crateCopy = Copy(_player, Crate)!.Value;
+        ulong guardCopy = Copy(_player, Guard)!.Value;
+
+        _playing.Input.Add("Aim", [_player.Component<Rigidbody3D>().Read(), _player.Transform().Read()], context =>
+        {
+            var sight = new TestSight();
+            foreach (Chunk chunk in context.Chunks)
+            {
+                ReadOnlySpan<ulong> entities = chunk.Entities;
+                ReadOnlySpan<Transform> placed = chunk.GetReadOnlySpan<Transform>(1);
+                for (int at = 0; at < entities.Length; at++)
+                {
+                    if (entities[at] == crateCopy)
+                    {
+                        sight.CrateX = placed[at].Translation.X;
+                    }
+                    else if (entities[at] == guardCopy)
+                    {
+                        sight.GuardX = placed[at].Translation.X;
+                    }
+                }
+            }
+
+            context.Network.SetInput(sight);
+        });
+        Physics3D physics = _server.Services.Get<Physics3D>();
+        var shots = new List<(ulong? Crate, ulong? CrateNow, ulong? Guard, ulong? GuardNow, ulong? Ball, ulong[] Point, float Behind)>();
+        Sighted = context =>
+        {
+            foreach (Chunk chunk in context.Chunks)
+            {
+                TestSight sight = chunk.GetReadOnlySpan<TestSight>(0)[0];
+                if (sight.CrateX == 0f)
+                {
+                    continue;
+                }
+
+                SeenPhysics3D seen = physics.AsSeenBy(shooter);
+                Vector3 overCrate = new(sight.CrateX, 6f, 0f);
+                Vector3 overGuard = new(sight.GuardX, 6f, 3f);
+                shots.Add((
+                    seen.Raycast(overCrate, -Vector3.UnitY, 10f)?.Entity,
+                    physics.Raycast(overCrate, -Vector3.UnitY, 10f)?.Entity,
+                    seen.Raycast(overGuard, -Vector3.UnitY, 10f)?.Entity,
+                    physics.Raycast(overGuard, -Vector3.UnitY, 10f)?.Entity,
+                    seen.SphereCast(overCrate, 0.1f, -Vector3.UnitY, 10f)?.Entity,
+                    seen.OverlapPoint(new Vector3(sight.CrateX, 3f, 0f)),
+                    X(_server, crate) - sight.CrateX));
+            }
+        };
+
+        // Both go ten meters a second, so a tenth of a second behind is a meter, more than either is wide.
+        Put(_server, crate, Body(_server, crate) with { LinearVelocity = new Vector3(10f, 0f, 0f) });
+        Put(_server, guard, Body(_server, guard) with { LinearVelocity = new Vector3(10f, 0f, 0f) });
+        int taken = 0;
+        RealTimeFrames(() => ++taken == 80 || shots.Count >= 40);
+        Assert.True(shots.Count >= 20, $"the player fired {shots.Count} times");
+        foreach (var shot in shots[^20..])
+        {
+            Assert.InRange(shot.Behind, 0.8f, 6f);
+            Assert.Equal(crate, shot.Crate);
+            Assert.NotEqual(crate, shot.CrateNow);
+            Assert.Equal(guard, shot.Guard);
+            Assert.NotEqual(guard, shot.GuardNow);
+            Assert.Equal(crate, shot.Ball);
+            Assert.Contains(crate, shot.Point);
+        }
+    }
+
     /// <summary>A server's runner, the player's, and the player's copy of it, both standing on the ground and agreeing.</summary>
     private (ulong Made, ulong Copy) Runners()
     {
@@ -293,6 +396,7 @@ public sealed class NetworkedTests : IDisposable
         SpringJoint3D.Register(world);
         RagdollJoint3D.Register(world);
         TestStride.Register(world);
+        TestSight.Register(world);
         world.SceneLoader.Database = AssetDatabase.Open(_root);
         world.SceneLoader.Prefabs = new PrefabFolder(world.SceneLoader.Database);
 
@@ -329,6 +433,13 @@ public sealed class NetworkedTests : IDisposable
             }
         });
         schedule.Fixed.Predict(walk);
+        schedule.Fixed.Add("Sight", [world.Component<TestSight>().Read()], context =>
+        {
+            if (world == _server)
+            {
+                Sighted?.Invoke(context);
+            }
+        });
         schedule.Run(0f);
         return (world, schedule);
     }
@@ -363,6 +474,29 @@ public sealed class NetworkedTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Frames of both games, a fixed step each, a step's time apart, until <paramref name="done"/> says so: what a
+    /// player's screen is behind its server by is the time a game's is.
+    /// </summary>
+    private void RealTimeFrames(Func<bool> done)
+    {
+        var clock = Stopwatch.StartNew();
+        for (int taken = 1; !done(); taken++)
+        {
+            foreach ((World world, Schedule schedule) in (ReadOnlySpan<(World, Schedule)>)[(_server, _serving), (_player, _playing)])
+            {
+                BeginFrame.Invoke(world.Network, null);
+                schedule.RunFixed(Step);
+                EndFrame.Invoke(world.Network, null);
+                world.RunBevyFrame();
+                world.Tick();
+            }
+
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), "it never came");
+            Thread.Sleep(TimeSpan.FromSeconds(Math.Max(0.0, (taken * Step) - clock.Elapsed.TotalSeconds)));
+        }
+    }
+
     /// <summary>The player's copy of the server's instance of <paramref name="prefab"/>, told apart by its components.</summary>
     private static ulong? Copy(World world, string prefab)
     {
@@ -375,7 +509,8 @@ public sealed class NetworkedTests : IDisposable
                 IReadOnlyCollection<ComponentId> has = world.ComponentsOf(entity);
                 bool character = has.Contains(world.Component<CharacterController3D>().Id);
                 bool strides = has.Contains(world.Component<TestStride>().Id);
-                if (prefab switch { Runner => character && strides, Guard => character && !strides, _ => !character })
+                bool body = has.Contains(world.Component<Rigidbody3D>().Id);
+                if (prefab switch { Runner => character && strides, Guard => character && !strides, Gun => !body, _ => body && !character })
                 {
                     return entity;
                 }

@@ -52,6 +52,7 @@
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
 #include <Jolt/Physics/Collision/SimShapeFilter.h>
+#include <Jolt/Physics/Collision/TransformedShape.h>
 #include <Jolt/Physics/Constraints/DistanceConstraint.h>
 #include <Jolt/Physics/Constraints/FixedConstraint.h>
 #include <Jolt/Physics/Constraints/HingeConstraint.h>
@@ -178,6 +179,15 @@ enum : uint32_t
 {
     ABYSS_JOLT_HIT_TRIGGERS = 1,
     ABYSS_JOLT_START_INSIDE = 2,
+};
+
+// A body a player saw elsewhere than it is: where it is now, turned by turn about the world's origin and
+// then moved by shift, is where the player saw it. What a query asks as a player saw the world.
+struct abyss_jolt_seen
+{
+    uint32_t body;
+    abyss_jolt_vec3 shift;
+    abyss_jolt_quat turn;
 };
 
 // What a step left of a body.
@@ -1605,17 +1615,94 @@ private:
     uint32_t mMask;
 };
 
-// Triggers, where a query finds them.
+// The bodies a player saw elsewhere than they are, in the order of their ids: a query asks of each where
+// the player saw it, and not where it is.
+class AbyssSeenBodies
+{
+public:
+    AbyssSeenBodies(const abyss_jolt_seen *seen, int32_t count)
+    {
+        if (seen != nullptr && count > 0)
+        {
+            mSeen.assign(seen, seen + count);
+            std::sort(mSeen.begin(), mSeen.end(), [](const abyss_jolt_seen &a, const abyss_jolt_seen &b) { return a.body < b.body; });
+        }
+    }
+
+    bool Has(const BodyID &id) const
+    {
+        uint32_t wanted = id.GetIndexAndSequenceNumber();
+        return std::binary_search(mSeen.begin(), mSeen.end(), abyss_jolt_seen{wanted, {}, {}},
+                                  [](const abyss_jolt_seen &a, const abyss_jolt_seen &b) { return a.body < b.body; });
+    }
+
+    // Where the player saw a body: its pose now, turned and moved as it says. A body moves whole, every
+    // collider of it with it; a character's inner body, which Jolt keeps upright, turned only as far as
+    // its entity turned since.
+    TransformedShape ShapeOf(const Body &body, const abyss_jolt_seen &seen) const
+    {
+        Quat turn = abyss_quat(seen.turn);
+        RVec3 center = RVec3(turn * Vec3(body.GetCenterOfMassPosition())) + RVec3(abyss_vec3(seen.shift));
+        return TransformedShape(center, (turn * body.GetRotation()).Normalized(), body.GetShape(), body.GetID());
+    }
+
+    // The shape of a body where the player saw it, where the player saw it: false where it is not seen.
+    bool Find(const BodyLockInterfaceNoLock &locks, const BodyID &id, TransformedShape &shape) const
+    {
+        for (const abyss_jolt_seen &seen : mSeen)
+        {
+            if (seen.body == id.GetIndexAndSequenceNumber())
+            {
+                const Body *body = locks.TryGetBody(id);
+                if (body == nullptr)
+                {
+                    return false;
+                }
+
+                shape = ShapeOf(*body, seen);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    std::vector<abyss_jolt_seen> mSeen;
+};
+
+// Triggers, where a query finds them; a body a player saw elsewhere is asked of where it saw it, alone.
 class AbyssQueryBodies final : public BodyFilter
 {
 public:
-    explicit AbyssQueryBodies(bool triggers) : mTriggers(triggers) { }
+    explicit AbyssQueryBodies(bool triggers, const AbyssSeenBodies *seen = nullptr) : mTriggers(triggers), mSeen(seen) { }
 
-    bool ShouldCollideLocked(const Body &inBody) const override { return mTriggers || !inBody.IsSensor(); }
+    bool ShouldCollideLocked(const Body &inBody) const override { return Finds(inBody) && (mSeen == nullptr || !mSeen->Has(inBody.GetID())); }
+
+    // Whether a query finds the body wherever it is.
+    bool Finds(const Body &inBody) const { return mTriggers || !inBody.IsSensor(); }
 
 private:
     bool mTriggers;
+    const AbyssSeenBodies *mSeen;
 };
+
+// Asks ask of each body a player saw elsewhere that the query finds, its shape where the player saw it.
+template <class Ask>
+static void abyss_ask_seen(AbyssWorld &world, const AbyssSeenBodies &seen, const AbyssQueryLayers &layers, const AbyssQueryBodies &bodies, Ask ask)
+{
+    const BodyLockInterfaceNoLock &locks = world.system.GetBodyLockInterfaceNoLock();
+    for (const abyss_jolt_seen &entry : seen.mSeen)
+    {
+        const Body *body = locks.TryGetBody(BodyID(entry.body));
+        if (body == nullptr || !body->IsInBroadPhase() || !layers.ShouldCollide(body->GetObjectLayer()) || !bodies.Finds(*body))
+        {
+            continue;
+        }
+
+        const TransformedShape shape = seen.ShapeOf(*body, entry);
+        ask(shape);
+    }
+}
 
 // Each collider on a layer of the mask: what a body on several layers is asked of part by part. A
 // mesh's triangles, shared, say no collider, but a query is asked of the scaled shape above them first.
@@ -1660,21 +1747,29 @@ static void abyss_hit_of(AbyssWorld &world, const BodyID &id, const SubShapeID &
 // A ray from an origin along a translation: the nearest hit (all 0), or every hit, nearest first (all
 // 1), into hits as many as there is room for: how many there are. A ray that starts inside a collider
 // hits it there, at no distance, or passes over it to what is beyond.
+// Bodies in seen are hit where a player saw them, not where they are.
 ABYSS_JOLT_API int32_t abyss_jolt_cast_ray(AbyssWorld *world, const abyss_jolt_vec3 *origin, const abyss_jolt_vec3 *translation, uint32_t mask, uint32_t flags,
-                                          abyss_jolt_hit *hits, int32_t capacity, int32_t all)
+                                          const abyss_jolt_seen *seen, int32_t seen_count, abyss_jolt_hit *hits, int32_t capacity, int32_t all)
 {
     RRayCast ray(RVec3(abyss_vec3(*origin)), abyss_vec3(*translation));
     RayCastSettings settings;
     settings.SetBackFaceMode(EBackFaceMode::IgnoreBackFaces);
     settings.mTreatConvexAsSolid = (flags & ABYSS_JOLT_START_INSIDE) != 0;
+    AbyssSeenBodies elsewhere(seen, seen_count);
     AbyssQueryLayers layers(*world, mask);
-    AbyssQueryBodies bodies((flags & ABYSS_JOLT_HIT_TRIGGERS) != 0);
+    AbyssQueryBodies bodies((flags & ABYSS_JOLT_HIT_TRIGGERS) != 0, &elsewhere);
     AbyssQueryShapes shapes(mask);
     const NarrowPhaseQuery &query = world->system.GetNarrowPhaseQueryNoLock();
 
     auto fill = [&](const RayCastResult &result, abyss_jolt_hit &hit) {
         RVec3 point = ray.GetPointOnRay(result.mFraction);
         Vec3 normal = Vec3::sZero();
+        TransformedShape there;
+        if (result.mFraction > 0.0f && elsewhere.Find(world->system.GetBodyLockInterfaceNoLock(), result.mBodyID, there))
+        {
+            normal = there.GetWorldSpaceSurfaceNormal(result.mSubShapeID2, point);
+        }
+        else
         {
             BodyLockRead lock(world->system.GetBodyLockInterfaceNoLock(), result.mBodyID);
             if (lock.Succeeded() && result.mFraction > 0.0f)
@@ -1690,6 +1785,7 @@ ABYSS_JOLT_API int32_t abyss_jolt_cast_ray(AbyssWorld *world, const abyss_jolt_v
     {
         ClosestHitCollisionCollector<CastRayCollector> collector;
         query.CastRay(ray, settings, collector, BroadPhaseLayerFilter(), layers, bodies, shapes);
+        abyss_ask_seen(*world, elsewhere, layers, bodies, [&](const TransformedShape &shape) { shape.CastRay(ray, settings, collector, shapes); });
         if (!collector.HadHit() || capacity < 1)
         {
             return collector.HadHit() ? 1 : 0;
@@ -1701,6 +1797,7 @@ ABYSS_JOLT_API int32_t abyss_jolt_cast_ray(AbyssWorld *world, const abyss_jolt_v
 
     AllHitCollisionCollector<CastRayCollector> collector;
     query.CastRay(ray, settings, collector, BroadPhaseLayerFilter(), layers, bodies, shapes);
+    abyss_ask_seen(*world, elsewhere, layers, bodies, [&](const TransformedShape &shape) { shape.CastRay(ray, settings, collector, shapes); });
     collector.Sort();
     int32_t count = int32_t(collector.mHits.size());
     for (int32_t at = 0; at < count && at < capacity; ++at)
@@ -1764,8 +1861,10 @@ private:
 
 // A shape, where it is and how it is turned, swept along a translation: the nearest hit, false where it
 // meets nothing. One that starts inside a collider hits it there, at no distance, or passes over it.
+// Bodies in seen are met where a player saw them, not where they are.
 ABYSS_JOLT_API int32_t abyss_jolt_cast_shape(AbyssWorld *world, int32_t kind, const abyss_jolt_vec3 *size, const abyss_jolt_vec3 *position, const abyss_jolt_quat *rotation,
-                                            const abyss_jolt_vec3 *translation, uint32_t mask, uint32_t flags, abyss_jolt_hit *hit)
+                                            const abyss_jolt_vec3 *translation, uint32_t mask, uint32_t flags, const abyss_jolt_seen *seen, int32_t seen_count,
+                                            abyss_jolt_hit *hit)
 {
     RefConst<Shape> shape = abyss_query_shape(kind, *size);
     RMat44 transform = RMat44::sRotationTranslation(abyss_quat(*rotation), RVec3(abyss_vec3(*position)));
@@ -1783,11 +1882,13 @@ ABYSS_JOLT_API int32_t abyss_jolt_cast_shape(AbyssWorld *world, int32_t kind, co
     // The whole shape swept, its corners square, not its rounded inside with its radius added after.
     settings.mUseShrunkenShapeAndConvexRadius = false;
     settings.mReturnDeepestPoint = true;
+    AbyssSeenBodies elsewhere(seen, seen_count);
     AbyssQueryLayers layers(*world, mask);
-    AbyssQueryBodies bodies((flags & ABYSS_JOLT_HIT_TRIGGERS) != 0);
+    AbyssQueryBodies bodies((flags & ABYSS_JOLT_HIT_TRIGGERS) != 0, &elsewhere);
     AbyssQueryShapes shapes(mask);
     AbyssClosestCast collector((flags & ABYSS_JOLT_START_INSIDE) != 0);
     world->system.GetNarrowPhaseQueryNoLock().CastShape(cast, settings, RVec3::sZero(), collector, BroadPhaseLayerFilter(), layers, bodies, shapes);
+    abyss_ask_seen(*world, elsewhere, layers, bodies, [&](const TransformedShape &there) { there.CastShape(cast, settings, RVec3::sZero(), collector, shapes); });
     if (!collector.mHad)
     {
         return 0;
@@ -1801,11 +1902,13 @@ ABYSS_JOLT_API int32_t abyss_jolt_cast_shape(AbyssWorld *world, int32_t kind, co
 
 // The bodies whose colliders are at a point (kind 3), or in or touching a shape where it is, into
 // entities as many as there is room for, a body once for each collider found: how many there are.
+// Bodies in seen are found where a player saw them, not where they are.
 ABYSS_JOLT_API int32_t abyss_jolt_overlap(AbyssWorld *world, int32_t kind, const abyss_jolt_vec3 *size, const abyss_jolt_vec3 *position, const abyss_jolt_quat *rotation,
-                                         uint32_t mask, uint32_t flags, uint64_t *entities, int32_t capacity)
+                                         uint32_t mask, uint32_t flags, const abyss_jolt_seen *seen, int32_t seen_count, uint64_t *entities, int32_t capacity)
 {
+    AbyssSeenBodies elsewhere(seen, seen_count);
     AbyssQueryLayers layers(*world, mask);
-    AbyssQueryBodies bodies((flags & ABYSS_JOLT_HIT_TRIGGERS) != 0);
+    AbyssQueryBodies bodies((flags & ABYSS_JOLT_HIT_TRIGGERS) != 0, &elsewhere);
     AbyssQueryShapes shapes(mask);
     const NarrowPhaseQuery &query = world->system.GetNarrowPhaseQueryNoLock();
     std::vector<BodyID> found;
@@ -1813,6 +1916,7 @@ ABYSS_JOLT_API int32_t abyss_jolt_overlap(AbyssWorld *world, int32_t kind, const
     {
         AllHitCollisionCollector<CollidePointCollector> collector;
         query.CollidePoint(RVec3(abyss_vec3(*position)), collector, BroadPhaseLayerFilter(), layers, bodies, shapes);
+        abyss_ask_seen(*world, elsewhere, layers, bodies, [&](const TransformedShape &there) { there.CollidePoint(RVec3(abyss_vec3(*position)), collector, shapes); });
         for (const CollidePointResult &result : collector.mHits)
         {
             found.push_back(result.mBodyID);
@@ -1826,6 +1930,8 @@ ABYSS_JOLT_API int32_t abyss_jolt_overlap(AbyssWorld *world, int32_t kind, const
         settings.mBackFaceMode = EBackFaceMode::IgnoreBackFaces;
         AllHitCollisionCollector<CollideShapeCollector> collector;
         query.CollideShape(shape, Vec3::sOne(), transform, settings, RVec3::sZero(), collector, BroadPhaseLayerFilter(), layers, bodies, shapes);
+        abyss_ask_seen(*world, elsewhere, layers, bodies,
+                       [&](const TransformedShape &there) { there.CollideShape(shape, Vec3::sOne(), transform, settings, RVec3::sZero(), collector, shapes); });
         for (const CollideShapeResult &result : collector.mHits)
         {
             found.push_back(result.mBodyID2);

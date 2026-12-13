@@ -211,7 +211,7 @@ public sealed class Physics3D
     /// <param name="distance">How far it goes, in meters; as far as there is, left out.</param>
     /// <param name="layers">The layers whose colliders it can hit; every layer, left out.</param>
     public RaycastHit3D? Raycast(Vector3 origin, Vector3 direction, float distance = float.PositiveInfinity, LayerMask? layers = null) =>
-        Along(direction, distance, out Vector3 translation) ? _physics.CastRay(origin, translation, Mask(layers)) : null;
+        RaycastAsSeen(origin, direction, distance, layers, []);
 
     /// <summary>
     /// Every body a ray hits within <paramref name="distance"/> meters on <paramref name="layers"/>,
@@ -219,7 +219,7 @@ public sealed class Physics3D
     /// </summary>
     /// <inheritdoc cref="Raycast" path="/param"/>
     public RaycastHit3D[] RaycastAll(Vector3 origin, Vector3 direction, float distance = float.PositiveInfinity, LayerMask? layers = null) =>
-        Along(direction, distance, out Vector3 translation) ? _physics.CastRayAll(origin, translation, Mask(layers)) : [];
+        RaycastAllAsSeen(origin, direction, distance, layers, []);
 
     /// <summary>
     /// What a ball of <paramref name="radius"/> swept from <paramref name="origin"/> along
@@ -233,9 +233,7 @@ public sealed class Physics3D
     /// <param name="distance">How far it goes, in meters; as far as there is, left out.</param>
     /// <param name="layers">The layers whose colliders it can meet; every layer, left out.</param>
     public RaycastHit3D? SphereCast(Vector3 origin, float radius, Vector3 direction, float distance = float.PositiveInfinity, LayerMask? layers = null) =>
-        Along(direction, distance, out Vector3 translation)
-            ? _physics.CastShape(Jolt.PartKind.Sphere, new Vector3(MathF.Abs(radius), 0f, 0f), origin, Quaternion.Identity, translation, Mask(layers))
-            : null;
+        SphereCastAsSeen(origin, radius, direction, distance, layers, []);
 
     /// <summary>
     /// What a box of <paramref name="size"/>, turned by <paramref name="rotation"/>, swept from
@@ -248,9 +246,7 @@ public sealed class Physics3D
     /// <param name="distance">How far it goes, in meters; as far as there is, left out.</param>
     /// <param name="layers">The layers whose colliders it can meet; every layer, left out.</param>
     public RaycastHit3D? BoxCast(Vector3 origin, Vector3 size, Quaternion rotation, Vector3 direction, float distance = float.PositiveInfinity, LayerMask? layers = null) =>
-        Along(direction, distance, out Vector3 translation)
-            ? _physics.CastShape(Jolt.PartKind.Box, Vector3.Abs(size) / 2f, origin, Turn(rotation), translation, Mask(layers))
-            : null;
+        BoxCastAsSeen(origin, size, rotation, direction, distance, layers, []);
 
     /// <summary>
     /// What a capsule of <paramref name="radius"/> and <paramref name="height"/> end to end, upright
@@ -265,29 +261,25 @@ public sealed class Physics3D
     /// <param name="distance">How far it goes, in meters; as far as there is, left out.</param>
     /// <param name="layers">The layers whose colliders it can meet; every layer, left out.</param>
     public RaycastHit3D? CapsuleCast(Vector3 origin, float radius, float height, Quaternion rotation, Vector3 direction, float distance = float.PositiveInfinity, LayerMask? layers = null) =>
-        Along(direction, distance, out Vector3 translation)
-            ? _physics.CastShape(Jolt.PartKind.Capsule, Capsule(radius, height), origin, Turn(rotation), translation, Mask(layers))
-            : null;
+        CapsuleCastAsSeen(origin, radius, height, rotation, direction, distance, layers, []);
 
     /// <summary>The bodies whose colliders on <paramref name="layers"/> are at <paramref name="point"/>, each once.</summary>
     /// <param name="point">Where, in world space.</param>
     /// <param name="layers">The layers whose colliders are found; every layer, left out.</param>
-    public ulong[] OverlapPoint(Vector3 point, LayerMask? layers = null) => _physics.Overlap(3, default, point, Quaternion.Identity, Mask(layers));
+    public ulong[] OverlapPoint(Vector3 point, LayerMask? layers = null) => OverlapPointAsSeen(point, layers, []);
 
     /// <summary>The bodies whose colliders on <paramref name="layers"/> are in or touch a ball, each once.</summary>
     /// <param name="center">The ball's middle, in world space.</param>
     /// <param name="radius">Its radius, in meters.</param>
     /// <param name="layers">The layers whose colliders are found; every layer, left out.</param>
-    public ulong[] OverlapSphere(Vector3 center, float radius, LayerMask? layers = null) =>
-        _physics.Overlap((int)Jolt.PartKind.Sphere, new Vector3(MathF.Abs(radius), 0f, 0f), center, Quaternion.Identity, Mask(layers));
+    public ulong[] OverlapSphere(Vector3 center, float radius, LayerMask? layers = null) => OverlapSphereAsSeen(center, radius, layers, []);
 
     /// <summary>The bodies whose colliders on <paramref name="layers"/> are in or touch a box, each once.</summary>
     /// <param name="center">The box's middle, in world space.</param>
     /// <param name="size">How wide, high and deep it is, in meters.</param>
     /// <param name="rotation">How it is turned; not at all, left out.</param>
     /// <param name="layers">The layers whose colliders are found; every layer, left out.</param>
-    public ulong[] OverlapBox(Vector3 center, Vector3 size, Quaternion? rotation = null, LayerMask? layers = null) =>
-        _physics.Overlap((int)Jolt.PartKind.Box, Vector3.Abs(size) / 2f, center, Turn(rotation ?? Quaternion.Identity), Mask(layers));
+    public ulong[] OverlapBox(Vector3 center, Vector3 size, Quaternion? rotation = null, LayerMask? layers = null) => OverlapBoxAsSeen(center, size, rotation, layers, []);
 
     /// <summary>The bodies whose colliders on <paramref name="layers"/> are in or touch a capsule, each once.</summary>
     /// <param name="center">The capsule's middle, in world space.</param>
@@ -296,7 +288,59 @@ public sealed class Physics3D
     /// <param name="rotation">How it is turned from upright; not at all, left out.</param>
     /// <param name="layers">The layers whose colliders are found; every layer, left out.</param>
     public ulong[] OverlapCapsule(Vector3 center, float radius, float height, Quaternion? rotation = null, LayerMask? layers = null) =>
-        _physics.Overlap((int)Jolt.PartKind.Capsule, Capsule(radius, height), center, Turn(rotation ?? Quaternion.Identity), Mask(layers));
+        OverlapCapsuleAsSeen(center, radius, height, rotation, layers, []);
+
+    /// <summary>
+    /// The same queries as a player saw the world as they set their inputs for the step being taken: each entity the
+    /// server's network says they saw elsewhere (<see cref="NetServer.SeenBy"/>), with every collider of its bodies, is
+    /// found where they saw it, and the rest where it is. What a server checks a player's shot with, so it hits what was
+    /// under their crosshair on their screen. The same as these queries where the game does not serve, and for a host's
+    /// own player.
+    /// </summary>
+    /// <remarks>
+    /// Nothing in the world moves: each query asks of each body where it was seen. Ask from a fixed system: a player's
+    /// inputs say which moment of the server they saw, so a game whose controls cross as a component marked
+    /// <see cref="NetInputAttribute"/> has one, and a game with none has none. The first query of a step for a player
+    /// reaches the world, which a parallel slice may not: there, ask only for a player a system before it asked about.
+    /// </remarks>
+    /// <param name="player">Who.</param>
+    public SeenPhysics3D AsSeenBy(NetPlayer player) => new(this, player);
+
+    /// <summary>Where <paramref name="player"/> saw the server's entities, empty where nowhere else; see <see cref="NetServer.SeenBy"/>.</summary>
+    internal ReadOnlySpan<NetSeen> SeenBy(NetPlayer player) => _world.Network.Server.SeenBy(player);
+
+    internal RaycastHit3D? RaycastAsSeen(Vector3 origin, Vector3 direction, float distance, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        Along(direction, distance, out Vector3 translation) ? _physics.CastRay(origin, translation, Mask(layers), seen) : null;
+
+    internal RaycastHit3D[] RaycastAllAsSeen(Vector3 origin, Vector3 direction, float distance, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        Along(direction, distance, out Vector3 translation) ? _physics.CastRayAll(origin, translation, Mask(layers), seen) : [];
+
+    internal RaycastHit3D? SphereCastAsSeen(Vector3 origin, float radius, Vector3 direction, float distance, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        Along(direction, distance, out Vector3 translation)
+            ? _physics.CastShape(Jolt.PartKind.Sphere, new Vector3(MathF.Abs(radius), 0f, 0f), origin, Quaternion.Identity, translation, Mask(layers), seen)
+            : null;
+
+    internal RaycastHit3D? BoxCastAsSeen(Vector3 origin, Vector3 size, Quaternion rotation, Vector3 direction, float distance, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        Along(direction, distance, out Vector3 translation)
+            ? _physics.CastShape(Jolt.PartKind.Box, Vector3.Abs(size) / 2f, origin, Turn(rotation), translation, Mask(layers), seen)
+            : null;
+
+    internal RaycastHit3D? CapsuleCastAsSeen(Vector3 origin, float radius, float height, Quaternion rotation, Vector3 direction, float distance, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        Along(direction, distance, out Vector3 translation)
+            ? _physics.CastShape(Jolt.PartKind.Capsule, Capsule(radius, height), origin, Turn(rotation), translation, Mask(layers), seen)
+            : null;
+
+    internal ulong[] OverlapPointAsSeen(Vector3 point, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        _physics.Overlap(3, default, point, Quaternion.Identity, Mask(layers), seen);
+
+    internal ulong[] OverlapSphereAsSeen(Vector3 center, float radius, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        _physics.Overlap((int)Jolt.PartKind.Sphere, new Vector3(MathF.Abs(radius), 0f, 0f), center, Quaternion.Identity, Mask(layers), seen);
+
+    internal ulong[] OverlapBoxAsSeen(Vector3 center, Vector3 size, Quaternion? rotation, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        _physics.Overlap((int)Jolt.PartKind.Box, Vector3.Abs(size) / 2f, center, Turn(rotation ?? Quaternion.Identity), Mask(layers), seen);
+
+    internal ulong[] OverlapCapsuleAsSeen(Vector3 center, float radius, float height, Quaternion? rotation, LayerMask? layers, ReadOnlySpan<NetSeen> seen) =>
+        _physics.Overlap((int)Jolt.PartKind.Capsule, Capsule(radius, height), center, Turn(rotation ?? Quaternion.Identity), Mask(layers), seen);
 
     /// <summary>The Jolt world and its bodies, which this asks of.</summary>
     internal PhysicsWorld3D Bodies => _physics;

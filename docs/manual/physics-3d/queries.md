@@ -107,9 +107,20 @@ Queries see the world as the last step left it. An entity created or moved since
 - Queries find triggers unless **Queries Hit Triggers** is off in the [Physics 3D settings](bodies.md#physics-3d-settings).
 - A cast that starts inside a collider hits it at distance 0. With **Queries Start In Colliders** off, it skips that collider, so a ray down from a body's center finds what's under the body.
 
+## As a player saw it
+
+In a networked game, a server checks a player's shot against the world as that player's screen showed it: `physics.AsSeenBy(player)` has the same queries, and finds each networked entity where the player saw it, every collider of its body with it. Nothing in the world moves. See [Hits where the player saw them](../multiplayer/replication.md#hits-where-the-player-saw-them).
+
+```csharp
+if (physics.AsSeenBy(shooter).Raycast(muzzle, aim, 100f) is { } hit)
+{
+    // hit.Entity was under the shooter's crosshair on their screen.
+}
+```
+
 ## See also
 
 - [Bodies and colliders](bodies.md)
 - [Characters](characters.md)
 - [Layers](../scripting/layers.md)
-- Scripting API: [Physics3D](../../api/abyss.physics3d.physics3d.md), [Collision3D](../../api/abyss.physics3d.collision3d.md), [Trigger3D](../../api/abyss.physics3d.trigger3d.md), [RaycastHit3D](../../api/abyss.physics3d.raycasthit3d.md), [LayerMask](../../api/abyss.core.layermask.md)
+- Scripting API: [Physics3D](../../api/abyss.physics3d.physics3d.md), [SeenPhysics3D](../../api/abyss.physics3d.seenphysics3d.md), [Collision3D](../../api/abyss.physics3d.collision3d.md), [Trigger3D](../../api/abyss.physics3d.trigger3d.md), [RaycastHit3D](../../api/abyss.physics3d.raycasthit3d.md), [LayerMask](../../api/abyss.core.layermask.md)
