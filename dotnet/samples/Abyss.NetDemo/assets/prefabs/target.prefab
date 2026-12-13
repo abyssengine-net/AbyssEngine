@@ -1,0 +1,45 @@
+{
+  "abyssScene": 1,
+  "assets": [
+    {
+      "name": "Cube",
+      "kind": "mesh"
+    },
+    {
+      "name": "paint",
+      "kind": "material",
+      "color": [
+        0.9,
+        0.25,
+        0.2,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.5
+    }
+  ],
+  "entities": [
+    {
+      "id": 1,
+      "name": "Target",
+      "mesh": "Cube",
+      "material": "paint",
+      "transform": {
+        "scale.x": 0.8,
+        "scale.y": 0.8,
+        "scale.z": 0.8
+      },
+      "components": {
+        "Networked": {},
+        "Abyss.NetDemo.Target": {
+          "Reach": 4,
+          "Speed": 3
+        },
+        "Abyss.Physics3D.Rigidbody3D": {
+          "Type": 1
+        },
+        "Abyss.Physics3D.BoxCollider3D": {}
+      }
+    }
+  ]
+}

@@ -18,6 +18,15 @@ public partial struct Field
 
     /// <summary>The mark each player puts over its own dot, there alone.</summary>
     public PrefabRef MyDot;
+
+    /// <summary>What the dots shoot at: networked, and slid back and forth by the server.</summary>
+    public PrefabRef Target;
+
+    /// <summary>What each player shows where a shot hit the target, for a moment.</summary>
+    public PrefabRef Spark;
+
+    /// <summary>The camera the pointer aims through.</summary>
+    public EntityRef Camera;
 }
 
 /// <summary>Which way a player steers its dot, set each step: the server moves every dot by its owner's, and the owner's game its own at once.</summary>
@@ -30,6 +39,32 @@ public partial struct Steer
 
     /// <summary>Whether Space was pressed since the step before: the dot jumps, standing.</summary>
     public bool Jump;
+
+    /// <summary>Whether the left button was pressed since the step before: the dot shoots along <see cref="Aim"/>.</summary>
+    public bool Fire;
+
+    /// <summary>Which way the dot shoots, level, toward what was under the pointer.</summary>
+    public Vector3 Aim;
+}
+
+/// <summary>What the server slides back and forth along X, for the dots to shoot at.</summary>
+[AbyssComponent]
+[StructLayout(LayoutKind.Sequential)]
+public partial struct Target
+{
+    /// <summary>How far either way of the middle it goes, in meters.</summary>
+    public float Reach;
+
+    /// <summary>How fast, in meters a second.</summary>
+    public float Speed;
+}
+
+/// <summary>Where a dot's shot hit the target, as the shooter saw it: the server tells every player.</summary>
+[NetMessage]
+public partial struct Hit
+{
+    /// <summary>Where, in the world.</summary>
+    public Vector3 Point;
 }
 
 /// <summary>A part of a dot the server swings around it: a networked part of a networked prefab, so every player sees it swing.</summary>
@@ -45,7 +80,9 @@ public partial struct Spin
 /// Players on one field, each a dot: a Physics 3D character, walled in. The server builds a dot for each player who joins
 /// and gives it to them; each player steers its own, which moves at once on its screen and on the server by the same
 /// steering a moment later, and replication shows every dot to every player. Space jumps. T, on a player, puts its own
-/// dot aside where the server has it not, and the server puts it back: a correction, drawn sliding back. H hosts - in a
+/// dot aside where the server has it not, and the server puts it back: a correction, drawn sliding back. A click shoots
+/// from a player's dot toward the pointer at the target the server slides along, and the server checks the shot where
+/// the player saw the target, however far behind the server their screen is: a spark shows the hit to everyone. H hosts - in a
 /// browser, which cannot listen, through the relay - R hosts through the relay, listed as a lobby, J joins this machine,
 /// Q joins the fullest lobby with room, Esc stops; or <c>--host</c>, <c>--serve</c>, <c>--join address</c>,
 /// <c>--relay</c> and <c>--code code</c> on the command line, which the engine takes itself. The relay and the lobbies
@@ -62,13 +99,31 @@ public sealed class Dots : IPlugin
     /// <summary>How far T puts a player's own dot aside, in meters: less than the 2 past which a correction is drawn at once, so it slides back.</summary>
     private const float Aside = 1.5f;
 
+    /// <summary>How far a shot goes, in meters: across the field.</summary>
+    private const float Range = 20f;
+
+    /// <summary>How far from a dot's middle a shot starts, in meters: past its own sphere, 0.3 in radius.</summary>
+    private const float Muzzle = 0.35f;
+
+    /// <summary>How long a spark shows, in seconds.</summary>
+    private const float SparkSeconds = 0.4f;
+
     /// <summary>The server's: each player's dot.</summary>
     private readonly Dictionary<NetPlayer, ulong> _dots = [];
 
     private World _world = null!;
     private PrefabId _dot;
     private PrefabId _myDot;
+    private PrefabId _targetPrefab;
+    private PrefabId _spark;
+    private ulong _camera;
     private bool _loaded;
+
+    /// <summary>The server's: the target.</summary>
+    private ulong _target;
+
+    /// <summary>Each spark shown, with when it goes.</summary>
+    private readonly List<(ulong Spark, double Until)> _sparks = [];
 
     /// <summary>This player's own dot, marked.</summary>
     private ulong _marked;
@@ -88,6 +143,9 @@ public sealed class Dots : IPlugin
         schedule.Input.Add("Steer my dot", [], SteerMyDot);
         SystemId move = schedule.Fixed.Add("Move the dots", [_world.Component<Steer>().Read(), _world.Component<CharacterController3D>().Read(), _world.Component<Rigidbody3D>().Write()], MoveTheDots);
         schedule.Fixed.Predict(move);
+        schedule.Fixed.Add("Slide the target", [_world.Component<Target>().Read(), _world.Transform().Read(), _world.Component<Rigidbody3D>().Write()], SlideTheTarget);
+        schedule.Fixed.Add("Shoot", [_world.Component<Steer>().Read(), _world.Networked().Read(), _world.Transform().Read()], Shoot);
+        schedule.Add("Show the hits", [], ShowTheHits, structural: StructuralAccess.Everything);
         schedule.Add("Put my dot aside", [_world.Networked().Read(), _world.Transform().Write()], PutMyDotAside);
         schedule.Add("Swing the pointers", [_world.Component<Spin>().Read(), _world.Transform().Write()], Swing);
         schedule.AddFlow("Join a lobby", JoinALobby);
@@ -157,6 +215,9 @@ public sealed class Dots : IPlugin
             {
                 _dot = context.Assets.LoadPrefab(fields[0].Dot);
                 _myDot = context.Assets.LoadPrefab(fields[0].MyDot);
+                _targetPrefab = context.Assets.LoadPrefab(fields[0].Target);
+                _spark = context.Assets.LoadPrefab(fields[0].Spark);
+                _camera = fields[0].Camera.Entity;
                 _loaded = true;
             }
         }
@@ -203,6 +264,12 @@ public sealed class Dots : IPlugin
                 Forget(context, left.Player);
             }
 
+            // The target, once, across the field from where the dots drop.
+            if (_target == 0)
+            {
+                _target = context.Commands.Instantiate(_targetPrefab, new Vector3(0f, 0.4f, -3f), Quaternion.Identity);
+            }
+
             // Each dropped onto the field in a place of its own along X, as two characters made in one place are
             // caught in each other.
             IReadOnlyList<NetPlayer> players = network.Server.Players;
@@ -217,11 +284,17 @@ public sealed class Dots : IPlugin
                 }
             }
         }
-        else if (!network.IsServer && _dots.Count > 0)
+        else if (!network.IsServer && (_dots.Count > 0 || _target != 0))
         {
             foreach (NetPlayer player in _dots.Keys.ToList())
             {
                 Forget(context, player);
+            }
+
+            if (_target != 0)
+            {
+                context.Commands.Despawn(_target);
+                _target = 0;
             }
         }
 
@@ -276,11 +349,112 @@ public sealed class Dots : IPlugin
         }
     }
 
-    /// <summary>A player steers its own dot each step, by the keys; the engine sends it to the server.</summary>
+    /// <summary>A player steers its own dot each step, by the keys, and shoots by the left button; the engine sends it to the server.</summary>
     private void SteerMyDot(SystemContext context)
     {
         InputState input = _world.ReadInput();
-        context.Network.SetInput(new Steer { Move = Way(input), Jump = input.WasPressed(Key.Space) });
+        Vector3 aim = (input.MousePressed & MouseButtons.Left) != 0 ? AimOf(input) : Vector3.Zero;
+        context.Network.SetInput(new Steer { Move = Way(input), Jump = input.WasPressed(Key.Space), Fire = aim != Vector3.Zero, Aim = aim });
+    }
+
+    /// <summary>Which way this player's dot shoots: level, toward where the pointer's ray crosses the height of its middle.</summary>
+    private Vector3 AimOf(InputState input)
+    {
+        if (_marked == 0 || _camera == 0 || !input.CursorInWindow
+            || _world.ScreenRay(_camera, new Vector2(input.CursorX, input.CursorY)) is not { } ray
+            || _world.ReadTransform(_marked) is not { } mine
+            || MathF.Abs(ray.Direction.Y) < 1e-4f)
+        {
+            return Vector3.Zero;
+        }
+
+        Vector3 at = ray.Origin + (ray.Direction * ((mine.TranslationY - ray.Origin.Y) / ray.Direction.Y));
+        var way = new Vector3(at.X - mine.TranslationX, 0f, at.Z - mine.TranslationZ);
+        return way.LengthSquared() > 1e-6f ? Vector3.Normalize(way) : Vector3.Zero;
+    }
+
+    /// <summary>The server slides each target back and forth along X, turning at its reach; a player's copy is where the server has it.</summary>
+    private static void SlideTheTarget(SystemContext context)
+    {
+        if (context.Network.IsClient && !context.Network.IsServer)
+        {
+            return;
+        }
+
+        foreach (Chunk chunk in context.Chunks)
+        {
+            ReadOnlySpan<Target> targets = chunk.GetReadOnlySpan<Target>(0);
+            ReadOnlySpan<Transform> placed = chunk.GetReadOnlySpan<Transform>(1);
+            Span<Rigidbody3D> bodies = chunk.GetSpan<Rigidbody3D>(2);
+            for (int i = 0; i < targets.Length; i++)
+            {
+                float x = placed[i].TranslationX;
+                float going = bodies[i].LinearVelocity.X;
+                if (going == 0f || (x >= targets[i].Reach && going > 0f) || (x <= -targets[i].Reach && going < 0f))
+                {
+                    bodies[i].LinearVelocity.X = x >= targets[i].Reach ? -targets[i].Speed : targets[i].Speed;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The server shoots for each dot whose owner fired: a ray from it along their aim, asked of the world as their screen
+    /// showed it, so it hits the target where they saw it. Where it hits the target, every player is told where.
+    /// </summary>
+    private void Shoot(SystemContext context)
+    {
+        GameNetwork network = context.Network;
+        if (!network.IsServer || _target == 0)
+        {
+            return;
+        }
+
+        Abyss.Physics3D.Physics3D physics = context.Services.Get<Abyss.Physics3D.Physics3D>();
+        foreach (Chunk chunk in context.Chunks)
+        {
+            ReadOnlySpan<Steer> steering = chunk.GetReadOnlySpan<Steer>(0);
+            ReadOnlySpan<Networked> marks = chunk.GetReadOnlySpan<Networked>(1);
+            ReadOnlySpan<Transform> placed = chunk.GetReadOnlySpan<Transform>(2);
+            for (int i = 0; i < steering.Length; i++)
+            {
+                if (!steering[i].Fire)
+                {
+                    continue;
+                }
+
+                Vector3 from = placed[i].Translation + (steering[i].Aim * Muzzle);
+                if (physics.AsSeenBy(marks[i].Owner).Raycast(from, steering[i].Aim, Range) is { } hit && hit.Entity == _target)
+                {
+                    network.Server.SendToAll(new Hit { Point = hit.Point });
+                }
+            }
+        }
+    }
+
+    /// <summary>Each player shows a spark where the server says a shot hit, for a moment.</summary>
+    private void ShowTheHits(SystemContext context)
+    {
+        double now = _world.Time.ElapsedTime;
+        for (int i = _sparks.Count - 1; i >= 0; i--)
+        {
+            if (now >= _sparks[i].Until)
+            {
+                context.Commands.Despawn(_sparks[i].Spark);
+                _sparks.RemoveAt(i);
+            }
+        }
+
+        GameNetwork network = context.Network;
+        if (!_loaded || !network.IsClient || !network.Client.IsConnected)
+        {
+            return;
+        }
+
+        foreach (Hit hit in network.Client.Received<Hit>())
+        {
+            _sparks.Add((context.Commands.Instantiate(_spark, hit.Point, Quaternion.Identity), now + SparkSeconds));
+        }
     }
 
     /// <summary>

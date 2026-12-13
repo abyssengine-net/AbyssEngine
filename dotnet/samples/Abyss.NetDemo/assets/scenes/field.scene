@@ -51,6 +51,7 @@
       }
     },
     {
+      "id": 38069051057472,
       "name": "Main Camera",
       "transform": {
         "translation.y": 10,
@@ -157,6 +158,17 @@
           "MyDot": {
             "prefab": "prefabs/my-dot.prefab",
             "guid": "e6215a2896c212f49e3f2cd6955252e5"
+          },
+          "Target": {
+            "prefab": "prefabs/target.prefab",
+            "guid": "e0d6f0434d39b3ba33a3fc8b74142b08"
+          },
+          "Spark": {
+            "prefab": "prefabs/spark.prefab",
+            "guid": "7ff010b56d3de36f740f90dd290d30b8"
+          },
+          "Camera": {
+            "entity": 38069051057472
           }
         }
       }
