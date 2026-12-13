@@ -2365,10 +2365,25 @@ struct abyss_jolt_character_state
     uint32_t touching;
 };
 
+// What a character does to the bodies it meets: pushes those that move, but not in a step taken again,
+// as the world met it when the step was first taken (CharacterVirtual.cpp:765, the push given only
+// where its settings let a body be pushed).
+class AbyssCharacterContacts final : public CharacterContactListener
+{
+public:
+    bool again = false;
+
+    void OnContactAdded(const CharacterVirtual *, const CharacterContact &, CharacterContactSettings &ioSettings) override { ioSettings.mCanReceiveImpulses = !again; }
+
+    void OnContactPersisted(const CharacterVirtual *, const CharacterContact &, CharacterContactSettings &ioSettings) override { ioSettings.mCanReceiveImpulses = !again; }
+};
+
 // A character of Jolt's, moved by queries rather than stepped, and its inner body, which the world
-// meets as a kinematic body: rays, triggers and other characters find it there.
+// meets as a kinematic body: rays, triggers and other characters find it there. Its contacts are
+// declared first, so they outlast the character told of them.
 struct AbyssCharacter
 {
+    AbyssCharacterContacts contacts;
     Ref<CharacterVirtual> character;
     std::unique_ptr<AbyssCollider> collider;
     uint64_t entity = 0;
@@ -2528,6 +2543,7 @@ ABYSS_JOLT_API AbyssCharacter *abyss_jolt_create_character(AbyssWorld *world, co
     settings.mMass = max(def->mass, 1.0e-3f);
     settings.mMaxStrength = max(def->max_strength, 0.0f);
     made->character = new CharacterVirtual(&settings, RVec3(abyss_vec3(*position)), Quat::sIdentity(), entity, &world->system);
+    made->character->SetListener(&made->contacts);
     world->characters.insert(made.get());
     return made.release();
 }
@@ -2585,24 +2601,6 @@ ABYSS_JOLT_API int32_t abyss_jolt_set_character(AbyssWorld *world, AbyssCharacte
     inner.SetObjectLayer(moved.GetInnerBodyID(), world->LayerOf(1u << character->layer, true));
     inner.InvalidateContactCache(moved.GetInnerBodyID());
     return 1;
-}
-
-// A character put somewhere at once, what it touches found again there.
-ABYSS_JOLT_API void abyss_jolt_place_character(AbyssWorld *world, AbyssCharacter *character, const abyss_jolt_vec3 *position)
-{
-    CharacterVirtual &moved = *character->character;
-    moved.SetPosition(RVec3(abyss_vec3(*position)));
-
-    // There at once, so its inner body is too, and not still moving as the last step left it.
-    if (!moved.GetInnerBodyID().IsInvalid())
-    {
-        world->system.GetBodyInterfaceNoLock().SetLinearAndAngularVelocity(moved.GetInnerBodyID(), Vec3::sZero(), Vec3::sZero());
-    }
-
-    AbyssCharacterLayers layers(*world, character->layer);
-    AbyssCharacterBodies bodies(*world, *character);
-    AbyssCharacterShapes shapes(*world, *character);
-    moved.RefreshContacts(BroadPhaseLayerFilter(), layers, bodies, shapes, world->temp);
 }
 
 // How high over a character's feet a point is.
@@ -2785,17 +2783,91 @@ static void abyss_character_state(AbyssWorld &world, AbyssCharacter &character, 
     state.ground = standing == CharacterBase::EGroundState::OnGround || standing == CharacterBase::EGroundState::OnSteepGround ? ground : 0;
 }
 
+// A character put somewhere at once, what it touches found again there; then what it touches and
+// stands on there, moving at the velocity given.
+ABYSS_JOLT_API void abyss_jolt_place_character(AbyssWorld *world, AbyssCharacter *character, const abyss_jolt_vec3 *position, const abyss_jolt_vec3 *velocity,
+                                              abyss_jolt_character_state *state)
+{
+    CharacterVirtual &moved = *character->character;
+    moved.SetPosition(RVec3(abyss_vec3(*position)));
+
+    // There at once, so its inner body is too, and not still moving as the last step left it.
+    if (!moved.GetInnerBodyID().IsInvalid())
+    {
+        world->system.GetBodyInterfaceNoLock().SetLinearAndAngularVelocity(moved.GetInnerBodyID(), Vec3::sZero(), Vec3::sZero());
+    }
+
+    // Found again where it is, what is near enough to touch is what it stands on and touches
+    // (CharacterVirtual.cpp:1258, UpdateSupportingContact after RefreshContacts).
+    AbyssCharacterLayers layers(*world, character->layer);
+    AbyssCharacterBodies bodies(*world, *character);
+    AbyssCharacterShapes shapes(*world, *character);
+    moved.RefreshContacts(BroadPhaseLayerFilter(), layers, bodies, shapes, world->temp);
+    abyss_character_state(*world, *character, abyss_vec3(*velocity), layers, shapes, *state);
+}
+
+// A character another copy of the game moves, sent where that copy has it by the step's end: its inner
+// body moved there through the step, as a kinematic body is, so what it meets is pushed and what it
+// carries goes with it; then what it touches and stands on there.
+ABYSS_JOLT_API void abyss_jolt_follow_character(AbyssWorld *world, AbyssCharacter *character, const abyss_jolt_vec3 *position, float step,
+                                               abyss_jolt_character_state *state)
+{
+    CharacterVirtual &moved = *character->character;
+    BodyInterface &innerBodies = world->system.GetBodyInterfaceNoLock();
+    BodyID inner = moved.GetInnerBodyID();
+    RVec3 from = RVec3::sZero();
+    Quat fromTurn = Quat::sIdentity();
+    if (!inner.IsInvalid())
+    {
+        innerBodies.GetPositionAndRotation(inner, from, fromTurn);
+    }
+
+    RVec3 was = moved.GetPosition();
+    RVec3 to = RVec3(abyss_vec3(*position));
+    Vec3 moving = step > 0.0f ? Vec3(to - was) / step : Vec3::sZero();
+    moved.SetLinearVelocity(moving);
+    moved.SetPosition(to);
+
+    // SetPosition put the inner body there at once (CharacterVirtual.h:309): back where it was, and
+    // moved there through the step instead, as abyss_jolt_move_character moves it.
+    if (!inner.IsInvalid())
+    {
+        RVec3 there;
+        Quat thereTurn;
+        innerBodies.GetPositionAndRotation(inner, there, thereTurn);
+        innerBodies.SetPositionAndRotation(inner, from, fromTurn, EActivation::DontActivate);
+        innerBodies.MoveKinematic(inner, there, thereTurn, step);
+    }
+
+    AbyssCharacterLayers layers(*world, character->layer);
+    AbyssCharacterBodies bodies(*world, *character);
+    AbyssCharacterShapes shapes(*world, *character);
+    moved.RefreshContacts(BroadPhaseLayerFilter(), layers, bodies, shapes, world->temp);
+    abyss_character_state(*world, *character, moving, layers, shapes, *state);
+}
+
 // A character moved for a step at the velocity given, along what it meets: up a step, kept to the
 // ground going down, pushing what is dynamic in its way, its weight on what it stands on; then what it
-// touches and stands on.
+// touches and stands on. Moved `again`, in a step taken again, it pushes nothing and nothing bears its
+// weight, as the world did both as the step was first taken, and its inner body is put where it goes,
+// still, as no world's step follows.
 ABYSS_JOLT_API void abyss_jolt_move_character(AbyssWorld *world, AbyssCharacter *character, const abyss_jolt_vec3 *velocity, const abyss_jolt_vec3 *gravity,
-                                             float step, abyss_jolt_character_state *state)
+                                             float step, int32_t again, abyss_jolt_character_state *state)
 {
     CharacterVirtual &moved = *character->character;
     Vec3 pull = abyss_vec3(*gravity);
     if (!pull.IsNearZero())
     {
         moved.SetUp(-pull.Normalized());
+    }
+
+    // No push (AbyssCharacterContacts), and no weight: Jolt gives what a character stands on its weight
+    // only where it has a mass (CharacterVirtual.cpp:1474).
+    float mass = moved.GetMass();
+    character->contacts.again = again != 0;
+    if (again != 0)
+    {
+        moved.SetMass(0.0f);
     }
 
     // Where its inner body starts the step, which Jolt puts where the character goes at once and still.
@@ -2847,8 +2919,13 @@ ABYSS_JOLT_API void abyss_jolt_move_character(AbyssWorld *world, AbyssCharacter 
     // Jolt put the inner body where the character went at once, standing still
     // (CharacterVirtual.cpp:172-176, UpdateInnerBodyTransform). It goes back to where it started and is
     // moved there through the coming step instead, at the velocity that takes it there, so a body a joint
-    // holds to it, or one it runs into, meets it moving rather than jumping.
-    if (!inner.IsInvalid())
+    // holds to it, or one it runs into, meets it moving rather than jumping. Moved again, it stays there,
+    // still: the next step moves it on from there.
+    if (!inner.IsInvalid() && again != 0)
+    {
+        innerBodies.SetLinearAndAngularVelocity(inner, Vec3::sZero(), Vec3::sZero());
+    }
+    else if (!inner.IsInvalid())
     {
         RVec3 to;
         Quat toTurn;
@@ -2857,6 +2934,8 @@ ABYSS_JOLT_API void abyss_jolt_move_character(AbyssWorld *world, AbyssCharacter 
         innerBodies.MoveKinematic(inner, to, toTurn, step);
     }
 
+    character->contacts.again = false;
+    moved.SetMass(mass);
     abyss_character_state(*world, *character, moving, layers, shapes, *state);
 }
 

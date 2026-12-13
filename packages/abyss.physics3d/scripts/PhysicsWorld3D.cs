@@ -213,6 +213,13 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     /// <summary>How long a collision step is at most: Jolt's own, a sixtieth of a second; a longer step is cut into as many.</summary>
     private const float CollisionStep = 1f / 60f;
 
+    /// <summary>
+    /// How far a body another copy of the game moves goes in a step before it is put there rather than
+    /// moved there, in meters: as far as the engine slides a predicted copy put right, past which it is
+    /// a teleport.
+    /// </summary>
+    private const float Teleport = 2f;
+
     private readonly Dictionary<ulong, Body> _bodies = [];
     private readonly HashSet<ulong> _seen = [];
     private readonly List<Body> _steered = [];
@@ -249,6 +256,12 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     /// <summary>Each entity with children, and where its Transform puts it: the top of a hierarchy, a body's parent's place reached from.</summary>
     internal Dictionary<ulong, Frame3D> Holders { get; } = [];
 
+    /// <summary>
+    /// Each networked body this copy of the game does not move, as the network system found it this
+    /// step: a Kinematic body where its Transform puts it, written by the network, not by physics.
+    /// </summary>
+    internal HashSet<ulong> Followers { get; } = [];
+
     /// <summary>How many bodies there are: those with a Rigidbody 3D and ground.</summary>
     internal int BodyCount => _bodies.Count;
 
@@ -273,6 +286,10 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     internal void Step(World world, in Physics3DSettings settings, ChunkCollection chunks, float step, Physics3D asked)
     {
         Begin(settings);
+
+        // A player of a server elsewhere runs its steps again, its characters' root motion with them.
+        GameNetwork network = world.Network;
+        _stepped = (world.Time.FixedSteps, network.IsActive && !network.IsServer);
 
         // The world particles meet while the game plays.
         Offer(ParticleColliders3D.Of(world));
@@ -332,6 +349,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         Parents.Clear();
         Holders.Clear();
         Characters.Clear();
+        Followers.Clear();
         Joints.Clear();
         GroundScales.Clear();
         ForgetMeshesUnasked();
@@ -421,6 +439,25 @@ internal sealed partial class PhysicsWorld3D : IDisposable
             }
         }
 
+        // Each body another copy of the game moves sent where the network put it, before the characters
+        // move among them.
+        foreach (Body body in _bodies.Values)
+        {
+            if (!body.Follows)
+            {
+                continue;
+            }
+
+            if (body.Character != 0)
+            {
+                FollowCharacter(body, step);
+            }
+            else
+            {
+                Follow(body, step);
+            }
+        }
+
         MoveCharacters(settings, step);
 
         // Each body's triggers where it is going into the step, found as it is: a sensor of Jolt's put there.
@@ -469,7 +506,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
             ReadOnlySpan<ulong> entities = chunk.Entities;
             for (int row = 0; row < entities.Length; row++)
             {
-                if (_bodies.TryGetValue(entities[row], out Body? body) && body.Type != BodyType3D.Static)
+                if (_bodies.TryGetValue(entities[row], out Body? body) && body.Type != BodyType3D.Static && !body.Follows)
                 {
                     WriteBack(body, ref transforms[row], ref rigidbodies[row]);
                 }
@@ -591,7 +628,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     /// </summary>
     internal bool Interpolate(ulong entity, ref Transform transform, float between)
     {
-        if (!_bodies.TryGetValue(entity, out Body? body) || !body.Interpolate || body.Type == BodyType3D.Static)
+        if (!_bodies.TryGetValue(entity, out Body? body) || !body.Interpolate || body.Type == BodyType3D.Static || body.Follows)
         {
             return false;
         }
@@ -663,8 +700,10 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         Frame3D parent = ParentOf(entity);
         Pose3D pose = parent.Place(PoseOf(transform));
 
-        // Frozen every way, it is moved by code alone, as a kinematic body is.
-        bool frozen = ((int)rigidbody.Freeze & 0x3F) == 0x3F && rigidbody.Type == BodyType3D.Dynamic;
+        // Frozen every way, it is moved by code alone, as a kinematic body is. Moved by another copy of
+        // the game, it is moved by the network alone, as one too.
+        bool follows = Followers.Contains(entity);
+        bool frozen = (((int)rigidbody.Freeze & 0x3F) == 0x3F && rigidbody.Type == BodyType3D.Dynamic) || follows;
         var held = new BodySettings(
             frozen ? BodyType3D.Kinematic : rigidbody.Type,
             rigidbody.Mass,
@@ -681,7 +720,13 @@ internal sealed partial class PhysicsWorld3D : IDisposable
             return;
         }
 
-        body.Interpolate = rigidbody.Interpolate == Interpolation3D.Interpolate;
+        // Another copy of the game moves it: a Kinematic body sent where its Transform puts it, which
+        // the network writes, drawn there, and none of what the step leaves of it written. Given back,
+        // it is where its Transform and Rigidbody 3D say from then on.
+        bool released = body.Follows && !follows;
+        body.Follows = follows;
+        body.Following = pose;
+        body.Interpolate = !follows && rigidbody.Interpolate == Interpolation3D.Interpolate;
         if (!fresh)
         {
             Changed(body, held, made);
@@ -692,10 +737,15 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         // carries one, its Transform written to say so after the step.
         bool carried = parent != body.Parent && body.Type != BodyType3D.Dynamic;
         body.Parent = parent;
+        if (follows && !fresh)
+        {
+            Sensed(body, triggers);
+            return;
+        }
 
         // Moved by the game's code since physics wrote it: there at once, and awake; awake, it wakes
         // what rests on it and what it now meets.
-        if (fresh || raw != body.Written || carried)
+        if (fresh || raw != body.Written || carried || released)
         {
             if (!fresh)
             {
@@ -724,7 +774,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         Sensed(body, triggers);
 
         // Sped up or stopped by the game's code since physics wrote it.
-        if (rigidbody.LinearVelocity != body.LinearWritten || rigidbody.AngularVelocity != body.AngularWritten)
+        if (rigidbody.LinearVelocity != body.LinearWritten || rigidbody.AngularVelocity != body.AngularWritten || released)
         {
             Vector3 linear = rigidbody.LinearVelocity;
             Vector3 angular = rigidbody.AngularVelocity * (MathF.PI / 180f);
@@ -972,10 +1022,10 @@ internal sealed partial class PhysicsWorld3D : IDisposable
             : (DefaultFriction, 0f);
     }
 
-    /// <summary>Does what code asked of a body, if it has one that moves.</summary>
+    /// <summary>Does what code asked of a body, if it has one that moves and that this copy of the game moves.</summary>
     private unsafe void Do(Physics3D.Command command)
     {
-        if (!_bodies.TryGetValue(command.Entity, out Body? body) || body.Type == BodyType3D.Static)
+        if (!_bodies.TryGetValue(command.Entity, out Body? body) || body.Type == BodyType3D.Static || body.Follows)
         {
             return;
         }
@@ -1017,6 +1067,26 @@ internal sealed partial class PhysicsWorld3D : IDisposable
                 body.TargetRotation = Quaternion.Normalize(command.Rotation);
                 break;
         }
+    }
+
+    /// <summary>
+    /// A body another copy of the game moves, sent where its Transform puts it by the step's end at the
+    /// speed that takes it there, as a Kinematic body is moved, so what it meets is pushed and what
+    /// rests on it carried; put there at once where that is further than a teleport.
+    /// </summary>
+    private unsafe void Follow(Body body, float step)
+    {
+        Vector3 position = body.Following.Position;
+        Quaternion rotation = body.Following.Rotation;
+        if (Vector3.DistanceSquared(position, body.Current.Position) > Teleport * Teleport)
+        {
+            Vector3 still = Vector3.Zero;
+            Jolt.SetPose(_world, body.Id, &position, &rotation);
+            Jolt.SetVelocity(_world, body.Id, &still, &still);
+            return;
+        }
+
+        Jolt.MoveTo(_world, body.Id, &position, &rotation, step);
     }
 
     /// <summary>A body among those code asked to be somewhere by the end of this step, once.</summary>
@@ -1179,6 +1249,12 @@ internal sealed partial class PhysicsWorld3D : IDisposable
 
         /// <summary>Its character of Jolt's, where its entity is a character; zero for a body. <see cref="Id"/> is then its inner body's.</summary>
         public nint Character { get; init; }
+
+        /// <summary>Whether another copy of the game moves it, as the last step found: a Kinematic body sent where <see cref="Following"/> is.</summary>
+        public bool Follows { get; set; }
+
+        /// <summary>Where its Transform put it as the last step began: where a body another copy moves is sent.</summary>
+        public Pose3D Following { get; set; }
 
         /// <summary>What its character was last made of.</summary>
         public Jolt.CharacterDef CharacterMade { get; set; }

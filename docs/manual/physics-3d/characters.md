@@ -68,8 +68,31 @@ schedule.Fixed.Add("Walk", [rigidbody.Write(), character.Read()], context =>
 
 A character takes the root motion of an Animator on its entity or under it. Tick **Apply Root Motion** on the Animator, and the character moves by the clips' travel, stopping at walls and climbing slopes and steps. See [Root motion](../animation/clips.md#root-motion).
 
+## In a networked game
+
+A character the server moves shows its player what they press a round trip late. To have the player's own character answer at once, set **Movement** to **Predicted** on its prefab's **Networked**, and walk it from a predicted fixed system by the player's [input](../multiplayer/replication.md#inputs):
+
+```csharp
+[AbyssSystem(Fixed = true, Predicted = true)]
+[MethodImpl(MethodImplOptions.AggressiveInlining)]
+private static void Walk(ref Rigidbody3D body, in CharacterController3D character, in Steer steer)
+{
+    body.LinearVelocity.X = steer.Move.X * 4f;
+    body.LinearVelocity.Z = -steer.Move.Y * 4f;
+    if (steer.Jump && character.IsGrounded)
+    {
+        body.LinearVelocity.Y = 5f;
+    }
+}
+```
+
+The player's game moves its character at once, and the server moves its own by the same input a little later. Where the two differ, the player's game puts its character where the server has it, with the server's Rigidbody 3D, and walks it again over the steps since, through the world as it is now, by the root motion each of those steps took (see [Predicted movement](../multiplayer/replication.md#predicted-movement)). As steps are walked again, the character pushes nothing and weighs on nothing, and forces, impulses and moves asked of `Physics3D` are dropped: what those steps did was done as they were first taken.
+
+On a player, every other networked body is where its server or its owner puts it: a Kinematic body following its Transform, which pushes what it meets and carries what stands on it. Another player's character follows its Transform the same way, and its controller still says what it stands on and touches. Only characters are predicted: a body that is no character is moved by its server, whatever its **Movement**.
+
 ## See also
 
+- [Replication](../multiplayer/replication.md)
 - [Bodies and colliders](bodies.md)
 - [What touched and what is in the way](queries.md)
 - [Input actions](../input/actions.md)

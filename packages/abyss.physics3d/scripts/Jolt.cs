@@ -421,11 +421,17 @@ internal static partial class Jolt
     [LibraryImport(Library, EntryPoint = "abyss_jolt_set_character")]
     public static unsafe partial int SetCharacter(nint world, nint character, CharacterDef* def);
 
+    /// <summary>A character put at <paramref name="position"/> at once, and what it touches and stands on there, moving at <paramref name="velocity"/>.</summary>
     [LibraryImport(Library, EntryPoint = "abyss_jolt_place_character")]
-    public static unsafe partial void PlaceCharacter(nint world, nint character, Vector3* position);
+    public static unsafe partial void PlaceCharacter(nint world, nint character, Vector3* position, Vector3* velocity, CharacterState* state);
 
+    /// <summary>A character another copy of the game moves, sent to <paramref name="position"/> through the step, and what it touches and stands on there.</summary>
+    [LibraryImport(Library, EntryPoint = "abyss_jolt_follow_character")]
+    public static unsafe partial void FollowCharacter(nint world, nint character, Vector3* position, float step, CharacterState* state);
+
+    /// <summary>A character moved for a step; <paramref name="again"/> nonzero in a step taken again, where it pushes nothing and weighs on nothing.</summary>
     [LibraryImport(Library, EntryPoint = "abyss_jolt_move_character")]
-    public static unsafe partial void MoveCharacter(nint world, nint character, Vector3* velocity, Vector3* gravity, float step, CharacterState* state);
+    public static unsafe partial void MoveCharacter(nint world, nint character, Vector3* velocity, Vector3* gravity, float step, int again, CharacterState* state);
 
     /// <summary>
     /// What a joint is made of, in world space as its bodies are now: <c>abyss_jolt_joint_def</c>. Which

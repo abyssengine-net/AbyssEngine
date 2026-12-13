@@ -37,6 +37,65 @@ public sealed partial class Physics3DTests
         Assert.InRange(Body(person).LinearVelocity.Length(), 0f, 0.01f);
     }
 
+    /// <summary>
+    /// A character standing on the ground put in the air, by its Transform or by Physics 3D, falls from the
+    /// step it is put there in: it stands on what is there, not on what it stood on before.
+    /// </summary>
+    [Fact]
+    public void ACharacterPutInTheAirFallsAtOnce()
+    {
+        Ground(Vector3.Zero, new Vector3(20f, 0.2f, 20f));
+        ulong person = Character(new Vector3(0f, 0.1f + Standing, 0f));
+        Run(5);
+        Assert.True(Controller(person).IsGrounded);
+
+        Transform put = _world.ReadTransform(person)!.Value;
+        put.TranslationY = 3f;
+        _world.WriteTransform(person, put);
+        Run(1);
+        Assert.Equal(-9.81f * Step, Body(person).LinearVelocity.Y, 0.001f);
+        Assert.False(Controller(person).IsGrounded);
+
+        Run(120);
+        Assert.True(Controller(person).IsGrounded);
+        _physics.MovePosition(person, new Vector3(0f, 3f, 0f));
+        Run(1);
+        Assert.Equal(-9.81f * Step, Body(person).LinearVelocity.Y, 0.001f);
+        Assert.False(Controller(person).IsGrounded);
+    }
+
+    /// <summary>
+    /// A character moved again, as a player's game runs its steps again, pushes nothing and weighs on nothing, as the
+    /// world met it as each step was first taken: a light crate it walks into stays where it is, and so does one it
+    /// stands on.
+    /// </summary>
+    [Fact]
+    public void ACharacterMovedAgainPushesNothingAndWeighsOnNothing()
+    {
+        Ground(Vector3.Zero, new Vector3(40f, 0.2f, 40f));
+        ulong pushed = Crate(new Vector3(1.5f, 0.42f, 0f));
+        ulong under = Crate(new Vector3(0f, 0.42f, 5f));
+        ulong walker = Character(new Vector3(0f, 0.1f + Standing, 0f));
+        ulong heavy = Character(new Vector3(0f, 0.74f + Standing, 5f));
+        Run(60);
+        Assert.Equal(under, Controller(heavy).Ground);
+        float underY = Y(under);
+
+        // Two meters into the crate, as a second of steps run again; then still.
+        for (int step = 0; step < 60; step++)
+        {
+            Again(walker, new Vector3(2f, 0f, 0f));
+            Again(heavy, Vector3.Zero);
+        }
+
+        Assert.True(X(walker) > 0.7f, $"walked up to the crate: {X(walker)}");
+        Write(walker, Body(walker) with { LinearVelocity = Vector3.Zero });
+        Run(30);
+        Assert.InRange(X(pushed), 1.499f, 1.501f);
+        Assert.InRange(Y(under), underY - 0.005f, underY + 0.005f);
+        Assert.Equal(under, Controller(heavy).Ground);
+    }
+
     /// <summary>A character walks as its velocity says, which it keeps; a wall stops it, its speed into it taken, and says it is on a wall.</summary>
     [Fact]
     public void ACharacterWalksAsItsVelocitySaysAndAWallStopsIt()
@@ -585,6 +644,18 @@ public sealed partial class Physics3DTests
         Put(person, _capsule.Id, Person);
         Put(person, _character.Id, controller ?? new CharacterController3D());
         return person;
+    }
+
+    /// <summary><paramref name="character"/> moved again at <paramref name="velocity"/>, as a step run again moves it, and what that wrote put back on it.</summary>
+    private void Again(ulong character, Vector3 velocity)
+    {
+        Transform transform = _world.ReadTransform(character)!.Value;
+        Rigidbody3D body = Body(character) with { LinearVelocity = velocity };
+        CharacterController3D controller = Controller(character);
+        _physics.Bodies.Replayed(character, ref transform, ref body, ref controller, _world.Settings<Physics3DSettings>(), Step, 0);
+        _world.WriteTransform(character, transform);
+        Write(character, body);
+        Put(character, _character.Id, controller);
     }
 
     private CharacterController3D Controller(ulong entity)

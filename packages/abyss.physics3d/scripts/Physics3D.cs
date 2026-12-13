@@ -340,6 +340,12 @@ public sealed class Physics3D
 
     private void Queue(Command command)
     {
+        // A step run again asks nothing of the world: what it asked was done as it was first run.
+        if (_world.Network.IsReplaying)
+        {
+            return;
+        }
+
         lock (_lock)
         {
             _commands.Add(command);

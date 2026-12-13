@@ -178,7 +178,7 @@ Such a component is sent only to the player predicting the entity, and only to p
 
 A system that moves entities by itself rather than through a predicted system, such as a physics step, asks `context.Network.MovesHere(networked)` whether this copy of the game moves an entity. A copy it does not move is where its Transform puts it.
 
-A [Character Controller 2D](../physics-2d/characters.md#in-a-networked-game) is predicted this way: physics walks it again with the rest.
+A [Character Controller 2D](../physics-2d/characters.md#in-a-networked-game) or [Character Controller 3D](../physics-3d/characters.md#in-a-networked-game) is predicted this way: physics walks it again with the rest.
 
 ## Owners move their own
 
