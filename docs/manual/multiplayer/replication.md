@@ -155,7 +155,7 @@ After each step, a player keeps what each copy it predicts is: its Transform and
 
 A correction is not shown as a jump. The copy is drawn where it was and slides to where it is over a tenth of a second, while its Transform, which its steps and every system read, is where it is at once. A copy moved further than 2 meters, such as by a teleport, is drawn there at once.
 
-While the steps since run again, `context.Network.IsReplaying` is true. Only the predicted systems run, and `Time.FixedSteps` and `Time.ElapsedTime` are those of the step being run again. A sound, an effect, a message or a spawn belongs in a step's first run only:
+While the steps since run again, `context.Network.IsReplaying` is true. Only the predicted systems run, and `Time.FixedSteps` and `Time.ElapsedTime` are those of the step being run again. A sound, an effect or a message belongs in a step's first run only:
 
 ```csharp
 if (steer.Jump && !context.Network.IsReplaying)
@@ -163,6 +163,8 @@ if (steer.Jump && !context.Network.IsReplaying)
     // Play the jump sound once.
 }
 ```
+
+A networked instance, such as a thrown ball, needs no such check: spawn it with `context.Network.Spawn` (see [Spawned ahead](#spawned-ahead)), and a step run again does not spawn it twice.
 
 A predicted system moves a copy by its input and by what is copied of it: its Transform and its `[Replicated]` components. Nothing else it reads is put right. Keep everything else that decides where the copy goes, such as its velocity, on the entity in a component marked `[Replicated(PredictionOnly = true)]`:
 
@@ -179,6 +181,36 @@ Such a component is sent only to the player predicting the entity, and only to p
 A system that moves entities by itself rather than through a predicted system, such as a physics step, asks `context.Network.MovesHere(networked)` whether this copy of the game moves an entity. A copy it does not move is where its Transform puts it.
 
 A [Character Controller 2D](../physics-2d/characters.md#in-a-networked-game) or [Character Controller 3D](../physics-3d/characters.md#in-a-networked-game) is predicted this way: physics walks it again with the rest.
+
+## Spawned ahead
+
+A ball, a rocket or a mine that a player's press spawns shows up a round trip late if only the server builds it. Spawn it with `context.Network.Spawn` from a predicted system instead, for the player whose input it answers:
+
+```csharp
+SystemId throwing = schedule.Fixed.Add("Throw", [world.Component<Steer>().Read(), world.Networked().Read(), world.Transform().Read()], context =>
+{
+    foreach (Chunk chunk in context.Chunks)
+    {
+        ReadOnlySpan<Steer> steering = chunk.GetReadOnlySpan<Steer>(0);
+        ReadOnlySpan<Networked> marks = chunk.GetReadOnlySpan<Networked>(1);
+        ReadOnlySpan<Transform> placed = chunk.GetReadOnlySpan<Transform>(2);
+        for (int i = 0; i < steering.Length; i++)
+        {
+            if (steering[i].Throw)
+            {
+                context.Network.Spawn(_ball, placed[i].Translation, Quaternion.Identity, marks[i].Owner);
+            }
+        }
+    }
+}, structural: StructuralAccess.None.AndInstantiate);
+schedule.Fixed.Predict(throwing);
+```
+
+The server builds the instance, owned by that player from the start. The player's game builds one too, at once, and predicts it like its other copies, so set **Movement** to **Predicted** on the prefab for a ball that predicted systems fly. When the server's copy arrives, it is that same entity: nothing is built twice, and where the two differ, the copy is put right. If the server never spawned it, for example because the player's input came too late, the player's instance goes when the server's state of that step arrives.
+
+A step run again in a correction builds nothing new: `Spawn` finds the instance it built in that step and places it where it now says. One the steps run again no longer spawn goes. Other players' games build nothing and get the server's copy as usual. In a game of one, `Spawn` builds the instance as `Instantiate` does.
+
+`Spawn` returns the instance's top entity, so the system can add components to it, as after `Instantiate`; in other players' games it returns 0. The prefab's top has **Networked**. Load the prefab first: an instance whose prefab is still loading is built late. Only a predicted system can call `Spawn`.
 
 ## Owners move their own
 
@@ -283,7 +315,7 @@ A player's copies are despawned as its connection ends or it stops.
 - [Networked](../../api/abyss.core.networked.md): the mark of an entity a server copies.
 - [ReplicatedAttribute](../../api/abyss.core.replicatedattribute.md): a component a server copies, and `PredictionOnly`.
 - [NetInputAttribute](../../api/abyss.core.netinputattribute.md): a component holding a player's controls for a step.
-- [GameNetwork](../../api/abyss.core.gamenetwork.md): `SetInput`, from an input system, `IsReplaying`, in a predicted one, `MovesHere` and `LongestRewind`.
+- [GameNetwork](../../api/abyss.core.gamenetwork.md): `SetInput`, from an input system, `IsReplaying` and `Spawn`, in a predicted one, `MovesHere` and `LongestRewind`.
 - [AbyssSystemAttribute](../../api/abyss.core.abysssystemattribute.md): `Predicted`, a fixed system run again in a correction.
 - [NetServer](../../api/abyss.core.netserver.md): `SetOwner` and `SeenBy`, among the server's side.
 - [NetSeen](../../api/abyss.core.netseen.md): where a player saw an entity.
