@@ -5,6 +5,13 @@
 //! shared object. Without the engine's debug, as cargo's profile says, with `NDEBUG`, so Box2D's
 //! assertions are only in a debug build.
 //!
+//! Floats are precise, never contracted into fused multiply-adds (`/fp:precise`,
+//! `-ffp-contract=off`), so the same steps give the same bodies on every processor, which Box2D's
+//! solver is written for (its own trigonometry, the same SIMD width on SSE2, NEON and wasm): Clang
+//! contracts by default on ARM64, where a release build of Box2D otherwise has over a thousand
+//! fused multiply-adds, and x86-64 builds, with no FMA, have none. A networked game's player then
+//! predicts what its server computes, whatever either runs on.
+//!
 //! The library goes beside cargo's own output for the profile, `target/release/box2d.dll`, where
 //! the build that fills the Physics 2D package takes it from.
 
@@ -40,6 +47,7 @@ fn main() {
     // C_EXTENSIONS YES): GCC's and Clang's gnu17, without which glibc's time.h hides the POSIX
     // clock timer.c reads on Linux. MSVC has no such mode.
     build.std(if target.contains("msvc") { "c17" } else { "gnu17" });
+    build.flag(if target.contains("msvc") { "/fp:precise" } else { "-ffp-contract=off" });
     if std::env::var("DEBUG").as_deref() != Ok("true") {
         build.define("NDEBUG", None);
     }

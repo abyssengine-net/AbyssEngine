@@ -92,6 +92,46 @@ public sealed partial class Physics2DTests : IDisposable
         Assert.InRange(at.TranslationX, -0.01f, 0.01f);
     }
 
+    /// <summary>
+    /// A pyramid of crates a ball is thrown into ends in the same bits on every processor: where any one rounding
+    /// differs, such as a multiply and an add fused into one, the tumble that follows ends elsewhere. What Box2D gives
+    /// back is compared, its positions and velocities; a turn reaches the Transform through the platform's own
+    /// trigonometry. A Box2D update that changes its solver changes the value, to be taken again once two platforms agree.
+    /// </summary>
+    [Fact]
+    public void AWorldStepsToTheSameBitsOnEveryProcessor()
+    {
+        Ground(new Vector2(0f, 0f), new Vector2(20f, 0.2f));
+        List<ulong> bodies = [];
+        for (int row = 0; row < 6; row++)
+        {
+            for (int column = 0; column < 6 - row; column++)
+            {
+                bodies.Add(Crate(new Vector2(-1.75f + (row * 0.35f) + (column * 0.7f), 0.42f + (row * 0.66f))));
+            }
+        }
+
+        bodies.Add(Spawn(
+            new Vector2(-6f, 1.5f),
+            (_rigidbody, new Rigidbody2D { Type = BodyType2D.Dynamic, Mass = 3f, GravityScale = 1f, LinearVelocity = new Vector2(9f, 2f) }),
+            (_circle, new CircleCollider2D { Radius = 0.3f })));
+
+        Run(300);
+
+        ulong hash = 14695981039346656037;
+        foreach (ulong body in bodies)
+        {
+            Transform at = _world.ReadTransform(body)!.Value;
+            Rigidbody2D moving = Body(body);
+            foreach (float value in (ReadOnlySpan<float>)[at.TranslationX, at.TranslationY, moving.LinearVelocity.X, moving.LinearVelocity.Y, moving.AngularVelocity])
+            {
+                hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(value)) * 1099511628211;
+            }
+        }
+
+        Assert.Equal("9e1464cfc488ce1a", hash.ToString("x16", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     /// <summary>A crate on a layer the matrix says does not meet Default falls through the ground; a trigger is fallen through too.</summary>
     [Fact]
     public void LayersThatDoNotMeetAndTriggersArePassedThrough()
