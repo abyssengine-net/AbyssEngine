@@ -674,7 +674,7 @@ internal static partial class Program
         {
             BuildProfile picked = editor.BuildSettings.Active;
             PlayerSettings player = ReadPlayer(editor.Project.Home, picked);
-            world.Application.Start(player, player.ProductOr(game.Name), inEditor: true, picked.Id);
+            world.Application.Start(player, player.ProductOr(game.Name), inEditor: true, picked.Id, onlineProject: editor.Services.Linked);
             world.Display.Start(player.Fullscreen, vsync: true, applies: false);
             world.SetUiGlass(player.GlassShowsInterface);
             world.Cursor.Unlock();

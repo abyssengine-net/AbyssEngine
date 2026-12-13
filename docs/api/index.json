@@ -2325,6 +2325,18 @@
           "summary": "A player who left a server this frame, and why."
         },
         {
+          "page": "abyss.core.netlobbies",
+          "title": "NetLobbies",
+          "kind": "Class",
+          "summary": "The engine's lobbies (GameNetwork.Lobbies): what a host hosting through the engine's relay lists its game as, and what players find a game to join in."
+        },
+        {
+          "page": "abyss.core.netlobby",
+          "title": "NetLobby",
+          "kind": "Record",
+          "summary": "A game's lobby, as a list of them or a code finds it (NetLobbies)."
+        },
+        {
           "page": "abyss.core.netmessageattribute",
           "title": "NetMessageAttribute",
           "kind": "Class",

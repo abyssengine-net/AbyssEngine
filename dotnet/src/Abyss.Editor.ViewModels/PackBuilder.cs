@@ -791,11 +791,17 @@ public sealed partial class PackBuilder
             ungrouped = refused.Message;
         }
 
-        // The game's identity, which every pack is stamped with; none where the editor gave it none.
+        // The game's identity, which every pack is stamped with; none where the editor gave it none. And
+        // its online project, which the game hosts through the engine's relay as.
         AssetGuid game = AssetGuid.None;
         try
         {
-            game = home.Length > 0 ? ProjectStamp.Read(home)?.Game ?? AssetGuid.None : AssetGuid.None;
+            ProjectStamp? stamp = home.Length > 0 ? ProjectStamp.Read(home) : null;
+            game = stamp?.Game ?? AssetGuid.None;
+            if (settings is not null)
+            {
+                settings.OnlineProject = stamp?.OnlineProject;
+            }
         }
         catch (Exception refused) when (refused is FormatException or IOException)
         {

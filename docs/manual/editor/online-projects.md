@@ -24,6 +24,8 @@ The link is saved as `"onlineProject"` in `settings/project.json`. Commit it wit
 
 A linked game can keep its large files in its project's storage. See [Large files](version-control.md#large-files).
 
+A linked game can host through the engine's relay, and list its games in lobbies for players to find. See [Players anywhere](../multiplayer/messages.md#players-anywhere).
+
 ## On the website
 
 **Account ▸ Projects** on abyssengine.net lists your projects and your teams' projects. You can make, rename and remove projects there, and copy their IDs. When you remove a project, games linked to it are unlinked.

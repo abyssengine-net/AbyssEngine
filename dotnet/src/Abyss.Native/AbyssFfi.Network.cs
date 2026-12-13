@@ -55,11 +55,12 @@ public static unsafe partial class AbyssFfi
     /// Serves on a port for a number of players, a host's own among them and on this computer alone as <c>how</c> says
     /// (<see cref="NetHosts"/>, <see cref="NetHereOnly"/>), taking players of one protocol alone, and only those with a
     /// connect token made with a key where there is one; through the relay at an address too where <c>how</c> has
-    /// <see cref="NetRelays"/>, the engine's own for null or empty.
+    /// <see cref="NetRelays"/>, the engine's own for null or empty, as a game of the online project whose UUID's 16 bytes,
+    /// in the order it is written, are at <c>project</c>; of none for null.
     /// </summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_net_serve(nint world, uint port, uint maxPlayers, ulong protocol, uint how, byte* key, uint keyLength, string? relay);
+    public static partial int abyss_net_serve(nint world, uint port, uint maxPlayers, ulong protocol, uint how, byte* key, uint keyLength, string? relay, byte* project);
 
     /// <summary>Joins the server at an address, a machine and a port, as a player of a protocol, with a connect token where there is one.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]

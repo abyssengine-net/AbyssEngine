@@ -35,7 +35,7 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::time::Duration;
 
 use crate::link::{Client, Server};
-use crate::relay::{self, Code, Hosting, HostingStatus, Joining};
+use crate::relay::{self, Code, HostKey, Hosting, HostingStatus, Joining, Project};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::ws::WebSockets;
 
@@ -282,16 +282,22 @@ impl UdpServer {
         Ok(listening)
     }
 
-    /// Hosts through the relay at `relay` too, from `now`: asks it for a game, whose code players
-    /// join by ([`relaying`](Self::relaying)), from the same socket.
-    pub fn host_through(&mut self, relay: SocketAddr, now: Duration) {
-        self.outlets.relay = Some((relay, Hosting::new(now)));
+    /// Hosts a game of `project` through the relay at `relay` too, from `now`: asks it for a game,
+    /// whose code players join by ([`relaying`](Self::relaying)), from the same socket.
+    pub fn host_through(&mut self, relay: SocketAddr, project: Project, now: Duration) {
+        self.outlets.relay = Some((relay, Hosting::new(now, project)));
     }
 
     /// What its relay is doing for it; none where it hosts through none.
     #[must_use]
     pub fn relaying(&self) -> Option<HostingStatus> {
         self.outlets.relay.as_ref().map(|(_, hosting)| hosting.status())
+    }
+
+    /// The key its relay gave it with its game ([`Hosting::key`]); none until it has one.
+    #[must_use]
+    pub fn relay_key(&self) -> Option<HostKey> {
+        self.outlets.relay.as_ref().and_then(|(_, hosting)| hosting.key())
     }
 
     /// Tells its relay it leaves, ending its game there; nothing where it hosts through none.

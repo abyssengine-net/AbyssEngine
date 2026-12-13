@@ -26,7 +26,7 @@
 //! | [`SPAWN`] | the server's number for an entity (`u64`), its prefab (two `u64`s), where it is (three `f32`s) and how it is turned (four) |
 //! | [`DESPAWN`] | the entity (`u64`) |
 //! | [`SCENES_TOLD`] | the length of what follows (`u32`): how many scenes the server has loaded (`u32`), and each one's path inside the assets, its length (`u32`) and its UTF-8 |
-//! | [`RELAY`] | what the relay a server hosts through is doing for it ([`relay_status`], `u8`), and the length (`u32`) and ASCII of the code its players join by, none until it has one |
+//! | [`RELAY`] | what the relay a server hosts through is doing for it ([`relay_status`], `u8`), and the length (`u32`) of what it gave, none until it gave a game: the ASCII of the code its players join by, and the key that proves to the engine's lobbies the game is this host's (16 bytes) |
 //!
 //! What to send ([`Network::send`]):
 //!
@@ -64,7 +64,10 @@ use std::time::Duration;
 use bevy_platform::time::Instant;
 
 use abyss_net::link::{Client, ClientId, ClientStatus, LinkSetup, Server, ServerEvent};
-use abyss_net::relay::{Code, HostingStatus, Refusal};
+use abyss_net::relay::{Code, HostKey, HostingStatus, Refusal};
+
+/// The online project a game hosts through the engine's relay as: what its relay knows it by.
+pub use abyss_net::relay::Project;
 use abyss_net::udp::{Conditions, UdpClient, UdpServer};
 use abyss_net::ws::{WsClient, WsServer};
 use abyss_net::{
@@ -176,6 +179,8 @@ pub fn relay_status(status: Option<HostingStatus>) -> u8 {
         Some(HostingStatus::Opening) => 1,
         Some(HostingStatus::Open(_)) => 2,
         Some(HostingStatus::Refused(Refusal::OtherVersion)) => 6,
+        Some(HostingStatus::Refused(Refusal::UnknownProject)) => 7,
+        Some(HostingStatus::Refused(Refusal::OverAllowance)) => 8,
         Some(HostingStatus::Refused(_)) => 3,
         Some(HostingStatus::NoAnswer) => 4,
         Some(HostingStatus::Lost) => 5,
@@ -315,6 +320,13 @@ impl ServerSocket {
         }
     }
 
+    fn relay_key(&self) -> Option<HostKey> {
+        match self {
+            Self::Udp(udp) => udp.relay_key(),
+            Self::Web(web) => web.relay_key(),
+        }
+    }
+
     /// The port it listens on; 0 for one through a relay alone, which listens on none.
     fn port(&self) -> u16 {
         match self {
@@ -428,9 +440,10 @@ impl Network {
     /// [`serve_here_only`](Self::serve_here_only) said so - for up to `max_players`, its own among them where it
     /// `hosts`, taking players of `protocol` alone, and only those with a connect token made with
     /// `key` where it has one; through the relay at `relay` too where it names one, the engine's own
-    /// ([`ENGINE_RELAY`], [`ENGINE_RELAY_PAGE`] in a browser) for an empty one; its secrets drawn
-    /// from `random`, which the caller drew from the platform. Whatever it did before is stopped
-    /// first.
+    /// ([`ENGINE_RELAY`], [`ENGINE_RELAY_PAGE`] in a browser) for an empty one, as a game of
+    /// `project` (which the engine's relay carries only for an online project it knows); its secrets
+    /// drawn from `random`, which the caller drew from the platform. Whatever it did before is
+    /// stopped first.
     ///
     /// Through a relay reached over a WebSocket - one whose address says `ws://` or `wss://` - it
     /// serves through the relay alone, on no port. A game in a browser, which has no UDP and cannot
@@ -449,6 +462,7 @@ impl Network {
         hosts: bool,
         key: Option<Key>,
         relay: Option<&str>,
+        project: Project,
         random: &[u8; 32],
     ) -> AbyssResult<()> {
         if max_players == 0 {
@@ -479,14 +493,15 @@ impl Network {
         let host = hosts.then(|| server.reserve());
         let mut socket = match relay {
             Some((name, Way::Web(url))) => {
-                let web = WsServer::host_through(&url, server, Duration::ZERO, seed(random))
-                    .map_err(|why| {
-                        AbyssError::Network(format!("cannot reach the relay at {name}: {why}"))
-                    })?;
+                let web =
+                    WsServer::host_through(&url, server, project, Duration::ZERO, seed(random))
+                        .map_err(|why| {
+                            AbyssError::Network(format!("cannot reach the relay at {name}: {why}"))
+                        })?;
                 bevy_log::info!("hosting through the relay at {name}");
                 ServerSocket::Web(web)
             }
-            relay => ServerSocket::Udp(self.bind_udp(port, server, relay)?),
+            relay => ServerSocket::Udp(self.bind_udp(port, server, relay, project)?),
         };
         socket.simulate(self.conditions);
         let port = socket.port();
@@ -523,6 +538,7 @@ impl Network {
         port: u16,
         server: Server,
         relay: Option<(String, Way)>,
+        project: Project,
     ) -> AbyssResult<UdpServer> {
         let address =
             SocketAddr::from((if self.here_only { [127, 0, 0, 1] } else { [0, 0, 0, 0] }, port));
@@ -542,7 +558,7 @@ impl Network {
             ),
         }
         if let Some((name, Way::Udp(at))) = relay {
-            udp.host_through(at, Duration::ZERO);
+            udp.host_through(at, project, Duration::ZERO);
             bevy_log::info!("hosting through the relay at {name}");
         }
         Ok(udp)
@@ -706,14 +722,16 @@ impl Network {
                 let read = socket.read(now);
                 let relaying = socket.relaying();
                 if relaying != *relay_told {
-                    let code = match relaying {
-                        Some(HostingStatus::Open(code)) => code.as_str().as_bytes().to_vec(),
+                    let given = match (relaying, socket.relay_key()) {
+                        (Some(HostingStatus::Open(code)), Some(key)) => {
+                            [code.as_str().as_bytes(), &key.0].concat()
+                        }
                         _ => Vec::new(),
                     };
                     self.received.push(RELAY);
                     self.received.push(relay_status(relaying));
-                    self.received.extend_from_slice(&(code.len() as u32).to_le_bytes());
-                    self.received.extend_from_slice(&code);
+                    self.received.extend_from_slice(&(given.len() as u32).to_le_bytes());
+                    self.received.extend_from_slice(&given);
                     *relay_told = relaying;
                 }
                 let server = socket.server();

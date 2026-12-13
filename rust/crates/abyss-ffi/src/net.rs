@@ -48,12 +48,13 @@ pub struct AbyssNetStats {
 /// taking players of `protocol` alone; and only those with a connect token made with the
 /// `key_length` bytes at `key`, 32 of them, where there are any. Through the relay at `relay`,
 /// null-terminated UTF-8, too where it has [`ABYSS_NET_RELAYS`], and in a browser always: the
-/// engine's own for null or empty. Whatever the network did before is stopped first.
+/// engine's own for null or empty. It hosts there as a game of the online project whose UUID's 16 bytes, in
+/// the order it is written, are at `project`, of none for null. Whatever the network did before is stopped first.
 ///
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `key` must be null with `key_length` zero, or valid for that many
-/// bytes; `relay` null or a valid null-terminated string.
+/// bytes; `relay` null or a valid null-terminated string; `project` null or valid for 16 bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_net_serve(
     world: *mut AbyssWorldHandle,
@@ -64,6 +65,7 @@ pub unsafe extern "C" fn abyss_net_serve(
     key: *const u8,
     key_length: u32,
     relay: *const c_char,
+    project: *const u8,
 ) -> i32 {
     guard(|| {
         let Ok(port) = u16::try_from(port) else {
@@ -82,6 +84,10 @@ pub unsafe extern "C" fn abyss_net_serve(
         // A page cannot listen: in a browser it serves through the relay named, whatever it asked.
         let relays = how & ABYSS_NET_RELAYS != 0 || cfg!(target_arch = "wasm32");
         let relay = relays.then_some(relay);
+        // SAFETY: as above.
+        let project =
+            unsafe { slice_from(project, if project.is_null() { 0 } else { 16 }, "project") }?;
+        let project = abyss_core::net::Project(project.try_into().unwrap_or_default());
         let mut random = [0u8; 32];
         abyss_core::encryption::fill_random(&mut random)?;
         // SAFETY: as above.
@@ -89,7 +95,7 @@ pub unsafe extern "C" fn abyss_net_serve(
         let mut network = handle.world.network()?;
         network.serve_here_only(how & ABYSS_NET_HERE_ONLY != 0);
         let hosts = how & ABYSS_NET_HOSTS != 0;
-        network.serve(port, max_players, protocol, hosts, key, relay, &random)
+        network.serve(port, max_players, protocol, hosts, key, relay, project, &random)
     })
 }
 

@@ -407,6 +407,34 @@ public sealed class BuildSettingsTests : IDisposable
     }
 
     /// <summary>
+    /// The online project a game hosts through the relay as: written into its pack and read back from
+    /// there, and read from <c>settings/project.json</c> where it plays from its folders.
+    /// </summary>
+    [Fact]
+    public void AGameKnowsItsOnlineProjectFromItsPackOrItsStamp()
+    {
+        var online = Guid.Parse("01a1ecfa-66e0-7976-92a5-95fbc535db5f");
+        BuildSettings settings = Orbit();
+        Assert.DoesNotContain("onlineProject", settings.ToJson(), StringComparison.Ordinal);
+        settings.OnlineProject = online;
+        Assert.Equal(online, BuildSettings.Parse(settings.ToJson()).OnlineProject);
+
+        string packed = Path.Combine(_root, "packed");
+        Directory.CreateDirectory(packed);
+        Packed(Path.Combine(packed, Pack.Main), settings);
+        Assert.Equal(online, Player.Plan(packed, []).Settings.OnlineProject);
+
+        string folders = Path.Combine(_root, "folders");
+        Directory.CreateDirectory(folders);
+        new BuildSettings { Scenes = { new BuildScene("scenes/folder.scene", AssetGuid.None) } }.Write(folders);
+        Assert.Null(Player.Plan(folders, []).Settings.OnlineProject);
+        (ProjectStamp.Now with { OnlineProject = online }).Write(folders);
+        Assert.Equal(online, Player.Plan(folders, []).Settings.OnlineProject);
+        File.WriteAllText(ProjectStamp.FileIn(folders), "{ not json");
+        Assert.Null(Player.Plan(folders, []).Settings.OnlineProject);
+    }
+
+    /// <summary>
     /// A game plays from the pack <c>--pack</c> names, or the one beside it, with the settings the pack
     /// holds; with neither, from the folders beside it, with the settings there.
     /// </summary>

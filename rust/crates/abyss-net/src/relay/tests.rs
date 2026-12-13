@@ -24,6 +24,26 @@ impl Wire {
         Self { relay: Relay::new(limits, &[3; 32], Duration::ZERO), sent: Vec::new() }
     }
 
+    fn with_service(limits: Limits) -> Self {
+        Self {
+            relay: Relay::new(limits, &[3; 32], Duration::ZERO).with_service(),
+            sent: Vec::new(),
+        }
+    }
+
+    /// What the relay reports, taken.
+    fn reports(&mut self) -> Vec<Report> {
+        self.relay.take_reports().collect()
+    }
+
+    /// A host at `address` asking for a game at `now`, with what the relay answered kept.
+    fn ask(&mut self, address: SocketAddr, hosting: &mut Hosting, now: Duration) {
+        let ask = hosting.update(now).unwrap().to_vec();
+        for (_, answer) in self.put(address, &ask) {
+            hosting.receive(&answer, |_, _| panic!("no player yet"));
+        }
+    }
+
     /// Hands the relay `datagram` from `from`, and gives back what it sent.
     fn put(&mut self, from: SocketAddr, datagram: &[u8]) -> Vec<(SocketAddr, Vec<u8>)> {
         let sent = &mut self.sent;
@@ -65,7 +85,7 @@ impl Wire {
 #[test]
 fn a_player_joins_a_game_by_its_code_and_datagrams_pass_both_ways() {
     let mut wire = Wire::new(Limits::default());
-    let mut hosting = Hosting::new(Duration::ZERO);
+    let mut hosting = Hosting::new(Duration::ZERO, Project::NONE);
     let code = wire.open(HOST, &mut hosting);
 
     let player = at(2, 6000);
@@ -100,12 +120,12 @@ fn a_player_joins_a_game_by_its_code_and_datagrams_pass_both_ways() {
 #[test]
 fn asks_are_answered_shorter_than_they_are() {
     let mut wire = Wire::new(Limits::default());
-    let mut hosting = Hosting::new(Duration::ZERO);
+    let mut hosting = Hosting::new(Duration::ZERO, Project::NONE);
     let open = hosting.update(Duration::ZERO).unwrap().to_vec();
     assert_eq!(open.len(), ASK_BYTES);
     assert!(wire.put(HOST, &open[..40]).is_empty());
     let answers = wire.put(HOST, &open);
-    assert!(answers.iter().all(|(_, answer)| answer.len() < open.len() / 8), "{answers:?}");
+    assert!(answers.iter().all(|(_, answer)| answer.len() < open.len() / 4), "{answers:?}");
     for (_, answer) in &answers {
         hosting.receive(answer, |_, _| {});
     }
@@ -134,7 +154,7 @@ fn guessing_codes_is_stopped() {
     // The host is never quiet long enough to lose its game here.
     let limits = Limits { misses_per_minute: 3, quiet: seconds(1000.0), ..Limits::default() };
     let mut wire = Wire::new(limits);
-    let code = wire.open(HOST, &mut Hosting::new(Duration::ZERO));
+    let code = wire.open(HOST, &mut Hosting::new(Duration::ZERO, Project::NONE));
 
     let guesser = 5;
     for port in 1..=3 {
@@ -162,7 +182,7 @@ fn guessing_codes_is_stopped() {
 #[test]
 fn a_full_game_refuses_another_player() {
     let mut wire = Wire::new(Limits { players_per_game: 2, ..Limits::default() });
-    let code = wire.open(HOST, &mut Hosting::new(Duration::ZERO));
+    let code = wire.open(HOST, &mut Hosting::new(Duration::ZERO, Project::NONE));
     for port in 1..=2 {
         let mut joining = Joining::new(code);
         wire.join(at(2, port), &mut joining, Duration::ZERO);
@@ -179,7 +199,7 @@ fn a_full_game_refuses_another_player() {
 #[test]
 fn a_quiet_host_closes_its_game_and_its_players_are_told() {
     let mut wire = Wire::new(Limits::default());
-    let mut hosting = Hosting::new(Duration::ZERO);
+    let mut hosting = Hosting::new(Duration::ZERO, Project::NONE);
     let code = wire.open(HOST, &mut hosting);
     let player = at(2, 1);
     let mut joining = Joining::new(code);
@@ -217,7 +237,7 @@ fn a_quiet_host_closes_its_game_and_its_players_are_told() {
 #[test]
 fn goodbyes_end_a_game_or_free_a_place_never_given_again() {
     let mut wire = Wire::new(Limits::default());
-    let mut hosting = Hosting::new(Duration::ZERO);
+    let mut hosting = Hosting::new(Duration::ZERO, Project::NONE);
     let code = wire.open(HOST, &mut hosting);
 
     let mut first = Joining::new(code);
@@ -242,7 +262,7 @@ fn goodbyes_end_a_game_or_free_a_place_never_given_again() {
 #[test]
 fn a_host_is_told_its_relay_lost_the_game() {
     let mut wire = Wire::new(Limits::default());
-    let mut hosting = Hosting::new(Duration::ZERO);
+    let mut hosting = Hosting::new(Duration::ZERO, Project::NONE);
     wire.open(HOST, &mut hosting);
     let mut restarted = Wire::new(Limits::default());
     let alive = hosting.update(seconds(2.0)).unwrap().to_vec();
@@ -257,7 +277,7 @@ fn a_host_is_told_its_relay_lost_the_game() {
 /// A host asks a relay that does not answer again and again, then gives up.
 #[test]
 fn a_host_gives_up_on_a_relay_that_does_not_answer() {
-    let mut hosting = Hosting::new(Duration::ZERO);
+    let mut hosting = Hosting::new(Duration::ZERO, Project::NONE);
     let mut asks = 0;
     for step in 0..=220 {
         if hosting.update(seconds(f64::from(step) / 20.0)).is_some() {
@@ -272,12 +292,12 @@ fn a_host_gives_up_on_a_relay_that_does_not_answer() {
 /// game had lost; neither asks or says goodbye again.
 #[test]
 fn a_host_cut_off_from_its_relay_is_told() {
-    let mut asking = Hosting::new(Duration::ZERO);
+    let mut asking = Hosting::new(Duration::ZERO, Project::NONE);
     asking.cut_off();
     assert_eq!(asking.status(), HostingStatus::NoAnswer);
 
     let mut wire = Wire::new(Limits::default());
-    let mut hosting = Hosting::new(Duration::ZERO);
+    let mut hosting = Hosting::new(Duration::ZERO, Project::NONE);
     wire.open(HOST, &mut hosting);
     hosting.cut_off();
     assert_eq!(hosting.status(), HostingStatus::Lost);
@@ -293,7 +313,7 @@ fn a_host_cut_off_from_its_relay_is_told() {
 #[test]
 fn another_version_is_refused() {
     let mut wire = Wire::new(Limits::default());
-    let mut hosting = Hosting::new(Duration::ZERO);
+    let mut hosting = Hosting::new(Duration::ZERO, Project::NONE);
     let mut open = hosting.update(Duration::ZERO).unwrap().to_vec();
     open[5] = VERSION + 1;
     for (_, answer) in wire.put(HOST, &open) {
@@ -308,7 +328,7 @@ fn another_version_is_refused() {
 fn a_player_is_held_to_its_rate() {
     let limits = Limits { bytes_per_second: 1000, burst: 1000, ..Limits::default() };
     let mut wire = Wire::new(limits);
-    let code = wire.open(HOST, &mut Hosting::new(Duration::ZERO));
+    let code = wire.open(HOST, &mut Hosting::new(Duration::ZERO, Project::NONE));
     let player = at(2, 1);
     let mut joining = Joining::new(code);
     wire.join(player, &mut joining, Duration::ZERO);
@@ -342,4 +362,192 @@ fn codes_are_read_as_people_write_them() {
         let drawn = Code::of_bits(bits);
         assert_eq!(Code::parse(drawn.as_str()), Some(drawn));
     }
+}
+
+/// A host is given a key with its code, its own: another game's differs, and an ask whose answer was
+/// lost is answered with the same code and key.
+#[test]
+fn a_host_is_given_a_key_with_its_code() {
+    let mut wire = Wire::new(Limits::default());
+    let mut hosting = Hosting::new(Duration::ZERO, Project::NONE);
+    assert_eq!(hosting.key(), None);
+    let code = wire.open(HOST, &mut hosting);
+    let key = hosting.key().expect("a key with the code");
+
+    let mut other = Hosting::new(Duration::ZERO, Project::NONE);
+    wire.open(at(2, 1), &mut other);
+    assert_ne!(other.key(), Some(key));
+
+    let mut again = Hosting::new(Duration::ZERO, Project::NONE);
+    assert_eq!(wire.open(HOST, &mut again), code);
+    assert_eq!(again.key(), Some(key));
+    assert_eq!(format!("{key:?}"), "HostKey(..)");
+    assert_eq!(key.to_string().len(), 32);
+}
+
+/// A relay with a service leaves a project's first game unanswered while it asks the service, once
+/// however often the host asks, and carries it once the service allows the project; it reports the
+/// game opening, with its host's key, and closing.
+#[test]
+fn a_relay_with_a_service_carries_a_project_once_it_is_allowed() {
+    let mut wire = Wire::with_service(Limits::default());
+    let project = Project([7; ID_BYTES]);
+    let mut hosting = Hosting::new(Duration::ZERO, project);
+    wire.ask(HOST, &mut hosting, Duration::ZERO);
+    wire.ask(HOST, &mut hosting, seconds(0.5));
+    assert_eq!(hosting.status(), HostingStatus::Opening);
+    assert_eq!(wire.reports(), [Report::Ask(project)]);
+    assert_eq!(wire.relay.unanswered().collect::<Vec<_>>(), [project]);
+
+    wire.relay.answer(project, Answer::Allowed);
+    assert_eq!(wire.relay.unanswered().count(), 0);
+    wire.ask(HOST, &mut hosting, seconds(1.0));
+    let HostingStatus::Open(code) = hosting.status() else {
+        panic!("no game: {:?}", hosting.status());
+    };
+    let opened = Report::Opened { code, project, key: hosting.key().unwrap() };
+    assert_eq!(wire.reports(), [opened]);
+    assert_eq!(wire.relay.open_games().collect::<Vec<_>>(), [opened]);
+
+    // Its next game is carried at once.
+    let mut next = Hosting::new(seconds(1.0), project);
+    wire.ask(at(2, 1), &mut next, seconds(1.0));
+    assert!(matches!(next.status(), HostingStatus::Open(_)));
+
+    wire.put(HOST, hosting.bye().unwrap());
+    assert_eq!(wire.reports()[1], Report::Closed(code));
+}
+
+/// A relay with a service refuses a game of no project at once, and one of a project the service
+/// does not know, or that used its allowance, as the service said.
+#[test]
+fn a_relay_with_a_service_refuses_what_it_does_not_allow() {
+    let mut wire = Wire::with_service(Limits::default());
+    let mut nameless = Hosting::new(Duration::ZERO, Project::NONE);
+    wire.ask(HOST, &mut nameless, Duration::ZERO);
+    assert_eq!(nameless.status(), HostingStatus::Refused(Refusal::UnknownProject));
+    assert!(wire.reports().is_empty());
+
+    for (number, answer, refusal) in [
+        (1, Answer::Unknown, Refusal::UnknownProject),
+        (2, Answer::OverAllowance, Refusal::OverAllowance),
+    ] {
+        let project = Project([number; ID_BYTES]);
+        let mut hosting = Hosting::new(Duration::ZERO, project);
+        wire.ask(at(number, 1), &mut hosting, Duration::ZERO);
+        wire.relay.answer(project, answer);
+        wire.ask(at(number, 1), &mut hosting, seconds(1.0));
+        assert_eq!(hosting.status(), HostingStatus::Refused(refusal));
+    }
+    assert_eq!(wire.relay.games(), 0);
+}
+
+/// An answer a minute old is asked for again by the project's next game, which goes by the old one
+/// meanwhile; the new answer stands from then on.
+#[test]
+fn an_old_answer_is_asked_again_and_gone_by_meanwhile() {
+    let limits = Limits { quiet: seconds(1000.0), ..Limits::default() };
+    let mut wire = Wire::with_service(limits);
+    let project = Project([5; ID_BYTES]);
+    wire.relay.answer(project, Answer::Allowed);
+
+    let mut first = Hosting::new(Duration::ZERO, project);
+    wire.ask(at(1, 1), &mut first, Duration::ZERO);
+    assert!(matches!(first.status(), HostingStatus::Open(_)));
+    assert!(!wire.reports().contains(&Report::Ask(project)));
+
+    wire.update(seconds(61.0));
+    let mut later = Hosting::new(seconds(61.0), project);
+    wire.ask(at(2, 1), &mut later, seconds(61.0));
+    assert!(matches!(later.status(), HostingStatus::Open(_)));
+    assert!(wire.reports().contains(&Report::Ask(project)));
+
+    wire.relay.answer(project, Answer::OverAllowance);
+    let mut over = Hosting::new(seconds(62.0), project);
+    wire.ask(at(3, 1), &mut over, seconds(62.0));
+    assert_eq!(over.status(), HostingStatus::Refused(Refusal::OverAllowance));
+}
+
+/// Projects made up, each an ask of the service, are stopped as guessed codes are: a machine asking
+/// about too many in a minute is refused.
+#[test]
+fn projects_made_up_are_stopped_as_guessed_codes_are() {
+    let limits = Limits { misses_per_minute: 3, ..Limits::default() };
+    let mut wire = Wire::with_service(limits);
+    for number in 1..=4 {
+        let mut hosting = Hosting::new(Duration::ZERO, Project([number; ID_BYTES]));
+        wire.ask(HOST, &mut hosting, Duration::ZERO);
+        let refused = number == 4;
+        assert_eq!(hosting.status() == HostingStatus::Refused(Refusal::Busy), refused, "{number}");
+    }
+    assert_eq!(wire.reports().len(), 3);
+}
+
+/// The bytes passed either way are counted for each project, a game still open and one that ended,
+/// each byte once.
+#[test]
+fn usage_is_counted_for_each_project() {
+    let mut wire = Wire::with_service(Limits::default());
+    let (red, blue) = (Project([1; ID_BYTES]), Project([2; ID_BYTES]));
+    wire.relay.answer(red, Answer::Allowed);
+    wire.relay.answer(blue, Answer::Allowed);
+    let mut games = Vec::new();
+    for (machine, project) in [(1, red), (2, blue)] {
+        let mut hosting = Hosting::new(Duration::ZERO, project);
+        let code = wire.open(at(machine, 1), &mut hosting);
+        let mut joining = Joining::new(code);
+        wire.join(at(machine, 2), &mut joining, Duration::ZERO);
+        games.push((machine, hosting, joining));
+    }
+    for (machine, hosting, joining) in &mut games {
+        let up = joining.frame(&[0; 100]).unwrap().to_vec();
+        wire.put(at(*machine, 2), &up);
+        let down = hosting.frame(stand_in(1), &[0; 30]).unwrap().to_vec();
+        wire.put(at(*machine, 1), &down);
+    }
+    let mut usage = wire.relay.take_usage();
+    usage.sort_by_key(|(project, _)| project.0);
+    assert_eq!(usage, [(red, 130), (blue, 130)]);
+    assert!(wire.relay.take_usage().is_empty());
+
+    let (machine, hosting, joining) = &mut games[0];
+    let up = joining.frame(&[0; 50]).unwrap().to_vec();
+    wire.put(at(*machine, 2), &up);
+    wire.put(at(*machine, 1), hosting.bye().unwrap());
+    assert_eq!(wire.relay.take_usage(), [(red, 50)]);
+}
+
+/// A relay with no service carries every game, of a project or none, and keeps nothing to tell.
+#[test]
+fn a_relay_without_a_service_carries_any_game_and_keeps_nothing_to_tell() {
+    let mut wire = Wire::new(Limits::default());
+    for (machine, project) in [(1, Project::NONE), (2, Project([9; ID_BYTES]))] {
+        let mut hosting = Hosting::new(Duration::ZERO, project);
+        let code = wire.open(at(machine, 1), &mut hosting);
+        let mut joining = Joining::new(code);
+        wire.join(at(machine, 2), &mut joining, Duration::ZERO);
+        let up = joining.frame(b"hello").unwrap().to_vec();
+        wire.put(at(machine, 2), &up);
+        wire.put(at(machine, 1), hosting.bye().unwrap());
+    }
+    assert!(wire.reports().is_empty());
+    assert!(wire.relay.take_usage().is_empty());
+}
+
+/// A project is written as its UUID is, and read with or without its dashes, in either case.
+#[test]
+fn projects_are_written_as_their_uuids_are() {
+    let text = "0193a5c2-7d1e-7f00-8a3b-1c2d3e4f5a6b";
+    let project = Project::parse(text).unwrap();
+    assert_eq!(project.0[0], 0x01);
+    assert_eq!(project.0[15], 0x6b);
+    assert_eq!(project.to_string(), text);
+    assert_eq!(Project::parse(&text.to_uppercase()), Some(project));
+    assert_eq!(Project::parse(&text.replace('-', "")), Some(project));
+    let signed = text.replacen("01", "+1", 1);
+    for wrong in ["", "0193a5c2", &text[1..], &format!("{text}0"), &text.replace('a', "g"), &signed]
+    {
+        assert_eq!(Project::parse(wrong), None, "{wrong}");
+    }
+    assert!(Project::NONE.is_none() && !project.is_none());
 }

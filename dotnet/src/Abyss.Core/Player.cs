@@ -364,7 +364,7 @@ public static class Player
         // What the game is, as its code asks; and its display as the window opens, applied as it is
         // changed. Its window's close is the game's to answer, as a quit from its code is: its plugins
         // told while the world is there, so what they save is saved.
-        world.Application.Start(player, title, inEditor: false, settings.PackedFor ?? string.Empty, headless: window is null);
+        world.Application.Start(player, title, inEditor: false, settings.PackedFor ?? string.Empty, headless: window is null, settings.OnlineProject);
         world.Application.Arguments = [.. args];
         if (window is not null)
         {
@@ -688,6 +688,19 @@ public static class Player
         }
 
         world.UseLayers(start.Layers);
+    }
+
+    /// <summary>The online project the game at <paramref name="home"/> is linked to, as its <c>settings/project.json</c> says; null for none, or a stamp that cannot be read.</summary>
+    private static Guid? OnlineProjectIn(string home)
+    {
+        try
+        {
+            return ProjectStamp.Read(home)?.OnlineProject;
+        }
+        catch (Exception unread) when (unread is FormatException or IOException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -1020,7 +1033,9 @@ public static class Player
             (UiSettings ui, string? unstyled) = UiIn(home);
             (TimeSettings time, string? untimed) = TimeIn(home);
             (LayerSettings layerNames, string? unlayered) = LayersIn(home);
-            return new PlayerStart(home, null, BuildSettings.Read(home), PlayerSettings.Read(home))
+            BuildSettings folder = BuildSettings.Read(home);
+            folder.OnlineProject = OnlineProjectIn(home);
+            return new PlayerStart(home, null, folder, PlayerSettings.Read(home))
             {
                 Ui = ui,
                 UiProblem = unstyled,

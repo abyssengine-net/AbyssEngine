@@ -156,7 +156,8 @@ public sealed class GameApplication
     /// <param name="inEditor">Whether it is played in the editor.</param>
     /// <param name="profile">The build profile it is, by its id; empty for none known.</param>
     /// <param name="headless">Whether it plays with no window, renderer or sound.</param>
-    public void Start(PlayerSettings player, string product, bool inEditor, string profile = "", bool headless = false)
+    /// <param name="onlineProject">The online project it is linked to (<c>settings/project.json</c>), which the engine's relay and lobbies know it by; null for none.</param>
+    public void Start(PlayerSettings player, string product, bool inEditor, string profile = "", bool headless = false, Guid? onlineProject = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(profile);
@@ -165,11 +166,15 @@ public sealed class GameApplication
         Company = player.Company;
         Version = player.Version;
         InEditor = inEditor;
+        OnlineProject = onlineProject;
         IsHeadless = headless;
         Quitting = false;
         QuitAsked = false;
         HoldQuit = false;
     }
+
+    /// <summary>The online project it is linked to, which the engine's relay and lobbies know it by; null for none.</summary>
+    internal Guid? OnlineProject { get; private set; }
 
     /// <summary>Whether its end was asked for since this was last asked: once a quit. The editor's, which stops Play for it.</summary>
     public bool TakeQuit()

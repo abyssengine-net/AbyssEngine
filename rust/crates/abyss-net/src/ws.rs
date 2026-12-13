@@ -11,6 +11,8 @@
 //! address, marked as a WebSocket's ([`marked`]) so that it is never taken for a UDP player at the
 //! same address and port. A handshake that has not finished within [`HANDSHAKE_TIME`] is let go, as
 //! are those past [`HANDSHAKES`] at once, so connections that never speak hold nothing for long.
+//! Behind a proxy, every connection comes from the proxy's machine, so it takes each player's from
+//! what the proxy says (`WebSockets::behind_proxy`).
 //!
 //! # A player's
 //!
@@ -31,7 +33,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
 use crate::link::{Client, Server};
-use crate::relay::{self, Code, Hosting, HostingStatus, Joining};
+use crate::relay::{self, Code, HostKey, Hosting, HostingStatus, Joining, Project};
 use crate::udp::{Conditions, Held};
 
 /// What marks a WebSocket's player's address: its flow label, which no UDP player's has.
@@ -63,11 +65,14 @@ pub fn is_marked(address: &SocketAddr) -> bool {
 mod native {
     use std::collections::HashMap;
     use std::io::{self, ErrorKind};
-    use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
+    use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
+    use std::sync::{Arc, OnceLock};
     use std::thread::JoinHandle;
     use std::time::Instant;
 
-    use tungstenite::handshake::server::{NoCallback, ServerHandshake};
+    use tungstenite::handshake::server::{
+        Callback, ErrorResponse, Request, Response, ServerHandshake,
+    };
     use tungstenite::handshake::{HandshakeError, MidHandshake};
     use tungstenite::protocol::WebSocketConfig;
     use tungstenite::{Bytes, Error, Message, WebSocket};
@@ -92,15 +97,50 @@ mod native {
             .max_frame_size(Some(LARGEST_MESSAGE))
     }
 
-    type Shaking = MidHandshake<ServerHandshake<TcpStream, NoCallback>>;
+    /// Where a handshake's request says it came from, for a listener behind a proxy: the last
+    /// address of its `X-Forwarded-For`, the one the proxy in front of it wrote.
+    struct Forwarded(Option<Arc<OnceLock<IpAddr>>>);
+
+    impl Callback for Forwarded {
+        fn on_request(
+            self,
+            request: &Request,
+            response: Response,
+        ) -> Result<Response, ErrorResponse> {
+            if let Some(said) = self.0 {
+                let last = request.headers().get_all("x-forwarded-for").iter().next_back();
+                let machine = last
+                    .and_then(|value| value.to_str().ok())
+                    .and_then(|value| value.rsplit(',').next())
+                    .and_then(|value| value.trim().parse().ok());
+                if let Some(machine) = machine {
+                    let _ = said.set(machine);
+                }
+            }
+            Ok(response)
+        }
+    }
+
+    type Shaking = MidHandshake<ServerHandshake<TcpStream, Forwarded>>;
+
+    /// A connection still shaking hands: its TCP address, when it began, and where its request said
+    /// it came from.
+    type Handshake = (SocketAddr, Instant, Arc<OnceLock<IpAddr>>, Shaking);
+
+    /// A player's marked address: its TCP address, its machine the one its request said where it
+    /// said one.
+    fn player(tcp: SocketAddr, said: &OnceLock<IpAddr>) -> SocketAddr {
+        marked(SocketAddr::new(said.get().copied().unwrap_or(tcp.ip()), tcp.port()))
+    }
 
     /// A server's WebSockets: the players connected over them, by their marked addresses, the
     /// connections still shaking hands, and those let go since they were last read.
     pub struct WebSockets {
         listener: TcpListener,
-        shaking: Vec<(SocketAddr, Instant, Shaking)>,
+        shaking: Vec<Handshake>,
         open: HashMap<SocketAddr, WebSocket<TcpStream>>,
         gone: Vec<SocketAddr>,
+        behind_proxy: bool,
     }
 
     impl std::fmt::Debug for WebSockets {
@@ -121,7 +161,20 @@ mod native {
         pub fn bind(address: SocketAddr) -> io::Result<Self> {
             let listener = TcpListener::bind(address)?;
             listener.set_nonblocking(true)?;
-            Ok(Self { listener, shaking: Vec::new(), open: HashMap::new(), gone: Vec::new() })
+            Ok(Self {
+                listener,
+                shaking: Vec::new(),
+                open: HashMap::new(),
+                gone: Vec::new(),
+                behind_proxy: false,
+            })
+        }
+
+        /// From now on takes each player's machine from the `X-Forwarded-For` its handshake
+        /// carries, as a proxy in front of the listener writes it: for a listener only the proxy
+        /// reaches, as anyone else could write any.
+        pub fn behind_proxy(&mut self) {
+            self.behind_proxy = true;
         }
 
         /// Where it listens.
@@ -157,15 +210,18 @@ mod native {
                         {
                             continue;
                         }
-                        match tungstenite::accept_with_config(stream, Some(config())) {
+                        let said = Arc::new(OnceLock::new());
+                        let forwarded = Forwarded(self.behind_proxy.then(|| Arc::clone(&said)));
+                        match tungstenite::accept_hdr_with_config(stream, forwarded, Some(config()))
+                        {
                             Ok(socket) => {
-                                self.open.insert(marked(from), socket);
+                                self.open.insert(player(from, &said), socket);
                             }
                             Err(HandshakeError::Interrupted(shaking)) => {
                                 if self.shaking.len() >= HANDSHAKES {
                                     self.shaking.remove(0);
                                 }
-                                self.shaking.push((marked(from), now, shaking));
+                                self.shaking.push((from, now, said, shaking));
                             }
                             Err(HandshakeError::Failure(_)) => {}
                         }
@@ -178,16 +234,16 @@ mod native {
                 }
             }
 
-            for (from, began, shaking) in std::mem::take(&mut self.shaking) {
+            for (from, began, said, shaking) in std::mem::take(&mut self.shaking) {
                 if now.duration_since(began) > HANDSHAKE_TIME {
                     continue;
                 }
                 match shaking.handshake() {
                     Ok(socket) => {
-                        self.open.insert(from, socket);
+                        self.open.insert(player(from, &said), socket);
                     }
                     Err(HandshakeError::Interrupted(shaking)) => {
-                        self.shaking.push((from, began, shaking))
+                        self.shaking.push((from, began, said, shaking))
                     }
                     Err(HandshakeError::Failure(_)) => {}
                 }
@@ -591,18 +647,24 @@ impl std::fmt::Debug for WsServer {
 }
 
 impl WsServer {
-    /// `server` hosting through the relay at `url`, on a WebSocket to it, asking it for a game from
-    /// `now`; its dice for a worse network rolled from `seed`.
+    /// `server` hosting a game of `project` through the relay at `url`, on a WebSocket to it,
+    /// asking it for a game from `now`; its dice for a worse network rolled from `seed`.
     ///
     /// # Errors
     ///
     /// As [`WsClient::connect`].
-    pub fn host_through(url: &str, server: Server, now: Duration, seed: u64) -> io::Result<Self> {
+    pub fn host_through(
+        url: &str,
+        server: Server,
+        project: Project,
+        now: Duration,
+        seed: u64,
+    ) -> io::Result<Self> {
         Ok(Self {
             socket: Socket::open(url)?,
             server,
             held: Held::new(seed),
-            relay: Some(Hosting::new(now)),
+            relay: Some(Hosting::new(now, project)),
         })
     }
 
@@ -610,6 +672,12 @@ impl WsServer {
     #[must_use]
     pub fn relaying(&self) -> Option<HostingStatus> {
         self.relay.as_ref().map(Hosting::status)
+    }
+
+    /// The key its relay gave it with its game ([`Hosting::key`]); none until it has one.
+    #[must_use]
+    pub fn relay_key(&self) -> Option<HostKey> {
+        self.relay.as_ref().and_then(Hosting::key)
     }
 
     /// Tells its relay it leaves, ending its game there.

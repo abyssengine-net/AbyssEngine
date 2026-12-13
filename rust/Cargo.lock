@@ -222,6 +222,7 @@ dependencies = [
  "abyss-net",
  "getrandom",
  "log",
+ "tungstenite",
 ]
 
 [[package]]

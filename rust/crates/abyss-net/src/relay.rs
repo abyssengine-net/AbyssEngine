@@ -18,6 +18,16 @@
 //! server: the relay reads none of them, and one it changed or made up is dropped by the side it
 //! reached.
 //!
+//! # Projects, and the relay's service
+//!
+//! A host names the [`Project`] its game is of, its online project on the engine's site, and is
+//! given a [`HostKey`] with its code: what proves to the engine's lobbies that it hosts the game. A
+//! relay with a service ([`Relay::with_service`], the engine's backend) carries a project's games
+//! only once the service allowed the project: a project's first game waits unanswered while the
+//! relay asks ([`Report::Ask`]), which its host's asking again rides out. The relay tells the
+//! service each game that opens and closes ([`Report`]), and the bytes it passed for each project
+//! ([`Relay::take_usage`]). A relay without one carries every game, of any project or none.
+//!
 //! # A relayed player at its server
 //!
 //! A server takes each relayed player at a stand-in address ([`stand_in`]): marked as a WebSocket's
@@ -39,13 +49,13 @@
 //!
 //! | Kind | Sent by | Carries |
 //! | --- | --- | --- |
-//! | [`OPEN`] | a host | `ABRL`, [`VERSION`], padding to [`ASK_BYTES`] |
+//! | [`OPEN`] | a host | `ABRL`, [`VERSION`], the [`Project`]'s 16 bytes, padding to [`ASK_BYTES`] |
 //! | [`JOIN`] | a player | `ABRL`, [`VERSION`], the code's six symbols, padding |
 //! | [`ALIVE`] | a host | nothing |
 //! | [`TO`] | a host | the player's place (`u16`), a datagram for it |
 //! | [`DATA`] | a player, and the relay to one | a datagram |
 //! | [`BYE`] | a host or a player | nothing |
-//! | [`OPENED`] | the relay, to a host | the code's six symbols |
+//! | [`OPENED`] | the relay, to a host | the code's six symbols, the [`HostKey`]'s 16 bytes |
 //! | [`JOINED`] | the relay, to a player | nothing |
 //! | [`REFUSED`] | the relay | why ([`Refusal`], `u8`) |
 //! | [`FROM`] | the relay, to a host | the player's place (`u16`), its datagram |
@@ -161,6 +171,77 @@ impl fmt::Debug for Code {
     }
 }
 
+/// How many bytes a [`Project`] is, and a [`HostKey`].
+pub const ID_BYTES: usize = 16;
+
+/// The project a game is of: its online project on the engine's site, a UUID's 16 bytes in the
+/// order it is written; all zero for none.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct Project(pub [u8; ID_BYTES]);
+
+impl Project {
+    /// No project.
+    pub const NONE: Self = Self([0; ID_BYTES]);
+
+    /// Whether it is no project.
+    #[must_use]
+    pub fn is_none(&self) -> bool {
+        *self == Self::NONE
+    }
+
+    /// The project `text` writes as a UUID is written, with or without its dashes, in either case;
+    /// none for text that is not one.
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Self> {
+        let digits: Vec<u8> = text.bytes().filter(|byte| *byte != b'-').collect();
+        if digits.len() != 2 * ID_BYTES || text.len() - digits.len() > 4 {
+            return None;
+        }
+        let mut bytes = [0u8; ID_BYTES];
+        for (byte, [high, low]) in bytes.iter_mut().zip(digits.as_chunks::<2>().0) {
+            let digit = |symbol: u8| char::from(symbol).to_digit(16);
+            *byte = u8::try_from(digit(*high)? << 4 | digit(*low)?).ok()?;
+        }
+        Some(Self(bytes))
+    }
+}
+
+impl fmt::Display for Project {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for (at, byte) in self.0.iter().enumerate() {
+            if matches!(at, 4 | 6 | 8 | 10) {
+                f.write_str("-")?;
+            }
+            write!(f, "{byte:02x}")?;
+        }
+        Ok(())
+    }
+}
+
+impl fmt::Debug for Project {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Project({self})")
+    }
+}
+
+/// What the relay gives a host with its game, drawn from its secret: the host's proof, to the
+/// engine's lobbies, that the game is its own. Written as 32 hexadecimal digits.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct HostKey(pub [u8; ID_BYTES]);
+
+impl fmt::Display for HostKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.iter().try_for_each(|byte| write!(f, "{byte:02x}"))
+    }
+}
+
+impl fmt::Debug for HostKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // A key in a log is a key given away.
+        f.write_str("HostKey(..)")
+    }
+}
+
 /// Why the relay refused what was asked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
@@ -173,6 +254,11 @@ pub enum Refusal {
     Busy = 3,
     /// The relay speaks another version of this protocol.
     OtherVersion = 4,
+    /// The relay carries no game of the project its host named: none, or one its service does not
+    /// know.
+    UnknownProject = 5,
+    /// The host's project used what it may of the relay for now.
+    OverAllowance = 6,
 }
 
 impl Refusal {
@@ -182,6 +268,8 @@ impl Refusal {
             1 => Self::NoSuchGame,
             2 => Self::Full,
             4 => Self::OtherVersion,
+            5 => Self::UnknownProject,
+            6 => Self::OverAllowance,
             _ => Self::Busy,
         }
     }
@@ -203,15 +291,13 @@ pub fn place_of(address: &SocketAddr) -> Option<u16> {
     }
 }
 
-/// Writes into `frame` an ask of `kind`, with `code` where it names one, padded.
-fn ask(frame: &mut Vec<u8>, kind: u8, code: Option<&Code>) {
+/// Writes into `frame` an ask of `kind`, carrying `what` (a project, a code), padded.
+fn ask(frame: &mut Vec<u8>, kind: u8, what: &[u8]) {
     frame.clear();
     frame.push(kind);
     frame.extend_from_slice(&MAGIC);
     frame.push(VERSION);
-    if let Some(code) = code {
-        frame.extend_from_slice(&code.0);
-    }
+    frame.extend_from_slice(what);
     frame.resize(ASK_BYTES, 0);
 }
 
@@ -222,6 +308,14 @@ fn asked(datagram: &[u8]) -> Option<(u8, &[u8])> {
         return None;
     }
     Some((datagram[5], &datagram[6..]))
+}
+
+/// What gives a host its game: its code, and its key.
+fn opened(code: Code, key: HostKey) -> [u8; 1 + CODE_LENGTH + ID_BYTES] {
+    let mut answer = [OPENED; 1 + CODE_LENGTH + ID_BYTES];
+    answer[1..=CODE_LENGTH].copy_from_slice(&code.0);
+    answer[1 + CODE_LENGTH..].copy_from_slice(&key.0);
+    answer
 }
 
 /// Writes into `frame` a datagram of `kind` for or from the player at `place`.
@@ -257,6 +351,8 @@ pub enum HostingStatus {
 #[derive(Debug)]
 pub struct Hosting {
     status: HostingStatus,
+    project: Project,
+    key: Option<HostKey>,
     started: Duration,
     last_sent: Option<Duration>,
     frame: Vec<u8>,
@@ -269,16 +365,30 @@ impl Hosting {
     /// How long a host asks for a game before it takes the relay as not answering.
     pub const GIVE_UP: Duration = Duration::from_secs(10);
 
-    /// Hosting through a relay, asking it for a game from `now`.
+    /// Hosting a game of `project` through a relay, asking it for a game from `now`.
     #[must_use]
-    pub fn new(now: Duration) -> Self {
-        Self { status: HostingStatus::Opening, started: now, last_sent: None, frame: Vec::new() }
+    pub fn new(now: Duration, project: Project) -> Self {
+        Self {
+            status: HostingStatus::Opening,
+            project,
+            key: None,
+            started: now,
+            last_sent: None,
+            frame: Vec::new(),
+        }
     }
 
     /// What the relay is doing for it.
     #[must_use]
     pub fn status(&self) -> HostingStatus {
         self.status
+    }
+
+    /// The key the relay gave with the game, which proves to the engine's lobbies that it is this
+    /// host's; none until the relay gave it one.
+    #[must_use]
+    pub fn key(&self) -> Option<HostKey> {
+        self.key
     }
 
     /// What to send the relay at `now`: the ask for a game again while it is unanswered, and that
@@ -299,7 +409,7 @@ impl Hosting {
         }
         self.last_sent = Some(now);
         match self.status {
-            HostingStatus::Opening => ask(&mut self.frame, OPEN, None),
+            HostingStatus::Opening => ask(&mut self.frame, OPEN, &self.project.0),
             _ => {
                 self.frame.clear();
                 self.frame.push(ALIVE);
@@ -316,8 +426,12 @@ impl Hosting {
                 deliver(stand_in(u16::from_le_bytes([*low, *high])), rest);
             }
             (HostingStatus::Opening, [OPENED, rest @ ..]) => {
-                if let Some(code) = Code::read(rest) {
+                let key = rest.get(CODE_LENGTH..CODE_LENGTH + ID_BYTES);
+                if let (Some(code), Some(key)) =
+                    (Code::read(rest), key.and_then(|key| key.try_into().ok()))
+                {
                     self.status = HostingStatus::Open(code);
+                    self.key = Some(HostKey(key));
                     log::info!("the relay carries the game: players join by the code {code}");
                 }
             }
@@ -409,8 +523,11 @@ impl Joining {
             JoiningStatus::Asking | JoiningStatus::Joined => None,
             JoiningStatus::Refused(Refusal::NoSuchGame) => Some(DisconnectReason::NoSuchGame),
             JoiningStatus::Refused(Refusal::Full) => Some(DisconnectReason::ServerFull),
-            JoiningStatus::Refused(Refusal::Busy) => Some(DisconnectReason::RelayBusy),
             JoiningStatus::Refused(Refusal::OtherVersion) => Some(DisconnectReason::OtherProtocol),
+            // A project's refusals answer a host alone.
+            JoiningStatus::Refused(
+                Refusal::Busy | Refusal::UnknownProject | Refusal::OverAllowance,
+            ) => Some(DisconnectReason::RelayBusy),
             JoiningStatus::Closed => Some(DisconnectReason::DisconnectedByServer),
         }
     }
@@ -424,7 +541,7 @@ impl Joining {
             return None;
         }
         self.last_asked = Some(now);
-        ask(&mut self.frame, JOIN, Some(&self.code));
+        ask(&mut self.frame, JOIN, &self.code.0);
         Some(&self.frame)
     }
 
@@ -534,10 +651,41 @@ impl Bucket {
     }
 }
 
+/// What a relay's service says of a project ([`Relay::answer`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    /// Its games are carried.
+    Allowed,
+    /// The service knows no such project: its games are refused ([`Refusal::UnknownProject`]).
+    Unknown,
+    /// The project used what it may for now: its games are refused ([`Refusal::OverAllowance`]).
+    OverAllowance,
+}
+
+/// What a relay with a service tells it ([`Relay::take_reports`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Report {
+    /// Whether the games of a project may be carried: answered with [`Relay::answer`].
+    Ask(Project),
+    /// A game opened: its code, its project, and the key its host was given.
+    Opened {
+        /// The code its players join by.
+        code: Code,
+        /// The project its host named.
+        project: Project,
+        /// The key its host was given.
+        key: HostKey,
+    },
+    /// The game of a code ended.
+    Closed(Code),
+}
+
 /// A game the relay carries.
 #[derive(Debug)]
 struct Game {
     host: SocketAddr,
+    project: Project,
+    key: HostKey,
     /// Each player's address by its place.
     players: HashMap<u16, SocketAddr>,
     next_place: u16,
@@ -546,6 +694,8 @@ struct Game {
     /// Bytes passed either way, and the most players it had at once, said as it ends.
     bytes: u64,
     most_players: usize,
+    /// How many of its bytes its project's usage counts already.
+    reported: u64,
 }
 
 /// A player in a game the relay carries.
@@ -583,15 +733,32 @@ pub struct Relay {
     frame: Vec<u8>,
     now: Duration,
     last_swept: Duration,
+    /// Whether it carries a project's games only once its service allowed the project, and tells
+    /// the service what happens.
+    service: bool,
+    /// What the service last said of each project, and when.
+    answers: HashMap<Project, (Answer, Duration)>,
+    /// The projects the service was asked about and has not answered, and when each was asked.
+    asking: HashMap<Project, Duration>,
+    /// Bytes the games of each project that ended passed since the usage was last taken.
+    usage: HashMap<Project, u64>,
+    reports: Vec<Report>,
 }
 
 impl Relay {
     /// How many machines' misses are kept at most: addresses made up by the million would otherwise
-    /// fill the relay's memory.
+    /// fill the relay's memory. So too for the projects asked about, and answered.
     const MOST_MISSES: usize = 100_000;
 
     /// A minute: how long a machine's misses are counted together.
     const MINUTE: Duration = Duration::from_secs(60);
+
+    /// How old the service's answer for a project grows before the next game of the project asks it
+    /// again, going by the old answer while it does.
+    const ANSWER_KEPT: Duration = Duration::from_secs(60);
+
+    /// How old an answer grows before it is forgotten, the project's next game waiting for a new one.
+    const ANSWER_FORGOTTEN: Duration = Duration::from_secs(600);
 
     /// A relay taking up to `limits`, its codes drawn from `random`, which the caller drew from the
     /// platform, its clock at `now`.
@@ -609,7 +776,65 @@ impl Relay {
             frame: Vec::new(),
             now,
             last_swept: now,
+            service: false,
+            answers: HashMap::new(),
+            asking: HashMap::new(),
+            usage: HashMap::new(),
+            reports: Vec::new(),
         }
+    }
+
+    /// The relay with a service: it carries a project's games only once the service allowed the
+    /// project ([`answer`](Self::answer)), refusing those of none, and keeps what to tell it, which
+    /// its caller takes often ([`take_reports`](Self::take_reports), [`take_usage`](Self::take_usage)).
+    #[must_use]
+    pub fn with_service(mut self) -> Self {
+        self.service = true;
+        self
+    }
+
+    /// Takes what the service said of `project`: its games are carried, or refused, from now on.
+    pub fn answer(&mut self, project: Project, answer: Answer) {
+        self.asking.remove(&project);
+        if self.answers.len() >= Self::MOST_MISSES {
+            self.answers.clear();
+        }
+        self.answers.insert(project, (answer, self.now));
+    }
+
+    /// What happened that the service is to be told, since this was last taken.
+    pub fn take_reports(&mut self) -> std::vec::Drain<'_, Report> {
+        self.reports.drain(..)
+    }
+
+    /// The bytes passed either way for each project's games, open and ended, since this was last
+    /// taken; nothing for a relay without a service.
+    pub fn take_usage(&mut self) -> Vec<(Project, u64)> {
+        if self.service {
+            for game in self.games.values_mut() {
+                if game.bytes > game.reported {
+                    *self.usage.entry(game.project).or_default() += game.bytes - game.reported;
+                    game.reported = game.bytes;
+                }
+            }
+        }
+        self.usage.drain().collect()
+    }
+
+    /// Each game it carries, as its opening was reported: what a service that came back is told
+    /// again.
+    pub fn open_games(&self) -> impl Iterator<Item = Report> + '_ {
+        self.games.iter().map(|(&code, game)| Report::Opened {
+            code,
+            project: game.project,
+            key: game.key,
+        })
+    }
+
+    /// The projects the service was asked about and has not answered: what a service that came back
+    /// is asked again.
+    pub fn unanswered(&self) -> impl Iterator<Item = Project> + '_ {
+        self.asking.keys().copied()
     }
 
     /// How many games it carries.
@@ -652,6 +877,9 @@ impl Relay {
             self.leave(address);
         }
         self.misses.retain(|_, misses| now.saturating_sub(misses.since) < Self::MINUTE);
+        // An ask its host stopped waiting for is asked again by the project's next game.
+        self.asking.retain(|_, asked| now.saturating_sub(*asked) <= Hosting::GIVE_UP);
+        self.answers.retain(|_, (_, at)| now.saturating_sub(*at) < Self::ANSWER_FORGOTTEN);
     }
 
     /// Takes a datagram that came from `from`, handing what it answers or passes on to `send`.
@@ -696,7 +924,7 @@ impl Relay {
         datagram: &[u8],
         send: &mut impl FnMut(SocketAddr, &[u8]),
     ) {
-        let Some((version, _)) = asked(datagram) else {
+        let Some((version, rest)) = asked(datagram) else {
             return;
         };
         if version != VERSION {
@@ -705,14 +933,30 @@ impl Relay {
         }
         // Asked again, its answer lost.
         if let Some(code) = self.hosts.get(&from) {
-            let mut answer = [OPENED; 1 + CODE_LENGTH];
-            answer[1..].copy_from_slice(&code.0);
-            send(from, &answer);
+            if let Some(game) = self.games.get(code) {
+                send(from, &opened(*code, game.key));
+            }
             return;
         }
         // One socket is a host or a player, never both.
         if self.players.contains_key(&from) {
             return;
+        }
+        let project = rest.get(..ID_BYTES).and_then(|bytes| bytes.try_into().ok());
+        let project = Project(project.unwrap_or_default());
+        if self.service {
+            let refusal = match self.allowance(project, from.ip()) {
+                Ok(Answer::Allowed) => None,
+                Ok(Answer::Unknown) => Some(Refusal::UnknownProject),
+                Ok(Answer::OverAllowance) => Some(Refusal::OverAllowance),
+                // Asked; the host asks again until it is answered.
+                Err(None) => return,
+                Err(Some(refusal)) => Some(refusal),
+            };
+            if let Some(refusal) = refusal {
+                send(from, &[REFUSED, refusal as u8]);
+                return;
+            }
         }
         let hosted = self.hosted.get(&from.ip()).copied().unwrap_or_default();
         if self.games.len() >= self.limits.games || hosted >= self.limits.games_per_machine {
@@ -728,22 +972,64 @@ impl Relay {
                 break code;
             }
         };
+        let key = HostKey(derive(
+            "abyss-net 1 relay host key",
+            &[&self.secret, &self.drawn.to_le_bytes()],
+        ));
         let game = Game {
             host: from,
+            project,
+            key,
             players: HashMap::new(),
             next_place: 1,
             heard: self.now,
             opened: self.now,
             bytes: 0,
             most_players: 0,
+            reported: 0,
         };
         self.games.insert(code, game);
         self.hosts.insert(from, code);
         *self.hosted.entry(from.ip()).or_default() += 1;
+        if self.service {
+            self.reports.push(Report::Opened { code, project, key });
+        }
         log::info!("a game opened; {} now", self.games.len());
-        let mut answer = [OPENED; 1 + CODE_LENGTH];
-        answer[1..].copy_from_slice(&code.0);
-        send(from, &answer);
+        send(from, &opened(code, key));
+    }
+
+    /// What the service said of `project`, its host at `machine`: asked again where the answer is
+    /// old, going by the old one while it is asked. Where it has said nothing, the ask is reported
+    /// and counted as a miss of the machine's, so a host making projects up is stopped as a guesser
+    /// of codes is; the error is then none, or the refusal of a machine that missed too often.
+    fn allowance(&mut self, project: Project, machine: IpAddr) -> Result<Answer, Option<Refusal>> {
+        if project.is_none() {
+            return Ok(Answer::Unknown);
+        }
+        let said = self.answers.get(&project).map(|(answer, at)| (*answer, *at));
+        let old = said.is_none_or(|(_, at)| self.now.saturating_sub(at) >= Self::ANSWER_KEPT);
+        if old && !self.asking.contains_key(&project) {
+            if said.is_none() {
+                if self.missing_too_often(machine) {
+                    return Err(Some(Refusal::Busy));
+                }
+                self.missed(machine);
+            }
+            if self.asking.len() >= Self::MOST_MISSES {
+                self.asking.clear();
+            }
+            self.asking.insert(project, self.now);
+            self.reports.push(Report::Ask(project));
+        }
+        said.map(|(answer, _)| answer).ok_or(None)
+    }
+
+    /// Whether `machine`'s asks found nothing too often this minute to be taken now.
+    fn missing_too_often(&self, machine: IpAddr) -> bool {
+        self.misses.get(&machine).is_some_and(|misses| {
+            misses.count >= self.limits.misses_per_minute
+                && self.now.saturating_sub(misses.since) < Self::MINUTE
+        })
     }
 
     fn join(
@@ -772,10 +1058,7 @@ impl Relay {
             self.leave(from);
         }
         let machine = from.ip();
-        if self.misses.get(&machine).is_some_and(|misses| {
-            misses.count >= self.limits.misses_per_minute
-                && self.now.saturating_sub(misses.since) < Self::MINUTE
-        }) {
+        if self.missing_too_often(machine) {
             send(from, &[REFUSED, Refusal::Busy as u8]);
             return;
         }
@@ -870,6 +1153,12 @@ impl Relay {
         let Some(game) = self.games.remove(&code) else {
             return;
         };
+        if self.service {
+            self.reports.push(Report::Closed(code));
+            if game.bytes > game.reported {
+                *self.usage.entry(game.project).or_default() += game.bytes - game.reported;
+            }
+        }
         self.hosts.remove(&game.host);
         let machine = game.host.ip();
         if let Some(hosted) = self.hosted.get_mut(&machine) {

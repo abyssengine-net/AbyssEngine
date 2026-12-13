@@ -67,6 +67,12 @@ public sealed class BuildSettings
     /// </summary>
     public string? PackedFor { get; set; }
 
+    /// <summary>
+    /// The online project a pack's game is linked to, which a built game hosts through the engine's relay as, and lists
+    /// its lobbies under; null in a game's folder, whose <c>settings/project.json</c> says it.
+    /// </summary>
+    public Guid? OnlineProject { get; set; }
+
     /// <summary>The scenes a build of <paramref name="profile"/> holds, in its order: its own, or the game's; the game's for none.</summary>
     public IReadOnlyList<BuildScene> ScenesOf(BuildProfile? profile) => profile?.Scenes ?? Scenes;
 
@@ -111,7 +117,11 @@ public sealed class BuildSettings
                 throw new FormatException($"it is version {version.GetRawText()}, and this build reads version {CurrentVersion} alone");
             }
 
-            var settings = new BuildSettings { PackedFor = JsonFiles.StringOrNull(root, "packedFor") };
+            var settings = new BuildSettings
+            {
+                PackedFor = JsonFiles.StringOrNull(root, "packedFor"),
+                OnlineProject = Guid.TryParse(JsonFiles.StringOrNull(root, "onlineProject"), out Guid online) ? online : null,
+            };
             if (root.TryGetProperty("profiles", out JsonElement profiles))
             {
                 settings.Profiles = [];
@@ -150,6 +160,11 @@ public sealed class BuildSettings
             if (PackedFor is not null)
             {
                 writer.WriteString("packedFor", PackedFor);
+            }
+
+            if (OnlineProject is { } online)
+            {
+                writer.WriteString("onlineProject", online.ToString("D"));
             }
 
             if (Profiles is not null)
@@ -200,7 +215,7 @@ public sealed class BuildSettings
     {
         ArgumentNullException.ThrowIfNull(database);
 
-        var resolved = new BuildSettings { Profiles = Profiles, PackedFor = PackedFor };
+        var resolved = new BuildSettings { Profiles = Profiles, PackedFor = PackedFor, OnlineProject = OnlineProject };
         resolved.Scenes.AddRange(Scenes.Select(scene => Resolved(scene, database)));
         foreach (BuildProfile profile in Profiles ?? [])
         {

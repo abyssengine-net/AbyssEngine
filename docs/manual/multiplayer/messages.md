@@ -39,12 +39,45 @@ world.Network.JoinByCode(typedCode);
 | Member | Description |
 | --- | --- |
 | `Server.JoinCode` | The code, for the game to show. Null until the relay gives it, and once the relay no longer has the game. |
-| `Server.Relay` | What the relay is doing for the server: `Opening` for a moment, then `Open`. `Busy`, `Unreachable`, `Lost` or `OtherVersion` say why players cannot join by the code. |
+| `Server.Relay` | What the relay is doing for the server: `Opening` for a moment, then `Open`. `Busy`, `Unreachable`, `Lost`, `OtherVersion`, `UnknownProject` or `OverAllowance` say why players cannot join by the code. |
 | `JoinByCode(code, token)` | Joins the game of a code, typed in any case, with spaces or dashes. A code of no game ends the join at once, with `DisconnectReason` `NoSuchGame`. |
+
+The engine's relay carries the games of [online projects](../editor/online-projects.md), so link the game to one before it hosts this way. A game hosts as the project it is linked to, and a build as the one it was linked to when it was built. A game linked to none, or to a project that was removed, is refused with `UnknownProject`. During the beta the relay is free, with a limit on the traffic each project passes in a month; past it, hosting is refused with `OverAllowance` until the next month.
 
 The relay passes on what the host and its players send each other without reading it, as it is encrypted between them. It takes up to 16 players a game, the host not counted. A game in a browser joins by a code as any other game does, and hosts this way alone (see [Players in a browser](#players-in-a-browser)).
 
-A code is not a password: anyone who has it can join, as anyone with an address can. To let in only the players your backend chooses, give the host a key and each player a token (see [Who may join](#who-may-join)). A code works wherever players find each other, too: in a lobby of another service, or in a chat message.
+A code is not a password: anyone who has it can join, as anyone with an address can. To let in only the players your backend chooses, give the host a key and each player a token (see [Who may join](#who-may-join)). A code works wherever players find each other, too: in the engine's [lobbies](#lobbies), in a lobby of another service, such as Steam's, or in a chat message.
+
+## Lobbies
+
+A game hosted through the relay is listed for players to find once its lobby has a name. `world.Network.Lobbies` is the host's lobby, and the lists players choose from.
+
+```csharp
+// The host's menu.
+world.Network.Host(relay: true);
+world.Network.Lobbies.Name = "Canyon race";
+world.Network.Lobbies["mode"] = "race";
+
+// A player's menu: the race lobbies, the fullest with room first.
+IReadOnlyList<NetLobby> races = await world.Network.Lobbies.ListAsync(new Dictionary<string, string> { ["mode"] = "race" });
+
+// Or straight into the fullest with room.
+NetLobby? joined = await world.Network.Lobbies.QuickJoinAsync();
+```
+
+| Member | Description |
+| --- | --- |
+| `Name` | The name of the host's lobby, 64 characters at most. The game has a lobby while the name isn't empty: it opens once the relay gives the game its code. |
+| `Listed` | Whether the lobby is in the lists. A lobby that isn't is found by its code alone. Listed unless you say otherwise. |
+| `Lobbies[key]` | A property of the lobby, which players filter the lists on: up to 16, each key 32 letters, digits, `_`, `-` or `.`, each value 128 characters. Set to null, it's removed. |
+| `IsOpen` | Whether the lobby service has the host's lobby now. |
+| `ListAsync(where)` | The listed lobbies that have each property `where` names: those with room first, the fullest first, 100 at most. |
+| `FindAsync(code)` | The lobby of a code, listed or not; null for none. |
+| `QuickJoinAsync(where)` | Joins the fullest listed lobby with room, as `JoinByCode` does; null, joining nothing, when none has room. |
+
+A `NetLobby` has its `Code`, `Name`, `Players`, `MaxPlayers`, `Properties` and `HasRoom`.
+
+Set the lobby's name, listing and properties as often as you like, every frame if you like: the engine sends them once they change, at most once a second, and the number of players as they come and go. The lobby closes as the host stops, or when the relay no longer has its game. Players see the lobbies of their own online project and their own version alone, the games they can join. Listing and finding throw `HttpRequestException` when the lobby service can't be reached, and `InvalidOperationException` in a game linked to no online project.
 
 ## Players in a browser
 
@@ -238,6 +271,7 @@ Mark a number of your own that is valid only while the game runs, such as a hand
 - [NetMessageAttribute](../../api/abyss.core.netmessageattribute.md): a struct sent as a message.
 - [NetStats](../../api/abyss.core.netstats.md): how a connection is doing.
 - [NetRelayStatus](../../api/abyss.core.netrelaystatus.md): what the relay a server hosts through is doing.
+- [NetLobbies](../../api/abyss.core.netlobbies.md) and [NetLobby](../../api/abyss.core.netlobby.md): a host's lobby, and the lobbies players find.
 - [NetKey](../../api/abyss.core.netkey.md) and [NetToken](../../api/abyss.core.nettoken.md): who may join a server.
 - [ProcessLocalAttribute](../../api/abyss.core.processlocalattribute.md): a number of this running copy of the game alone.
 

@@ -5,7 +5,8 @@
 //!
 //! Its protocol and its games are abyss-net's ([`abyss_net::relay`]); this is its sockets: UDP on a
 //! port, and WebSockets on the TCP port of the same number, which a proxy in front of it may answer
-//! TLS for. One thread, waiting on its UDP socket a moment at a time.
+//! TLS for; and, beside the engine's backend, the port its service connects to ([`service`]). One
+//! thread, waiting on its UDP socket a moment at a time.
 
 use std::io;
 use std::net::{SocketAddr, UdpSocket};
@@ -13,6 +14,10 @@ use std::time::{Duration, Instant};
 
 use abyss_net::relay::{Limits, Relay};
 use abyss_net::ws::{self, WebSockets};
+
+pub mod service;
+
+use service::Service;
 
 /// How long the relay waits for a datagram before it reads its WebSockets again: what a datagram over
 /// a WebSocket may wait, at most, when no UDP comes.
@@ -35,6 +40,7 @@ pub struct RelayServer {
     /// What came over WebSockets, handed to the relay once they are read.
     arrived: Vec<(SocketAddr, Vec<u8>)>,
     started: Instant,
+    service: Option<Service>,
 }
 
 impl std::fmt::Debug for RelayServer {
@@ -76,7 +82,32 @@ impl RelayServer {
             buffer: vec![0; LARGEST],
             arrived: Vec::new(),
             started: Instant::now(),
+            service: None,
         })
+    }
+
+    /// The relay with its service's port at `address`: it carries a project's games only once the
+    /// service that connects there allowed the project, and tells it what happens
+    /// ([`service`]). Only the service may reach the address.
+    ///
+    /// # Errors
+    ///
+    /// The system's, where it will not give the address.
+    pub fn with_service(self, address: SocketAddr) -> io::Result<Self> {
+        let service = Service::bind(address)?;
+        Ok(Self { relay: self.relay.with_service(), service: Some(service), ..self })
+    }
+
+    /// Takes each WebSocket's machine from the `X-Forwarded-For` the proxy in front of it writes:
+    /// for a relay whose WebSockets only the proxy reaches.
+    pub fn behind_proxy(&mut self) {
+        self.websockets.behind_proxy();
+    }
+
+    /// Its service's port, where it has one.
+    #[must_use]
+    pub fn service(&self) -> Option<&Service> {
+        self.service.as_ref()
     }
 
     /// Where its UDP socket listens.
@@ -104,13 +135,14 @@ impl RelayServer {
     }
 
     /// Waits a moment for a datagram, then passes on every one that came, over UDP and WebSockets,
-    /// and lets go the sides that said nothing for too long: what the relay does over and over.
+    /// lets go the sides that said nothing for too long, and talks with its service: what the relay
+    /// does over and over.
     ///
     /// # Errors
     ///
     /// The system's, where the UDP socket can no longer be read.
     pub fn pump(&mut self) -> io::Result<()> {
-        let Self { socket, websockets, relay, buffer, arrived, started } = self;
+        let Self { socket, websockets, relay, buffer, arrived, started, service } = self;
         relay.update(started.elapsed(), |to, datagram| send(socket, websockets, to, datagram));
         for _ in 0..MOST_AT_ONCE {
             match socket.recv_from(buffer) {
@@ -147,6 +179,9 @@ impl RelayServer {
             relay.gone(from, |to, datagram| send(socket, websockets, to, datagram));
         }
         websockets.flush();
+        if let Some(service) = service {
+            service.pump(relay);
+        }
         Ok(())
     }
 }

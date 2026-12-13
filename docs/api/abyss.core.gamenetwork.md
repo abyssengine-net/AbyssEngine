@@ -38,6 +38,14 @@ public NetClient Client { get; }
 
 A player's side: its connection, and what the server sent. Only while it plays ([`GameNetwork.IsClient`](abyss.core.gamenetwork.md#isclient)).
 
+### Lobbies
+
+```csharp
+public NetLobbies Lobbies { get; }
+```
+
+The engine's lobbies: what a host hosting through the engine's relay lists its game as, and what players find a game to join in; see [`NetLobbies`](abyss.core.netlobbies.md).
+
 ### IsServer
 
 ```csharp

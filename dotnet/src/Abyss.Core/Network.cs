@@ -130,6 +130,15 @@ public enum NetRelayStatus : byte
 
     /// <summary>The relay speaks another version: the engine is too old for it.</summary>
     OtherVersion = 6,
+
+    /// <summary>
+    /// The relay carries no game of this game's online project: the game is linked to none (Project Settings &gt; Services),
+    /// or to one the relay does not know.
+    /// </summary>
+    UnknownProject = 7,
+
+    /// <summary>The game's online project used what it may of the relay for now.</summary>
+    OverAllowance = 8,
 }
 
 /// <summary>A player who left a server this frame, and why.</summary>
@@ -211,6 +220,9 @@ public sealed unsafe class GameNetwork
     private const byte ScenesToldKind = 11;
     private const byte RelayKind = 12;
 
+    /// <summary>How many symbols a relay's code has: <c>abyss_net::relay::CODE_LENGTH</c>.</summary>
+    private const int CodeLength = 6;
+
     private readonly World _world;
     private readonly List<NetPlayer> _players = [];
 
@@ -250,6 +262,7 @@ public sealed unsafe class GameNetwork
         _world = world;
         Server = new NetServer(this);
         Client = new NetClient(this);
+        Lobbies = new NetLobbies(world, this);
     }
 
     /// <summary>The server's side: its players, and what they sent. Only while it serves (<see cref="IsServer"/>).</summary>
@@ -257,6 +270,12 @@ public sealed unsafe class GameNetwork
 
     /// <summary>A player's side: its connection, and what the server sent. Only while it plays (<see cref="IsClient"/>).</summary>
     public NetClient Client { get; }
+
+    /// <summary>The engine's lobbies: what a host hosting through the engine's relay lists its game as, and what players find a game to join in; see <see cref="NetLobbies"/>.</summary>
+    public NetLobbies Lobbies { get; }
+
+    /// <summary>How many players it serves at most, its own among them; 0 while it serves none.</summary>
+    internal int MaxPlayers { get; private set; }
 
     /// <summary>Whether it serves: with <see cref="Serve"/>, or as a host.</summary>
     public bool IsServer => _mode is 1 or 3;
@@ -375,6 +394,9 @@ public sealed unsafe class GameNetwork
     /// <summary>The code this server's players join by through its relay; see <see cref="NetServer.JoinCode"/>.</summary>
     internal string? JoinCode { get; private set; }
 
+    /// <summary>The key the relay gave this server with its code, 32 hexadecimal digits: what proves to the engine's lobbies that the game is this host's.</summary>
+    internal string? HostKey { get; private set; }
+
     /// <summary>The time a worse network made on purpose adds to a round trip, in seconds; 0 for the network as it is. See <see cref="Simulate"/>.</summary>
     public float SimulatedPing { get; private set; }
 
@@ -427,11 +449,17 @@ public sealed unsafe class GameNetwork
         ArgumentOutOfRangeException.ThrowIfLessThan(maxPlayers, 1);
         Reset();
         ReadOnlySpan<byte> bytes = key is null ? default : key.Bytes;
+        // The online project the engine's relay knows the game by, its UUID's bytes in the order it is written.
+        Span<byte> project = stackalloc byte[16];
+        bool named = _world.Application.OnlineProject is { } online && online.TryWriteBytes(project, bigEndian: true, out _);
         fixed (byte* pointer = bytes)
+        fixed (byte* projectPointer = project)
         {
             uint how = (hosts ? AbyssFfi.NetHosts : 0u) | (ServesHereOnly ? AbyssFfi.NetHereOnly : 0u) | (relay ? AbyssFfi.NetRelays : 0u);
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_serve(_world.CheckedHandle, (uint)port, (uint)maxPlayers, Protocol, how, pointer, (uint)bytes.Length, RelayAddress));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_serve(_world.CheckedHandle, (uint)port, (uint)maxPlayers, Protocol, how, pointer, (uint)bytes.Length, RelayAddress, named ? projectPointer : null));
         }
+
+        MaxPlayers = maxPlayers;
 
         Refresh();
     }
@@ -449,8 +477,11 @@ public sealed unsafe class GameNetwork
     {
         _mode = 0;
         Port = 0;
+        MaxPlayers = 0;
+        Lobbies.Forget();
         Relay = NetRelayStatus.None;
         JoinCode = null;
+        HostKey = null;
         _players.Clear();
         _tokens.Clear();
         _forFrame.Clear();
@@ -524,6 +555,7 @@ public sealed unsafe class GameNetwork
     internal void EndFrame()
     {
         _read = false;
+        Lobbies.Update();
         if (_mode == 0)
         {
             _outgoingLength = 0;
@@ -582,8 +614,10 @@ public sealed unsafe class GameNetwork
                     break;
                 case RelayKind:
                     Relay = (NetRelayStatus)batch[at + 1];
-                    int codeLength = (int)BinaryPrimitives.ReadUInt32LittleEndian(batch[(at + 2)..]);
-                    JoinCode = codeLength > 0 ? System.Text.Encoding.ASCII.GetString(batch.Slice(at + 6, codeLength)) : null;
+                    int givenLength = (int)BinaryPrimitives.ReadUInt32LittleEndian(batch[(at + 2)..]);
+                    ReadOnlySpan<byte> given = batch.Slice(at + 6, givenLength);
+                    JoinCode = given.Length >= CodeLength ? System.Text.Encoding.ASCII.GetString(given[..CodeLength]) : null;
+                    HostKey = given.Length > CodeLength ? Convert.ToHexStringLower(given[CodeLength..]) : null;
                     break;
                 default:
                     break;

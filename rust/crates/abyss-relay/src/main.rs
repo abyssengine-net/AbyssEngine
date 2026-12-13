@@ -1,8 +1,14 @@
-//! The relay's program: `abyss-relay [--port 7777] [--here-only] [--players 16] [--games 10000]`.
+//! The relay's program: `abyss-relay [--port 7777] [--here-only] [--players 16] [--games 10000]
+//! [--service 0.0.0.0:7778] [--behind-proxy]`.
 //!
 //! Serves on every network on the port, UDP and TCP, or on this computer alone with `--here-only`,
 //! which no firewall asks about: what a game is tried on before it ships. It says in its output each
 //! game that opens and closes, never who played.
+//!
+//! Beside the engine's backend, `--service` names where the backend connects to it, to allow each
+//! project's games and count what they pass, and `--behind-proxy` takes each WebSocket's machine
+//! from what the backend, which answers browsers' TLS, says: neither port may be reached from
+//! anywhere else.
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::process::ExitCode;
@@ -48,9 +54,17 @@ fn main() -> ExitCode {
         let port = number(&args, "--port", DEFAULT_PORT)?;
         let players_per_game = number(&args, "--players", defaults.players_per_game)?;
         let games = number(&args, "--games", defaults.games)?;
-        Ok::<_, String>((port, Limits { players_per_game, games, ..defaults }))
+        let service = match args.iter().position(|arg| arg == "--service") {
+            None => None,
+            Some(at) => Some(
+                args.get(at + 1)
+                    .and_then(|address| address.parse::<SocketAddr>().ok())
+                    .ok_or("--service wants an address after it, such as 0.0.0.0:7778")?,
+            ),
+        };
+        Ok::<_, String>((port, service, Limits { players_per_game, games, ..defaults }))
     })();
-    let (port, limits) = match settings {
+    let (port, service, limits) = match settings {
         Ok(settings) => settings,
         Err(why) => {
             eprintln!("{why}");
@@ -72,6 +86,20 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    if let Some(address) = service {
+        relay = match relay.with_service(address) {
+            Ok(relay) => relay,
+            Err(why) => {
+                log::error!("cannot listen for its service at {address}: {why}");
+                return ExitCode::FAILURE;
+            }
+        };
+        log::info!("carrying the games its service at {address} allows");
+    }
+    if args.iter().any(|arg| arg == "--behind-proxy") {
+        relay.behind_proxy();
+        log::info!("taking each WebSocket's machine from its X-Forwarded-For");
+    }
     let port_of = |at: std::io::Result<SocketAddr>| at.map(|at| at.port()).unwrap_or_default();
     let (udp, websockets) = (port_of(relay.local_addr()), port_of(relay.websocket_addr()));
     log::info!("relaying on UDP port {udp}, and WebSockets on TCP port {websockets}");

@@ -226,7 +226,8 @@ public sealed class BuildSettingsViewModelTests : IDisposable
     /// <summary>
     /// Override Scenes gives the profile shown a list of its own, starting as the game's: what changes then is its
     /// own, written into the profile, the game's list left as it is and shown for the other profiles. A build of it
-    /// packs its own scenes and its own Product, its pack saying which profile it is. Unticked, its list is dropped.
+    /// packs its own scenes and its own Product, its pack saying which profile it is and which online project the game
+    /// is linked to. Unticked, its list is dropped.
     /// </summary>
     [Fact]
     public void AProfileBuildsScenesAndPlayerOfItsOwn()
@@ -253,6 +254,8 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         editor.ProjectSettings.PlayerProfile = windows.Id;
         editor.ProjectSettings.Product = "Orbit Demo";
         editor.ProjectSettings.Save();
+        var online = Guid.Parse("01a1ecfa-66e0-7976-92a5-95fbc535db5f");
+        (ProjectStamp.Now with { OnlineProject = online }).Write(_game);
         build.Build(andRun: false);
         Finish(editor);
 
@@ -262,6 +265,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         {
             BuildSettings packed = BuildSettings.Parse(System.Text.Encoding.UTF8.GetString(pack.Read(BuildSettings.PathName)!));
             Assert.Equal((windows.Id, null), (packed.PackedFor, packed.Profiles));
+            Assert.Equal(online, packed.OnlineProject);
             Assert.Equal(["levels/moons.scene", "scenes/gone.scene"], packed.Scenes.Select(scene => scene.Path));
             Assert.Equal("Orbit Demo", PlayerSettings.Parse(System.Text.Encoding.UTF8.GetString(pack.Read(PlayerSettings.PathName)!)).Product);
         }

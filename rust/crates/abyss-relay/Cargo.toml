@@ -16,3 +16,7 @@ abyss-net = { workspace = true }
 log = { workspace = true }
 # The secret its codes are drawn from, the platform's random bytes.
 getrandom = { workspace = true }
+
+[dev-dependencies]
+# A WebSocket a test opens itself, saying what a proxy in front of the relay says.
+tungstenite = { workspace = true }

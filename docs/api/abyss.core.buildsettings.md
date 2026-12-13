@@ -54,6 +54,14 @@ public string? PackedFor { get; set; }
 
 The profile a pack's settings were made for, by its id, which a built game reads as its own ([`GameApplication.Profile`](abyss.core.gameapplication.md#profile)); null in a game's folder, where every profile is.
 
+### OnlineProject
+
+```csharp
+public Guid? OnlineProject { get; set; }
+```
+
+The online project a pack's game is linked to, which a built game hosts through the engine's relay as, and lists its lobbies under; null in a game's folder, whose `settings/project.json` says it.
+
 ## Methods
 
 ### ScenesOf

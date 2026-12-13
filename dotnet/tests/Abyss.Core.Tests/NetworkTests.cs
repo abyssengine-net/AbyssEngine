@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using System.Runtime.InteropServices;
 using Abyss.Native;
 
@@ -37,10 +38,16 @@ public partial struct TestWhere
 /// </summary>
 public sealed class NetworkTests
 {
-    private static World Game(string product = "Network Tests")
+    /// <summary>An online project a game is linked to.</summary>
+    private static readonly Guid Project = Guid.Parse("0193a5c2-7d1e-7f00-8a3b-1c2d3e4f5a6b");
+
+    /// <summary>A key a relay gives a host.</summary>
+    private static readonly byte[] HostKey = [.. Enumerable.Range(1, 16).Select(number => (byte)number)];
+
+    private static World Game(string product = "Network Tests", Guid? onlineProject = null)
     {
         World world = World.Create();
-        world.Application.Start(new PlayerSettings(), product, inEditor: false);
+        world.Application.Start(new PlayerSettings(), product, inEditor: false, onlineProject: onlineProject);
         return world;
     }
 
@@ -407,14 +414,15 @@ public sealed class NetworkTests
     }
 
     /// <summary>
-    /// A host through a relay asks it for a game, is told the code the relay gives, which the game shows, and is told as
-    /// the relay no longer has the game; stopping forgets it all. A relay of this test's own answers, on this computer.
+    /// A host through a relay asks it for a game of its online project, is told the code the relay gives, which the game
+    /// shows, and its key, and is told as the relay no longer has the game; stopping forgets it all. A relay of this
+    /// test's own answers, on this computer.
     /// </summary>
     [Fact]
     public void AHostThroughARelayIsToldItsCode()
     {
         using var relay = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
-        using World host = Game();
+        using World host = Game(onlineProject: Project);
         host.Network.RelayAddress = relay.Client.LocalEndPoint!.ToString();
         host.Network.Host(port: 0, relay: true);
         Assert.Null(host.Network.Server.JoinCode);
@@ -423,18 +431,188 @@ public sealed class NetworkTests
         var from = new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0);
         byte[] open = relay.Receive(ref from);
         Assert.Equal((1, 96), (open[0], open.Length));
+        Assert.Equal(Project.ToByteArray(bigEndian: true), open[6..22]);
         Assert.Equal(NetRelayStatus.Opening, host.Network.Server.Relay);
 
-        relay.Send([7, .. "K7Q2MX"u8], from);
+        relay.Send([7, .. "K7Q2MX"u8, .. HostKey], from);
         Frames([host], () => host.Network.Server.JoinCode is not null);
         Assert.Equal(("K7Q2MX", NetRelayStatus.Open), (host.Network.Server.JoinCode, host.Network.Server.Relay));
+        Assert.Equal(Convert.ToHexStringLower(HostKey), host.Network.HostKey);
 
         relay.Send([11], from);
         Frames([host], () => host.Network.Server.Relay == NetRelayStatus.Lost);
         Assert.Null(host.Network.Server.JoinCode);
+        Assert.Null(host.Network.HostKey);
 
         host.Network.Stop();
         Assert.Equal(NetRelayStatus.None, host.Network.Server.Relay);
+    }
+
+    /// <summary>
+    /// A host whose game has a name lists it as its lobby once its relay gave it a code: what it says - its name, its
+    /// properties, its players - with the key that proves the game is its; unchanged, it says nothing more, and its name
+    /// emptied takes the lobby away. The lobby service is this test's own.
+    /// </summary>
+    [Fact]
+    public void AHostListsItsLobbyOnceItsRelayGaveItACode()
+    {
+        var service = new LobbyService();
+        NetLobbies.Http = new HttpClient(service);
+        using var relay = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+        using World host = Game(onlineProject: Project);
+        host.Network.Lobbies.Name = "Alice's game";
+        host.Network.Lobbies["mode"] = "coop";
+        host.Network.RelayAddress = relay.Client.LocalEndPoint!.ToString();
+        host.Network.Host(port: 0, maxPlayers: 4, relay: true);
+        Frames([host], () => relay.Available > 0);
+        var from = new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0);
+        relay.Receive(ref from);
+        Assert.Empty(service.Asked);
+
+        relay.Send([7, .. "K7Q2MX"u8, .. HostKey], from);
+        Frames([host], () => host.Network.Lobbies.IsOpen);
+        Asked said = Assert.Single(service.Asked);
+        Assert.Equal(("PUT", "/api/v1/lobbies/K7Q2MX", Convert.ToHexStringLower(HostKey)), (said.Method, said.Path, said.Key));
+        using (var body = System.Text.Json.JsonDocument.Parse(said.Body!))
+        {
+            System.Text.Json.JsonElement root = body.RootElement;
+            Assert.Equal(Project.ToString("D"), root.GetProperty("project").GetString());
+            Assert.Equal(Convert.ToHexStringLower(HostKey), root.GetProperty("hostKey").GetString());
+            Assert.Equal(host.Network.Protocol.ToString("x16"), root.GetProperty("protocol").GetString());
+            Assert.Equal("Alice's game", root.GetProperty("name").GetString());
+            Assert.True(root.GetProperty("listed").GetBoolean());
+            Assert.Equal((1, 4), (root.GetProperty("players").GetInt32(), root.GetProperty("maxPlayers").GetInt32()));
+            Assert.Equal("coop", root.GetProperty("properties").GetProperty("mode").GetString());
+        }
+
+        // The same said every frame changes nothing, and is not sent again.
+        int frames = 0;
+        Frames([host], () => ++frames == 20, () =>
+        {
+            host.Network.Lobbies.Name = "Alice's game";
+            host.Network.Lobbies["mode"] = "coop";
+        });
+        Assert.Single(service.Asked);
+
+        host.Network.Lobbies.Name = string.Empty;
+        Frames([host], () => !host.Network.Lobbies.IsOpen);
+        Assert.Equal(("DELETE", "/api/v1/lobbies/K7Q2MX"), (service.Asked[^1].Method, service.Asked[^1].Path));
+    }
+
+    /// <summary>
+    /// A host's lobby the lobby service refused - said a moment before the relay told the service of the game - is said
+    /// again a moment later, the log told of a refusal once it repeats. Its name emptied, the lobby is taken away until the
+    /// service says it no longer has it.
+    /// </summary>
+    [Fact]
+    public void AHostSaysItsLobbyAgainAMomentAfterItWasRefused()
+    {
+        // Two refusals, the lobby kept, then a lobby the service no longer has.
+        int calls = 0;
+        var service = new LobbyService
+        {
+            Answer = _ => Interlocked.Increment(ref calls) == 3 ? (HttpStatusCode.NoContent, string.Empty) : (HttpStatusCode.NotFound, "{}"),
+        };
+        NetLobbies.Http = new HttpClient(service);
+        TimeSpan retry = NetLobbies.RetryAfter;
+        NetLobbies.RetryAfter = TimeSpan.FromMilliseconds(50);
+        try
+        {
+            LogReader reader = LogReader.FromNow();
+            using var relay = new System.Net.Sockets.UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+            using World host = Game(onlineProject: Project);
+            host.Network.Lobbies.Name = "Alice's game";
+            host.Network.RelayAddress = relay.Client.LocalEndPoint!.ToString();
+            host.Network.Host(port: 0, maxPlayers: 4, relay: true);
+            Frames([host], () => relay.Available > 0);
+            var from = new IPEndPoint(IPAddress.Any, 0);
+            relay.Receive(ref from);
+            relay.Send([7, .. "K7Q2MX"u8, .. HostKey], from);
+
+            Frames([host], () => host.Network.Lobbies.IsOpen);
+            Assert.Equal(["PUT", "PUT", "PUT"], service.Asked.Select(asked => asked.Method));
+            List<LogEntry> said = [];
+            reader.Read(said);
+            Assert.Single(said, entry => entry.Severity == LogSeverity.Warning && entry.Source == "lobbies");
+
+            host.Network.Lobbies.Name = string.Empty;
+            Frames([host], () => !host.Network.Lobbies.IsOpen);
+            int frames = 0;
+            Frames([host], () => ++frames == 20, () => Thread.Sleep(5));
+            Assert.Equal(["PUT", "PUT", "PUT", "DELETE"], service.Asked.Select(asked => asked.Method));
+        }
+        finally
+        {
+            NetLobbies.RetryAfter = retry;
+        }
+    }
+
+    /// <summary>
+    /// A host's lobby takes a name, keys and values of the lengths the lobby service keeps, and so many properties, and
+    /// refuses more.
+    /// </summary>
+    [Fact]
+    public void ALobbyRefusesWhatTheServiceWouldNotKeep()
+    {
+        using World host = Game(onlineProject: Project);
+        NetLobbies lobby = host.Network.Lobbies;
+        lobby.Name = new string('n', NetLobbies.NameLength);
+        Assert.Throws<ArgumentException>(() => lobby.Name = new string('n', NetLobbies.NameLength + 1));
+        Assert.Throws<ArgumentException>(() => lobby["a b"] = "x");
+        Assert.Throws<ArgumentException>(() => lobby[new string('k', NetLobbies.KeyLength + 1)] = "x");
+        Assert.Throws<ArgumentException>(() => lobby["mode"] = new string('v', NetLobbies.ValueLength + 1));
+        for (int number = 0; number < NetLobbies.MostProperties; number++)
+        {
+            lobby[$"key{number}"] = "x";
+        }
+
+        Assert.Throws<ArgumentException>(() => lobby["one.more"] = "x");
+        lobby["key0"] = null;
+        lobby["one.more"] = "x";
+        Assert.Equal(NetLobbies.MostProperties, lobby.Properties.Count);
+    }
+
+    /// <summary>
+    /// Players list a game's lobbies of their version, filtered on properties; find one by its code, written as a person
+    /// might; and join the first with room. A game linked to no online project has no lobbies to find.
+    /// </summary>
+    [Fact]
+    public async Task PlayersListLobbiesFindOneByItsCodeAndJoinOneWithRoom()
+    {
+        const string Full = """{"code":"FULL22","name":"Full","players":4,"maxPlayers":4,"properties":{}}""";
+        const string Alice = """{"code":"K7Q2MX","name":"Alice's game","players":2,"maxPlayers":4,"properties":{"mode":"coop"}}""";
+        var service = new LobbyService
+        {
+            Answer = path => path switch
+            {
+                _ when path.StartsWith("/api/v1/lobbies?", StringComparison.Ordinal) => (HttpStatusCode.OK, $"[{Full},{Alice}]"),
+                _ when path.StartsWith("/api/v1/lobbies/K7Q2MX?", StringComparison.Ordinal) => (HttpStatusCode.OK, Alice),
+                _ => (HttpStatusCode.NotFound, "{}"),
+            },
+        };
+        NetLobbies.Http = new HttpClient(service);
+        using World player = Game(onlineProject: Project);
+
+        IReadOnlyList<NetLobby> listed = await player.Network.Lobbies.ListAsync(new Dictionary<string, string> { ["mode"] = "co op" });
+        Assert.Equal(["FULL22", "K7Q2MX"], listed.Select(lobby => lobby.Code));
+        Assert.Equal(
+            $"/api/v1/lobbies?project={Project:D}&protocol={player.Network.Protocol:x16}&property=mode%3Aco%20op",
+            service.Asked[0].Path);
+        Assert.Equal((false, true, "coop"), (listed[0].HasRoom, listed[1].HasRoom, listed[1].Properties["mode"]));
+
+        NetLobby? found = await player.Network.Lobbies.FindAsync("k7q-2mx");
+        Assert.Equal(("Alice's game", 2, 4), (found!.Name, found.Players, found.MaxPlayers));
+        Assert.Null(await player.Network.Lobbies.FindAsync("ZZZZZZ"));
+
+        using var relay = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+        player.Network.RelayAddress = relay.Client.LocalEndPoint!.ToString();
+        NetLobby? joined = await player.Network.Lobbies.QuickJoinAsync();
+        Assert.Equal("K7Q2MX", joined!.Code);
+        Assert.True(player.Network.Client.IsConnecting);
+        player.Network.Stop();
+
+        using World unlinked = Game();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => unlinked.Network.Lobbies.ListAsync());
     }
 
     /// <summary>
@@ -498,5 +676,48 @@ public sealed class NetworkTests
         }
 
         return read;
+    }
+}
+
+/// <summary>A request the lobby service was sent: its method, its path and query, the host's key it carried, and its body.</summary>
+internal sealed record Asked(string Method, string Path, string? Key, string? Body);
+
+/// <summary>The engine's lobby service as a test answers it, on no network: each request kept, each answered as the test says.</summary>
+internal sealed class LobbyService : HttpMessageHandler
+{
+    private readonly List<Asked> _asked = [];
+
+    /// <summary>The requests sent, in order.</summary>
+    public IReadOnlyList<Asked> Asked
+    {
+        get
+        {
+            lock (_asked)
+            {
+                return [.. _asked];
+            }
+        }
+    }
+
+    /// <summary>The answer to a request of a path and query: its status and its JSON. No content for each, unless it says.</summary>
+    public Func<string, (HttpStatusCode Status, string Json)>? Answer { get; init; }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        string? body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+        string? key = request.Headers.TryGetValues("Abyss-Host-Key", out IEnumerable<string>? keys) ? keys.Single() : null;
+        string path = request.RequestUri!.PathAndQuery;
+        lock (_asked)
+        {
+            _asked.Add(new Asked(request.Method.Method, path, key, body));
+        }
+
+        if (Answer is null)
+        {
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        (HttpStatusCode status, string json) = Answer(path);
+        return new HttpResponseMessage(status) { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") };
     }
 }

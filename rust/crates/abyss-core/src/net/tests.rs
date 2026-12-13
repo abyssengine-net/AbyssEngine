@@ -21,7 +21,7 @@ pub(super) enum Arrived {
     /// The scenes the server has loaded, by their paths inside the assets.
     Scenes(Vec<String>),
     /// What the server's relay is doing for it, and the code its players join by.
-    Relay(u8, String),
+    Relay(u8, String, Vec<u8>),
 }
 
 pub(super) fn read(batch: &[u8]) -> Vec<Arrived> {
@@ -69,8 +69,9 @@ pub(super) fn read(batch: &[u8]) -> Vec<Arrived> {
             }
             RELAY => {
                 let status = reader.byte().unwrap();
-                let code = String::from_utf8(reader.message().unwrap().to_vec()).unwrap();
-                Arrived::Relay(status, code)
+                let given = reader.message().unwrap();
+                let (code, key) = given.split_at(given.len().min(6));
+                Arrived::Relay(status, String::from_utf8(code.to_vec()).unwrap(), key.to_vec())
             }
             other => panic!("no entry of kind {other}"),
         });
@@ -138,7 +139,7 @@ pub(super) fn here() -> Network {
 
 pub(super) fn served(hosts: bool) -> (Network, String) {
     let mut server = here();
-    server.serve(0, 4, PROTOCOL, hosts, None, None, &[1; 32]).unwrap();
+    server.serve(0, 4, PROTOCOL, hosts, None, None, Project::NONE, &[1; 32]).unwrap();
     let address = format!("127.0.0.1:{}", server.port());
     (server, address)
 }
@@ -350,7 +351,7 @@ fn a_player_of_another_version_is_refused() {
 fn a_server_with_a_key_takes_players_with_its_tokens() {
     let key = [0x42; 32];
     let mut server = here();
-    server.serve(0, 4, PROTOCOL, false, Some(key), None, &[1; 32]).unwrap();
+    server.serve(0, 4, PROTOCOL, false, Some(key), None, Project::NONE, &[1; 32]).unwrap();
     let address = format!("127.0.0.1:{}", server.port());
 
     let mut stranger = Network::default();
@@ -412,11 +413,12 @@ fn addresses_and_ports() {
     let ServerSocket::Udp(udp) = socket.as_ref() else { panic!("it serves on UDP") };
     assert!(udp.local_addr().unwrap().ip().is_loopback(), "on this computer alone, as asked");
     let mut another = here();
-    let taken = another.serve(server.port(), 4, PROTOCOL, false, None, None, &[1; 32]);
+    let taken =
+        another.serve(server.port(), 4, PROTOCOL, false, None, None, Project::NONE, &[1; 32]);
     assert!(matches!(taken, Err(AbyssError::Network(why)) if why.contains("cannot serve")));
     assert_eq!(another.mode(), NetMode::Off);
     assert!(matches!(
-        another.serve(0, 0, PROTOCOL, false, None, None, &[1; 32]),
+        another.serve(0, 0, PROTOCOL, false, None, None, Project::NONE, &[1; 32]),
         Err(AbyssError::InvalidChoice(_))
     ));
 }
@@ -503,6 +505,14 @@ impl LocalRelay {
         Self { socket, websockets, relay, started: Instant::now() }
     }
 
+    /// A relay with a service, which answers for projects as the test says.
+    fn with_service() -> Self {
+        let relay = Self::new();
+        let limits = abyss_net::relay::Limits::default();
+        let served = abyss_net::relay::Relay::new(limits, &[4; 32], Duration::ZERO).with_service();
+        Self { relay: served, ..relay }
+    }
+
     fn address(&self) -> String {
         self.socket.local_addr().unwrap().to_string()
     }
@@ -569,17 +579,18 @@ fn relayed_frames(
 fn a_player_joins_a_host_by_its_relay_code() {
     let mut relay = LocalRelay::new();
     let mut host = here();
-    host.serve(0, 4, PROTOCOL, true, None, Some(&relay.address()), &[1; 32]).unwrap();
+    host.serve(0, 4, PROTOCOL, true, None, Some(&relay.address()), Project::NONE, &[1; 32])
+        .unwrap();
     let told = relayed_frames(&mut relay, &mut [&mut host], |told| {
-        told[0].iter().any(|arrived| matches!(arrived, Arrived::Relay(2, _)))
+        told[0].iter().any(|arrived| matches!(arrived, Arrived::Relay(2, ..)))
     });
     let relayed: Vec<&Arrived> =
         told[0].iter().filter(|arrived| matches!(arrived, Arrived::Relay(..))).collect();
-    let [Arrived::Relay(1, opening), Arrived::Relay(2, code)] = relayed[..] else {
+    let [Arrived::Relay(1, opening, _), Arrived::Relay(2, code, key)] = relayed[..] else {
         panic!("{relayed:?}");
     };
     assert!(opening.is_empty());
-    assert_eq!(code.len(), 6);
+    assert_eq!((code.len(), key.len()), (6, 16));
 
     let mut player = Network::default();
     let written = format!("{}-{}", &code[..3], code[3..].to_lowercase());
@@ -608,13 +619,14 @@ fn a_player_joins_a_host_by_its_relay_code() {
 fn a_host_through_a_relay_on_a_websocket_listens_on_no_port() {
     let mut relay = LocalRelay::new();
     let mut host = here();
-    host.serve(0, 4, PROTOCOL, true, None, Some(&relay.websocket_url()), &[1; 32]).unwrap();
+    host.serve(0, 4, PROTOCOL, true, None, Some(&relay.websocket_url()), Project::NONE, &[1; 32])
+        .unwrap();
     assert_eq!((host.mode(), host.port()), (NetMode::Host, 0));
     let told = relayed_frames(&mut relay, &mut [&mut host], |told| {
-        told[0].iter().any(|arrived| matches!(arrived, Arrived::Relay(2, _)))
+        told[0].iter().any(|arrived| matches!(arrived, Arrived::Relay(2, ..)))
     });
-    let Some(Arrived::Relay(_, code)) =
-        told[0].iter().find(|arrived| matches!(arrived, Arrived::Relay(2, _)))
+    let Some(Arrived::Relay(_, code, _)) =
+        told[0].iter().find(|arrived| matches!(arrived, Arrived::Relay(2, ..)))
     else {
         panic!("{told:?}");
     };
@@ -645,4 +657,32 @@ fn a_code_is_six_of_its_symbols() {
         assert!(matches!(refused, Err(AbyssError::InvalidChoice(_))), "{wrong}: {refused:?}");
     }
     assert_eq!(player.mode(), NetMode::Off);
+}
+
+/// A host names its project to the relay, which tells it why it refused a game: the host names no
+/// project, or one the relay's service does not know, or one that used its allowance.
+#[test]
+fn a_host_is_told_why_the_relay_refused_its_project() {
+    use abyss_net::relay::Answer;
+    for (project, answer, status) in [
+        (Project::NONE, None, 7),
+        (Project([1; 16]), Some(Answer::Unknown), 7),
+        (Project([2; 16]), Some(Answer::OverAllowance), 8),
+        (Project([3; 16]), Some(Answer::Allowed), 2),
+    ] {
+        let mut relay = LocalRelay::with_service();
+        if let Some(answer) = answer {
+            relay.relay.answer(project, answer);
+        }
+        let mut host = here();
+        host.serve(0, 4, PROTOCOL, true, None, Some(&relay.address()), project, &[1; 32]).unwrap();
+        let told = relayed_frames(&mut relay, &mut [&mut host], |told| {
+            told[0].iter().any(|arrived| matches!(arrived, Arrived::Relay(said, ..) if *said != 1))
+        });
+        let said = told[0].iter().rev().find_map(|arrived| match arrived {
+            Arrived::Relay(said, ..) => Some(*said),
+            _ => None,
+        });
+        assert_eq!(said, Some(status), "{project:?}");
+    }
 }
