@@ -671,6 +671,45 @@ public sealed class DiagnosticTests
     }
 
     /// <summary>
+    /// A system marked <c>Input</c> is added to the schedule's input systems, and may touch no component, as it reads
+    /// the devices and sets the step's inputs; one touching a component may too.
+    /// </summary>
+    [Fact]
+    public void AnInputSystemIsAddedToTheSchedulesInputSystems()
+    {
+        Assert.DoesNotContain(Run("""
+            using Abyss.Core;
+
+            public static partial class Systems
+            {
+                [AbyssSystem(Input = true)]
+                private static void Steer(in SystemContext context) { }
+            }
+            """), d => d.Severity == DiagnosticSeverity.Error);
+
+        string generated = Generated("""
+            using System.Runtime.CompilerServices;
+            using Abyss.Core;
+
+            public static partial class Systems
+            {
+                [AbyssSystem(Input = true)]
+                private static void Steer(in SystemContext context) { }
+
+                [AbyssSystem(Input = true, Fixed = true)]
+                [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                private static void Aim(in Velocity velocity, in SystemContext context) { }
+            }
+
+            public struct Velocity { public float Y; }
+            """);
+
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(generated, @"return schedule\.Input\.Add\(").Count);
+        Assert.DoesNotContain("schedule.Fixed.Add(", generated, StringComparison.Ordinal);
+        Assert.Contains("among the schedule's input systems", generated, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A system takes Bevy's children and names through views of their own, a row's and a chunk's,
     /// on several threads too: each is asked for as Bevy describes it, a layout read, and given
     /// from the chunk's own accessor; one taken twice is one component twice.

@@ -223,7 +223,7 @@ public sealed partial class Schedule
 
     private Schedule AddEditorWindow(string path, ComponentId state, int size, Action<EditorUi, World, byte[]> draw)
     {
-        Schedule root = _fixedOf ?? this;
+        Schedule root = _phaseOf ?? this;
         var window = new EditorWindowItem(MenuPath(path, "window"), root._building, state, draw) { StateSize = size };
         root._editorWindows.Add(window);
         World.AddEditorWindow(window);

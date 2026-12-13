@@ -299,23 +299,18 @@ internal sealed class PlayMode : IDisposable
     /// <remarks>
     /// Called from inside Bevy's <c>FixedUpdate</c>, once for each step the game's clock has moved on
     /// by since the last, before the frame's <see cref="Frame"/>; a paused game's clock is held, so
-    /// it takes none. Each schedule's run from its first frame on (<see cref="Schedule.RunFixed"/>).
+    /// it takes none. Each schedule's run from its first frame on, and as one step: every one's
+    /// input systems before any one's fixed systems (<see cref="Schedule.RunStep"/>).
     /// </remarks>
     /// <param name="step">Seconds of the step: the project's Fixed Timestep.</param>
     public void Fixed(float step)
     {
         GameMode mode = _world.GameMode;
-        if (mode != GameMode.Paused)
-        {
-            _always.RunFixed(step);
-
-            if (mode == GameMode.Playing)
-            {
-                _schedule?.RunFixed(step);
-            }
-        }
-
-        _editor.RunFixed(step);
+        Schedule.RunStep(
+            step,
+            mode != GameMode.Paused ? _always : null,
+            mode == GameMode.Playing ? _schedule : null,
+            _editor);
     }
 
     /// <summary>

@@ -114,7 +114,7 @@ public sealed partial class Schedule
 
     private Schedule AddMenuItem(EditorMenuPlace place, string path, ComponentId component, Action<World, ulong> run, int componentSize = 0)
     {
-        Schedule root = _fixedOf ?? this;
+        Schedule root = _phaseOf ?? this;
         var item = new EditorMenuItem(place, MenuPath(path, "menu item"), root._building, component, run)
         {
             ComponentSize = componentSize,

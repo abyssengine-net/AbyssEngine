@@ -670,9 +670,9 @@ public sealed partial class Schedule
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(body);
-        if (_fixedOf is not null)
+        if (_phaseOf is not null)
         {
-            _fixedOf.AddFlow(name, body);
+            _phaseOf.AddFlow(name, body);
             return;
         }
 

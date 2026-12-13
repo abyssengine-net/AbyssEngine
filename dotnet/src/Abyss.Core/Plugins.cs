@@ -186,9 +186,9 @@ public sealed partial class Schedule
     public Schedule AddPlugin(IPlugin plugin)
     {
         ArgumentNullException.ThrowIfNull(plugin);
-        if (_fixedOf is not null)
+        if (_phaseOf is not null)
         {
-            return _fixedOf.AddPlugin(plugin);
+            return _phaseOf.AddPlugin(plugin);
         }
 
         // Each system it adds kept as its, for a profiler to say whose it is; see Timings.

@@ -735,4 +735,22 @@ internal static class Diagnostics
         category: Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
+
+    /// <summary>A player's input holds a number that means something only in this copy of the game.</summary>
+    internal static readonly DiagnosticDescriptor NetInputHoldsLocalNumber = new(
+        id: "ABYSS077",
+        title: "An input holds a number of this copy of the game alone",
+        messageFormat: "'{0}' in {1} holds a {2}, a number that means something only in this running copy of the game, so the server reads it as something else or nothing: hold what every copy knows instead, such as an EntityRef or a number of the game's own",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>An input the build cannot make one: not partial, inside a type that is not, or generic.</summary>
+    internal static readonly DiagnosticDescriptor NetInputNotPartial = new(
+        id: "ABYSS078",
+        title: "An input must be a partial struct",
+        messageFormat: "'{0}' must be a partial struct, not generic, inside partial types, so the build can make it an input",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 }

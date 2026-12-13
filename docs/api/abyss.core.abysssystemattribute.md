@@ -87,3 +87,25 @@ private static void Fall(ref Velocity velocity, in SystemContext context)
     velocity.Y -= 9.81f * context.DeltaTime;
 }
 ```
+
+### Input
+
+```csharp
+public bool Input { get; set; }
+```
+
+Whether the system sets the players' controls for each fixed step: its generated `Add` puts it in the schedule's [`Schedule.Input`](abyss.core.schedule.md#input) systems, run at the start of each step, before the fixed systems, and the only place [`GameNetwork.SetInput`](abyss.core.gamenetwork.md#setinputt) may be called.
+
+It reads the devices as a fixed system does, what happened since the step before, and sets a component marked [`NetInputAttribute`](abyss.core.netinputattribute.md), which the fixed systems then read from the entities the player controls.
+
+```csharp
+[AbyssSystem(Input = true)]
+private static void Steer(in SystemContext context)
+{
+    context.Network.SetInput(new Steer
+    {
+        Move = context.Input.Vector(Actions.Player.Move),
+        Jump = context.Input.Pressed(Actions.Player.Jump),
+    });
+}
+```

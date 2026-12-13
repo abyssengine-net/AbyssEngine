@@ -68,7 +68,8 @@ internal sealed class SystemModel : IEquatable<SystemModel>
         ImmutableArray<SystemParameter> parameters,
         bool isChunkForm,
         bool isParallel,
-        bool isFixed = false)
+        bool isFixed = false,
+        bool isInput = false)
     {
         ContainingNamespace = containingNamespace;
         TypeNesting = typeNesting;
@@ -78,6 +79,7 @@ internal sealed class SystemModel : IEquatable<SystemModel>
         IsChunkForm = isChunkForm;
         IsParallel = isParallel;
         IsFixed = isFixed;
+        IsInput = isInput;
     }
 
     internal string? ContainingNamespace { get; }
@@ -98,6 +100,9 @@ internal sealed class SystemModel : IEquatable<SystemModel>
 
     /// <summary>Whether the attribute asked for it to run at the game's fixed rate, in the schedule's fixed systems.</summary>
     internal bool IsFixed { get; }
+
+    /// <summary>Whether the attribute asked for it to set the players' controls at the start of each fixed step, in the schedule's input systems.</summary>
+    internal bool IsInput { get; }
 
     /// <summary>The component parameters, in the order they became query terms.</summary>
     internal IEnumerable<SystemParameter> Components =>
@@ -120,6 +125,7 @@ internal sealed class SystemModel : IEquatable<SystemModel>
             && IsChunkForm == other.IsChunkForm
             && IsParallel == other.IsParallel
             && IsFixed == other.IsFixed
+            && IsInput == other.IsInput
             && TypeNesting.SequenceEqual(other.TypeNesting)
             && Parameters.Length == other.Parameters.Length
             && Parameters
@@ -141,6 +147,7 @@ internal sealed class SystemModel : IEquatable<SystemModel>
             hash = (hash * 31) + IsChunkForm.GetHashCode();
             hash = (hash * 31) + IsParallel.GetHashCode();
             hash = (hash * 31) + IsFixed.GetHashCode();
+            hash = (hash * 31) + IsInput.GetHashCode();
             hash = (hash * 31) + Parameters.Length;
             return hash;
         }

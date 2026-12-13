@@ -84,6 +84,8 @@ To order two systems, call `schedule.RunBefore(first, second)` or `schedule.RunA
 
 A system with `Fixed = true`, or added to `schedule.Fixed`, runs once per fixed step, which can be none or several a frame. Its `context.DeltaTime` is the step. Order fixed systems among themselves with `schedule.Fixed.RunBefore`. Their commands apply after each step.
 
+A system with `Input = true`, or added to `schedule.Input`, runs at the start of each fixed step, before every fixed system. It sets the player's controls for the step with `context.Network.SetInput`, which the step's fixed systems read from the entities the player controls (see [Inputs](../multiplayer/replication.md#inputs)). Input systems run one after another, in the order they were added, and need no component or resource of their own.
+
 **Edit ▸ Project Settings ▸ Time** sets the **Fixed Timestep** (1/60 of a second by default), the **Maximum Allowed Timestep** one frame can advance, and the **Time Scale** at start.
 
 Systems run on game time, so they stop while the game is paused. `world.Time` reads the clock with `DeltaTime`, `UnscaledDeltaTime` (real seconds, such as for a pause menu), `ElapsedTime`, `FixedDeltaTime`, `FixedOverstep` (how far past its last step the clock is, from 0 to 1), `InFixedStep`, `FixedSteps` (how many fixed steps the game has taken, and inside a step its own number, from 1) and `Scale`, the game speed from the next frame.

@@ -1479,6 +1479,12 @@
           "summary": "Leaves a field out of the inspector's normal view."
         },
         {
+          "page": "abyss.core.inetinput",
+          "title": "INetInput",
+          "kind": "Interface",
+          "summary": "A component the build made a player's controls: what a struct marked NetInputAttribute is, which GameNetwork.SetInput takes."
+        },
+        {
           "page": "abyss.core.inetmessage",
           "title": "INetMessage",
           "kind": "Interface",
@@ -2305,6 +2311,12 @@
           "title": "NetClient",
           "kind": "Class",
           "summary": "A player's side of the game's network: its connection, what the server sent, and what to send it."
+        },
+        {
+          "page": "abyss.core.netinputattribute",
+          "title": "NetInputAttribute",
+          "kind": "Class",
+          "summary": "Marks a component as holding a player's controls for one fixed step, such as which way it steers and whether it jumps: set once a step by the game's input systems with GameNetwork.SetInput, and read by its fixed systems from the entities the player controls."
         },
         {
           "page": "abyss.core.netkey",

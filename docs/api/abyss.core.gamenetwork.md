@@ -112,6 +112,28 @@ The share of what this copy sends that a worse network made on purpose loses, 0 
 
 ## Methods
 
+### SetInput\<T\>
+
+```csharp
+public void SetInput<T>(in T input) where T : unmanaged, INetInput
+```
+
+Sets this player's `T` for the fixed step beginning: from an input system, which runs at the start of each step before the other fixed systems. Set again in the same step, the last one stands; not set, it reads zero.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `input`
+
+**Exceptions**
+
+- `InvalidOperationException`: Not called from an input system, or `T` is not registered.
+
+As the input systems end, the engine writes it into `T` on every entity this player controls; see [`NetInputAttribute`](abyss.core.netinputattribute.md). A server with no player of its own ([`GameNetwork.Serve`](abyss.core.gamenetwork.md#serve)) has nothing to set, and nothing is.
+
 ### Host
 
 ```csharp

@@ -6,8 +6,9 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Abyss.SourceGenerators.Tests;
 
 /// <summary>
-/// <c>[NetMessage]</c>: a struct of a game's made a network message - its number and its channel - by the generator,
-/// compiled and run here; and what cannot be one refused, and what the other side would misread warned of.
+/// <c>[NetMessage]</c> and <c>[NetInput]</c>: a struct of a game's made a network message - its number and its channel -
+/// or a player's input by the generator, compiled and run here; and what cannot be one refused, and what the other side
+/// would misread warned of.
 /// </summary>
 public sealed class NetMessageGeneratorTests
 {
@@ -130,6 +131,51 @@ public sealed class NetMessageGeneratorTests
         Assert.StartsWith("'Barrel' in Turret holds a Abyss.Core.MeshId", warned.GetMessage(), StringComparison.Ordinal);
         Assert.Equal(DiagnosticSeverity.Warning, warned.Severity);
         Assert.DoesNotContain("ABYSS075", diagnostics.Select(diagnostic => diagnostic.Id));
+        Assert.Empty(generated);
+    }
+
+    /// <summary>
+    /// A struct marked <c>[NetInput]</c> is made an <c>INetInput</c>, which <c>SetInput</c> takes, inside its own types
+    /// too; a local number in it is warned of as one in a replicated component is, an entity not.
+    /// </summary>
+    [Fact]
+    public void AnInputIsMadeOneAndALocalNumberInItWarnedOf()
+    {
+        (Assembly game, string generated, IReadOnlyList<Diagnostic> diagnostics) = Build("""
+            using Abyss.Core;
+            namespace Game;
+
+            [NetInput]
+            public partial struct Steer { public System.Numerics.Vector2 Move; public bool Jump; public EntityRef Aimed; }
+
+            public partial class Outer
+            {
+                [NetInput]
+                public partial struct Aim { public float Yaw; public MeshId Picked; }
+            }
+            """);
+
+        Assert.True(typeof(INetInput).IsAssignableFrom(game.GetType("Game.Steer", throwOnError: true)));
+        Assert.True(typeof(INetInput).IsAssignableFrom(game.GetType("Game.Outer+Aim", throwOnError: true)));
+        Assert.Contains("partial struct Steer : global::Abyss.Core.INetInput", generated, StringComparison.Ordinal);
+        Diagnostic warned = Assert.Single(diagnostics, diagnostic => diagnostic.Id == "ABYSS077");
+        Assert.StartsWith("'Picked' in Aim holds a Abyss.Core.MeshId", warned.GetMessage(), StringComparison.Ordinal);
+        Assert.Equal(DiagnosticSeverity.Warning, warned.Severity);
+    }
+
+    /// <summary>An input that is not partial, or is generic, is refused: the build cannot make it one.</summary>
+    [Fact]
+    public void AnInputTheBuildCannotOpenIsRefused()
+    {
+        (_, string generated, IReadOnlyList<Diagnostic> diagnostics) = Build(
+            """
+            using Abyss.Core;
+            [NetInput] public struct Closed { public int Value; }
+            [NetInput] public partial struct Kind<T> where T : unmanaged { public T Value; }
+            """,
+            emit: false);
+
+        Assert.Equal(2, diagnostics.Count(diagnostic => diagnostic.Id == "ABYSS078"));
         Assert.Empty(generated);
     }
 

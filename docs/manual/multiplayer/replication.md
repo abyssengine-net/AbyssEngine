@@ -90,6 +90,42 @@ foreach (Received<Steer> steer in network.Server.Received<Steer>())
 
 A host's own player plays the same way: what it sends its own server never crosses the network.
 
+## Inputs
+
+A player's controls for a fixed step, such as which way it steers and whether it jumps, are a component marked `[NetInput]`. Put the component on the entities a player controls, set it once a step from an input system with `SetInput`, and read it in fixed systems as any other component:
+
+```csharp
+[AbyssComponent, NetInput]
+public partial struct Steer
+{
+    public Vector2 Move;
+    public bool Jump;
+}
+
+[AbyssSystem(Input = true)]
+private static void ReadSteer(in SystemContext context)
+{
+    context.Network.SetInput(new Steer
+    {
+        Move = context.Input.Vector(Actions.Player.Move),
+        Jump = context.Input.Pressed(Actions.Player.Jump),
+    });
+}
+
+[AbyssSystem(Fixed = true)]
+[MethodImpl(MethodImplOptions.AggressiveInlining)]
+private static void Drive(ref Transform transform, in Steer steer, in SystemContext context)
+{
+    transform.Translation += new Vector3(steer.Move.X, 0f, -steer.Move.Y) * 5f * context.DeltaTime;
+}
+```
+
+Input systems run at the start of each fixed step, before its fixed systems, and read the devices as a fixed system does: a press counts in the one step after it. As they end, the engine writes the input into that component on each entity this player owns, and on each entity that is not networked. An entity another player owns reads zero, and so does every entity in a step where nothing set the input. A game of one works the same way, as every entity is its player's.
+
+`SetInput` throws outside an input system. A server with no player of its own, started with `Serve`, has no input to set, so `SetInput` does nothing there.
+
+An input holds what the player did, not what came of it: a direction and a button, not a position. It is at most 256 bytes, and like a message it holds values only: the build warns of a field holding a number that means something only in this copy of the game (`ABYSS077`).
+
 ## Owners move their own
 
 A player's own character should answer at once, not after a trip to the server and back. Tick **Owner Moves** on the prefab's **Networked**: the owner's copy keeps the Transform its own systems give it, which goes to the server and from there to everyone else. Move it as a game of one would:
@@ -132,16 +168,20 @@ A player shows a copy's Transform a tenth of a second behind the server, gliding
 
 A player's copies are despawned as its connection ends or it stops.
 
-## Build warnings
+## Build errors and warnings
 
 | Code | Cause |
 | --- | --- |
 | `ABYSS076` | Warning: a `[Replicated]` component holds a number that means something only in this copy of the game. |
+| `ABYSS077` | Warning: a `[NetInput]` component holds a number that means something only in this copy of the game. |
+| `ABYSS078` | Error: a `[NetInput]` struct is not `partial`. |
 
 ## In the Scripting API
 
 - [Networked](../../api/abyss.core.networked.md): the mark of an entity a server copies.
 - [ReplicatedAttribute](../../api/abyss.core.replicatedattribute.md): a component a server copies.
+- [NetInputAttribute](../../api/abyss.core.netinputattribute.md): a component holding a player's controls for a step.
+- [GameNetwork](../../api/abyss.core.gamenetwork.md): `SetInput`, from an input system.
 - [NetServer](../../api/abyss.core.netserver.md): `SetOwner`, among the server's side.
 
 ## See also

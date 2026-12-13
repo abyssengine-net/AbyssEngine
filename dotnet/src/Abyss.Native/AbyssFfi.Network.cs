@@ -115,6 +115,16 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_net_replicate(nint world, uint component, ulong key, uint* entities, uint entitiesLength);
 
+    /// <summary>Makes a component an input, a player's controls, under a key the same in every copy of the game; with a key of 0, no longer.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_input_kind(nint world, uint component, ulong key);
+
+    /// <summary>Commits a fixed step's inputs into the entities this player controls: once a step, after the input systems.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_commit_inputs(nint world, ulong step, byte* bytes, uint length);
+
     /// <summary>Marks an entity just built as an instance of a prefab, by the prefab's identity's two halves, as one a server copies where its top is networked.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

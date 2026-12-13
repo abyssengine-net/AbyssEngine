@@ -60,7 +60,17 @@ public Schedule Fixed { get; }
 
 The systems that run at the game's fixed rate rather than once a frame: a schedule of their own over the same world, run once for each step of the fixed clock with the step as their [`SystemContext.DeltaTime`](abyss.core.systemcontext.md#deltatime), a sixtieth of a second unless the project's Time settings say otherwise, before the frame's systems. For what must move the same at any frame rate: physics.
 
-A system goes in with `schedule.Fixed.Add(...)` or [`AbyssSystemAttribute.Fixed`](abyss.core.abysssystemattribute.md#fixed), ordered among its own and never overlapping the frame's. Run by [`Schedule.RunFixed`](abyss.core.schedule.md#runfixed); held while paused.
+A system goes in with `schedule.Fixed.Add(...)` or [`AbyssSystemAttribute.Fixed`](abyss.core.abysssystemattribute.md#fixed), ordered among its own and never overlapping the frame's. Run by [`Schedule.RunFixed`](abyss.core.schedule.md#runfixed), after the [`Schedule.Input`](abyss.core.schedule.md#input) systems; held while paused.
+
+### Input
+
+```csharp
+public Schedule Input { get; }
+```
+
+The systems that set the players' controls for each fixed step ([`GameNetwork.SetInput`](abyss.core.gamenetwork.md#setinputt)): a schedule of their own, run at the start of each step before the [`Schedule.Fixed`](abyss.core.schedule.md#fixed) systems, which read what they set from the entities the player controls.
+
+A system goes in with `schedule.Input.Add(...)` or [`AbyssSystemAttribute.Input`](abyss.core.abysssystemattribute.md#input). It reads the devices as a fixed system does, what happened since the step before; see [`NetInputAttribute`](abyss.core.netinputattribute.md).
 
 ### IsFixed
 
@@ -68,7 +78,15 @@ A system goes in with `schedule.Fixed.Add(...)` or [`AbyssSystemAttribute.Fixed`
 public bool IsFixed { get; }
 ```
 
-Whether this is a schedule's [`Schedule.Fixed`](abyss.core.schedule.md#fixed) systems.
+Whether this is a schedule's [`Schedule.Fixed`](abyss.core.schedule.md#fixed) or [`Schedule.Input`](abyss.core.schedule.md#input) systems: what runs once a fixed step.
+
+### IsInput
+
+```csharp
+public bool IsInput { get; }
+```
+
+Whether this is a schedule's [`Schedule.Input`](abyss.core.schedule.md#input) systems.
 
 ### Count
 
@@ -474,11 +492,28 @@ Builds every plugin a game and its packages name into this schedule (see [`Sched
 public void RunFixed(float step)
 ```
 
-Runs the [`Schedule.Fixed`](abyss.core.schedule.md#fixed) systems once, for one step of `step` seconds: what a game's fixed clock does once for each step. Nothing until this schedule has run its first frame, so a game's fixed systems never run before its first frame's.
+Runs one step of `step` seconds: the [`Schedule.Input`](abyss.core.schedule.md#input) systems, then the inputs they set written into the entities this player controls, then the [`Schedule.Fixed`](abyss.core.schedule.md#fixed) systems. What a game's fixed clock does once for each step. Nothing until this schedule has run its first frame, so a game's fixed systems never run before its first frame's.
 
 **Parameters**
 
 - `step`: Seconds of the step: the project's Fixed Timestep.
+
+### RunStep
+
+```csharp
+public static void RunStep(float step, params ReadOnlySpan<Schedule?> schedules)
+```
+
+Runs one step of `step` seconds of several schedules over one world, as an editor runs its own beside a game's: every one's [`Schedule.Input`](abyss.core.schedule.md#input) systems, then the inputs they set written into the entities this player controls, then every one's [`Schedule.Fixed`](abyss.core.schedule.md#fixed) systems, each as [`Schedule.RunFixed`](abyss.core.schedule.md#runfixed) runs them.
+
+**Parameters**
+
+- `step`: Seconds of the step: the project's Fixed Timestep.
+- `schedules`: The schedules, in the order they run; null ones are passed over.
+
+**Exceptions**
+
+- `ArgumentException`: Two of them run over different worlds.
 
 ### Drawn
 

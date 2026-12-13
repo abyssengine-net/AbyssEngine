@@ -300,9 +300,13 @@ public sealed partial class Schedule : IDisposable
     private long _frame;
     private bool _drawsGizmos;
     private Schedule? _fixed;
+    private Schedule? _input;
 
-    /// <summary>The schedule whose fixed systems this is; null for any other.</summary>
-    private readonly Schedule? _fixedOf;
+    /// <summary>The schedule whose fixed or input systems this is; null for any other.</summary>
+    private readonly Schedule? _phaseOf;
+
+    /// <summary>Whether this is a schedule's input systems rather than its fixed ones.</summary>
+    private readonly bool _isInput;
 
     /// <summary>The plugin being built into this schedule, which each system added is kept as being of; see <see cref="AddPlugin"/>.</summary>
     private Type? _building;
@@ -321,11 +325,12 @@ public sealed partial class Schedule : IDisposable
         _world = world;
     }
 
-    /// <summary>The fixed systems of <paramref name="of"/>, drawing as it does.</summary>
-    private Schedule(World world, Schedule of)
+    /// <summary>The fixed systems of <paramref name="of"/>, or its input systems, drawing as it does.</summary>
+    private Schedule(World world, Schedule of, bool input)
         : this(world)
     {
-        _fixedOf = of;
+        _phaseOf = of;
+        _isInput = input;
         _drawsGizmos = of._drawsGizmos;
     }
 
@@ -340,51 +345,117 @@ public sealed partial class Schedule : IDisposable
     /// </summary>
     /// <remarks>
     /// A system goes in with <c>schedule.Fixed.Add(...)</c> or <see cref="AbyssSystemAttribute.Fixed"/>, ordered
-    /// among its own and never overlapping the frame's. Run by <see cref="RunFixed"/>; held while paused.
+    /// among its own and never overlapping the frame's. Run by <see cref="RunFixed"/>, after the <see cref="Input"/>
+    /// systems; held while paused.
     /// </remarks>
-    public Schedule Fixed => _fixedOf is not null ? this : _fixed ??= new Schedule(_world, this);
-
-    /// <summary>Whether this is a schedule's <see cref="Fixed"/> systems.</summary>
-    public bool IsFixed => _fixedOf is not null;
+    public Schedule Fixed => _phaseOf is null ? _fixed ??= new Schedule(_world, this, input: false) : _isInput ? _phaseOf.Fixed : this;
 
     /// <summary>
-    /// Runs the <see cref="Fixed"/> systems once, for one step of <paramref name="step"/> seconds:
-    /// what a game's fixed clock does once for each step. Nothing until this schedule has run its
-    /// first frame, so a game's fixed systems never run before its first frame's.
+    /// The systems that set the players' controls for each fixed step (<see cref="GameNetwork.SetInput{T}"/>): a
+    /// schedule of their own, run at the start of each step before the <see cref="Fixed"/> systems, which read what they
+    /// set from the entities the player controls.
+    /// </summary>
+    /// <remarks>
+    /// A system goes in with <c>schedule.Input.Add(...)</c> or <see cref="AbyssSystemAttribute.Input"/>. It reads the
+    /// devices as a fixed system does, what happened since the step before; see <see cref="NetInputAttribute"/>.
+    /// </remarks>
+    public Schedule Input => _phaseOf is null ? _input ??= new Schedule(_world, this, input: true) : _isInput ? this : _phaseOf.Input;
+
+    /// <summary>Whether this is a schedule's <see cref="Fixed"/> or <see cref="Input"/> systems: what runs once a fixed step.</summary>
+    public bool IsFixed => _phaseOf is not null;
+
+    /// <summary>Whether this is a schedule's <see cref="Input"/> systems.</summary>
+    public bool IsInput => _isInput;
+
+    /// <summary>
+    /// Runs one step of <paramref name="step"/> seconds: the <see cref="Input"/> systems, then the inputs they set
+    /// written into the entities this player controls, then the <see cref="Fixed"/> systems. What a game's fixed clock
+    /// does once for each step. Nothing until this schedule has run its first frame, so a game's fixed systems never run
+    /// before its first frame's.
     /// </summary>
     /// <param name="step">Seconds of the step: the project's Fixed Timestep.</param>
-    public void RunFixed(float step)
+    public void RunFixed(float step) => RunStep(step, this);
+
+    /// <summary>
+    /// Runs one step of <paramref name="step"/> seconds of several schedules over one world, as an editor runs its own
+    /// beside a game's: every one's <see cref="Input"/> systems, then the inputs they set written into the entities this
+    /// player controls, then every one's <see cref="Fixed"/> systems, each as <see cref="RunFixed"/> runs them.
+    /// </summary>
+    /// <param name="step">Seconds of the step: the project's Fixed Timestep.</param>
+    /// <param name="schedules">The schedules, in the order they run; null ones are passed over.</param>
+    /// <exception cref="ArgumentException">Two of them run over different worlds.</exception>
+    public static void RunStep(float step, params ReadOnlySpan<Schedule?> schedules)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        Schedule? stepped = _fixedOf is not null ? this : _fixed is { Count: > 0 } && _frame > 0 ? _fixed : null;
-        if (stepped is null)
+        World? world = null;
+        bool runs = false;
+        foreach (Schedule? schedule in schedules)
+        {
+            if (schedule is null)
+            {
+                continue;
+            }
+
+            ObjectDisposedException.ThrowIf(schedule._disposed, schedule);
+            if (world is not null && schedule._world != world)
+            {
+                throw new ArgumentException("The schedules of one step run over one world.", nameof(schedules));
+            }
+
+            world = schedule._world;
+            runs |= schedule.InputPhase is not null || schedule.FixedPhase is not null;
+        }
+
+        if (world is null || !runs)
         {
             return;
         }
 
         // Inside a step the world's clock says so, as the engine's does: here where the engine is not
         // what runs the step - a world of no frame loop's, a test's.
-        bool marked = _world.Time.BeginUnclockedStep(step);
+        bool marked = world.Time.BeginUnclockedStep(step);
         if (marked)
         {
-            _world.TakesFixedSteps = true;
-            _world.BeginInputStep();
-            _world.NetworkIfAny?.BeginStep();
+            world.TakesFixedSteps = true;
+            world.BeginInputStep();
+            world.NetworkIfAny?.BeginStep();
         }
 
         try
         {
-            stepped.Run(step);
+            world.InInputPhase = true;
+            try
+            {
+                foreach (Schedule? schedule in schedules)
+                {
+                    schedule?.InputPhase?.Run(step);
+                }
+            }
+            finally
+            {
+                world.InInputPhase = false;
+            }
+
+            world.CommitInputs();
+            foreach (Schedule? schedule in schedules)
+            {
+                schedule?.FixedPhase?.Run(step);
+            }
         }
         finally
         {
             if (marked)
             {
-                _world.NetworkIfAny?.EndStep();
-                _world.Time.EndStep();
+                world.NetworkIfAny?.EndStep();
+                world.Time.EndStep();
             }
         }
     }
+
+    /// <summary>The input systems a step runs of this schedule: its own where it is them, its <see cref="Input"/> once it has run a frame.</summary>
+    private Schedule? InputPhase => _phaseOf is not null ? (_isInput ? this : null) : _input is { Count: > 0 } && _frame > 0 ? _input : null;
+
+    /// <summary>The fixed systems a step runs of this schedule: its own where it is them, its <see cref="Fixed"/> once it has run a frame.</summary>
+    private Schedule? FixedPhase => _phaseOf is not null ? (_isInput ? null : this) : _fixed is { Count: > 0 } && _frame > 0 ? _fixed : null;
 
     /// <summary>Number of systems in the schedule.</summary>
     public int Count => _systems.Count;
@@ -406,6 +477,11 @@ public sealed partial class Schedule : IDisposable
             if (_fixed is not null)
             {
                 _fixed.DrawsGizmos = value;
+            }
+
+            if (_input is not null)
+            {
+                _input.DrawsGizmos = value;
             }
 
             if (!value)
@@ -435,7 +511,8 @@ public sealed partial class Schedule : IDisposable
             into.AddRange(system.Gizmos.Lines);
         }
 
-        // What the fixed systems drew in their last step.
+        // What the input and fixed systems drew in their last step.
+        _input?.Drawn(into);
         _fixed?.Drawn(into);
         return into.Count - before;
     }
@@ -507,6 +584,13 @@ public sealed partial class Schedule : IDisposable
         ArgumentNullException.ThrowIfNull(body);
         ObjectDisposedException.ThrowIf(_disposed, this);
 
+        // An input system writes the step's inputs, which it may touch alone: reading the devices and
+        // setting them. Every one writing them runs one after another, in the order they were added.
+        if (_isInput)
+        {
+            resources = (ResourceTerm[])[.. resources, _world.WritesStepInputs()];
+        }
+
         SystemId id = _world.RegisterSystem(name, terms, filters, resources);
 
         // A system touching only resources has no entities to iterate, so it has no query. The
@@ -529,7 +613,7 @@ public sealed partial class Schedule : IDisposable
             markChanged ?? WritesARustComponent(terms),
             resourceTerms,
             new CommandBuffer(_world, name, structural),
-            (_fixedOf ?? this)._building));
+            (_phaseOf ?? this)._building));
         _built = false;
 
         return id;
@@ -629,7 +713,7 @@ public sealed partial class Schedule : IDisposable
             markChanged: false,
             resourceTerms: [],
             new CommandBuffer(_world, name, StructuralAccess.None),
-            (_fixedOf ?? this)._building));
+            (_phaseOf ?? this)._building));
 
         _barriers.Add(_systems.Count - 1);
         _built = false;
@@ -871,7 +955,7 @@ public sealed partial class Schedule : IDisposable
     /// </summary>
     private void ApplyCommands()
     {
-        ISystemTimings? timings = (_fixedOf ?? this).Timings;
+        ISystemTimings? timings = (_phaseOf ?? this).Timings;
         long started = timings is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         long allocated = timings is null ? 0 : GC.GetAllocatedBytesForCurrentThread();
         bool applied = false;
@@ -918,9 +1002,9 @@ public sealed partial class Schedule : IDisposable
 
         _disposed = true;
 
-        // A game's code stops with its schedule, if nothing stopped it before; its fixed systems are
-        // the schedule's, and stop with it.
-        if (_fixedOf is null)
+        // A game's code stops with its schedule, if nothing stopped it before; its fixed and input
+        // systems are the schedule's, and stop with it.
+        if (_phaseOf is null)
         {
             Stop();
         }
@@ -934,6 +1018,7 @@ public sealed partial class Schedule : IDisposable
         ForgetEditorWindows();
         ForgetChoicesInEditor();
         _fixed?.Dispose();
+        _input?.Dispose();
         _executor?.Dispose();
 
         foreach (ScheduledSystem system in _systems)
@@ -956,7 +1041,7 @@ public sealed partial class Schedule : IDisposable
         bool resolved = false;
 
         // Measured only while a profiler asks: its query and resources taken and given back with it.
-        ISystemTimings? timings = (_fixedOf ?? this).Timings;
+        ISystemTimings? timings = (_phaseOf ?? this).Timings;
         long started = timings is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         long allocated = timings is null ? 0 : GC.GetAllocatedBytesForCurrentThread();
 
@@ -1066,8 +1151,8 @@ public sealed partial class Schedule : IDisposable
                 system.ConsecutiveFailures,
                 executed);
 
-            // A fixed system's failure is told where the schedule it belongs to tells its own.
-            SystemErrorHandler? handler = SystemFailed ?? _fixedOf?.SystemFailed;
+            // A fixed or input system's failure is told where the schedule it belongs to tells its own.
+            SystemErrorHandler? handler = SystemFailed ?? _phaseOf?.SystemFailed;
             if (handler is not null)
             {
                 handler(failure);

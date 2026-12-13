@@ -364,6 +364,48 @@ pub unsafe extern "C" fn abyss_net_replicate(
     })
 }
 
+/// Makes the component numbered `component` an input, a player's controls, under `key`, the same
+/// in every copy of the game; with a `key` of 0, no longer. See `abyss_core::net::inputs`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_input_kind(
+    world: *mut AbyssWorldHandle,
+    component: u32,
+    key: u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.net_input_kind(component, key)
+    })
+}
+
+/// Commits fixed step `step`'s inputs, the `len` bytes at `bytes` as
+/// `abyss_core::net::inputs` lays them out, into the entities this player controls: once a step,
+/// after the game's input systems and before its other fixed systems.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `bytes` must be null with `len` zero, or valid for `len` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_commit_inputs(
+    world: *mut AbyssWorldHandle,
+    step: u64,
+    bytes: *const u8,
+    len: u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let batch = unsafe { slice_from(bytes, len, "bytes") }?;
+        handle.world.net_commit_inputs(step, batch)
+    })
+}
+
 /// Marks `entity`, just built as an instance of the prefab whose identity is `low` and `high`, as
 /// one a server copies to its players where its top is networked.
 ///

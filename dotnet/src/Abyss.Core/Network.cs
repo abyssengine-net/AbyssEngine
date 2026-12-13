@@ -195,7 +195,7 @@ public readonly record struct Received<T>(NetPlayer From, T Message)
 /// backend makes for each player it lets in.
 /// </para>
 /// </remarks>
-public sealed unsafe class GameNetwork
+public sealed unsafe partial class GameNetwork
 {
     /// <summary>The port a game serves on, and joins at, where it says none.</summary>
     public const int DefaultPort = 7777;

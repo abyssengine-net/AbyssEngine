@@ -28,7 +28,7 @@ Data that belongs to no entity, such as a score, is a **resource**, a struct the
 
 Each frame runs in this order:
 
-1. **Fixed steps.** Systems at a fixed rate run once for each step of the fixed clock, in Bevy's `FixedUpdate`.
+1. **Fixed steps.** Systems at a fixed rate run once for each step of the fixed clock, in Bevy's `FixedUpdate`. Each step begins with its input systems, which set the player's controls for it.
 2. **Your systems**, in Bevy's `Update`.
 3. **Commands.** The entities your systems spawned, changed and removed this frame are applied.
 4. **Bevy's `PostUpdate`**, which works out each entity's `GlobalTransform`.

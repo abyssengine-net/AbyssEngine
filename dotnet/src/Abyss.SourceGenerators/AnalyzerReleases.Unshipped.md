@@ -81,3 +81,5 @@ ABYSS073 | AbyssEngine | Error | A network message must be a partial struct.
 ABYSS074 | AbyssEngine | Error | A network message holds only values.
 ABYSS075 | AbyssEngine | Warning | A network message holds a number of this copy of the game alone.
 ABYSS076 | AbyssEngine | Warning | A replicated component holds a number of this copy of the game alone.
+ABYSS077 | AbyssEngine | Warning | An input holds a number of this copy of the game alone.
+ABYSS078 | AbyssEngine | Error | An input must be a partial struct.

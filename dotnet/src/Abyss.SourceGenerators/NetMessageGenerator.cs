@@ -16,6 +16,8 @@ namespace Abyss.SourceGenerators;
 /// something only in this running copy of the game - a type marked <c>[ProcessLocal]</c>, or a field marked so - is
 /// warned of, since the other side reads it as something else. A component marked <c>[Replicated]</c> crosses the same
 /// way, and is warned of the same, but for an <c>EntityRef</c>, which replication names on the other side as its copy.
+/// A struct marked <c>[NetInput]</c>, a player's controls, is made an <c>INetInput</c>, and warned of as a replicated
+/// component is.
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class NetMessageGenerator : IIncrementalGenerator
@@ -25,6 +27,8 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
     private const string ProcessLocalName = "Abyss.Core.ProcessLocalAttribute";
 
     private const string ReplicatedName = "Abyss.Core.ReplicatedAttribute";
+
+    private const string NetInputName = "Abyss.Core.NetInputAttribute";
 
     private const string EntityRefName = "Abyss.Core.EntityRef";
 
@@ -43,18 +47,15 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
                 predicate: static (node, _) => node is StructDeclarationSyntax or RecordDeclarationSyntax,
                 transform: static (ctx, _) => Interpret(ctx));
 
-        context.RegisterSourceOutput(messages, static (spc, result) =>
-        {
-            foreach (Diagnostic diagnostic in result.Diagnostics)
-            {
-                spc.ReportDiagnostic(diagnostic);
-            }
+        context.RegisterSourceOutput(messages, static (spc, result) => Report(spc, result));
 
-            if (result.Source is { } source)
-            {
-                spc.AddSource(result.HintName, source);
-            }
-        });
+        IncrementalValuesProvider<Result> inputs = context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                NetInputName,
+                predicate: static (node, _) => node is StructDeclarationSyntax or RecordDeclarationSyntax,
+                transform: static (ctx, _) => Input(ctx));
+
+        context.RegisterSourceOutput(inputs, static (spc, result) => Report(spc, result));
 
         IncrementalValuesProvider<Result> replicated = context.SyntaxProvider
             .ForAttributeWithMetadataName(
@@ -69,6 +70,43 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
                 spc.ReportDiagnostic(diagnostic);
             }
         });
+    }
+
+    private static void Report(SourceProductionContext context, Result result)
+    {
+        foreach (Diagnostic diagnostic in result.Diagnostics)
+        {
+            context.ReportDiagnostic(diagnostic);
+        }
+
+        if (result.Source is { } source)
+        {
+            context.AddSource(result.HintName, source);
+        }
+    }
+
+    /// <summary>A player's controls: made an <c>INetInput</c>, and warned of each local number it holds, as a replicated component is.</summary>
+    private static Result Input(GeneratorAttributeSyntaxContext context)
+    {
+        var diagnostics = new List<Diagnostic>();
+        if (context.TargetSymbol is not INamedTypeSymbol { TypeKind: TypeKind.Struct } type)
+        {
+            return new Result(string.Empty, null, diagnostics.ToImmutableArray());
+        }
+
+        Location location = context.TargetNode.GetLocation();
+        ImmutableArray<TypeNest> nesting = Nesting.Of(type, out ImmutableArray<INamedTypeSymbol> notPartial);
+        if (!notPartial.IsEmpty || type.IsGenericType)
+        {
+            diagnostics.Add(Diagnostic.Create(Diagnostics.NetInputNotPartial, location, type.ToDisplayString()));
+            return new Result(string.Empty, null, diagnostics.ToImmutableArray());
+        }
+
+        WarnOfLocal(type, prefix: string.Empty, depth: 0, type, location, diagnostics, Diagnostics.NetInputHoldsLocalNumber, entitiesCross: true);
+
+        string? ns = type.ContainingNamespace is { IsGlobalNamespace: false } containing ? containing.ToDisplayString() : null;
+        string hint = (ns is null ? string.Empty : ns + ".") + string.Join(".", nesting.Select(nest => nest.Name)) + ".netinput.g.cs";
+        return new Result(hint, Emit(ns, nesting, "global::Abyss.Core.INetInput", []), diagnostics.ToImmutableArray());
     }
 
     /// <summary>A component a server copies to its players: warned of each local number it holds, as a message is.</summary>
@@ -116,7 +154,12 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
 
         string? ns = type.ContainingNamespace is { IsGlobalNamespace: false } containing ? containing.ToDisplayString() : null;
         string hint = (ns is null ? string.Empty : ns + ".") + string.Join(".", nesting.Select(nest => nest.Name)) + ".netmessage.g.cs";
-        return new Result(hint, Emit(ns, nesting, Fnv1a(type.ToDisplayString()), channel), diagnostics.ToImmutableArray());
+        string[] members =
+        [
+            $"static ulong global::Abyss.Core.INetMessage.NetMessageId => 0x{Fnv1a(type.ToDisplayString()).ToString("X16", CultureInfo.InvariantCulture)}UL;",
+            $"static global::Abyss.Core.NetChannel global::Abyss.Core.INetMessage.NetMessageChannel => (global::Abyss.Core.NetChannel){channel.ToString(CultureInfo.InvariantCulture)};",
+        ];
+        return new Result(hint, Emit(ns, nesting, "global::Abyss.Core.INetMessage", members), diagnostics.ToImmutableArray());
     }
 
     /// <summary>
@@ -157,7 +200,8 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
     private static bool Marked(IFieldSymbol field) =>
         field.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == ProcessLocalName);
 
-    private static string Emit(string? ns, ImmutableArray<TypeNest> nesting, ulong id, int channel)
+    /// <summary>The struct, inside its own types, made <paramref name="implemented"/> by <paramref name="members"/>, each a line apart.</summary>
+    private static string Emit(string? ns, ImmutableArray<TypeNest> nesting, string implemented, string[] members)
     {
         var writer = new IndentedWriter();
         writer.Line("// <auto-generated/>");
@@ -176,11 +220,18 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
         }
 
         TypeNest own = nesting[nesting.Length - 1];
-        writer.Line($"partial {own.Keyword} {own.Name} : global::Abyss.Core.INetMessage");
+        writer.Line($"partial {own.Keyword} {own.Name} : {implemented}");
         writer.Open();
-        writer.Line($"static ulong global::Abyss.Core.INetMessage.NetMessageId => 0x{id.ToString("X16", CultureInfo.InvariantCulture)}UL;");
-        writer.Blank();
-        writer.Line($"static global::Abyss.Core.NetChannel global::Abyss.Core.INetMessage.NetMessageChannel => (global::Abyss.Core.NetChannel){channel.ToString(CultureInfo.InvariantCulture)};");
+        for (int at = 0; at < members.Length; at++)
+        {
+            if (at > 0)
+            {
+                writer.Blank();
+            }
+
+            writer.Line(members[at]);
+        }
+
         writer.Close();
 
         for (int at = 0; at < nesting.Length - 1; at++)

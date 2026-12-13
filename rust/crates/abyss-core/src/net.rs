@@ -56,6 +56,12 @@
 //! changes ([`RELAY`]), and a player joins its game by the code ([`Network::join_code`]), through
 //! the relay, from wherever it plays. The players on its own network still join it at its address.
 //! A game in a browser, which cannot listen, serves through a relay alone, on a WebSocket to it.
+//!
+//! # Inputs
+//!
+//! What a player does with its controls is set once a fixed step and written into the components
+//! that hold it on the entities the player controls ([`inputs`]), whether or not the game plays
+//! over a network: a game reads its controls the same way alone.
 
 use std::io;
 use std::net::{SocketAddr, ToSocketAddrs};
@@ -203,6 +209,8 @@ pub struct Network {
     conditions: Conditions,
     /// Whether it serves this computer's players alone; see [`serve_here_only`](Self::serve_here_only).
     here_only: bool,
+    /// The game's inputs.
+    inputs: inputs::Inputs,
 }
 
 #[derive(Default)]
@@ -915,6 +923,38 @@ impl Network {
         self.replication.copy(world, component, key, entities);
     }
 
+    /// Makes `component` an input under `key`, the same in every copy of the game, or with a `key`
+    /// of 0 no longer; see [`inputs`].
+    ///
+    /// # Errors
+    ///
+    /// As [`inputs::Inputs::kind`].
+    pub fn input_kind(
+        &mut self,
+        world: &mut World,
+        component: ComponentId,
+        key: u64,
+    ) -> AbyssResult<()> {
+        self.inputs.kind(world, component, key)
+    }
+
+    /// Commits fixed step `step`'s inputs, which `batch` holds, into the entities this player
+    /// controls; see [`inputs`].
+    ///
+    /// # Errors
+    ///
+    /// As [`inputs::Inputs::commit`].
+    pub fn commit_inputs(&mut self, world: &mut World, step: u64, batch: &[u8]) -> AbyssResult<()> {
+        let me = self.player();
+        self.inputs.commit(world, step, me, batch)
+    }
+
+    /// The game's inputs, and what was last committed of them.
+    #[must_use]
+    pub fn inputs(&self) -> &inputs::Inputs {
+        &self.inputs
+    }
+
     /// A server's replication: what changed of its copied entities sent to its players, and
     /// everything to those that joined since; at most [`replication::RATE`] times a second, and
     /// nothing elsewhere. Sent with the next [`send`](Self::send).
@@ -1287,6 +1327,27 @@ impl crate::world::AbyssWorld {
         self.with_network(|network, _| network.simulate(conditions))
     }
 
+    /// Makes the component numbered `component` an input under `key`, or with a `key` of 0 no
+    /// longer; see [`Network::input_kind`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Network::input_kind`] and [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn net_input_kind(&mut self, component: u32, key: u64) -> AbyssResult<()> {
+        self.with_network(|network, world| {
+            network.input_kind(world, ComponentId::new(component as usize), key)
+        })?
+    }
+
+    /// Commits fixed step `step`'s inputs, which `batch` holds; see [`Network::commit_inputs`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Network::commit_inputs`] and [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn net_commit_inputs(&mut self, step: u64, batch: &[u8]) -> AbyssResult<()> {
+        self.with_network(|network, world| network.commit_inputs(world, step, batch))?
+    }
+
     /// Gives a server's `entity` to the player `owner`; see [`Network::own`].
     ///
     /// # Errors
@@ -1298,6 +1359,7 @@ impl crate::world::AbyssWorld {
     }
 }
 
+pub mod inputs;
 pub mod replication;
 
 #[cfg(test)]

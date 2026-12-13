@@ -97,4 +97,26 @@ public sealed class AbyssSystemAttribute : Attribute
     /// </code>
     /// </remarks>
     public bool Fixed { get; set; }
+
+    /// <summary>
+    /// Whether the system sets the players' controls for each fixed step: its generated <c>Add</c> puts it in the
+    /// schedule's <see cref="Schedule.Input"/> systems, run at the start of each step, before the fixed systems, and the
+    /// only place <see cref="GameNetwork.SetInput{T}"/> may be called.
+    /// </summary>
+    /// <remarks>
+    /// It reads the devices as a fixed system does, what happened since the step before, and sets a component marked
+    /// <see cref="NetInputAttribute"/>, which the fixed systems then read from the entities the player controls.
+    /// <code>
+    /// [AbyssSystem(Input = true)]
+    /// private static void Steer(in SystemContext context)
+    /// {
+    ///     context.Network.SetInput(new Steer
+    ///     {
+    ///         Move = context.Input.Vector(Actions.Player.Move),
+    ///         Jump = context.Input.Pressed(Actions.Player.Jump),
+    ///     });
+    /// }
+    /// </code>
+    /// </remarks>
+    public bool Input { get; set; }
 }

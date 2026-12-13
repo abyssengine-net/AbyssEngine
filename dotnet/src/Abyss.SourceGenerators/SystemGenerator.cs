@@ -108,10 +108,11 @@ public sealed class SystemGenerator : IIncrementalGenerator
             diagnostics.Add(Diagnostic.Create(Diagnostics.MixedForms, location, method.Name));
         }
 
-        // A system touching only resources is legitimate - a clock advancing, say. One touching
-        // neither components nor resources does nothing at all.
+        // A system touching only resources is legitimate - a clock advancing, say, and so is an input
+        // system touching neither, which reads the devices and sets the step's inputs. Any other
+        // touching neither components nor resources does nothing at all.
         bool sawResource = parameters.Any(p => p.Role == ParameterRole.Resource);
-        if (!sawEntity && !sawChunk && !sawResource)
+        if (!sawEntity && !sawChunk && !sawResource && !ResolveFlag(context, "Input"))
         {
             diagnostics.Add(Diagnostic.Create(Diagnostics.MustHaveAComponent, location, method.Name));
         }
@@ -150,7 +151,8 @@ public sealed class SystemGenerator : IIncrementalGenerator
             parameters: parameters,
             isChunkForm: sawChunk,
             isParallel: parallel,
-            isFixed: ResolveFlag(context, "Fixed"));
+            isFixed: ResolveFlag(context, "Fixed"),
+            isInput: ResolveFlag(context, "Input"));
 
         return new Result(model, advisory);
     }
@@ -601,7 +603,10 @@ public sealed class SystemGenerator : IIncrementalGenerator
 
         writer.Line("/// <summary>");
         writer.Line($"/// Registers <see cref=\"{model.MethodName}\"/> with a schedule, using the access derived");
-        writer.Line(model.IsFixed ? "/// from its signature, among the schedule's fixed systems, which run at the game's fixed rate." : "/// from its signature.");
+        writer.Line(
+            model.IsInput ? "/// from its signature, among the schedule's input systems, which set the players' controls at the start of each fixed step."
+            : model.IsFixed ? "/// from its signature, among the schedule's fixed systems, which run at the game's fixed rate."
+            : "/// from its signature.");
         writer.Line("/// </summary>");
         writer.Line("[global::System.CodeDom.Compiler.GeneratedCode(\"Abyss.SourceGenerators\", \"1.0\")]");
         writer.Line($"public static global::Abyss.Core.SystemId Add{model.MethodName}(");
@@ -631,8 +636,9 @@ public sealed class SystemGenerator : IIncrementalGenerator
         writer.Line("    bool? markChanged = null,");
         writer.Line("    global::Abyss.Core.StructuralAccess structural = default)");
         writer.Open();
-        // A fixed system goes in the schedule's fixed systems, which are their own fixed systems too.
-        writer.Line(model.IsFixed ? "return schedule.Fixed.Add(" : "return schedule.Add(");
+        // A fixed system goes in the schedule's fixed systems, an input system in its input systems;
+        // each phase is its own of that phase too.
+        writer.Line(model.IsInput ? "return schedule.Input.Add(" : model.IsFixed ? "return schedule.Fixed.Add(" : "return schedule.Add(");
         writer.Line($"    {Quote(model.SystemName)},");
         writer.Line($"    [{terms}],");
         writer.Line("    filters,");
