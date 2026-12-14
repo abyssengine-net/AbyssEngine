@@ -623,7 +623,7 @@ public sealed class GameProjectTests
 
         using var played = new Schedule(world);
         played.AddPlugins(game);
-        Assert.Equal(14, played.Count); // OrbitGame's, Swarm's two, the two jumps, Input check, Ripple check and Hopper; the rest flows and fixed steps
+        Assert.Equal(12, played.Count); // OrbitGame's, Swarm's two, Input check, Ripple check and Hopper; the rest flows and fixed steps
 
         using var drawing = new Schedule(world);
         drawing.AddPlugin(named.Single(plugin => plugin.IsEditorOnly).Create());
