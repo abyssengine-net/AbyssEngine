@@ -15,11 +15,12 @@ MyGame/
   MyGame.csproj      <Project Sdk="AbyssEngine.Sdk/<version>" />
   assets/ scripts/ shaders/ settings/ packages/ rust/ web/    source
   cache/ builds/ bin/ obj/ MyGame.slnx Cargo.toml Cargo.lock  generated
+  Directory.Solution.targets                                  generated
 ```
 
 - The version in `AbyssEngine.Sdk/<version>` is the engine version. Build with the editor of that same version. Do not add a `TargetFramework` or engine package references: the SDK sets `net10.0` and brings the engine.
 - Keep exactly one `.csproj` at the top of the folder. Every `.cs` file under the folder, except in `cache/`, `builds/`, `packages/`, `bin/` and `obj/`, compiles into the game, so do not nest other projects in it.
-- Commit `assets/` with its `.abyss` sidecars, `scripts/`, `shaders/`, `settings/`, `rust/`, `web/` and packages made in the game. Never commit `cache/`, `builds/`, `bin/`, `obj/`, the `.slnx` or the `Cargo.*` files. The template's and the editor's `.gitignore` files already leave them out.
+- Commit `assets/` with its `.abyss` sidecars, `scripts/`, `shaders/`, `settings/`, `rust/`, `web/` and packages made in the game. Never commit `cache/`, `builds/`, `bin/`, `obj/`, the `.slnx`, `Directory.Solution.targets` or the `Cargo.*` files. The template's and the editor's `.gitignore` files already leave them out.
 
 ### settings/
 

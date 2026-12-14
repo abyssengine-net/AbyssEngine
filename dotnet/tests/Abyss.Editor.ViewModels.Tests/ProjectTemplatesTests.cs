@@ -52,6 +52,7 @@ public sealed class ProjectTemplatesTests
         Assert.Equal(PackageIgnore.TextOf(engines), File.ReadAllText(PackageIgnore.FileIn(template)));
         Assert.Equal(VersionControlViewModel.GameIgnore, File.ReadAllText(Path.Combine(template, ".gitignore")).ReplaceLineEndings("\n"));
         Assert.Contains("/*.slnx", VersionControlViewModel.GameIgnore, StringComparison.Ordinal);
+        Assert.Contains("\n/Directory.Solution.targets\n", VersionControlViewModel.GameIgnore, StringComparison.Ordinal);
         Assert.Contains("\n.claude/settings.local.json\n", VersionControlViewModel.GameIgnore, StringComparison.Ordinal);
 
         // Notes for its agents, which Claude Code reads through CLAUDE.md, pointing at the folders the

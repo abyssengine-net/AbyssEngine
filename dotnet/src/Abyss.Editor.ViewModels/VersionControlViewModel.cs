@@ -700,8 +700,10 @@ public sealed partial class VersionControlViewModel
         bin/
         obj/
 
-        # The solution each build writes beside the project, for a code editor to open.
+        # The solution each build writes beside the project, for a code editor to open, and the hook
+        # MSBuild reads with it.
         /*.slnx
+        /Directory.Solution.targets
 
         # The Cargo workspace a build writes beside the project, naming where the engine is on this
         # computer, and its lock. The editor keeps cache/, builds/ and the engine's packages out by

@@ -13,7 +13,9 @@
 
     Written before anything else is done with the game's project, restore included, so the projects
     it references are there to be read. And beside the game, `<game>.slnx`: the game's project and
-    every package's, for a code editor to open.
+    every package's, for a code editor to open; and, while it lists packages, Directory.Solution.targets,
+    which MSBuild reads with it, so the solution's own restore and build leave out a package project
+    that is not there - its folder deleted since - which only the game's build puts back.
 
     Each project is in its package's folder, as the game's is in the game's, so a code editor shows
     the package's folders as they are and makes a script where it is asked to; named as its

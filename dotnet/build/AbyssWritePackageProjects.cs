@@ -1,9 +1,10 @@
 #nullable enable
 
 // What Abyss.Packages.targets runs before a game's project does anything else: writes the project
-// each of the game's packages is built by, and the game's .slnx. Compiled by MSBuild's
-// RoslynCodeTaskFactory as the build starts, against .NET Standard, so it reads a package's manifest
-// with the few lines of JSON reading below rather than a library a build may not have.
+// each of the game's packages is built by, the game's .slnx and the hook MSBuild reads with it.
+// Compiled by MSBuild's RoslynCodeTaskFactory as the build starts, against .NET Standard, so it reads
+// a package's manifest with the few lines of JSON reading below rather than a library a build may not
+// have.
 
 using System;
 using System.Collections.Generic;
@@ -166,6 +167,7 @@ public sealed class AbyssWritePackageProjects : Task
         })).ToArray();
 
         WriteIfChanged(Path.ChangeExtension(Game, ".slnx"), SolutionOf(packages));
+        HookTheSolution(Path.Combine(Path.GetDirectoryName(Game)!, "Directory.Solution.targets"), packages.Count > 0);
         return true;
     }
 
@@ -534,6 +536,68 @@ public sealed class AbyssWritePackageProjects : Task
         }
 
         text.AppendLine("</Solution>");
+        return text.ToString();
+    }
+
+    /// <summary>What the solution's hook says of itself, by which the one this wrote is told from one a person did.</summary>
+    private const string Hooked = "written by the engine beside the game's solution";
+
+    /// <summary>
+    /// Writes Directory.Solution.targets beside the game's .slnx while the solution lists packages, and
+    /// takes the one it wrote away with the last package; one a person wrote is theirs, left as it is.
+    /// MSBuild reads it with the solution, which <c>dotnet build</c> in the game's folder builds, as the
+    /// solution is named as the game's project is. The solution's restore loads every project the
+    /// solution lists before any of the game's targets runs, and stops at one that is not there
+    /// (MSB3202): a package's folder gone since the solution was written, deleted by hand or by a
+    /// checkout, or a project named by a namespace since changed.
+    /// </summary>
+    private static void HookTheSolution(string hook, bool packages)
+    {
+        bool there = File.Exists(hook);
+        bool ours = there && File.ReadAllText(hook).Contains(Hooked);
+        if (packages && (ours || !there))
+        {
+            WriteIfChanged(hook, SolutionHook());
+        }
+        else if (!packages && ours)
+        {
+            File.Delete(hook);
+        }
+    }
+
+    /// <summary>
+    /// The solution's hook: a project the solution lists that is not there is left out of its restore
+    /// and its build, before either reads the list. Restoring the game's project puts its packages back
+    /// and writes their projects first (Abyss.Packages.targets' InitialTargets), and the restore takes
+    /// those from the game's references; building the game builds them as it references them.
+    /// </summary>
+    private static string SolutionHook()
+    {
+        var text = new StringBuilder();
+        text.AppendLine("<!--");
+        text.AppendLine("  Read by MSBuild with the game's .slnx: " + Hooked + " each");
+        text.AppendLine("  time the game builds. A project the solution lists that is not there - a package's folder");
+        text.AppendLine("  deleted since - is left out of its restore and build; building the game puts it back.");
+        text.AppendLine("  See the engine's dotnet/build/Abyss.Packages.targets.");
+        text.AppendLine("-->");
+        text.AppendLine("<Project>");
+        text.AppendLine();
+        text.AppendLine("  <!-- MSBuild reads only the nearest one: a solution hook above the game's folder still is. -->");
+        text.AppendLine("  <PropertyGroup>");
+        text.AppendLine("    <AbyssSolutionTargetsAbove>$([MSBuild]::GetPathOfFileAbove('Directory.Solution.targets', '$(MSBuildThisFileDirectory)../'))</AbyssSolutionTargetsAbove>");
+        text.AppendLine("  </PropertyGroup>");
+        text.AppendLine("  <Import Project=\"$(AbyssSolutionTargetsAbove)\" Condition=\"'$(AbyssSolutionTargetsAbove)' != ''\" />");
+        text.AppendLine();
+        text.AppendLine("  <!-- _LoadRestoreGraphEntryPoints is the first of NuGet's restore targets to read the solution's projects. -->");
+        text.AppendLine("  <Target Name=\"AbyssLeaveOutProjectsGone\"");
+        text.AppendLine("          BeforeTargets=\"_LoadRestoreGraphEntryPoints;Build;Rebuild;Clean;Publish\"");
+        text.AppendLine("          Condition=\"Exists('$(MSBuildThisFileDirectory)$(SolutionName).csproj')\">");
+        text.AppendLine("    <ItemGroup>");
+        text.AppendLine("      <ProjectReference Remove=\"@(ProjectReference)\" Condition=\"!Exists('%(ProjectReference.FullPath)')\" />");
+        text.AppendLine("    </ItemGroup>");
+        text.AppendLine("  </Target>");
+        text.AppendLine();
+        text.AppendLine("</Project>");
         return text.ToString();
     }
 

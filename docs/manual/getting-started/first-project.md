@@ -27,7 +27,7 @@ For a game called SpaceRace:
 
 | Path | Contents |
 | --- | --- |
-| `SpaceRace.csproj`, `SpaceRace.slnx` | The C# project, which sets the engine version, and a solution for your code editor. |
+| `SpaceRace.csproj`, `SpaceRace.slnx` | The C# project, which sets the engine version, and a solution for your code editor. Each build writes the solution, and `Directory.Solution.targets` beside it while the game has packages. |
 | `assets/` | Scenes, prefabs, models, images, sounds and materials. Each file has a `.abyss` file beside it with its ID and import settings. |
 | `scripts/`, `shaders/`, `rust/` | Your C#, shaders and Rust code. |
 | `web/` | Files for the web build's page, if any. |

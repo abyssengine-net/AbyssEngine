@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using Abyss.Core;
 using Abyss.Editor.ViewModels;
@@ -385,6 +386,75 @@ public sealed class PackageCodeTests : IDisposable
         Assert.Contains(built.Errors, error => error.Contains("acme.ranged's NuGet package Acme.One asks for '1', which is no exact version", StringComparison.Ordinal));
         Assert.Contains(built.Errors, error => error.Contains("acme.ranged's NuGet package 'Bad Id!' is no NuGet package's id", StringComparison.Ordinal));
         Assert.Contains(built.Errors, error => error.Contains("acme.listed's \"nuget\" is not each NuGet package's id and its version", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The game's solution, built as <c>dotnet build</c> in the game's folder builds it, with a package's
+    /// project it lists gone - its package's folder deleted since the build that wrote the solution - and
+    /// one named by a namespace since changed: built at once, the project put back by the game's build.
+    /// A solution hook a person wrote is theirs, and the engine's goes with the last package.
+    /// </summary>
+    [Fact]
+    public void TheGamesSolutionBuildsWithAPackagesProjectGone()
+    {
+        GameBuild built = GameProject.Find(_game).Build();
+        Assert.True(built.Built, string.Join("\n", built.Errors));
+        string hook = Path.Combine(_game, "Directory.Solution.targets");
+        Assert.Contains("written by the engine beside the game's solution", File.ReadAllText(hook), StringComparison.Ordinal);
+
+        string zest = Path.Combine(_game, "packages", "acme.zest", "Acme.Zesty.csproj");
+        string solution = Path.Combine(_game, "Made Game.slnx");
+        File.Delete(zest);
+        File.WriteAllText(solution, File.ReadAllText(solution).Replace("  </Folder>", "    <Project Path=\"packages/acme.demo/Acme.Older.csproj\" />\n  </Folder>", StringComparison.Ordinal));
+        Ran ran = DotNet(_game, "build", solution, "-c", GameProject.Configuration, "-nologo", "-nodeReuse:false");
+        Assert.True(ran.Exit == 0, ran.Output);
+        Assert.True(File.Exists(zest), "put back by the game's build");
+        Assert.DoesNotContain("Acme.Older", File.ReadAllText(solution), StringComparison.Ordinal);
+
+        File.WriteAllText(hook, "<Project />");
+        Assert.True(GameProject.Find(_game).Build().Built);
+        Assert.Equal("<Project />", File.ReadAllText(hook));
+
+        File.Delete(hook);
+        Assert.True(GameProject.Find(_game).Build().Built);
+        Assert.True(File.Exists(hook));
+        Directory.Delete(Path.Combine(_game, "packages"), recursive: true);
+        string program = Path.Combine(_game, GameProject.ScriptsFolder, "Program.cs");
+        File.WriteAllText(program, File.ReadAllText(program).Replace(" + (int)Acme.Demo.Spin.Heaviest", string.Empty, StringComparison.Ordinal));
+        built = GameProject.Find(_game).Build();
+        Assert.True(built.Built, string.Join("\n", built.Errors));
+        Assert.False(File.Exists(hook), "the engine's goes with the last package");
+    }
+
+    /// <summary>What running the .NET SDK said, and what it exited with.</summary>
+    private sealed record Ran(int Exit, string Output);
+
+    /// <summary>Runs the .NET SDK as the editor's build does: none of the test run's own MSBuild variables, which would point it at this build's tools.</summary>
+    private static Ran DotNet(string folder, params string[] arguments)
+    {
+        var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host && File.Exists(host) ? host : "dotnet")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = folder,
+        };
+        foreach (string argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        foreach (string variable in start.Environment.Keys.Where(key => key.StartsWith("MSBUILD", StringComparison.OrdinalIgnoreCase) || key.Equals("DOTNET_HOST_PATH", StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            start.Environment.Remove(variable);
+        }
+
+        using Process process = Process.Start(start)!;
+        Task<string> errors = process.StandardError.ReadToEndAsync();
+        string output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return new Ran(process.ExitCode, output + errors.Result);
     }
 
     private void Package(string id, string fields, string script, string code)
