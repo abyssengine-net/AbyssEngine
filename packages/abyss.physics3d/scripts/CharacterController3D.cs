@@ -18,7 +18,8 @@ namespace Abyss.Physics3D;
 /// Each fixed step Jolt's character moves it along what it meets instead of into it: up slopes no
 /// steeper than <see cref="SlopeLimit"/>, which it stands on without sliding; not up steeper ones; up
 /// steps no higher than <see cref="StepOffset"/>; and down slopes and off steps while kept on the
-/// ground within <see cref="SnapToGround"/>. On a moving body (a platform, an elevator) it is carried,
+/// ground within <see cref="SnapToGround"/>. It steps and is kept to the ground only walking: in the
+/// air a ledge's face is a wall, so a jump lands on a ledge only by clearing it. On a moving body (a platform, an elevator) it is carried,
 /// and keeps the body's velocity when it jumps or walks off. A dynamic body in its way is pushed
 /// according to its Rigidbody 3D's Mass, by at most <see cref="MaxStrength"/>, and what it stands on
 /// bears its weight. The world treats it as a Kinematic body: what falls on it rests on it, and
@@ -39,8 +40,8 @@ public partial struct CharacterController3D
     [Range(0, 90)]
     public float SlopeLimit = 45f;
 
-    /// <summary>The highest step it walks up onto, in meters.</summary>
-    [Tooltip("The highest step it walks up onto, in meters.")]
+    /// <summary>The highest step it walks up onto from the ground, in meters; in the air it climbs nothing.</summary>
+    [Tooltip("The highest step it walks up onto from the ground, in meters. In the air it climbs nothing.")]
     public float StepOffset = 0.3f;
 
     /// <summary>How far below it ground is looked for as it walks down a slope or off a step, in meters, to stay on it.</summary>

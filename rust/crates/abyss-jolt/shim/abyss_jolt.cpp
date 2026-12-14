@@ -2724,9 +2724,10 @@ static bool abyss_met(const CharacterContact &contact)
     return contact.mHadCollision && !contact.mWasDiscarded && !contact.mIsSensorB;
 }
 
-// What a face too steep to stand on is to a character, as Physics 2D tells it: a ledge's edge it steps
-// onto, under its round foot, which it rolls up as it lies; else a level wall whatever way it leans, a
-// slope too steep among them; or, facing down onto it, a level ceiling.
+// What a face too steep to stand on is to a character, as Physics 2D tells it: standing, a ledge's
+// edge it steps onto, under its round foot, which it goes over as over the ground; else, and in the
+// air, a level wall whatever way it leans, a slope too steep among them; or, facing down onto it, a
+// level ceiling.
 enum class AbyssFace
 {
     Ground,
@@ -2738,19 +2739,22 @@ enum class AbyssFace
 // Whether a face too steep to stand on is a ledge's edge: a ray down just past where it touches, from
 // the character's step over its feet, finds ground no steeper than its slope there — the ledge's top —
 // as Physics 2D tells a ledge's corner from a slope or a wall. One that starts inside, higher than its
-// step, finds nothing: a convex shape is not solid to it.
-static bool abyss_ledge(AbyssWorld &world, AbyssCharacter &character, const CharacterContact &contact, const ObjectLayerFilter &layers, const ShapeFilter &shapes)
+// step, finds nothing: a convex shape is not solid to it. `stepUp` is the step it walks up as it is
+// now, none in the air, where an edge is a wall: rolled up, it would turn the speed it goes into the
+// edge with into speed up, and send it over the ledge as if thrown.
+static bool abyss_ledge(AbyssWorld &world, AbyssCharacter &character, const CharacterContact &contact, float stepUp, const ObjectLayerFilter &layers,
+                        const ShapeFilter &shapes)
 {
     CharacterVirtual &moved = *character.character;
     Vec3 up = moved.GetUp();
     Vec3 into = contact.mContactNormal.Dot(up) * up - contact.mContactNormal;
     float above = abyss_above_feet(character, contact.mPosition);
-    if (character.stepUp <= 0.0f || into.IsNearZero(1.0e-8f) || above > character.stepUp + 1.0e-3f)
+    if (stepUp <= 0.0f || into.IsNearZero(1.0e-8f) || above > stepUp + 1.0e-3f)
     {
         return false;
     }
 
-    float top = character.stepUp + 1.0e-3f;
+    float top = stepUp + 1.0e-3f;
     RRayCast ray(contact.mPosition + RVec3(into.Normalized() * 0.02f + up * (top - above)), -up * top);
     AbyssCharacterRayBodies down(world, character, moved.GetInnerBodyID());
     RayCastSettings settings;
@@ -2767,7 +2771,8 @@ static bool abyss_ledge(AbyssWorld &world, AbyssCharacter &character, const Char
         && lock.GetBody().GetWorldSpaceSurfaceNormal(closest.mHit.mSubShapeID2, ray.GetPointOnRay(closest.mHit.mFraction)).Dot(up) >= moved.GetCosMaxSlopeAngle();
 }
 
-static AbyssFace abyss_face_of(AbyssWorld &world, AbyssCharacter &character, const CharacterContact &contact, const ObjectLayerFilter &layers, const ShapeFilter &shapes)
+static AbyssFace abyss_face_of(AbyssWorld &world, AbyssCharacter &character, const CharacterContact &contact, float stepUp, const ObjectLayerFilter &layers,
+                               const ShapeFilter &shapes)
 {
     const CharacterVirtual &moved = *character.character;
     float facing = contact.mContactNormal.Dot(moved.GetUp());
@@ -2782,7 +2787,7 @@ static AbyssFace abyss_face_of(AbyssWorld &world, AbyssCharacter &character, con
         return AbyssFace::Ceiling;
     }
 
-    return abyss_ledge(world, character, contact, layers, shapes) ? AbyssFace::Ledge : AbyssFace::Wall;
+    return abyss_ledge(world, character, contact, stepUp, layers, shapes) ? AbyssFace::Ledge : AbyssFace::Wall;
 }
 
 // The ground a ray down from a character's middle finds within its snap, no steeper than its slope:
@@ -2822,10 +2827,12 @@ static bool abyss_ground_under(AbyssWorld &world, AbyssCharacter &character, con
 }
 
 // What a character touches and stands on, as it is now, and the velocity it moved at less what went
-// into a wall or a ceiling and, standing, its speed down: never clipped by the ground, so walking up a
-// slope sends it no higher as it reaches the top, and going into a wall leaning back or over sends it no
+// into a wall or a ceiling and, standing, its speed down: never clipped by the ground or by a ledge's
+// edge it steps onto, so walking up a slope or a step sends it no higher as it reaches the top, nor
+// stops its climbing as it leaves the ground, and going into a wall leaning back or over sends it no
 // higher or lower. A dynamic body is pushed rather than stood against: it goes on at its speed.
-static void abyss_character_state(AbyssWorld &world, AbyssCharacter &character, Vec3Arg moving, const ObjectLayerFilter &layers, const ShapeFilter &shapes,
+// `stepUp` is the step it walks up as it is now, which tells a ledge from a wall (abyss_ledge).
+static void abyss_character_state(AbyssWorld &world, AbyssCharacter &character, Vec3Arg moving, float stepUp, const ObjectLayerFilter &layers, const ShapeFilter &shapes,
                                   abyss_jolt_character_state &state)
 {
     const CharacterVirtual &moved = *character.character;
@@ -2854,14 +2861,14 @@ static void abyss_character_state(AbyssWorld &world, AbyssCharacter &character, 
             continue;
         }
 
-        AbyssFace face = abyss_face_of(world, character, contact, layers, shapes);
-        if (face == AbyssFace::Ground)
+        AbyssFace face = abyss_face_of(world, character, contact, stepUp, layers, shapes);
+        if (face == AbyssFace::Ground || face == AbyssFace::Ledge)
         {
             continue;
         }
 
-        state.touching |= face == AbyssFace::Ceiling ? 2u : face == AbyssFace::Wall ? 1u : 0u;
-        Vec3 level = face == AbyssFace::Ceiling ? -up : face == AbyssFace::Ledge ? contact.mContactNormal : contact.mContactNormal - contact.mContactNormal.Dot(up) * up;
+        state.touching |= face == AbyssFace::Ceiling ? 2u : 1u;
+        Vec3 level = face == AbyssFace::Ceiling ? -up : contact.mContactNormal - contact.mContactNormal.Dot(up) * up;
         if (contact.mMotionTypeB == EMotionType::Dynamic || level.IsNearZero(1.0e-8f))
         {
             continue;
@@ -2909,7 +2916,7 @@ ABYSS_JOLT_API void abyss_jolt_place_character(AbyssWorld *world, AbyssCharacter
     AbyssCharacterBodies bodies(*world, *character);
     AbyssCharacterShapes shapes(*world, *character);
     moved.RefreshContacts(BroadPhaseLayerFilter(), layers, bodies, shapes, world->temp);
-    abyss_character_state(*world, *character, abyss_vec3(*velocity), layers, shapes, *state);
+    abyss_character_state(*world, *character, abyss_vec3(*velocity), character->stepUp, layers, shapes, *state);
 }
 
 // A character another copy of the game moves, sent where that copy has it by the step's end: its inner
@@ -2949,16 +2956,19 @@ ABYSS_JOLT_API void abyss_jolt_follow_character(AbyssWorld *world, AbyssCharacte
     AbyssCharacterBodies bodies(*world, *character);
     AbyssCharacterShapes shapes(*world, *character);
     moved.RefreshContacts(BroadPhaseLayerFilter(), layers, bodies, shapes, world->temp);
-    abyss_character_state(*world, *character, moving, layers, shapes, *state);
+    abyss_character_state(*world, *character, moving, character->stepUp, layers, shapes, *state);
 }
 
-// A character moved for a step at the velocity given, along what it meets: up a step, kept to the
-// ground going down, pushing what is dynamic in its way, its weight on what it stands on; then what it
-// touches and stands on. Moved `again`, in a step taken again, it pushes nothing and nothing bears its
-// weight, as the world did both as the step was first taken, and its inner body is put where it goes,
-// still, as no world's step follows.
+// A character moved for a step at the velocity given, along what it meets, pushing what is dynamic in
+// its way, its weight on what it stands on; then what it touches and stands on. Only `standing`, on
+// ground it began the step on and not leaving it, does it walk up a step or keep to the ground going
+// down: Jolt does both wherever it is supported (CharacterVirtual.cpp:1592 and 1809), and a round foot
+// pressed into a wall in the air is supported on steep ground, so a jump at a ledge was lifted a step's
+// height in one step, and a fall beside one pulled down as far. Moved `again`, in a step taken again,
+// it pushes nothing and nothing bears its weight, as the world did both as the step was first taken,
+// and its inner body is put where it goes, still, as no world's step follows.
 ABYSS_JOLT_API void abyss_jolt_move_character(AbyssWorld *world, AbyssCharacter *character, const abyss_jolt_vec3 *velocity, const abyss_jolt_vec3 *gravity,
-                                             float step, int32_t again, abyss_jolt_character_state *state)
+                                             float step, int32_t standing, int32_t again, abyss_jolt_character_state *state)
 {
     CharacterVirtual &moved = *character->character;
     Vec3 pull = abyss_vec3(*gravity);
@@ -2989,9 +2999,10 @@ ABYSS_JOLT_API void abyss_jolt_move_character(AbyssWorld *world, AbyssCharacter 
     Vec3 up = moved.GetUp();
     Vec3 moving = abyss_vec3(*velocity);
     moved.SetLinearVelocity(moving);
+    float stepUp = standing != 0 ? character->stepUp : 0.0f;
     CharacterVirtual::ExtendedUpdateSettings settings;
-    settings.mStickToFloorStepDown = -up * character->snapDown;
-    settings.mWalkStairsStepUp = up * character->stepUp;
+    settings.mStickToFloorStepDown = standing != 0 ? -up * character->snapDown : Vec3::sZero();
+    settings.mWalkStairsStepUp = up * stepUp;
     AbyssCharacterLayers layers(*world, character->layer);
     AbyssCharacterBodies bodies(*world, *character);
     AbyssCharacterShapes shapes(*world, *character);
@@ -3003,21 +3014,21 @@ ABYSS_JOLT_API void abyss_jolt_move_character(AbyssWorld *world, AbyssCharacter 
     uint64_t under = 0;
     Vec3 normal;
     Vec3 carried;
-    if (character->stepUp > 0.0f && !across.IsNearZero(1.0e-8f)
+    if (stepUp > 0.0f && !across.IsNearZero(1.0e-8f)
         && (moved.GetGroundState() == CharacterBase::EGroundState::OnGround
             || (moved.GetGroundState() != CharacterBase::EGroundState::InAir && abyss_ground_under(*world, *character, layers, shapes, under, normal, carried))))
     {
         bool blocked = false;
         for (const CharacterContact &contact : moved.GetActiveContacts())
         {
-            blocked |= abyss_met(contact) && contact.mMotionTypeB != EMotionType::Dynamic && abyss_face_of(*world, *character, contact, layers, shapes) == AbyssFace::Ledge
+            blocked |= abyss_met(contact) && contact.mMotionTypeB != EMotionType::Dynamic && abyss_face_of(*world, *character, contact, stepUp, layers, shapes) == AbyssFace::Ledge
                 && contact.mContactNormal.Dot(across) < 0.0f && abyss_above_feet(*character, contact.mPosition) > 1.0e-3f;
         }
 
         if (blocked)
         {
             Vec3 ahead = across.Normalized();
-            moved.WalkStairs(step, up * character->stepUp, ahead * max(across.Length() * step, settings.mWalkStairsMinStepForward), ahead * settings.mWalkStairsStepForwardTest,
+            moved.WalkStairs(step, up * stepUp, ahead * max(across.Length() * step, settings.mWalkStairsMinStepForward), ahead * settings.mWalkStairsStepForwardTest,
                              Vec3::sZero(), BroadPhaseLayerFilter(), layers, bodies, shapes, world->temp);
         }
     }
@@ -3042,7 +3053,7 @@ ABYSS_JOLT_API void abyss_jolt_move_character(AbyssWorld *world, AbyssCharacter 
 
     character->contacts.again = false;
     moved.SetMass(mass);
-    abyss_character_state(*world, *character, moving, layers, shapes, *state);
+    abyss_character_state(*world, *character, moving, stepUp, layers, shapes, *state);
 }
 
 // ---- Joints ------------------------------------------------------------------------------------------

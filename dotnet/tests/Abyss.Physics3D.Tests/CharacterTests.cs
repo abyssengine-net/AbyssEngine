@@ -7,8 +7,8 @@ namespace Abyss.Physics3D.Tests;
 /// <summary>
 /// Character Controller 3D: a character falling onto the ground and standing on it; walking as its
 /// velocity says; stopped by a wall and saying so; standing on a slope it may climb and sliding down
-/// one it may not; up a step no higher than it steps and not up one higher; jumping and landing;
-/// carried by a platform; pushing a crate as hard as it may; found by rays and triggers as a body;
+/// one it may not; up a step no higher than it steps and not up one higher; jumping and landing, and
+/// falling back from a ledge it does not clear; carried by a platform; pushing a crate as hard as it may; found by rays and triggers as a body;
 /// put where code puts it; and brought in the editor with its body and its capsule.
 /// </summary>
 public sealed partial class Physics3DTests
@@ -244,6 +244,39 @@ public sealed partial class Physics3DTests
         Run(80);
         Assert.True(Controller(person).IsGrounded);
         Assert.InRange(Y(person), 0.1f + Standing - 0.03f, 0.1f + Standing + 0.03f);
+    }
+
+    /// <summary>
+    /// A character jumping at a ledge it does not clear, its top within the character's Step Offset over
+    /// the top of the jump, rises no higher than it jumps and falls back in front of it: it walks up a
+    /// step only from the ground, and in the air the ledge's edge is a wall, which neither lifts it onto
+    /// the ledge in a step nor turns its speed into the edge into speed up.
+    /// </summary>
+    [Fact]
+    public void ACharacterJumpingAtALedgeItDoesNotClearFallsBack()
+    {
+        Ground(Vector3.Zero, new Vector3(40f, 0.2f, 40f));
+
+        // 1.45 high, 0.18 over the top of a jump at 5 meters a second; its face 2 meters ahead, which a
+        // character going 4 meters a second meets still rising, its feet some 0.23 under the top.
+        Spawn(new Vector3(3f, 0.1f + 0.725f, 0f), (_box, new BoxCollider3D { Size = new Vector3(2f, 1.45f, 4f) }));
+        ulong person = Character(new Vector3(0f, 0.1f + Standing, 0f));
+        Run(10);
+        Write(person, Body(person) with { LinearVelocity = new Vector3(4f, 5f, 0f) });
+
+        float highest = 0f;
+        for (int step = 0; step < 90; step++)
+        {
+            Rigidbody3D body = Body(person);
+            Write(person, body with { LinearVelocity = body.LinearVelocity with { X = 4f } });
+            Run(1);
+            highest = MathF.Max(highest, Y(person));
+        }
+
+        Assert.InRange(highest - (0.1f + Standing), 1.15f, 1.35f);
+        Assert.True(Controller(person).IsGrounded);
+        Assert.InRange(Y(person), 0.1f + Standing - 0.03f, 0.1f + Standing + 0.03f);
+        Assert.True(X(person) < 2f - 0.4f + 0.01f, $"stopped by the ledge's face: {X(person)}");
     }
 
     /// <summary>A character on a platform that moves is carried with it, its own velocity none.</summary>

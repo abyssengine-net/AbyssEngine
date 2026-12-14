@@ -9,7 +9,7 @@ The controller moves the entity's [Rigidbody 3D](bodies.md#rigidbody-3d) as a Ki
 | Property | Description |
 | --- | --- |
 | **Slope Limit** | The steepest slope it walks up, in degrees. It slides down steeper ones. Default 45. |
-| **Step Offset** | The highest step it walks onto, in meters. Default 0.3. |
+| **Step Offset** | The highest step it walks onto from the ground, in meters. In the air it climbs nothing, so a jump must clear a ledge to land on it. Default 0.3. |
 | **Snap To Ground** | How far down it looks for ground when walking down slopes and steps, in meters. Default 0.3. |
 | **Max Strength** | The most force it pushes dynamic bodies with, in newtons. Default 100. |
 

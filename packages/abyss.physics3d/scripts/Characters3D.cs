@@ -229,7 +229,8 @@ internal sealed partial class PhysicsWorld3D
 
     /// <summary>
     /// A character moved for a step, by its velocity, its gravity where it is not standing, what it
-    /// stands on, and <paramref name="rooted"/>, the root motion taken for it. Moved
+    /// stands on, and <paramref name="rooted"/>, the root motion taken for it: up steps and kept to the
+    /// ground only standing, never in the air, where a step's height climbed in one step is a jolt. Moved
     /// <paramref name="again"/>, in a step run again, it pushes nothing and nothing bears its weight, as
     /// the step did both as it was first run.
     /// </summary>
@@ -270,7 +271,7 @@ internal sealed partial class PhysicsWorld3D
 
         Vector3 moving = velocity + platform + root;
         Jolt.CharacterState state;
-        Jolt.MoveCharacter(_world, body.Character, &moving, &pull, step, again ? 1 : 0, &state);
+        Jolt.MoveCharacter(_world, body.Character, &moving, &pull, step, standing ? 1 : 0, again ? 1 : 0, &state);
         body.Linear = state.Velocity - platform;
         if (root != Vector3.Zero)
         {

@@ -441,9 +441,13 @@ internal static partial class Jolt
     [LibraryImport(Library, EntryPoint = "abyss_jolt_follow_character")]
     public static unsafe partial void FollowCharacter(nint world, nint character, Vector3* position, float step, CharacterState* state);
 
-    /// <summary>A character moved for a step; <paramref name="again"/> nonzero in a step taken again, where it pushes nothing and weighs on nothing.</summary>
+    /// <summary>
+    /// A character moved for a step: up a step and kept to the ground only where <paramref name="standing"/> is
+    /// nonzero, as it began the step on ground and is not leaving it; <paramref name="again"/> nonzero in a step
+    /// taken again, where it pushes nothing and weighs on nothing.
+    /// </summary>
     [LibraryImport(Library, EntryPoint = "abyss_jolt_move_character")]
-    public static unsafe partial void MoveCharacter(nint world, nint character, Vector3* velocity, Vector3* gravity, float step, int again, CharacterState* state);
+    public static unsafe partial void MoveCharacter(nint world, nint character, Vector3* velocity, Vector3* gravity, float step, int standing, int again, CharacterState* state);
 
     /// <summary>
     /// What a joint is made of, in world space as its bodies are now: <c>abyss_jolt_joint_def</c>. Which
