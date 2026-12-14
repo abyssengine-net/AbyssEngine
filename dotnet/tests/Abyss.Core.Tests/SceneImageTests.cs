@@ -234,6 +234,47 @@ public sealed class SceneImageTests : IDisposable
     }
 
     /// <summary>
+    /// The enum a file sets in a component made from bytes - who moves a networked entity - is set
+    /// from its image as from the file, though its column holds no enums, beside the values of an
+    /// entity's other components, with nothing said of either.
+    /// </summary>
+    [Fact]
+    public void AnEnumInAComponentMadeFromBytesIsSetFromItsImage()
+    {
+        SceneDocument document = SceneJson.Parse("""
+            {
+              "abyssScene": 1,
+              "entities": [
+                { "id": 1, "name": "Runner", "visibility": "Hidden",
+                  "components": { "Networked": { "movement": "Predicted" }, "Drift": { "Height": 0.5 } } },
+                { "id": 2, "name": "Crate", "components": { "Networked": { "movement": "Owner" } } },
+                { "id": 3, "name": "Wall", "components": { "Networked": {} } }
+              ]
+            }
+            """);
+
+        World fromFile = Ready();
+        SceneLoad file = SceneFile.Apply(fromFile, document, fromFile.CreateScene(), AssetDatabase.Empty, _shelf);
+        World fromImage = Ready();
+        SceneImage image = Image(Ready(), document, out SceneImageWritten written);
+        SceneLoad built = SceneFile.Apply(fromImage, image, fromImage.CreateScene(), AssetDatabase.Empty);
+
+        Assert.Empty(file.Notes);
+        Assert.Empty(written.Notes);
+        Assert.Empty(built.Notes);
+        Assert.Equal(Written(fromFile, file.Scene), Written(fromImage, built.Scene));
+        foreach ((World world, SceneLoad load) in new[] { (fromFile, file), (fromImage, built) })
+        {
+            ComponentId networked = world.Networked().Id;
+            Assert.Equal(NetMovement.Predicted, Read<Networked>(world, load.Named["Runner"], networked).Movement);
+            Assert.Equal(NetMovement.Owner, Read<Networked>(world, load.Named["Crate"], networked).Movement);
+            Assert.Equal(NetMovement.Server, Read<Networked>(world, load.Named["Wall"], networked).Movement);
+            Assert.Equal(0.5f, Read<DriftWritten>(world, load.Named["Runner"], world.Component<DriftWritten>().Id).Height);
+            Assert.Equal("\"Hidden\"", world.ChoicesIn(load.Named["Runner"], world.ComponentByName("Visibility")!.Value)[""]);
+        }
+    }
+
+    /// <summary>
     /// A number written bare where an enum that is no optional one is - a width of 320, not 320
     /// pixels - is refused by the file and its image alike, said as a load says it.
     /// </summary>

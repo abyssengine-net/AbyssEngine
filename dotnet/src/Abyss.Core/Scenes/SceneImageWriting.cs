@@ -310,7 +310,7 @@ public static partial class SceneFile
         {
             SceneComponent component = plan.Valued[column];
             _layouts.TryGetValue(id.Value, out ComponentLayout? layout);
-            if (layout is null && component.Fields.Exists(field => field.Choice is null))
+            if (layout is null && component.Fields.Exists(field => field.Choice is null && Optional(_world, id, field) is null))
             {
                 _notes.Add(
                     $"'{component.Name}' describes no fields in this world, so the numbers in " +
@@ -325,10 +325,10 @@ public static partial class SceneFile
                     continue;
                 }
 
-                if (field.Choice is not null)
+                // An enum's bytes are not among the fields a layout describes: it goes in the
+                // component's value record, set once the column has spawned it; see `Records`.
+                if (Chosen(id, field, current) is not null)
                 {
-                    string where = field.Name.Length == 0 ? component.Name : $"{component.Name}.{field.Name}";
-                    _notes.Add($"'{where}' is a choice, and '{component.Name}' is made from bytes, which hold none, so it was not written");
                     continue;
                 }
 
@@ -389,12 +389,44 @@ public static partial class SceneFile
             return target;
         }
 
-        /// <summary>What every entity holds of the components Bevy or a plugin makes, an entity at a time.</summary>
+        /// <summary>
+        /// The enum a file's field sets, by where it is in the component, as a load sets it: a choice, or
+        /// an optional number, which a file holds bare; null for a field that is neither.
+        /// </summary>
+        private (string Path, string Choice)? Chosen(ComponentId id, SceneField field, string? current) =>
+            field.Choice is string chosen ? (current ?? field.Name, chosen)
+            : current is null && Optional(_world, id, field) is { } optional ? (optional.Path, optional.Value)
+            : null;
+
+        /// <summary>
+        /// What every entity holds of the components Bevy or a plugin makes, and the enums of those
+        /// made from bytes, which their columns cannot hold, an entity at a time.
+        /// </summary>
         private IEnumerable<Valued> Records(List<Plan> plans)
         {
             for (int at = 0; at < plans.Count; at++)
             {
-                foreach ((ComponentId id, SceneComponent component) in plans[at].Added)
+                Plan plan = plans[at];
+                for (int column = 0; column < plan.Components.Length; column++)
+                {
+                    ComponentId id = plan.Components[column];
+                    var choices = new List<(string Path, string Choice)>();
+                    foreach (SceneField field in plan.Valued[column].Fields)
+                    {
+                        string? current = Current(_world, id, plan.Valued[column], field, out bool passedOver);
+                        if (!passedOver && Chosen(id, field, current) is { } choice)
+                        {
+                            choices.Add(choice);
+                        }
+                    }
+
+                    if (choices.Count > 0)
+                    {
+                        yield return new Valued(at, Index(id, plain: true), [], choices);
+                    }
+                }
+
+                foreach ((ComponentId id, SceneComponent component) in plan.Added)
                 {
                     if (_world.IsList(id))
                     {
@@ -422,16 +454,9 @@ public static partial class SceneFile
                             continue;
                         }
 
-                        if (field.Choice is string chosen)
+                        if (Chosen(id, field, current) is { } choice)
                         {
-                            choices.Add((current ?? field.Name, chosen));
-                            continue;
-                        }
-
-                        // An optional number, which a file holds bare: kept as the enum it is.
-                        if (current is null && Optional(_world, id, field) is { } optional)
-                        {
-                            choices.Add((optional.Path, optional.Value));
+                            choices.Add(choice);
                             continue;
                         }
 

@@ -13,8 +13,9 @@ namespace Abyss.Core.Scenes;
 /// (<see cref="ComponentTraits.PlainData"/>) is one column of the group: every entity's value in a row,
 /// laid out as a spawn lays it out. A load spawns a group a few entities at a time and copies each
 /// column into the spawn as one block, where a scene file is written field by field. What is not bytes
-/// sits beside the columns: each entity's name, parent and what it draws, and the values of components
-/// Bevy or a plugin creates, which are added with defaults and overwritten.
+/// sits beside the columns: each entity's name, parent and what it draws, the values of components
+/// Bevy or a plugin creates, which are added with defaults and overwritten, and the enums a file sets in
+/// a byte-based component, which its layout does not describe, set once its column has spawned it.
 /// </para>
 /// <para>
 /// Each component's layout (size, and its fields' names, kinds, offsets and counts) is stored with a

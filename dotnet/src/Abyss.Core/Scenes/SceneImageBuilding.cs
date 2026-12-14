@@ -683,10 +683,20 @@ public static partial class SceneFile
             var adding = new List<(int Record, ComponentId Id, string Name)>(last - first);
             for (int record = first; record < last; record++)
             {
-                if (_found[_image.Values[record].Component] is Found found)
+                if (_found[_image.Values[record].Component] is not Found found)
                 {
-                    adding.Add((record, found.Id, _image.Components[_image.Values[record].Component].Name));
+                    continue;
                 }
+
+                // One made from bytes was spawned with its column, which holds all of it but its
+                // enums: its record is only those, set by the fill.
+                if (_image.Components[_image.Values[record].Component].Plain)
+                {
+                    _added[record] = true;
+                    continue;
+                }
+
+                adding.Add((record, found.Id, _image.Components[_image.Values[record].Component].Name));
             }
 
             ComponentId[] Requires(ComponentId id)
