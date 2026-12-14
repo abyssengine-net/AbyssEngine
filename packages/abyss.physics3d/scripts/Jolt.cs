@@ -41,6 +41,7 @@ internal static partial class Jolt
         Capsule = 2,
         Mesh = 3,
         Hull = 4,
+        Cylinder = 5,
     }
 
     /// <summary>How a body moves, as Jolt's <c>EMotionType</c>.</summary>
@@ -363,10 +364,11 @@ internal static partial class Jolt
 
     /// <summary>
     /// What a character is: <c>abyss_jolt_character_def</c>. An upright capsule - its radius and half
-    /// the length of its middle, none for a ball - or a box, <see cref="Box"/> its half sizes, its middle
-    /// <see cref="Offset"/> from its place along the world's axes; the steepest slope it stands on, in radians; its mass and the most it pushes
-    /// with, in newtons; the highest step it walks up and how far down it looks for ground, in meters;
-    /// and its collider's material, layer and entity.
+    /// the length of its middle, none for a ball - an upright cylinder where <see cref="Cylinder"/> is
+    /// nonzero, its radius and half its height, or a box, <see cref="Box"/> its half sizes, its middle
+    /// <see cref="Offset"/> from its place along the world's axes; the steepest slope it stands on, in
+    /// radians; its mass and the most it pushes with, in newtons; the highest step it walks up and how
+    /// far down it looks for ground, in meters; and its collider's material, layer and entity.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public readonly record struct CharacterDef(
@@ -382,7 +384,8 @@ internal static partial class Jolt
         float Restitution,
         uint Layer,
         ulong Collider,
-        Vector3 Box);
+        Vector3 Box,
+        int Cylinder);
 
     /// <summary>How a character stands, as Jolt's <c>EGroundState</c>.</summary>
     public enum Standing : uint

@@ -9,7 +9,8 @@ namespace Abyss.Physics3D;
 /// <summary>
 /// A collider put on an entity in the editor fits what the entity draws - its mesh's box, or its
 /// sprite's rectangle - as it is added: a box its size, a sphere round it, a capsule along its longest
-/// side. An entity that draws nothing keeps the collider's own defaults.
+/// side, a cylinder along the axis it is roundest about. An entity that draws nothing keeps the
+/// collider's own defaults.
 /// </summary>
 [EditorOnly]
 public sealed class Colliders3DFitting : IPlugin
@@ -50,6 +51,32 @@ public sealed class Colliders3DFitting : IPlugin
                 capsule.Radius = across;
                 capsule.Height = MathF.Max(along, across) * 2f;
                 capsule.Offset = drawn.Middle;
+            }
+        });
+
+        schedule.WhenAddedInEditor(static (World world, ulong entity, ref CylinderCollider3D cylinder) =>
+        {
+            if (Drawn(world, entity) is { } drawn)
+            {
+                // Along the axis what it draws is roundest about, its two sides across it the most
+                // alike - a coin's, a log's, a person's - and upright where that is more than one, as
+                // for a cube: a coin is widest across the way it stands.
+                Vector3 half = drawn.Half;
+                (CylinderDirection3D direction, float along, float across, float unlike) = (CylinderDirection3D.Y, half.Y, MathF.Max(half.X, half.Z), MathF.Abs(half.X - half.Z));
+                if (MathF.Abs(half.Y - half.Z) < unlike - 1e-4f)
+                {
+                    (direction, along, across, unlike) = (CylinderDirection3D.X, half.X, MathF.Max(half.Y, half.Z), MathF.Abs(half.Y - half.Z));
+                }
+
+                if (MathF.Abs(half.X - half.Y) < unlike - 1e-4f)
+                {
+                    (direction, along, across) = (CylinderDirection3D.Z, half.Z, MathF.Max(half.X, half.Y));
+                }
+
+                cylinder.Direction = direction;
+                cylinder.Radius = across;
+                cylinder.Height = along * 2f;
+                cylinder.Offset = drawn.Middle;
             }
         });
     }

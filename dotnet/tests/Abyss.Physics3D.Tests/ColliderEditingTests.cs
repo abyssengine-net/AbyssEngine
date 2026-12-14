@@ -18,7 +18,7 @@ public sealed partial class Physics3DTests
     {
         using var editing = new Schedule(_world);
         editing.AddPlugin(new Colliders3DEditing());
-        foreach (ComponentId collider in new[] { _box.Id, _sphere.Id, _capsule.Id })
+        foreach (ComponentId collider in new[] { _box.Id, _sphere.Id, _capsule.Id, _cylinder.Id })
         {
             Assert.Contains(_world.EditableInScene, editable => editable.Component == collider && editable.Button == Colliders3DEditing.Button);
         }

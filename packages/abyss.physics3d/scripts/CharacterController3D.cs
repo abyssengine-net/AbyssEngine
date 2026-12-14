@@ -6,10 +6,11 @@ namespace Abyss.Physics3D;
 
 /// <summary>
 /// A character that moves as told instead of being pushed like a body: the Rigidbody 3D on its entity,
-/// moved as Kinematic whatever its Type, with its Capsule Collider 3D as its upright shape, or its Box
-/// Collider 3D, axis-aligned and flat underneath (a box stands on an edge while any part is over it
-/// and meets walls flat, where a capsule rolls off edges and up steps, which a block game does not
-/// want). Its Rigidbody 3D's LinearVelocity is where it goes (what code sets to walk and jump, what
+/// moved as Kinematic whatever its Type, with its Capsule Collider 3D as its upright shape, its
+/// Cylinder Collider 3D, upright and flat underneath, or its Box Collider 3D, axis-aligned and flat
+/// underneath (a cylinder or a box stands on an edge while any part is over it, where a capsule's
+/// round foot rolls off edges and up them, which a first-person or a block game does not want; a box
+/// meets walls flat). Its Rigidbody 3D's LinearVelocity is where it goes (what code sets to walk and jump, what
 /// the last step left, minus what went into walls or ceilings and, on the ground, its downward
 /// speed), and its Gravity Scale how hard it falls.
 /// </summary>

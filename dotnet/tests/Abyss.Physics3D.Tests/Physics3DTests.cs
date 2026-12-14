@@ -27,6 +27,7 @@ public sealed partial class Physics3DTests : IDisposable
     private readonly ComponentType<BoxCollider3D> _box;
     private readonly ComponentType<SphereCollider3D> _sphere;
     private readonly ComponentType<CapsuleCollider3D> _capsule;
+    private readonly ComponentType<CylinderCollider3D> _cylinder;
     private readonly ComponentType<MeshCollider3D> _meshCollider;
     private readonly ComponentType<CharacterController3D> _character;
 
@@ -39,6 +40,7 @@ public sealed partial class Physics3DTests : IDisposable
         _box = BoxCollider3D.Register(_world);
         _sphere = SphereCollider3D.Register(_world);
         _capsule = CapsuleCollider3D.Register(_world);
+        _cylinder = CylinderCollider3D.Register(_world);
         _meshCollider = MeshCollider3D.Register(_world);
         _character = CharacterController3D.Register(_world);
         FixedJoint3D.Register(_world);
@@ -738,6 +740,7 @@ public sealed partial class Physics3DTests : IDisposable
         ComponentType<BoxCollider3D> box = BoxCollider3D.Register(world);
         ComponentType<SphereCollider3D> sphere = SphereCollider3D.Register(world);
         ComponentType<CapsuleCollider3D> capsule = CapsuleCollider3D.Register(world);
+        CylinderCollider3D.Register(world);
         using var editing = new Schedule(world);
         editing.AddPlugin(new Colliders3DFitting());
 

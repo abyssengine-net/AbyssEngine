@@ -25,6 +25,7 @@ public sealed class ParticleCollidersTests : IDisposable
         _box = BoxCollider3D.Register(_world);
         SphereCollider3D.Register(_world);
         CapsuleCollider3D.Register(_world);
+        CylinderCollider3D.Register(_world);
         _meshCollider = MeshCollider3D.Register(_world);
         CharacterController3D.Register(_world);
         FixedJoint3D.Register(_world);

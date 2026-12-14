@@ -388,6 +388,8 @@ public sealed class Physics3DPlugin : IPlugin
             new ShapeSpec3D(ShapeKind3D.Sphere, new Vector3(MathF.Abs(sphere.Radius) * Largest(scale), 0f, 0f), sphere.Offset * scale, Quaternion.Identity, sphere.IsTrigger, sphere.Material.Id) { Density = sphere.Density });
         Gather<CapsuleCollider3D>(target, physics, idle, global, world.Component<CapsuleCollider3D>(), turn, static (in CapsuleCollider3D capsule, Vector3 scale) =>
             Capsule(capsule, scale) with { Density = capsule.Density });
+        Gather<CylinderCollider3D>(target, physics, idle, global, world.Component<CylinderCollider3D>(), turn, static (in CylinderCollider3D cylinder, Vector3 scale) =>
+            Cylinder(cylinder, scale) with { Density = cylinder.Density });
         GatherMeshes(target, physics, idle, global, world.Component<MeshCollider3D>(), turn);
 
         // The layer of each entity not on Default.
@@ -574,20 +576,37 @@ public sealed class Physics3DPlugin : IPlugin
     /// </summary>
     private static ShapeSpec3D Capsule(in CapsuleCollider3D capsule, Vector3 scale)
     {
-        Vector3 size = Vector3.Abs(scale);
-        (float along, float across, Quaternion turn) = capsule.Direction switch
-        {
-            CapsuleDirection3D.X => (size.X, MathF.Max(size.Y, size.Z), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f)),
-            CapsuleDirection3D.Z => (size.Z, MathF.Max(size.X, size.Y), Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 2f)),
-            _ => (size.Y, MathF.Max(size.X, size.Z), Quaternion.Identity),
-        };
-
+        (float along, float across, Quaternion turn) = Lying((int)capsule.Direction, scale);
         float radius = MathF.Abs(capsule.Radius) * across;
         float reach = MathF.Max((MathF.Abs(capsule.Height) * along / 2f) - radius, 0f);
         Vector3 offset = capsule.Offset * scale;
         return reach <= 0.0001f
             ? new ShapeSpec3D(ShapeKind3D.Sphere, new Vector3(radius, 0f, 0f), offset, Quaternion.Identity, capsule.IsTrigger, capsule.Material.Id)
             : new ShapeSpec3D(ShapeKind3D.Capsule, new Vector3(radius, reach, 0f), offset, turn, capsule.IsTrigger, capsule.Material.Id);
+    }
+
+    /// <summary>A cylinder's radius and half its height, scaled, turned from Jolt's own along Y to lie along its direction.</summary>
+    private static ShapeSpec3D Cylinder(in CylinderCollider3D cylinder, Vector3 scale)
+    {
+        (float along, float across, Quaternion turn) = Lying((int)cylinder.Direction, scale);
+        var size = new Vector3(MathF.Abs(cylinder.Radius) * across, MathF.Abs(cylinder.Height) * along / 2f, 0f);
+        return new ShapeSpec3D(ShapeKind3D.Cylinder, size, cylinder.Offset * scale, turn, cylinder.IsTrigger, cylinder.Material.Id);
+    }
+
+    /// <summary>
+    /// What a shape lying along the entity's own <paramref name="axis"/> (0 X, 1 Y, 2 Z) is scaled by -
+    /// its length by the scale along it, its radius by the larger of the two across it - and turned by,
+    /// from Jolt's own capsules and cylinders along Y.
+    /// </summary>
+    internal static (float Along, float Across, Quaternion Turn) Lying(int axis, Vector3 scale)
+    {
+        Vector3 size = Vector3.Abs(scale);
+        return axis switch
+        {
+            0 => (size.X, MathF.Max(size.Y, size.Z), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f)),
+            2 => (size.Z, MathF.Max(size.X, size.Y), Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 2f)),
+            _ => (size.Y, MathF.Max(size.X, size.Z), Quaternion.Identity),
+        };
     }
 
     /// <summary>What a collider of <typeparamref name="T"/> is as a shape, scaled.</summary>

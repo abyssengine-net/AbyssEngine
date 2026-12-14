@@ -4760,25 +4760,25 @@
           "page": "abyss.physics3d.charactercontroller3d",
           "title": "CharacterController3D",
           "kind": "Struct",
-          "summary": "A character that moves as told instead of being pushed like a body: the Rigidbody 3D on its entity, moved as Kinematic whatever its Type, with its Capsule Collider 3D as its upright shape, or its Box Collider 3D, axis-aligned and flat underneath (a box stands on an edge while any part is over it and meets walls flat, where a capsule rolls off edges and up steps, which a block game does not want)."
+          "summary": "A character that moves as told instead of being pushed like a body: the Rigidbody 3D on its entity, moved as Kinematic whatever its Type, with its Capsule Collider 3D as its upright shape, its Cylinder Collider 3D, upright and flat underneath, or its Box Collider 3D, axis-aligned and flat underneath (a cylinder or a box stands on an edge while any part is over it, where a capsule's round foot rolls off edges and up them, which a first-person or a block game does not want; a box meets walls flat)."
         },
         {
           "page": "abyss.physics3d.characters3dediting",
           "title": "Characters3DEditing",
           "kind": "Class",
-          "summary": "A Character Controller 3D added in the editor brings what it moves as: a Rigidbody 3D, Kinematic, and a Capsule Collider 3D fitted to what the entity draws, in the same step of the undo; and the Inspector says under one with no capsule that it does not move as a character, and under one whose capsule lies along X or Z that it stands up."
+          "summary": "A Character Controller 3D added in the editor brings what it moves as: a Rigidbody 3D, Kinematic, and, where its entity has no capsule, cylinder or box collider to move as, a Capsule Collider 3D fitted to what the entity draws, in the same step of the undo; and the Inspector says under one with none of the three that it does not move as a character, and under one whose capsule or cylinder lies along X or Z that it stands up."
         },
         {
           "page": "abyss.physics3d.colliders3dediting",
           "title": "Colliders3DEditing",
           "kind": "Class",
-          "summary": "The sized 3D colliders, edited in the Scene view with Edit Collider: a box has a dot in the middle of each face, which moves that face while the opposite one stays; a sphere one at each end of its three axes, which set its radius; and a capsule four around its middle, which set its radius, and one at each end, which set its height."
+          "summary": "The sized 3D colliders, edited in the Scene view with Edit Collider: a box has a dot in the middle of each face, which moves that face while the opposite one stays; a sphere one at each end of its three axes, which set its radius; and a capsule or a cylinder four around its middle, which set its radius, and one at each end, which set its height."
         },
         {
           "page": "abyss.physics3d.colliders3dfitting",
           "title": "Colliders3DFitting",
           "kind": "Class",
-          "summary": "A collider put on an entity in the editor fits what the entity draws - its mesh's box, or its sprite's rectangle - as it is added: a box its size, a sphere round it, a capsule along its longest side."
+          "summary": "A collider put on an entity in the editor fits what the entity draws - its mesh's box, or its sprite's rectangle - as it is added: a box its size, a sphere round it, a capsule along its longest side, a cylinder along the axis it is roundest about."
         },
         {
           "page": "abyss.physics3d.colliders3dgeometry",
@@ -4803,6 +4803,18 @@
           "title": "CollisionDetection3D",
           "kind": "Enum",
           "summary": "How a body is kept from passing through what it meets: Rigidbody3D.CollisionDetection."
+        },
+        {
+          "page": "abyss.physics3d.cylindercollider3d",
+          "title": "CylinderCollider3D",
+          "kind": "Struct",
+          "summary": "A cylinder an entity meets things with: flat at each end, so it stands on an end and rolls on its side, as a barrel, a wheel or a pillar does; and a character's that stands on a ledge's edge while any of it is over it, where a capsule's round foot rolls off it or up it."
+        },
+        {
+          "page": "abyss.physics3d.cylinderdirection3d",
+          "title": "CylinderDirection3D",
+          "kind": "Enum",
+          "summary": "Which of the entity's own axes a cylinder lies along: CylinderCollider3D.Direction."
         },
         {
           "page": "abyss.physics3d.distancejoint3d",
@@ -4892,7 +4904,7 @@
           "page": "abyss.physics3d.physics3dgizmos",
           "title": "Physics3DGizmos",
           "kind": "Class",
-          "summary": "The wireframes of the colliders of what is picked, in the Scene view, as the editor draws them while editing and while playing: a box's edges, a sphere's three circles, a capsule's end circles and outlines, a mesh's triangles or its hull's edges as physics will meet it, in collider green, where the entity's GlobalTransform puts them."
+          "summary": "The wireframes of the colliders of what is picked, in the Scene view, as the editor draws them while editing and while playing: a box's edges, a sphere's three circles, a capsule's and a cylinder's end circles and outlines, a mesh's triangles or its hull's edges as physics will meet it, in collider green, where the entity's GlobalTransform puts them."
         },
         {
           "page": "abyss.physics3d.physics3dplugin",

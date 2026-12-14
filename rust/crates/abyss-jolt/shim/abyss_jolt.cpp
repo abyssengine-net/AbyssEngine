@@ -45,6 +45,7 @@
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
+#include <Jolt/Physics/Collision/Shape/CylinderShape.h>
 #include <Jolt/Physics/Collision/Shape/EmptyShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
@@ -107,6 +108,7 @@ enum : int32_t
     ABYSS_JOLT_CAPSULE = 2,
     ABYSS_JOLT_MESH = 3,
     ABYSS_JOLT_HULL = 4,
+    ABYSS_JOLT_CYLINDER = 5,
 };
 
 struct AbyssMesh;
@@ -115,7 +117,8 @@ struct AbyssJoint;
 
 // One part of a body: one collider's shape, in the body's own space, what it is made of, and whose it
 // is. A box's half sizes are x, y and z; a sphere's radius x; a capsule's radius x and half the length
-// of its middle y, along its own Y; a mesh's triangles or its hull, mesh, scaled by x, y and z.
+// of its middle y, along its own Y; a cylinder's radius x and half its height y, along its own Y; a
+// mesh's triangles or its hull, mesh, scaled by x, y and z.
 struct abyss_jolt_part
 {
     int32_t kind;
@@ -976,6 +979,15 @@ static Ref<Shape> abyss_part_shape(const abyss_jolt_part &part, AbyssBody &recor
             {
                 shape = new SphereShape(part.x);
             }
+        }
+
+        break;
+    case ABYSS_JOLT_CYLINDER:
+        // One of no height is a disc as thin as the thinnest box. Jolt rounds its edges by its default
+        // convex radius, less on a smaller cylinder (CylinderShape.cpp:121), within its size.
+        if (part.x > 0.0f && part.y >= 0.0f && std::isfinite(part.x) && std::isfinite(part.y))
+        {
+            shape = new CylinderShape(max(part.y, ABYSS_THINNEST), part.x);
         }
 
         break;
@@ -2436,13 +2448,13 @@ ABYSS_JOLT_API AbyssMesh *abyss_jolt_mesh_restore(const uint8_t *bytes, int64_t 
 
 // ---- Characters ------------------------------------------------------------------------------------
 
-// What a character is: an upright capsule, or a box, where its middle is from its place, how steep a
-// slope it stands on, how heavy it is and how hard it pushes, how high a step it walks up and how far
-// down ground is looked for, and its collider — its entity, its material and its layer.
+// What a character is: an upright capsule or cylinder, or a box, where its middle is from its place,
+// how steep a slope it stands on, how heavy it is and how hard it pushes, how high a step it walks up
+// and how far down ground is looked for, and its collider — its entity, its material and its layer.
 struct abyss_jolt_character_def
 {
     float radius;
-    float half_height;      // half the length of the capsule's middle; 0 for a ball
+    float half_height;      // half the length of the capsule's middle, 0 for a ball; half a cylinder's height
     abyss_jolt_vec3 offset; // where its middle is from its place, along the world's axes
     float max_slope;        // radians
     float mass;
@@ -2454,6 +2466,7 @@ struct abyss_jolt_character_def
     uint32_t layer;
     uint64_t collider;
     abyss_jolt_vec3 box;    // half its width, height and depth, for a box; zero for a capsule or a ball
+    int32_t cylinder;       // nonzero for a cylinder, of the radius and half height above
 };
 
 // What moving a character left: where it is, how fast it goes, what it stands on — its normal, its
@@ -2579,21 +2592,48 @@ static bool abyss_character_boxed(const abyss_jolt_character_def &def)
         && def.box.z > 1.0e-4f;
 }
 
-// How little a box character's edges are rounded: a centimeter, or less on a thinner box, which Jolt's
-// queries need some of and which a block's edge must not roll it over.
-static float abyss_character_rounding(const abyss_jolt_character_def &def)
+// Whether a character is a cylinder: not a box, and its radius and half height there and more than
+// nothing.
+static bool abyss_character_cylinder(const abyss_jolt_character_def &def)
 {
-    return min(0.01f, 0.5f * min(def.box.x, min(def.box.y, def.box.z)));
+    return def.cylinder != 0 && !abyss_character_boxed(def) && std::isfinite(def.radius) && std::isfinite(def.half_height) && def.radius > 1.0e-4f
+        && def.half_height > 1.0e-4f;
 }
 
-// A character's capsule, upright, saying its collider; a ball where it has no middle; or its box, flat
-// underneath, which stands on an edge as far as any of it is over it and meets a wall flat.
+// Whether a character is flat underneath: a box or a cylinder, which stands on an edge as far as any of
+// it is over it, where a capsule's round foot rolls off it or up it.
+static bool abyss_character_flat(const abyss_jolt_character_def &def)
+{
+    return abyss_character_boxed(def) || abyss_character_cylinder(def);
+}
+
+// How little a box or cylinder character's edges are rounded: a centimeter, or less on a thinner one,
+// which Jolt's queries need some of and which a block's edge must not roll it over.
+static float abyss_character_rounding(const abyss_jolt_character_def &def)
+{
+    return abyss_character_boxed(def) ? min(0.01f, 0.5f * min(def.box.x, min(def.box.y, def.box.z)))
+                                      : min(0.01f, 0.5f * min(def.radius, def.half_height));
+}
+
+// How far below its middle a flat character's underside is: its box's half height, or its cylinder's.
+static float abyss_character_flat_reach(const abyss_jolt_character_def &def)
+{
+    return abyss_character_boxed(def) ? def.box.y : def.half_height;
+}
+
+// A character's capsule, upright, saying its collider; a ball where it has no middle; its cylinder,
+// upright; or its box: the two flat underneath, which stand on an edge as far as any of them is over
+// it and meet a wall flat.
 static Ref<Shape> abyss_character_shape(const abyss_jolt_character_def &def, AbyssCollider *collider)
 {
     Ref<Shape> shape;
     if (abyss_character_boxed(def))
     {
         shape = new BoxShape(Vec3(def.box.x, def.box.y, def.box.z), abyss_character_rounding(def));
+    }
+    else if (abyss_character_cylinder(def))
+    {
+        shape = new CylinderShape(def.half_height, def.radius, abyss_character_rounding(def));
     }
     else
     {
@@ -2607,18 +2647,19 @@ static Ref<Shape> abyss_character_shape(const abyss_jolt_character_def &def, Aby
 }
 
 // What of a character holds it up: what touches its capsule at or below the middle of its lower end, or
-// its box within its rounding and a centimeter of its underside — never what its sides meet.
+// its box or cylinder within its rounding and a centimeter of its underside — never what its sides meet.
 static Plane abyss_character_support(const abyss_jolt_character_def &def, Vec3Arg up)
 {
-    float low = abyss_character_boxed(def) ? def.box.y - abyss_character_rounding(def) - 0.01f
-                                           : (std::isfinite(def.half_height) ? max(def.half_height, 0.0f) : 0.0f);
+    float low = abyss_character_flat(def) ? abyss_character_flat_reach(def) - abyss_character_rounding(def) - 0.01f
+                                          : (std::isfinite(def.half_height) ? max(def.half_height, 0.0f) : 0.0f);
     return Plane(up, -(abyss_vec3(def.offset).Dot(up) - low));
 }
 
-// How far below its middle a character's feet are: its box's half height, or its capsule's lower end.
+// How far below its middle a character's feet are: its box's or cylinder's half height, or its
+// capsule's lower end.
 static float abyss_character_reach(const abyss_jolt_character_def &def)
 {
-    return abyss_character_boxed(def) ? def.box.y : max(def.half_height, 0.0f) + max(def.radius, 0.0f);
+    return abyss_character_flat(def) ? abyss_character_flat_reach(def) : max(def.half_height, 0.0f) + max(def.radius, 0.0f);
 }
 
 // A character as its definition says, where it is, carrying its entity; its inner body on its

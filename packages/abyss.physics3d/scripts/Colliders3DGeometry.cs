@@ -15,14 +15,14 @@ namespace Abyss.Physics3D;
 /// <remarks>
 /// Static means ground (a collider with no Rigidbody 3D on its entity or above it) or a collider whose
 /// nearest Rigidbody 3D is Static; triggers collide with nothing and are left out. Each shape is as
-/// Physics 3D builds it: a box is its six faces, scaled with its entity; a sphere and a capsule are
-/// faces approximating their curves, the radius scaled by the larger horizontal scale, as their
-/// shapes are; and a mesh collider is its entity's mesh triangles, convex or not.
+/// Physics 3D builds it: a box is its six faces, scaled with its entity; a sphere, a capsule and a
+/// cylinder are faces approximating their curves, the radius scaled by the larger scale across, as
+/// their shapes are; and a mesh collider is its entity's mesh triangles, convex or not.
 /// </remarks>
 [EditorOnly]
 public sealed class Colliders3DGeometry : IPlugin, IStaticGeometry3D
 {
-    /// <summary>How many faces go round a sphere or a capsule, and how many rows from its middle to each end.</summary>
+    /// <summary>How many faces go round a sphere, a capsule or a cylinder, and how many rows from its middle to each end.</summary>
     internal const int Around = 16;
 
     internal const int Rows = 4;
@@ -48,12 +48,13 @@ public sealed class Colliders3DGeometry : IPlugin, IStaticGeometry3D
         ComponentId box = world.Component<BoxCollider3D>().Id;
         ComponentId sphere = world.Component<SphereCollider3D>().Id;
         ComponentId capsule = world.Component<CapsuleCollider3D>().Id;
+        ComponentId cylinder = world.Component<CylinderCollider3D>().Id;
         ComponentId mesh = world.Component<MeshCollider3D>().Id;
 
         foreach (ulong entity in entities)
         {
             ComponentId[] carried = world.ComponentsOf(entity);
-            if (!carried.Any(component => component == box || component == sphere || component == capsule || component == mesh)
+            if (!carried.Any(component => component == box || component == sphere || component == capsule || component == cylinder || component == mesh)
                 || !StandsStill(world, entity, rigidbody))
             {
                 continue;
@@ -73,6 +74,11 @@ public sealed class Colliders3DGeometry : IPlugin, IStaticGeometry3D
             if (carried.Contains(capsule) && Read<CapsuleCollider3D>(world, entity, capsule) is { IsTrigger: false } pill)
             {
                 Capsule(positions, indices, frame, pill.Offset, pill.Direction, pill.Radius, pill.Height);
+            }
+
+            if (carried.Contains(cylinder) && Read<CylinderCollider3D>(world, entity, cylinder) is { IsTrigger: false } drum)
+            {
+                Cylinder(positions, indices, frame, drum.Offset, drum.Direction, drum.Radius, drum.Height);
             }
 
             if (carried.Contains(mesh)
@@ -142,13 +148,7 @@ public sealed class Colliders3DGeometry : IPlugin, IStaticGeometry3D
     private static void Capsule(List<Vector3> positions, List<uint> indices, in Frame3D frame, Vector3 offset, CapsuleDirection3D direction, float radius, float height)
     {
         (Vector3 scale, Quaternion rotation, _) = frame.Parts();
-        (Vector3 along, Vector3 first, Vector3 second, float scaleAlong, float scaleAcross) = direction switch
-        {
-            CapsuleDirection3D.X => (Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ, scale.X, MathF.Max(scale.Y, scale.Z)),
-            CapsuleDirection3D.Z => (Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY, scale.Z, MathF.Max(scale.X, scale.Y)),
-            _ => (Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX, scale.Y, MathF.Max(scale.X, scale.Z)),
-        };
-
+        (Vector3 along, Vector3 first, Vector3 second, float scaleAlong, float scaleAcross) = Axes((int)direction, scale);
         if (height == 0f)
         {
             // A sphere, with no length: the largest scale of all is its radius's.
@@ -193,6 +193,56 @@ public sealed class Colliders3DGeometry : IPlugin, IStaticGeometry3D
             }
         }
     }
+
+    /// <summary>
+    /// A cylinder along <paramref name="direction"/>, <paramref name="height"/> end to end, about
+    /// <paramref name="offset"/>: its side and its two flat ends. Scaled as Physics 3D scales one: its
+    /// radius by the larger of the scales across it, its length by the scale along it.
+    /// </summary>
+    private static void Cylinder(List<Vector3> positions, List<uint> indices, in Frame3D frame, Vector3 offset, CylinderDirection3D direction, float radius, float height)
+    {
+        (Vector3 scale, Quaternion rotation, _) = frame.Parts();
+        (Vector3 along, Vector3 first, Vector3 second, float scaleAlong, float scaleAcross) = Axes((int)direction, scale);
+        float round = MathF.Abs(radius) * scaleAcross;
+        Vector3 middle = frame.Apply(offset);
+        along = Vector3.Transform(along, rotation) * (MathF.Abs(height) * scaleAlong / 2f);
+        first = Vector3.Transform(first, rotation) * round;
+        second = Vector3.Transform(second, rotation) * round;
+
+        // The ring round each end, the lower then the upper; the side between them, each end a fan.
+        var ends = new Vector3[2][];
+        for (int end = 0; end < 2; end++)
+        {
+            Vector3 center = middle + (end == 0 ? -along : along);
+            ends[end] = new Vector3[Around];
+            for (int at = 0; at < Around; at++)
+            {
+                float turn = 2f * MathF.PI * at / Around;
+                ends[end][at] = center + (first * MathF.Cos(turn)) + (second * MathF.Sin(turn));
+            }
+        }
+
+        for (int at = 0; at < Around; at++)
+        {
+            int next = (at + 1) % Around;
+            Vector3 outward = ends[0][at] + ends[1][next] - (2f * middle);
+            Triangle(positions, indices, ends[0][at], ends[0][next], ends[1][next], outward);
+            Triangle(positions, indices, ends[0][at], ends[1][next], ends[1][at], outward);
+            Triangle(positions, indices, middle - along, ends[0][at], ends[0][next], -along);
+            Triangle(positions, indices, middle + along, ends[1][at], ends[1][next], along);
+        }
+    }
+
+    /// <summary>
+    /// The axis a capsule or a cylinder lies along (0 X, 1 Y, 2 Z), two square to it, and the scales
+    /// its length and its radius are scaled by: the one along it, and the larger of the two across it.
+    /// </summary>
+    private static (Vector3 Along, Vector3 First, Vector3 Second, float ScaleAlong, float ScaleAcross) Axes(int direction, Vector3 scale) => direction switch
+    {
+        0 => (Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ, scale.X, MathF.Max(scale.Y, scale.Z)),
+        2 => (Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY, scale.Z, MathF.Max(scale.X, scale.Y)),
+        _ => (Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX, scale.Y, MathF.Max(scale.X, scale.Z)),
+    };
 
     /// <summary>A mesh's triangles where the entity puts them, kept facing the way they face as a mirroring scale turns them over.</summary>
     private static void Mesh(List<Vector3> positions, List<uint> indices, in Frame3D frame, MeshGeometry geometry)

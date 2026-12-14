@@ -9,8 +9,8 @@ namespace Abyss.Physics3D;
 /// <summary>
 /// The sized 3D colliders, edited in the Scene view with Edit Collider: a box has a dot in the middle of
 /// each face, which moves that face while the opposite one stays; a sphere one at each end of its three
-/// axes, which set its radius; and a capsule four around its middle, which set its radius, and one at
-/// each end, which set its height. A mesh collider is its mesh, and has none.
+/// axes, which set its radius; and a capsule or a cylinder four around its middle, which set its
+/// radius, and one at each end, which set its height. A mesh collider is its mesh, and has none.
 /// </summary>
 /// <remarks>
 /// Each dot slides only along its own line (out of its face, along its radius) and snaps to the Move
@@ -52,8 +52,14 @@ public sealed class Colliders3DEditing : IPlugin
             });
         schedule.EditInScene(
             Button,
-            static (World _, ulong _, in CapsuleCollider3D capsule, SceneEditHandles handles) => Ends(handles, capsule),
-            static (World _, ulong _, ref CapsuleCollider3D capsule, in SceneEdit edit) => Moved(ref capsule, edit));
+            static (World _, ulong _, in CapsuleCollider3D capsule, SceneEditHandles handles) => Ends(handles, (int)capsule.Direction, capsule.Radius, capsule.Height, capsule.Offset),
+            static (World _, ulong _, ref CapsuleCollider3D capsule, in SceneEdit edit) =>
+                Moved(ref capsule.Radius, ref capsule.Height, ref capsule.Offset, (int)capsule.Direction, edit));
+        schedule.EditInScene(
+            Button,
+            static (World _, ulong _, in CylinderCollider3D cylinder, SceneEditHandles handles) => Ends(handles, (int)cylinder.Direction, cylinder.Radius, cylinder.Height, cylinder.Offset),
+            static (World _, ulong _, ref CylinderCollider3D cylinder, in SceneEdit edit) =>
+                Moved(ref cylinder.Radius, ref cylinder.Height, ref cylinder.Offset, (int)cylinder.Direction, edit));
     }
 
     /// <summary>A dot in the middle of each face of a box this size about this middle: +X, +Y, +Z, -X, -Y, -Z, each sliding out of its face.</summary>
@@ -123,68 +129,70 @@ public sealed class Colliders3DEditing : IPlugin
     }
 
     /// <summary>
-    /// A capsule's dots: four round its middle, square to the way it lies, which set its radius -
-    /// one way, the other, then each the other way round - and one at each end, which set its height.
+    /// A capsule's or a cylinder's dots, lying along <paramref name="direction"/> (0 X, 1 Y, 2 Z): four
+    /// round its middle, square to the way it lies, which set its radius - one way, the other, then each
+    /// the other way round - and one at each end, which set its height.
     /// </summary>
-    private static void Ends(SceneEditHandles handles, in CapsuleCollider3D capsule)
+    private static void Ends(SceneEditHandles handles, int direction, float radius, float height, Vector3 offset)
     {
-        (int along, int first, int second) = Ways(capsule.Direction);
-        float radius = MathF.Abs(capsule.Radius);
+        (int along, int first, int second) = Ways(direction);
+        radius = MathF.Abs(radius);
         handles.Color = Physics3DGizmos.Green;
         foreach ((int axis, float sign) in new[] { (first, 1f), (second, 1f), (first, -1f), (second, -1f) })
         {
-            handles.Slide(capsule.Offset + (Axis(axis) * (sign * radius)), Axis(axis) * sign);
+            handles.Slide(offset + (Axis(axis) * (sign * radius)), Axis(axis) * sign);
         }
 
-        float half = MathF.Abs(capsule.Height) / 2f;
-        handles.Slide(capsule.Offset + (Axis(along) * half), Axis(along));
-        handles.Slide(capsule.Offset - (Axis(along) * half), -Axis(along));
+        float half = MathF.Abs(height) / 2f;
+        handles.Slide(offset + (Axis(along) * half), Axis(along));
+        handles.Slide(offset - (Axis(along) * half), -Axis(along));
     }
 
     /// <summary>
-    /// A capsule with dot <see cref="SceneEdit.Index"/> where it is dragged to: its radius or its height,
-    /// the far side staying or with Alt the middle; with Shift the other grown as much.
+    /// A capsule's or a cylinder's radius, height and middle with dot <see cref="SceneEdit.Index"/> where
+    /// it is dragged to: its radius or its height, the far side staying or with Alt the middle; with
+    /// Shift the other grown as much.
     /// </summary>
-    private static void Moved(ref CapsuleCollider3D capsule, in SceneEdit edit)
+    private static void Moved(ref float radius, ref float height, ref Vector3 offset, int direction, in SceneEdit edit)
     {
         if (edit.Kind != SceneEditKind.PointMoved || edit.Index is < 0 or > 5)
         {
             return;
         }
 
-        (int along, int first, int second) = Ways(capsule.Direction);
-        float radius = MathF.Abs(capsule.Radius);
-        float height = MathF.Abs(capsule.Height);
+        (int along, int first, int second) = Ways(direction);
+        float was = MathF.Abs(radius);
+        float tall = MathF.Abs(height);
         if (edit.Index < 4)
         {
             int axis = edit.Index % 2 == 0 ? first : second;
-            (float grown, Vector3 middle) = Reach(radius, capsule.Offset, axis, edit.Index < 2 ? 1f : -1f, edit);
-            capsule.Radius = grown;
-            capsule.Offset = middle;
-            if (edit.Shift && radius > 0f)
+            (float grown, Vector3 middle) = Reach(was, offset, axis, edit.Index < 2 ? 1f : -1f, edit);
+            radius = grown;
+            offset = middle;
+            if (edit.Shift && was > 0f)
             {
-                capsule.Height = MathF.Max(height * grown / radius, Least);
+                height = MathF.Max(tall * grown / was, Least);
             }
 
             return;
         }
 
-        (float length, float mid) = Along(height, capsule.Offset[along], edit.Index == 4 ? 1f : -1f, edit.Point[along], edit.Alt);
-        Vector3 placed = capsule.Offset;
+        (float length, float mid) = Along(tall, offset[along], edit.Index == 4 ? 1f : -1f, edit.Point[along], edit.Alt);
+        Vector3 placed = offset;
         placed[along] = mid;
-        capsule.Height = length;
-        capsule.Offset = placed;
-        if (edit.Shift && height > 0f)
+        height = length;
+        offset = placed;
+        if (edit.Shift && tall > 0f)
         {
-            capsule.Radius = MathF.Max(radius * length / height, Least);
+            radius = MathF.Max(was * length / tall, Least);
         }
     }
 
-    /// <summary>The axis a capsule lies along, and the two square to it, in order.</summary>
-    private static (int Along, int First, int Second) Ways(CapsuleDirection3D direction) => direction switch
+    /// <summary>The axis a capsule or a cylinder lies along (0 X, 1 Y, 2 Z), and the two square to it, in order.</summary>
+    private static (int Along, int First, int Second) Ways(int direction) => direction switch
     {
-        CapsuleDirection3D.X => (0, 1, 2),
-        CapsuleDirection3D.Z => (2, 0, 1),
+        0 => (0, 1, 2),
+        2 => (2, 0, 1),
         _ => (1, 0, 2),
     };
 

@@ -57,7 +57,7 @@ Every collider has these properties:
 | **Material** | Its [Physics Material 3D](#physics-material-3d). None uses the **Default Material** of the [Physics 3D settings](#physics-3d-settings). |
 | **Density** | Kilograms per cubic meter, for **Use Auto Mass**. |
 
-Box, sphere and capsule colliders also have an **Offset** from the entity's center. Sizes scale and rotate with the entity. A new collider fits the mesh or sprite the entity draws.
+Box, sphere, capsule and cylinder colliders also have an **Offset** from the entity's center. Sizes scale and rotate with the entity. A new collider fits the mesh or sprite the entity draws.
 
 ### Box Collider 3D
 
@@ -71,6 +71,10 @@ A ball. **Radius** is 0.5 by default. It scales by the largest of the entity's s
 
 A cylinder with round ends, the usual shape for a character. **Radius** is 0.5 and **Height**, ends included, is 2 by default. **Direction** is the entity axis it lies along, **Y** for upright.
 
+### Cylinder Collider 3D
+
+A cylinder with flat ends. It stands on an end and rolls on its side, as a barrel, a wheel or a pillar does. **Radius** is 0.5 and **Height** is 2 by default. **Direction** is the entity axis it lies along, **Y** for upright. A new one lies along the axis the drawn mesh is roundest about, so a coin stands upright and a log lies along its length.
+
 ### Mesh Collider 3D
 
 Uses the entity's own mesh, so floors, walls and ramps collide as they're drawn. On ground and on Static or Kinematic bodies, it uses the triangles. On a Dynamic body, as a trigger or with **Convex** ticked, it uses the mesh's convex hull. A triangle collides only from its front, so something jumping up into a floor from below passes through it.
@@ -81,7 +85,7 @@ A mesh your code creates gets its shape on the engine thread. To build it on you
 
 ## Edit Collider
 
-1. Click **Edit Collider** in a box, sphere or capsule collider's section.
+1. Click **Edit Collider** in a box, sphere, capsule or cylinder collider's section.
 2. In the Scene view, drag a dot to move a face or set the radius or height.
 
 Hold Alt to keep the center in place, Shift to scale the other sizes too, or Ctrl to snap.
@@ -123,4 +127,4 @@ Change them from a system with `ResMut<Physics3DSettings>`. A change during Play
 - [What touched and what is in the way](queries.md)
 - [Joints](joints.md)
 - [Characters](characters.md)
-- Scripting API: [Rigidbody3D](../../api/abyss.physics3d.rigidbody3d.md), [BoxCollider3D](../../api/abyss.physics3d.boxcollider3d.md), [SphereCollider3D](../../api/abyss.physics3d.spherecollider3d.md), [CapsuleCollider3D](../../api/abyss.physics3d.capsulecollider3d.md), [MeshCollider3D](../../api/abyss.physics3d.meshcollider3d.md), [MeshShape3D](../../api/abyss.physics3d.meshshape3d.md), [PhysicsMaterial3D](../../api/abyss.physics3d.physicsmaterial3d.md), [Physics3D](../../api/abyss.physics3d.physics3d.md), [Physics3DSettings](../../api/abyss.physics3d.physics3dsettings.md)
+- Scripting API: [Rigidbody3D](../../api/abyss.physics3d.rigidbody3d.md), [BoxCollider3D](../../api/abyss.physics3d.boxcollider3d.md), [SphereCollider3D](../../api/abyss.physics3d.spherecollider3d.md), [CapsuleCollider3D](../../api/abyss.physics3d.capsulecollider3d.md), [CylinderCollider3D](../../api/abyss.physics3d.cylindercollider3d.md), [MeshCollider3D](../../api/abyss.physics3d.meshcollider3d.md), [MeshShape3D](../../api/abyss.physics3d.meshshape3d.md), [PhysicsMaterial3D](../../api/abyss.physics3d.physicsmaterial3d.md), [Physics3D](../../api/abyss.physics3d.physics3d.md), [Physics3DSettings](../../api/abyss.physics3d.physics3dsettings.md)

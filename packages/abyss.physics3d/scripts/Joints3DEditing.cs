@@ -195,6 +195,7 @@ public sealed class Joints3DEditing : IPlugin
         return carried.Contains(world.Component<BoxCollider3D>().Id)
             || carried.Contains(world.Component<SphereCollider3D>().Id)
             || carried.Contains(world.Component<CapsuleCollider3D>().Id)
+            || carried.Contains(world.Component<CylinderCollider3D>().Id)
             || carried.Contains(world.Component<MeshCollider3D>().Id);
     }
 

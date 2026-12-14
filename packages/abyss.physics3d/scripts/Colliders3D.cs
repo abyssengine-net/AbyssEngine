@@ -110,6 +110,58 @@ public partial struct CapsuleCollider3D
     public float Density = 1f;
 }
 
+/// <summary>Which of the entity's own axes a cylinder lies along: <see cref="CylinderCollider3D.Direction"/>.</summary>
+public enum CylinderDirection3D
+{
+    /// <summary>Along X.</summary>
+    X = 0,
+
+    /// <summary>Along Y: upright, standing on an end.</summary>
+    Y = 1,
+
+    /// <summary>Along Z.</summary>
+    Z = 2,
+}
+
+/// <summary>
+/// A cylinder an entity meets things with: flat at each end, so it stands on an end and rolls on its
+/// side, as a barrel, a wheel or a pillar does; and a character's that stands on a ledge's edge while
+/// any of it is over it, where a capsule's round foot rolls off it or up it. Its radius is scaled by
+/// the larger of the entity's scales across it, its height by the scale along it.
+/// </summary>
+[AbyssComponent(Page = "manual/physics-3d/bodies#cylinder-collider-3d")]
+[StructLayout(LayoutKind.Sequential)]
+public partial struct CylinderCollider3D
+{
+    /// <summary>How far its side is from the line down its middle.</summary>
+    [Tooltip("How far its side is from the line down its middle, in the entity's own units.")]
+    public float Radius = 0.5f;
+
+    /// <summary>How long it is from one flat end to the other.</summary>
+    [Tooltip("How long it is from one flat end to the other, in the entity's own units.")]
+    public float Height = 2f;
+
+    /// <summary>Which of the entity's own axes it lies along.</summary>
+    [Tooltip("Which of the entity's own axes it lies along: Y stands it upright.")]
+    public CylinderDirection3D Direction = CylinderDirection3D.Y;
+
+    /// <summary>Where its middle is, from the entity's.</summary>
+    [Tooltip("Where its middle is, from the entity's.")]
+    public Vector3 Offset;
+
+    /// <summary>Whether it meets nothing.</summary>
+    [Tooltip("A trigger meets nothing.")]
+    public bool IsTrigger;
+
+    /// <summary>What it is made of; none for Physics 3D's settings' default.</summary>
+    [Tooltip("What it is made of; none for Physics 3D's Default Material.")]
+    public AssetRef<PhysicsMaterial3D> Material;
+
+    /// <summary>How heavy it is for its size, in kilograms a cubic meter: what its body's mass is worked out from where its Rigidbody 3D says Use Auto Mass.</summary>
+    [Tooltip("How heavy it is for its size, in kilograms a cubic meter: what its body's mass is made of where the Rigidbody 3D says Use Auto Mass.")]
+    public float Density = 1f;
+}
+
 /// <summary>
 /// The entity's own mesh, as what it meets things with: its triangles, where it is ground or on a body
 /// that moves only as it is moved, or its hull - the smallest convex shape round it, what Convex makes

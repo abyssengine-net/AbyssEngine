@@ -363,7 +363,7 @@ public sealed partial class Physics3DTests
         Put(person, _capsule.Id, new CapsuleCollider3D { Direction = CapsuleDirection3D.X });
         Assert.Contains("stands up", _world.NoteInEditor(person, _character.Id));
         _world.RemoveComponent(person, _capsule.Id);
-        Assert.Contains("no Capsule or Box Collider 3D", _world.NoteInEditor(person, _character.Id));
+        Assert.Contains("no Capsule, Cylinder or Box Collider 3D", _world.NoteInEditor(person, _character.Id));
 
         // A box is a shape it moves as too.
         _world.AddComponent(person, _box.Id);

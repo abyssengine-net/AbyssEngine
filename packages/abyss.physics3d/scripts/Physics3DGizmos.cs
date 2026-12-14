@@ -9,9 +9,9 @@ namespace Abyss.Physics3D;
 
 /// <summary>
 /// The wireframes of the colliders of what is picked, in the Scene view, as the editor draws them
-/// while editing and while playing: a box's edges, a sphere's three circles, a capsule's end circles
-/// and outlines, a mesh's triangles or its hull's edges as physics will meet it, in collider green,
-/// where the entity's GlobalTransform puts them.
+/// while editing and while playing: a box's edges, a sphere's three circles, a capsule's and a
+/// cylinder's end circles and outlines, a mesh's triangles or its hull's edges as physics will meet
+/// it, in collider green, where the entity's GlobalTransform puts them.
 /// </summary>
 [EditorOnly]
 public sealed class Physics3DGizmos : IPlugin
@@ -95,6 +95,32 @@ public sealed class Physics3DGizmos : IPlugin
                     }
                 }
 
+                gizmos.Lineloop(outline, Green);
+            }
+        });
+
+        Outline(schedule, global, world.Component<CylinderCollider3D>(), static (gizmos, in at, in cylinder) =>
+        {
+            (Vector3 scale, Quaternion rotation, _) = at.Parts();
+            (float along, float across, Quaternion turn) = Physics3DPlugin.Lying((int)cylinder.Direction, scale);
+            float radius = MathF.Abs(cylinder.Radius) * across;
+            float half = MathF.Abs(cylinder.Height) * along / 2f;
+            Vector3 middle = at.Apply(cylinder.Offset);
+            Quaternion lying = rotation * turn;
+
+            // A circle round each end, and the outline across each of the two planes along it.
+            Vector3 up = Vector3.Transform(Vector3.UnitY, lying) * half;
+            Quaternion flat = lying * Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 2f);
+            gizmos.Circle(middle + up, flat, radius, Green);
+            gizmos.Circle(middle - up, flat, radius, Green);
+            Span<Vector3> outline = stackalloc Vector3[4];
+            for (int side = 0; side < 2; side++)
+            {
+                Vector3 out3 = Vector3.Transform(side == 0 ? Vector3.UnitX : Vector3.UnitZ, lying) * radius;
+                outline[0] = middle + up + out3;
+                outline[1] = middle + up - out3;
+                outline[2] = middle - up - out3;
+                outline[3] = middle - up + out3;
                 gizmos.Lineloop(outline, Green);
             }
         });

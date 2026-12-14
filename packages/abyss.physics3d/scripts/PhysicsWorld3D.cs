@@ -11,6 +11,9 @@ internal enum ShapeKind3D
     Sphere,
     Capsule,
 
+    /// <summary>An upright cylinder: its radius, and half its height along its own Y.</summary>
+    Cylinder,
+
     /// <summary>A mesh's triangles.</summary>
     Mesh,
 
@@ -21,8 +24,9 @@ internal enum ShapeKind3D
 /// <summary>
 /// One shape of a body, in its body's own units - scaled, turned and moved to where its collider is
 /// on the body - and what it is made of: a box's half sizes, a sphere's radius, a capsule's radius and
-/// half the length of its middle, along its own Y, a mesh's scale, a flip among it. Two say the same
-/// where every number does, so a body's shapes are made again only where something about them changed.
+/// half the length of its middle, along its own Y, a cylinder's radius and half its height along its
+/// own Y, a mesh's scale, a flip among it. Two say the same where every number does, so a body's
+/// shapes are made again only where something about them changed.
 /// </summary>
 internal sealed record ShapeSpec3D(ShapeKind3D Kind, Vector3 Size, Vector3 Position, Quaternion Rotation, bool Sensor, AssetGuid Material)
 {
@@ -66,6 +70,7 @@ internal sealed record ShapeSpec3D(ShapeKind3D Kind, Vector3 Size, Vector3 Posit
         {
             ShapeKind3D.Sphere => Jolt.PartKind.Sphere,
             ShapeKind3D.Capsule => Jolt.PartKind.Capsule,
+            ShapeKind3D.Cylinder => Jolt.PartKind.Cylinder,
             ShapeKind3D.Mesh => Jolt.PartKind.Mesh,
             ShapeKind3D.Hull => Jolt.PartKind.Hull,
             _ => Jolt.PartKind.Box,

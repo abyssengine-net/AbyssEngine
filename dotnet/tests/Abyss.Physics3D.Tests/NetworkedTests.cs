@@ -386,6 +386,7 @@ public sealed class NetworkedTests : IDisposable
         BoxCollider3D.Register(world);
         SphereCollider3D.Register(world);
         CapsuleCollider3D.Register(world);
+        CylinderCollider3D.Register(world);
         MeshCollider3D.Register(world);
         CharacterController3D.Register(world);
         FixedJoint3D.Register(world);

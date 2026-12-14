@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics3D`, from `Abyss.Physics3D`.
 
-The sized 3D colliders, edited in the Scene view with Edit Collider: a box has a dot in the middle of each face, which moves that face while the opposite one stays; a sphere one at each end of its three axes, which set its radius; and a capsule four around its middle, which set its radius, and one at each end, which set its height. A mesh collider is its mesh, and has none.
+The sized 3D colliders, edited in the Scene view with Edit Collider: a box has a dot in the middle of each face, which moves that face while the opposite one stays; a sphere one at each end of its three axes, which set its radius; and a capsule or a cylinder four around its middle, which set its radius, and one at each end, which set its height. A mesh collider is its mesh, and has none.
 
 ```csharp
 public sealed class Colliders3DEditing : IPlugin

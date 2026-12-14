@@ -4,7 +4,7 @@ A Character Controller 3D moves an entity by the velocity your code sets, slidin
 
 ## Character Controller 3D
 
-The controller moves the entity's [Rigidbody 3D](bodies.md#rigidbody-3d) as a Kinematic body, in the shape of a collider on the same entity. A [Capsule Collider 3D](bodies.md#capsule-collider-3d) stands upright and suits a person. A [Box Collider 3D](bodies.md#box-collider-3d) stays aligned with the world and meets edges and walls flat, which suits a game of blocks. When you add the controller, the editor also adds a Kinematic Rigidbody 3D and a fitted capsule if they're missing.
+The controller moves the entity's [Rigidbody 3D](bodies.md#rigidbody-3d) as a Kinematic body, in the shape of a collider on the same entity. A [Capsule Collider 3D](bodies.md#capsule-collider-3d) stands upright and suits a person, but its round foot rolls off an edge and slides up onto one. A [Cylinder Collider 3D](bodies.md#cylinder-collider-3d) also stands upright, and is flat underneath: it stands on an edge as long as any part of it is over it, which suits a first-person game. A [Box Collider 3D](bodies.md#box-collider-3d) stays aligned with the world and meets edges and walls flat, which suits a game of blocks. A capsule or cylinder stands upright whatever its **Direction**. When you add the controller, the editor also adds a Kinematic Rigidbody 3D if it's missing, and a fitted capsule if the entity has no capsule, cylinder or box collider.
 
 | Property | Description |
 | --- | --- |

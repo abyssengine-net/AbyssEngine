@@ -5,8 +5,8 @@ namespace Abyss.Physics3D;
 
 /// <remarks>
 /// <para>
-/// The characters: each entity with a Character Controller 3D and a Capsule or Box Collider 3D a character of
-/// Jolt's, moved before the step as its velocity says; see <see cref="CharacterController3D"/>.
+/// The characters: each entity with a Character Controller 3D and a Capsule, Cylinder or Box Collider 3D a
+/// character of Jolt's, moved before the step as its velocity says; see <see cref="CharacterController3D"/>.
 /// </para>
 /// <para>
 /// In a networked game a character a player predicts is moved again alone as the player's game runs
@@ -76,21 +76,21 @@ internal sealed partial class PhysicsWorld3D
 
     /// <summary>
     /// An entity with a Rigidbody 3D as it is now, where it is a character - a Character Controller 3D
-    /// and a Capsule or Box Collider 3D of its own - its character made, set again or put where code moved it,
-    /// and its velocity taken as code set it; false where it is no character, its character let go of
-    /// if it was one, for a body to be made of it as of any other.
+    /// and a Capsule, Cylinder or Box Collider 3D of its own - its character made, set again or put where
+    /// code moved it, and its velocity taken as code set it; false where it is no character, its
+    /// character let go of if it was one, for a body to be made of it as of any other.
     /// </summary>
     private unsafe bool CharacterMoved(World world, in Physics3DSettings settings, ulong entity, ref Transform transform, in Rigidbody3D rigidbody)
     {
         _bodies.TryGetValue(entity, out Body? body);
         List<ShapeSpec3D> triggers = [];
-        ShapeSpec3D? capsule = null;
+        ShapeSpec3D? shape = null;
         if (Characters.TryGetValue(entity, out CharacterController3D controller))
         {
-            capsule = Resolved(world, settings, entity, out triggers).Find(spec => spec.Collider == entity && spec.Kind is ShapeKind3D.Capsule or ShapeKind3D.Sphere or ShapeKind3D.Box);
+            shape = Resolved(world, settings, entity, out triggers).Find(spec => spec.Collider == entity && spec.Kind is ShapeKind3D.Capsule or ShapeKind3D.Sphere or ShapeKind3D.Cylinder or ShapeKind3D.Box);
         }
 
-        if (capsule is null)
+        if (shape is null)
         {
             if (body is { Character: not 0 })
             {
@@ -110,7 +110,7 @@ internal sealed partial class PhysicsWorld3D
         RawTransform raw = Raw(transform);
         Frame3D parent = ParentOf(entity);
         Pose3D pose = parent.Place(PoseOf(transform));
-        Jolt.CharacterDef def = DefOf(capsule, controller, rigidbody, pose.Rotation);
+        Jolt.CharacterDef def = DefOf(shape, controller, rigidbody, pose.Rotation);
 
         // Another copy of the game moves it: sent where its Transform puts it, which the network
         // writes, drawn there, and none of what the step leaves of it written. Given back, it is where
@@ -367,24 +367,25 @@ internal sealed partial class PhysicsWorld3D
     }
 
     /// <summary>
-    /// What a character is made of: its capsule standing up whatever its direction, or its box square
-    /// to the world, its middle where its collider puts it, turned with its entity; its slope, steps
-    /// and strength as its Character Controller 3D says, and its mass as its Rigidbody 3D's.
+    /// What a character is made of: its capsule or cylinder standing up whatever its direction, or its
+    /// box square to the world, its middle where its collider puts it, turned with its entity; its
+    /// slope, steps and strength as its Character Controller 3D says, and its mass as its Rigidbody 3D's.
     /// </summary>
-    private static Jolt.CharacterDef DefOf(ShapeSpec3D capsule, in CharacterController3D controller, in Rigidbody3D rigidbody, Quaternion rotation) => new(
-        capsule.Kind == ShapeKind3D.Box ? 0f : capsule.Size.X,
-        capsule.Kind == ShapeKind3D.Capsule ? capsule.Size.Y : 0f,
-        Vector3.Transform(capsule.Position, rotation),
+    private static Jolt.CharacterDef DefOf(ShapeSpec3D shape, in CharacterController3D controller, in Rigidbody3D rigidbody, Quaternion rotation) => new(
+        shape.Kind == ShapeKind3D.Box ? 0f : shape.Size.X,
+        shape.Kind is ShapeKind3D.Capsule or ShapeKind3D.Cylinder ? shape.Size.Y : 0f,
+        Vector3.Transform(shape.Position, rotation),
         Math.Clamp(controller.SlopeLimit, 0f, 90f) * (MathF.PI / 180f),
         rigidbody.Mass,
         MathF.Max(controller.MaxStrength, 0f),
         MathF.Max(controller.StepOffset, 0f),
         MathF.Max(controller.SnapToGround, 0f),
-        capsule.Friction,
-        capsule.Restitution,
-        (uint)capsule.Layer,
-        capsule.Collider,
-        capsule.Kind == ShapeKind3D.Box ? capsule.Size : Vector3.Zero);
+        shape.Friction,
+        shape.Restitution,
+        (uint)shape.Layer,
+        shape.Collider,
+        shape.Kind == ShapeKind3D.Box ? shape.Size : Vector3.Zero,
+        shape.Kind == ShapeKind3D.Cylinder ? 1 : 0);
 
     /// <summary>
     /// What code asks of a character: an impulse, or a force over the step, its velocity changed by as
