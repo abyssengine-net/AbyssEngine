@@ -669,7 +669,7 @@ public static partial class SceneFile
             }
         }
 
-        /// <summary>Gives an entity Bevy's and a plugin's components, what one requires before it, as a file's are added.</summary>
+        /// <summary>Gives an entity Bevy's and a plugin's components, in the order a file's are added (<see cref="AddingOrder"/>).</summary>
         private void Add(int entity)
         {
             int first = _firstValue[entity];
@@ -710,8 +710,7 @@ public static partial class SceneFile
                 return required;
             }
 
-            foreach ((int record, ComponentId id, string name) in adding.OrderBy(pair => adding.Exists(other =>
-                other.Id.Value != pair.Id.Value && Array.Exists(Requires(other.Id), required => required.Value == pair.Id.Value))))
+            foreach ((int record, ComponentId id, string name) in AddingOrder(adding, static each => each.Id, Requires))
             {
                 try
                 {

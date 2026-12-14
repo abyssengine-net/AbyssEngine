@@ -436,6 +436,27 @@ public sealed class SceneFileTests
     }
 
     /// <summary>
+    /// A camera's components, as a file lists them, are added so that each arrives with all it requires:
+    /// Camera3d, which brings the Camera with its render graph, before AmbientLight, which requires a
+    /// Camera alone; and the Camera both require, last, onto the one they brought.
+    /// </summary>
+    [Fact]
+    public void ACamerasComponentsAreAddedWithWhatTheyRequireWhole()
+    {
+        using World world = World.Create();
+        List<(ComponentId Id, SceneComponent Component)> added =
+        [
+            .. new[] { "AmbientLight", "AudioListener", "Camera", "Camera3d" }
+                .Select(name => (world.ComponentByName(name)!.Value, new SceneComponent { Name = name })),
+        ];
+
+        string[] order = [.. SceneFile.AddingOrder(added, static pair => pair.Id, world.Requires).Select(pair => pair.Component.Name)];
+
+        Assert.True(Array.IndexOf(order, "Camera3d") < Array.IndexOf(order, "AmbientLight"), string.Join(", ", order));
+        Assert.Equal("Camera", order[^1]);
+    }
+
+    /// <summary>
     /// A component that describes no fields is saved by its name, so a load puts it back: a game's
     /// marker - a spawn point - quietly, its presence being all it holds; and one holding bytes
     /// nobody can name with a note, where they are not what a load gives it.

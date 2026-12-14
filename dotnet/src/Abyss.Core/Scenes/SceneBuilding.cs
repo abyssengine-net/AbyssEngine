@@ -867,12 +867,7 @@ public static partial class SceneFile
     /// <para>
     /// After the spawn and before the values, since adding moves an entity to another table. An entity
     /// that already has the component (a light brings the shadow settings it requires) keeps it, and the
-    /// file's values land in that one.
-    /// </para>
-    /// <para>
-    /// A component that requires another is added first, so what it requires arrives with it, as Bevy
-    /// inserts it: a camera's <c>Camera3d</c> before its <c>Camera</c>, since <c>Camera</c> alone makes Bevy
-    /// warn of a camera without a render graph (its hook, bevy_render 0.20.1, <c>src/camera.rs:120-125</c>).
+    /// file's values land in that one. Added in <see cref="AddingOrder"/>.
     /// </para>
     /// </remarks>
     private static void AddTo(World world, Plan plan, NoteBook notes, Dictionary<uint, ComponentId[]> requires)
@@ -894,15 +889,7 @@ public static partial class SceneFile
         }
 
         var kept = new List<(ComponentId Id, SceneComponent Component)>(plan.Added.Count);
-
-        // Stable, so what nothing here requires keeps the file's order among itself.
-        (ComponentId Id, SceneComponent Component)[] ordered =
-        [
-            .. plan.Added.OrderBy(pair => plan.Added.Exists(other =>
-                other.Id.Value != pair.Id.Value && Array.Exists(Requires(other.Id), required => required.Value == pair.Id.Value))),
-        ];
-
-        foreach ((ComponentId Id, SceneComponent Component) pair in ordered)
+        foreach ((ComponentId Id, SceneComponent Component) pair in AddingOrder(plan.Added, static pair => pair.Id, Requires))
         {
             try
             {
@@ -919,6 +906,31 @@ public static partial class SceneFile
         plan.Added.Clear();
         plan.Added.AddRange(kept);
     }
+
+    /// <summary>
+    /// The order a load adds an entity's components in, one at a time, a scene's or a scene image's, so
+    /// that what each requires arrives whole, as Bevy inserts a component with everything it requires at
+    /// once.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A component another of them requires goes after it, arriving with it: a camera's <c>Camera</c>
+    /// after its <c>Camera3d</c>. Of the rest, the one that requires more goes first, so one whose
+    /// requirements are some of another's arrives after that other has brought them all:
+    /// <c>Camera3d</c> before <c>AmbientLight</c>, which requires a <c>Camera</c> (bevy_light 0.20.1,
+    /// <c>src/ambient_light.rs:11</c>) but not the render graph <c>Camera3d</c> brings with it. A
+    /// <c>Camera</c> that arrives without its render graph makes Bevy warn of a camera without one (its
+    /// hook, bevy_render 0.20.1, <c>src/camera.rs:120-125</c>), though <c>Camera3d</c> gives it one a
+    /// moment later. Stable, so what neither rule orders keeps the file's order.
+    /// </para>
+    /// </remarks>
+    internal static T[] AddingOrder<T>(List<T> added, Func<T, ComponentId> idOf, Func<ComponentId, ComponentId[]> requires) =>
+    [
+        .. added
+            .OrderBy(each => added.Exists(other =>
+                idOf(other).Value != idOf(each).Value && Array.Exists(requires(idOf(other)), required => required.Value == idOf(each).Value)))
+            .ThenByDescending(each => requires(idOf(each)).Length),
+    ];
 
     /// <summary>
     /// The entity a plan's parent was built as: what the fill puts it under, and null for one with
