@@ -893,6 +893,36 @@ fn snapshots_carry_what_is_now_until_read() {
     assert_eq!(player.world.get::<Health>(third_copy), None, "an older snapshot read");
 }
 
+/// An entity sent whole again, before the player said it read it, takes nothing away that is
+/// copied for prediction only where the player does not predict it: the server sends that player
+/// none of it, so its lack is no news, and the player's copy keeps what its prefab gave it - a
+/// body that physics moves where the server has it.
+#[test]
+fn an_entity_sent_whole_again_keeps_what_only_its_predictor_is_sent() {
+    const ARMOR: u64 = 0xA4;
+    let mut server = Side::new(Network::default());
+    let mut player = Side::new(Network::default());
+    for side in [&mut server, &mut player] {
+        let armor = side.world.register_component::<Armor>();
+        side.network.replicate(&side.world, armor, ARMOR, Vec::new(), true);
+    }
+    let mut built = HashMap::new();
+    server.network.replication.audience(&[ONE]);
+    let theirs = Networked { id: 0, owner: ONE + 1, movement: NetMovement::Predicted };
+    let made = server.world.spawn((theirs, NetPrefab([1, 0]), Transform::default(), Armor(5))).id();
+    hand_over(&mut server, &mut player, &mut built, 1).unwrap();
+    let id = server.world.get::<Networked>(made).unwrap().id;
+    let copy = built[&id];
+    player.world.entity_mut(copy).insert(Armor(2));
+
+    server.world.get_mut::<Transform>(made).unwrap().translation.x = 1.0;
+    hand_over(&mut server, &mut player, &mut built, 2).unwrap();
+    let samples = &player.network.replication.session.samples;
+    let newest = samples.get(&id).and_then(|samples| samples.back());
+    assert_eq!(newest.map(|(_, transform)| transform.translation.x), Some(1.0), "read again");
+    assert_eq!(player.world.get::<Armor>(copy), Some(&Armor(2)));
+}
+
 /// A snapshot is small: an entity that moved costs under 20 bytes - its number, which values, and
 /// its Transform packed - and one whose component of the game's changed a number a few bytes.
 #[test]

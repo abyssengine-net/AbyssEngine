@@ -252,6 +252,39 @@ public sealed class NetworkedTests : IDisposable
     }
 
     /// <summary>
+    /// A ray on the player through where it has a character the server moves, standing and walking, hits that
+    /// character: a shot the player's game shows strikes what it draws there. Over a network as slow as a far player's,
+    /// the server sends the character whole again until the player says it has it, and its copy keeps its Rigidbody 3D,
+    /// which only a player predicting it is sent, so physics still moves it.
+    /// </summary>
+    [Fact]
+    public void ARayOnThePlayerHitsACharacterTheServerMovesWhereItIs()
+    {
+        _server.Network.Simulate(0.2f, 0f);
+        _player.Network.Simulate(0.2f, 0f);
+        ulong made = Made(Guard, new Vector3(0f, 2f, 0f));
+        Frames(() => Copy(_player, Guard) is not null);
+        ulong copy = Copy(_player, Guard)!.Value;
+        Frames(() => Controller(_server, made).IsGrounded && Agree(made, copy));
+        Assert.Contains(_player.Component<Rigidbody3D>().Id, _player.ComponentsOf(copy));
+        Frames(() => Controller(_player, copy).IsGrounded);
+        Physics3D physics = _player.Services.Get<Physics3D>();
+        ulong? Across() => physics.Raycast(_player.ReadTransform(copy)!.Value.Translation with { Z = -5f }, Vector3.UnitZ, 10f)?.Entity;
+        Assert.Equal(copy, Across());
+
+        Put(_server, made, Body(_server, made) with { LinearVelocity = new Vector3(2f, 0f, 0f) });
+        int rays = 0;
+        int hits = 0;
+        Frames(() =>
+        {
+            rays++;
+            hits += Across() == copy ? 1 : 0;
+            return X(_player, copy) >= 2f;
+        });
+        Assert.Equal(rays, hits);
+    }
+
+    /// <summary>
     /// A server checks a player's shot where the player's screen showed what the server moves, a crate and a walking
     /// guard well behind where they are: a ray down there hits each, a ball and a point too, as the player saw them;
     /// asked of the world as it is, the same ray misses.

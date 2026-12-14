@@ -1017,11 +1017,16 @@ impl Replication {
             match carried {
                 Carried::Spawned(id, origin, values) => {
                     // Sent again until the player says it read it: every value it has, so one it
-                    // lacks now is taken away.
+                    // lacks now is taken away. Not one copied for prediction only, of an entity
+                    // this player does not predict: the server sends it none of those, so its copy
+                    // keeps what its prefab gave it.
                     if let Some(&entity) = self.session.live.get(&id) {
+                        let predicts =
+                            networked_of(&values).is_some_and(|n| n.predicted_by(self.session.me));
                         let lacking: Vec<u64> = self
                             .copied
                             .iter()
+                            .filter(|copied| predicts || !copied.prediction_only)
                             .map(|copied| copied.key)
                             .filter(|key| !values.iter().any(|(has, _)| has == key))
                             .collect();

@@ -193,7 +193,7 @@ public partial struct Velocity
 }
 ```
 
-Such a component is sent only to the player predicting the entity, and only to put its copy right: it is written into the copy with the server's Transform, and never compared, so a speed a hair off what the server has does not put the copy right at every step. The other players are not sent it.
+Such a component is sent only to the player predicting the entity, and only to put its copy right: it is written into the copy with the server's Transform, and never compared, so a speed a hair off what the server has does not put the copy right at every step. The other players are not sent it, and their copies keep the one their prefab gave them.
 
 A system that moves entities by itself rather than through a predicted system, such as a physics step, asks `context.Network.MovesHere(networked)` whether this copy of the game moves an entity. A copy it does not move is where its Transform puts it.
 
