@@ -744,12 +744,24 @@ impl AbyssWorld {
         }
 
         app.update();
+        self.take_in_clip_materials();
 
         // A Bevy frame can spawn, despawn and move entities between tables - a plugin's systems
         // are not something this engine can reason about - so every outstanding chunk pointer is
         // stale afterwards. The same rule, and the same reason, as `run_bevy_system`.
         self.invalidate();
         Ok(true)
+    }
+
+    /// Gives ids to the copies of materials clips made in the frame before, so game code asking
+    /// what an object is drawn with is given its copy; called as a frame begins, before any game
+    /// code. See [`crate::animation::material`].
+    pub(crate) fn take_in_clip_materials(&mut self) {
+        // A world that cannot be reached has no frame to take them in for.
+        let _ = self.with_registry(|world, registry| {
+            crate::animation::material::take_in(world, registry);
+            Ok(())
+        });
     }
 
     /// Takes the app out so a runner can own it, leaving this world in [`Hosted::Driving`].

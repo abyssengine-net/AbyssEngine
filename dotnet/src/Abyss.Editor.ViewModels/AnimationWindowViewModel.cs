@@ -96,6 +96,7 @@ public sealed class AnimationWindowViewModel
     private ulong _shapesPosed;
     private ulong _scenePosed;
     private (ulong Animator, Dictionary<ulong, IReadOnlyList<string>> Names) _shapeNames = (0, []);
+    private (ulong Animator, Dictionary<ulong, (long Asked, IReadOnlyList<UiProperty> Values)> Values) _materialValues = (0, []);
     private string? _poseRefused;
     private readonly Dictionary<string, (DateTime Written, SourcePicture? Picture)> _pictures = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<SheetMark> _marks = [];
@@ -197,7 +198,9 @@ public sealed class AnimationWindowViewModel
     /// <summary>
     /// Every value Add Property lists, each element or object in the order <see cref="Animated"/> has
     /// them: its values (<see cref="PropertiesOf"/>); for a scene's, the game's own fields of the
-    /// components each object carries, and the blend shapes of each mesh.
+    /// components each object carries, the blend shapes of each mesh, and the values of the material
+    /// each is drawn with (<see cref="MaterialAnimation"/>), listed from the frame after the world is
+    /// first asked.
     /// </summary>
     public IReadOnlyList<PropertyChoice> PropertyChoices()
     {
@@ -228,10 +231,59 @@ public sealed class AnimationWindowViewModel
             choices.AddRange(shapes
                 .Where(shape => shape.Path == animated.Path)
                 .Select(shape => new PropertyChoice(animated, shape.Label, BlendShapes.List, null, null, shape)));
+            if (!IsElement)
+            {
+                choices.AddRange(MaterialValuesOf(animated)
+                    .Select(property => new PropertyChoice(animated, property.Name, MaterialAnimation.Component, property, null, null)));
+            }
         }
 
         return choices;
     }
+
+    /// <summary>How long the values of an object's material are listed as the world last said, in milliseconds: a material given or its shader saved since is listed after.</summary>
+    private const long MaterialAsked = 1000;
+
+    /// <summary>
+    /// The values of the material <paramref name="animated"/>, under the Animator followed, is drawn
+    /// with, as Add Property lists them: as the world said when last asked, and asked again once that
+    /// is <see cref="MaterialAsked"/> ago. None until the world first says.
+    /// </summary>
+    private IReadOnlyList<UiProperty> MaterialValuesOf(UiAnimated animated)
+    {
+        if (_materialValues.Animator != Entity)
+        {
+            _materialValues = (Entity, []);
+        }
+
+        Dictionary<ulong, (long Asked, IReadOnlyList<UiProperty> Values)> known = _materialValues.Values;
+        long now = Environment.TickCount64;
+        bool held = known.TryGetValue(animated.Entity, out (long Asked, IReadOnlyList<UiProperty> Values) said);
+        if (!held || now - said.Asked >= MaterialAsked)
+        {
+            known[animated.Entity] = (now, held ? said.Values : []);
+            ulong entity = animated.Entity;
+            _engine.Post(world =>
+            {
+                try
+                {
+                    known[entity] = (now, MaterialValuesOn(world, entity));
+                }
+                catch (Native.AbyssException)
+                {
+                    // Gone since, or its material not read yet, which the next look sees.
+                }
+            });
+        }
+
+        return known[animated.Entity].Values;
+    }
+
+    /// <summary>The values a clip keys of the material <paramref name="entity"/> is drawn with: a game's shader's, or Bevy's own surface's; none for no material.</summary>
+    private static IReadOnlyList<UiProperty> MaterialValuesOn(World world, ulong entity) =>
+        world.MaterialOf(entity) is not { } material ? []
+        : world.ShaderOf(material) is { } shader ? MaterialAnimation.Shaded(world.LayoutOf(shader).Values)
+        : MaterialAnimation.Standard(world.SpecOf(material).Transparency);
 
     /// <summary>Puts <paramref name="choice"/>, one of <see cref="PropertyChoices"/>, on the picked clip, keyed at the playhead.</summary>
     public void Add(PropertyChoice choice)

@@ -147,16 +147,58 @@ impl AssetRegistry {
 
         let now = materials.get(&original).cloned().ok_or(AbyssError::AssetNotFound(id))?;
         let copy = self.materials.insert(materials.add(now));
+        self.made_like(id, copy, source);
+        Ok(copy)
+    }
 
-        // Made what the import says as the original is, whenever its import lands.
+    /// Keeps the copy `copy` of the material `id` made as `source` says the original is: made what
+    /// the import says, as the original is, whenever its import lands.
+    fn made_like(&mut self, id: u64, copy: u64, source: MaterialSource) {
         if matches!(source, MaterialSource::Imported { .. })
             && let Some(path) = self.paths.get(&id).cloned()
         {
             self.paths.insert(copy, path);
         }
-
         self.material_sources.insert(copy, source);
-        Ok(copy)
+    }
+
+    /// Gives an id to `copy`, a copy of the material `original` made where the registry was not at
+    /// hand - a clip's, for the object it keys (`crate::animation::material`) - kept as
+    /// [`copy_material`](Self::copy_material) keeps one, and lets go of it at once, so that it goes
+    /// with what is drawn with it. Nothing for a copy of a material with no id.
+    pub(crate) fn take_in_copy(
+        &mut self,
+        original: &Handle<StandardMaterial>,
+        copy: Handle<StandardMaterial>,
+    ) {
+        let Some(id) = self.material_id(original) else {
+            return;
+        };
+        let Some(source) = self.material_sources.get(&id).cloned() else {
+            return;
+        };
+        let made = self.materials.insert(copy);
+        self.made_like(id, made, source);
+        // Held by the entity drawn with it, which it goes with; see `held`.
+        let _ = self.materials.release(made);
+    }
+
+    /// [`take_in_copy`](Self::take_in_copy) for a material running a game's shader.
+    pub(crate) fn take_in_shaded_copy(
+        &mut self,
+        original: &Handle<ShaderMaterial>,
+        copy: Handle<ShaderMaterial>,
+    ) {
+        let Some(id) = self.shaded_id(original) else {
+            return;
+        };
+        let Ok(shader) = self.shader_of_any(id) else {
+            return;
+        };
+        let made = self.shaded.insert(copy);
+        self.runs.insert(made, shader);
+        // As a standard material's copy.
+        let _ = self.shaded.release(made);
     }
 
     /// Changes an existing material in place, for everything drawn with it.

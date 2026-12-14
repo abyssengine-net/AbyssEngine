@@ -12,8 +12,9 @@ namespace Abyss.Editor.ViewModels;
 /// <param name="Fields">The curves it is, each a field the engine writes: <c>BackgroundColor.r</c>.</param>
 public sealed record UiProperty(string Name, string Component, IReadOnlyList<string> Fields)
 {
-    /// <summary>Whether it is a color, its four parts red, green, blue and alpha.</summary>
-    public bool IsColor => Fields.Count == 4 && Fields[3].EndsWith(".a", StringComparison.Ordinal);
+    /// <summary>Whether it is a color: its four parts red, green, blue and alpha, or a material's three with no alpha, as an emissive color is.</summary>
+    public bool IsColor => (Fields.Count == 4 && Fields[3].EndsWith(".a", StringComparison.Ordinal))
+        || (Component == MaterialAnimation.Component && Fields.Count == 3 && Fields[2].EndsWith(".b", StringComparison.Ordinal));
 
     /// <summary>Whether two say the same: the same name, component and fields.</summary>
     public bool Equals(UiProperty? other) =>

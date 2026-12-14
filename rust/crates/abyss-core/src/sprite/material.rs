@@ -277,7 +277,7 @@ type Restyled<'w, 's> = Query<
 /// material, in place of Bevy's own, once the material is there; and Bevy's own again where its
 /// material was taken away. See the module docs.
 #[allow(clippy::too_many_arguments)]
-fn shade(
+pub(crate) fn shade(
     mut commands: Commands,
     changed: Restyled,
     unshaded: Query<(Entity, &Sprite, &Anchor), With<MeshMaterial2d<ShadedSprite>>>,

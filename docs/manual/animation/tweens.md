@@ -73,6 +73,8 @@ context.Assets.Release(own);               // the coin keeps it
 
 A whole number moves through the numbers between and rounds. A matrix isn't tweened. `world.StopTweens(material)` stops every tween of a material. When you press **Stop** in the editor, every material is put back as it was when you pressed **Play**.
 
+An entity whose clip keys a value of its material gets a copy of its own as the clip first plays, which `MaterialOf` gives from then on (see [Material values](clips.md#material-values)).
+
 ## One tween per value
 
 A tween replaces the one already moving its value. Asking for the same tween again carries it on, so a system can ask for the tween it wants every frame. While a tween moves a value, it wins over a clip that animates it.

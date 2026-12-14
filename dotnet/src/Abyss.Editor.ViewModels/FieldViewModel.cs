@@ -593,7 +593,13 @@ public sealed class FieldViewModel : ICopyable
     public bool IsSortingLayer { get; }
 
     /// <summary>Whether it shows the Animation window's clip at the playhead, not the entity's own value; see <see cref="InspectorViewModel.Animated"/>.</summary>
-    public bool Animated => _owner is ComponentViewModel component && component.Animates(Name);
+    public bool Animated => _owner switch
+    {
+        ComponentViewModel component => component.Animates(Name),
+        MaterialViewModel material => material.Animates(Name),
+        ShadedMaterialViewModel shaded => shaded.Animates(Name),
+        _ => false,
+    };
 
     /// <summary>
     /// The sorting layer the row names, by its identity, for a row that names one; null for any other

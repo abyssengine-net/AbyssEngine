@@ -88,6 +88,7 @@ pub(crate) mod composed;
 mod tests;
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use bevy_app::{App, Plugin};
 use bevy_asset::{Asset, AssetApp, Assets, Handle};
@@ -166,6 +167,11 @@ pub struct ShaderMaterial {
     /// Bevy's own prepass shader, which every prepass but a cut-out material's draws with: the
     /// world's [`DefaultPrepass`], none with no renderer.
     pub default_prepass: Option<Handle<Shader>>,
+    /// The values its shader takes, as [`ShaderLayout::params`] says: what a value is found by
+    /// where the registry is not at hand, as a clip's curve is (`crate::animation::material`). A
+    /// built game's shaders share one handle (`crate::shading::PLACEHOLDER`), so the shader's
+    /// handle cannot say.
+    pub params: Arc<[ShaderParam]>,
 }
 
 /// What a [`ShaderMaterial`]'s pipelines are told apart by: the shader it runs, what its variants
@@ -474,6 +480,7 @@ impl ShaderMaterial {
             alpha: AlphaKind::Opaque,
             double_sided: false,
             default_prepass: None,
+            params: layout.params.clone().into(),
         };
 
         for param in &layout.params {

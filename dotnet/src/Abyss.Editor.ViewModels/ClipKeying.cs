@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
@@ -20,18 +21,23 @@ internal sealed class ClipKeying
     /// <summary>The numbers the picked element holds under the Animation window's clip, by their places, where the Inspector shows the clip's.</summary>
     private readonly Dictionary<(ulong Entity, ComponentId Component, int Offset), FieldValue> _underNumbers = [];
 
+    /// <summary>The material the picked object is drawn with as it is under the Animation window's clip, where the Inspector shows the clip's values of it.</summary>
+    private MaterialSnapshot? _underMaterial;
+
     /// <summary>
     /// The capture as the Inspector shows it while the Animation window shows its clip: what the clip
     /// writes of the picked element on the canvas, or of the picked scene object in the Scene view, at
     /// the playhead, in place of its own values, and marked for the Inspector to tint
-    /// (<see cref="UiAnimation.Shown"/>, <see cref="SceneAnimation.Shown"/>); the capture as it is
-    /// otherwise. What it replaced is kept, so what of an edit is not keyed is undone to the entity's
-    /// own value, not the clip's.
+    /// (<see cref="UiAnimation.Shown"/>, <see cref="SceneAnimation.Shown"/>), and of the material a
+    /// scene object is drawn with (<see cref="MaterialShown"/>); the capture as it is otherwise. What
+    /// it replaced is kept, so what of an edit is not keyed is undone to the entity's own value, not
+    /// the clip's.
     /// </summary>
     internal InspectionSnapshot ClipShown(InspectionSnapshot snapshot)
     {
         _underClip.Clear();
         _underNumbers.Clear();
+        _underMaterial = null;
         HashSet<string> animated = new(StringComparer.Ordinal);
         Dictionary<(ComponentId Component, string Field), double[]> angles = [];
         AnimationWindowViewModel window = _editor.AnimationWindow;
@@ -72,6 +78,14 @@ internal sealed class ClipKeying
             }
 
             snapshot = snapshot with { Components = components };
+            if (!window.IsElement && snapshot.Material is { } material
+                && MaterialShown(material, curves.GroupBy(curve => curve.Field, StringComparer.Ordinal)
+                    .ToDictionary(group => group.Key, group => group.First().Sample(time), StringComparer.Ordinal)) is ({ } posed, { Count: > 0 } keyed))
+            {
+                _underMaterial = material;
+                snapshot = snapshot with { Material = posed };
+                animated.UnionWith(keyed);
+            }
         }
 
         _editor.Inspector.Animated = animated;
@@ -81,6 +95,71 @@ internal sealed class ClipKeying
 
     /// <summary>The component an object's place, turn and size are kept in, as the engine names it.</summary>
     private const string TransformName = "Transform";
+
+    /// <summary>
+    /// The material a scene object is drawn with as the Animation window's clip shows it at the
+    /// playhead: each number a curve of <paramref name="values"/> keys (<see cref="MaterialAnimation"/>)
+    /// given the curve's value, a whole number rounded as the engine writes one, and each row so given
+    /// named, <c>Material/speed</c>, <c>Material/base_color</c>, for the Inspector to tint. A surface
+    /// not described yet is shown as it is.
+    /// </summary>
+    private static (MaterialSnapshot Shown, IReadOnlyList<string> Animated) MaterialShown(MaterialSnapshot material, IReadOnlyDictionary<string, float> values)
+    {
+        List<string> animated = [];
+        if (material.Values is { } held)
+        {
+            List<ShaderValueSnapshot> shaded = [.. held];
+            for (int at = 0; at < shaded.Count; at++)
+            {
+                ShaderValue value = shaded[at].Value;
+                double[] numbers = [.. shaded[at].Numbers];
+                bool keyed = false;
+                for (int part = 0; MaterialAnimation.Keys(value) && part < value.Count && part < numbers.Length; part++)
+                {
+                    if (values.TryGetValue(MaterialAnimation.FieldOf(value.Name, value.Count, value.IsColor, part), out float written))
+                    {
+                        numbers[part] = value.Kind == FieldKind.F32 ? written : Math.Round(written);
+                        keyed = true;
+                    }
+                }
+
+                if (keyed)
+                {
+                    shaded[at] = shaded[at] with { Numbers = numbers };
+                    animated.Add($"{MaterialAnimation.Component}/{value.Name}");
+                }
+            }
+
+            return animated.Count == 0 ? (material, animated) : (material with { Values = shaded }, animated);
+        }
+
+        if (!material.Described)
+        {
+            return (material, animated);
+        }
+
+        MaterialSpec spec = material.Spec;
+        foreach ((string name, MaterialField field, int count, bool color) in MaterialAnimation.SurfaceValues)
+        {
+            int stride = field.Kind.SizeOf();
+            bool keyed = false;
+            for (int part = 0; part < count; part++)
+            {
+                if (values.TryGetValue(MaterialAnimation.FieldOf(name, count, color, part), out float written))
+                {
+                    spec = spec.With(field.Offset + (part * stride), field.Kind, written);
+                    keyed = true;
+                }
+            }
+
+            if (keyed)
+            {
+                animated.Add($"{MaterialAnimation.Component}/{field.Name}");
+            }
+        }
+
+        return animated.Count == 0 ? (material, animated) : (material with { Spec = spec }, animated);
+    }
 
     /// <summary>
     /// A scene object's transform as the Scene view draws it while the Animation window poses the
@@ -190,15 +269,61 @@ internal sealed class ClipKeying
 
     /// <summary>
     /// An edit of what the Inspector shows of the Animation window's clip, made with Record off, as
-    /// it is undone: to what the element held under the clip; any other as it is.
+    /// it is undone: to what the element held under the clip; a material's, which crosses whole, made
+    /// from what the material holds under the clip with only what the edit changed; any other as it is.
     /// </summary>
     internal Change Unshown(Change change) => change switch
     {
         ChoiceChange choice when _underClip.TryGetValue((choice.Entity, choice.Component, choice.Path), out string? own) => choice with { Before = own },
         FieldChange field => field with { Before = Under(field.Before) },
         FieldsChange fields => fields with { Before = [.. fields.Before.Select(Under)] },
+        SurfaceChange surface when MaterialKeyed(surface.After.Material) is not null && _underMaterial is { Described: true, Values: null } own && own.Id == surface.After.Material =>
+            surface with
+            {
+                Before = surface.Before with { Spec = own.Spec },
+                After = surface.After with { Spec = Changed(own.Spec, surface.Before.Spec, surface.After.Spec) },
+            },
+        ShaderValueChange value when MaterialKeyed(value.After.Material) is not null && _underMaterial is { } own && own.Id == value.After.Material
+            && own.Values?.FirstOrDefault(each => each.Value.Name == value.After.Name) is { } held =>
+            UnshownValue(value, ShadedMaterialViewModel.Words(held.Value, held.Numbers)),
         _ => change,
     };
+
+    /// <summary>
+    /// <paramref name="own"/> with what changed from <paramref name="before"/> to <paramref name="after"/>,
+    /// a four-byte number at a time, as a surface crosses whole: the clip's numbers shown in the rest
+    /// never made the material's.
+    /// </summary>
+    private static MaterialSpec Changed(MaterialSpec own, MaterialSpec before, MaterialSpec after)
+    {
+        Span<uint> made = MemoryMarshal.Cast<MaterialSpec, uint>(new Span<MaterialSpec>(ref own));
+        ReadOnlySpan<uint> was = MemoryMarshal.Cast<MaterialSpec, uint>(new ReadOnlySpan<MaterialSpec>(in before));
+        ReadOnlySpan<uint> now = MemoryMarshal.Cast<MaterialSpec, uint>(new ReadOnlySpan<MaterialSpec>(in after));
+        for (int at = 0; at < made.Length; at++)
+        {
+            if (was[at] != now[at])
+            {
+                made[at] = now[at];
+            }
+        }
+
+        return own;
+    }
+
+    /// <summary>A value of a game's shader edited, from what the material holds under the clip, <paramref name="own"/>: each of its numbers the edit changed, the rest its own.</summary>
+    private static ShaderValueChange UnshownValue(ShaderValueChange change, IReadOnlyList<uint> own)
+    {
+        uint[] made = [.. own];
+        for (int part = 0; part < made.Length && part < change.Before.Words.Count && part < change.After.Words.Count; part++)
+        {
+            if (change.Before.Words[part] != change.After.Words[part])
+            {
+                made[part] = change.After.Words[part];
+            }
+        }
+
+        return change with { Before = change.Before with { Words = own }, After = change.After with { Words = made } };
+    }
 
     /// <summary>A number an edit changed, as the element held it under the Animation window's clip, where the clip showed it.</summary>
     private FieldEdit Under(FieldEdit edit) =>
@@ -208,7 +333,8 @@ internal sealed class ClipKeying
     /// Keys at the playhead what <paramref name="change"/> changes of an element or a scene object the
     /// Animation window's Animator moves, where the window shows its clip and the clip animates it - or
     /// with Record on, any of it - in place of the change, which the clip would draw over: a length, a
-    /// color, a number, a move, a scale and a turn (<see cref="AnimationWindowViewModel.Key"/>,
+    /// color, a number, a move, a scale, a turn and a value of a scene object's material
+    /// (<see cref="AnimationWindowViewModel.Key"/>,
     /// <see cref="AnimationWindowViewModel.KeyTransform"/>).
     /// </summary>
     /// <returns>What of the change is still the entity's own to make; null where all of it was keyed.</returns>
@@ -228,8 +354,105 @@ internal sealed class ClipKeying
             FieldsChange fields when GameTurnOf(fields.After) is ({ } component, { } row) => KeyedGameTurn(change, component, row, fields.After),
             FieldChange field => KeyedNumbers(change, [field.Before], [field.After]),
             FieldsChange fields => KeyedNumbers(change, fields.Before, fields.After),
+            SurfaceChange surface when MaterialKeyed(surface.After.Material) is { } entity => KeyedSurface(surface, entity),
+            ShaderValueChange value when MaterialKeyed(value.After.Material) is { } entity => KeyedShaderValue(value, entity),
             _ => change,
         };
+    }
+
+    /// <summary>
+    /// The picked scene object an edit of <paramref name="material"/> is keyed on: made in the
+    /// Inspector's rows of the material the object is drawn with, not in a material file's, which
+    /// edit the material itself. Null for any other edit.
+    /// </summary>
+    private ulong? MaterialKeyed(MaterialId material)
+    {
+        InspectorViewModel inspector = _editor.Inspector;
+        return !_editor.AnimationWindow.IsElement && inspector.File is null && inspector.Several == 0 && inspector.Entity != 0
+            && inspector.Material?.Id == material
+            ? inspector.Entity
+            : null;
+    }
+
+    /// <summary>
+    /// A surface edited in the Inspector and keyed, each number by the curve that writes it
+    /// (<see cref="MaterialAnimation"/>), a color whole where any channel changed: what no curve keys
+    /// is the material's own, the rest of the change.
+    /// </summary>
+    private Change? KeyedSurface(SurfaceChange change, ulong entity)
+    {
+        (MaterialSpec before, MaterialSpec after) = (change.Before.Spec, change.After.Spec);
+        List<(RecordedKey Key, int Offset, FieldKind Kind, double Was)> keys = [];
+        foreach ((string name, MaterialField field, int count, bool color) in MaterialAnimation.SurfaceValues)
+        {
+            int stride = field.Kind.SizeOf();
+            bool whole = color && Enumerable.Range(0, count).Any(part => before.Read(field, part) != after.Read(field, part));
+            for (int part = 0; part < count; part++)
+            {
+                (double was, double now) = (before.Read(field, part), after.Read(field, part));
+                if (whole || was != now)
+                {
+                    keys.Add((new RecordedKey(MaterialAnimation.FieldOf(name, count, color, part), LengthUnit.Px, (float)was, (float)now), field.Offset + (part * stride), field.Kind, was));
+                }
+            }
+        }
+
+        IReadOnlySet<string> keyed = _editor.AnimationWindow.Key(entity, [.. keys.Select(each => each.Key)]);
+        if (keyed.Count == 0)
+        {
+            return change;
+        }
+
+        // Each number keyed is as it was: what is left is the material's own.
+        MaterialSpec left = after;
+        foreach ((RecordedKey key, int offset, FieldKind kind, double was) in keys.Where(each => keyed.Contains(each.Key.Field)))
+        {
+            left = left.With(offset, kind, was);
+        }
+
+        return left.Matches(before) ? null : change with { After = change.After with { Spec = left } };
+    }
+
+    /// <summary>
+    /// A value of a game's shader edited in the Inspector and keyed, each of its numbers by the curve
+    /// that writes it, a color whole where any channel changed: what no curve keys is the material's
+    /// own, the rest of the change. A matrix is not keyed.
+    /// </summary>
+    private Change? KeyedShaderValue(ShaderValueChange change, ulong entity)
+    {
+        if (_editor.Inspector.Material?.Shaded?.ValueNamed(change.After.Name) is not { } value || !MaterialAnimation.Keys(value)
+            || change.Before.Words.Count < value.Count || change.After.Words.Count < value.Count)
+        {
+            return change;
+        }
+
+        float Number(uint word) => value.Kind switch
+        {
+            FieldKind.I32 => unchecked((int)word),
+            FieldKind.U32 => word,
+            _ => BitConverter.UInt32BitsToSingle(word),
+        };
+        bool whole = value.IsColor && !change.Before.Words.Take(value.Count).SequenceEqual(change.After.Words.Take(value.Count));
+        List<RecordedKey> keys = [.. Enumerable.Range(0, value.Count)
+            .Where(part => whole || change.Before.Words[part] != change.After.Words[part])
+            .Select(part => new RecordedKey(MaterialAnimation.FieldOf(value.Name, value.Count, value.IsColor, part), LengthUnit.Px, Number(change.Before.Words[part]), Number(change.After.Words[part])))];
+        IReadOnlySet<string> keyed = _editor.AnimationWindow.Key(entity, keys);
+        if (keyed.Count == 0)
+        {
+            return change;
+        }
+
+        // Each number keyed is as it was: what is left is the material's own.
+        uint[] left = [.. change.After.Words];
+        for (int part = 0; part < value.Count; part++)
+        {
+            if (keyed.Contains(MaterialAnimation.FieldOf(value.Name, value.Count, value.IsColor, part)))
+            {
+                left[part] = change.Before.Words[part];
+            }
+        }
+
+        return left.SequenceEqual(change.Before.Words) ? null : change with { After = change.After with { Words = left } };
     }
 
     /// <summary>

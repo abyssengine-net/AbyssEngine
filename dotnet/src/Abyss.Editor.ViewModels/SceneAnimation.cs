@@ -70,12 +70,14 @@ public static class SceneAnimation
     /// Where a clip's curve of <paramref name="field"/> goes among one object's, as Add Property and the
     /// dopesheet list them (<see cref="AnimationClipDocument.Order(Func{string, int})"/>): a UI element's
     /// and a scene object's values in their order, Position before Rotation before Scale, each by its
-    /// parts, x before y; then a game's own fields; then blend shapes' weights.
+    /// parts, x before y; then a game's own fields; then blend shapes' weights; then the values of
+    /// the material it is drawn with (<see cref="MaterialAnimation"/>).
     /// </summary>
     public static int Rank(string field)
     {
         ArgumentNullException.ThrowIfNull(field);
         return Ranks.TryGetValue(field, out int at) ? at
+            : MaterialAnimation.Split(field) is not null ? Ranks.Count + 2
             : BlendShapes.ShapeOf(field) is null ? Ranks.Count
             : Ranks.Count + 1;
     }

@@ -188,7 +188,14 @@ pub unsafe fn run(
         // SAFETY: `engine` points at the world the caller promised stays live for the loop, and
         // this closure runs on the schedule's own thread with no other reference to it alive -
         // Bevy's `&mut World` is the one below, and it is dormant for the duration of the call.
-        let stop = unsafe { with_lent_world(engine.0, world, || frame(&time)) };
+        // The engine is reached through it while lent, as the game's code reaches it, and the
+        // borrow ends at the semicolon, before the game's frame.
+        let stop = unsafe {
+            with_lent_world(engine.0, world, || {
+                (*engine.0).take_in_clip_materials();
+                frame(&time)
+            })
+        };
 
         // What the host's frame took, for the editor's Profiler.
         #[cfg(feature = "editor")]

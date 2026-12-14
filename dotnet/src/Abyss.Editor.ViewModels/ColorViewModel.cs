@@ -183,6 +183,7 @@ public sealed class ColorViewModel : ICopyable
 {
     private readonly Action<LinearColor> _set;
     private readonly Action<bool>? _held;
+    private readonly Func<bool>? _animated;
     private readonly bool _hdr;
     private LinearColor _value;
     private bool _editing;
@@ -196,7 +197,8 @@ public sealed class ColorViewModel : ICopyable
         bool hdr = false,
         bool computed = false,
         string? tooltip = null,
-        Action<bool>? held = null)
+        Action<bool>? held = null,
+        Func<bool>? animated = null)
     {
         Name = name;
         _value = value;
@@ -206,10 +208,14 @@ public sealed class ColorViewModel : ICopyable
         Computed = computed;
         Tooltip = tooltip;
         _held = held;
+        _animated = animated;
     }
 
     /// <summary>What the row is called.</summary>
     public string Name { get; }
+
+    /// <summary>Whether it shows the Animation window's clip at the playhead, not its owner's own color; see <see cref="InspectorViewModel.Animated"/>.</summary>
+    public bool Animated => _animated?.Invoke() ?? false;
 
     /// <summary>What to say when the pointer rests on its name, as a number's <see cref="FieldViewModel.Tooltip"/>.</summary>
     public string? Tooltip { get; }

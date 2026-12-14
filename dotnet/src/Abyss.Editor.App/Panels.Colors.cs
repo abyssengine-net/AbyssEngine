@@ -62,6 +62,8 @@ internal sealed partial class Panels
     /// <param name="label">What the row is called, where it is not the color's own name as words: a tuple's lone color, <c>0</c>, is Color.</param>
     private void DrawColor(ColorViewModel color, string? label = null)
     {
+        bool animated = color.Animated;
+        float from = Animated(animated);
         ImGui.PushID(color.Name);
         ImGui.BeginDisabled(color.Computed);
 
@@ -77,6 +79,8 @@ internal sealed partial class Panels
         Swatch(ImGui.GetWindowDrawList(), min, max, color.Value, color.ShowsAlpha, color.Hdr, color.Mixed);
         Tooltips.ForItem(color.Mixed ? MixedTip : Described(color.Value, color.ShowsAlpha, color.Hdr));
 
+        // The bar down the row's edge ends with the swatch, the picker under it left as it is.
+        Animated(animated, from);
         if (clicked && !color.Computed)
         {
             _picker?.Close();

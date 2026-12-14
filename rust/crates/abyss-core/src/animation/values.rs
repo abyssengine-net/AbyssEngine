@@ -240,7 +240,8 @@ pub(crate) fn find(world: &World, field: &str) -> Result<Place, String> {
 /// what is shown - the copy a UI document's canvas draws for an element of the draft, where it has
 /// one, as its sheets style it - a color's part in sRGB, an angle in degrees, and a length the
 /// layout works out read as what it was laid out at, a width or a height in pixels and anything
-/// else none. Nothing where it carries no such component.
+/// else none; a value of its material's as the material holds it ([`super::material`]). Nothing
+/// where it carries no such component, or its material no such value.
 ///
 /// # Errors
 ///
@@ -250,6 +251,13 @@ pub(crate) fn shown(
     entity: Entity,
     field: &str,
 ) -> Result<Option<(f32, LengthUnit)>, String> {
+    // A value of the material it is drawn with, as the material holds it.
+    if super::material::split(field).is_some() {
+        return Ok(
+            super::material::shown(world, entity, field).map(|value| (value, LengthUnit::Px))
+        );
+    }
+
     // One of a rotation's angles, as the inspector reads it out of the quaternion.
     if let Some(axis) = super::rotation::angle_axis(field) {
         let place = find(world, super::rotation::ROTATION)?;

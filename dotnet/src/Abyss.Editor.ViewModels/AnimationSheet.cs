@@ -165,8 +165,8 @@ public static class AnimationSheet
     /// <paramref name="sprite"/>; events and sync markers; then each element its curves write on, in
     /// the order the clip first names it - the Animator itself as <paramref name="animator"/> - each
     /// property of it a UI element's or a scene object's is a row and its parts under it, a turn keyed
-    /// as orientations a Rotation row of its angles, a game's turn as one too, under its own name, and
-    /// any other field a row of its own.
+    /// as orientations a Rotation row of its angles, a game's turn as one too, under its own name, a
+    /// value of its material last, its parts under it, and any other field a row of its own.
     /// </summary>
     /// <param name="document">The clip.</param>
     /// <param name="animator">What the Animator's own entity is called.</param>
@@ -275,6 +275,10 @@ public static class AnimationSheet
                 }
             }
 
+            // A material's values after the rest, as they are ranked (SceneAnimation.Rank): never a vector of a game's.
+            List<int> materials = [.. on.Where(at => !placed.Contains(at) && MaterialAnimation.Split(document.Curves[at].Field) is not null)];
+            placed.UnionWith(materials);
+
             // A game's vector by its name, its axes under it, as a place's are.
             List<int> left = [.. on.Where(at => !placed.Contains(at))];
             foreach ((string stem, IReadOnlyList<string> fields) in SceneAnimation.Vectors([.. left.Select(at => document.Curves[at].Field)]).Where(vector => vector.Fields.Count > 1))
@@ -294,6 +298,28 @@ public static class AnimationSheet
             // A blend shape's weight by the shape's name alone, under the node it is on.
             rows.AddRange(on.Where(at => !placed.Contains(at)).Select(at =>
                 new SheetRow(SheetRowKind.Property, $"curve:{at}", BlendShapes.ShapeOf(document.Curves[at].Field) ?? document.Curves[at].Field, 1, [at]) { Path = path }));
+
+            // A material's value by its name, Material Glow Color, its parts under it in their order: r before g.
+            foreach (IGrouping<string, int> value in materials.GroupBy(at => MaterialAnimation.Split(document.Curves[at].Field)!.Value.Value, StringComparer.Ordinal))
+            {
+                List<int> parts = [.. value.OrderBy(at => MaterialAnimation.Split(document.Curves[at].Field)!.Value.Part ?? -1)];
+                var property = new UiProperty(MaterialAnimation.Label(value.Key), MaterialAnimation.Component, [.. parts.Select(at => document.Curves[at].Field)]);
+                if (parts.Count == 1)
+                {
+                    string field = document.Curves[parts[0]].Field;
+                    string named = MaterialAnimation.Split(field)!.Value.Part is null ? property.Name : $"{property.Name} {Last(field)}";
+                    rows.Add(new SheetRow(SheetRowKind.Property, $"curve:{parts[0]}", named, 1, parts) { Path = path, Property = property });
+                    continue;
+                }
+
+                string key = $"prop:{path}:{MaterialAnimation.Component}.{value.Key}";
+                bool open = flipped.Contains(key);
+                rows.Add(new SheetRow(SheetRowKind.Property, key, property.Name, 1, parts) { Path = path, Property = property, Foldable = true, Folded = !open });
+                if (open)
+                {
+                    rows.AddRange(parts.Select(at => new SheetRow(SheetRowKind.Part, $"curve:{at}", Last(document.Curves[at].Field), 2, [at]) { Path = path, Property = property }));
+                }
+            }
         }
 
         return rows;

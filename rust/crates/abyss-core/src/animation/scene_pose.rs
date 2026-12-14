@@ -19,8 +19,18 @@
 //! field is not: the game's systems do not run while editing, so nothing draws from it. A blend
 //! shape weight is shown separately ([`crate::shapes::pose`]). During play nothing is posed: the
 //! animators the game plays are what it shows.
+//!
+//! # A material's value on the object alone
+//!
+//! A clip keying a value of the material an object is drawn with gives the object a copy of its
+//! own as the game plays ([`super::material`]), so the pose shows it on the object alone too: the
+//! object is drawn for the frame with a copy of what the scene gives it, the clip's values written
+//! into the copy, and given the scene's back as the next frame begins, as a value is. The copy is
+//! kept while the object is posed, made again from the scene's each frame, so an edit of the
+//! material is drawn under the pose; so the pose is shown before a sprite is given what it is
+//! drawn with (`crate::sprite::material::shade`).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use bevy_animation::AnimationClip;
 use bevy_asset::AssetId;
@@ -28,17 +38,26 @@ use bevy_ecs::entity::Entity;
 use bevy_ecs::resource::Resource;
 use bevy_ecs::world::World;
 
+use super::material::{self, Drawn};
 use super::rotation::{self, ClipOrientations, Turn};
 use super::{ClipCurves, under, values};
 use crate::error::{AbyssError, AbyssResult};
 
 /// The poses asked for, by the animator each is of - the clip and the time - and what the frame's
-/// poses wrote over, to put back.
+/// poses wrote over, to put back; and the copies of materials posed objects are drawn with.
 #[derive(Resource, Default)]
 pub(crate) struct ScenePoses {
     asked: HashMap<Entity, (AssetId<AnimationClip>, f32)>,
     written: Vec<(Entity, values::Place, values::Held)>,
+    /// The copy each object a pose keys a material's value of is drawn with, by the object, and
+    /// the material it is a copy of.
+    copies: HashMap<Entity, (Drawn, Drawn)>,
+    /// The material each object drawn with a copy this frame is given back.
+    drawn: Vec<(Entity, Drawn)>,
 }
+
+/// A value of a material's a pose keys: on what, which, which part of it, and what number.
+type MaterialPose = (Entity, String, Option<usize>, f32);
 
 /// Has the animator `animator` shown `time` seconds into the clip `clip` from the next frame on, as
 /// the Animation window's playhead is; asked again, moved there. Whether the clip writes anything a
@@ -92,6 +111,7 @@ pub(crate) fn show(world: &mut World) {
         return;
     };
     if playing || poses.asked.is_empty() {
+        poses.copies.clear();
         world.insert_resource(poses);
         return;
     }
@@ -99,6 +119,7 @@ pub(crate) fn show(world: &mut World) {
     let asked: Vec<(Entity, AssetId<AnimationClip>, f32)> =
         poses.asked.iter().map(|(&animator, &(clip, time))| (animator, clip, time)).collect();
     let mut places: HashMap<String, Option<values::Place>> = HashMap::new();
+    let mut keyed: Vec<MaterialPose> = Vec::new();
     for (animator, clip, time) in asked {
         let curves =
             world.get_resource::<ClipCurves>().and_then(|curves| curves.0.get(&clip).cloned());
@@ -122,6 +143,10 @@ pub(crate) fn show(world: &mut World) {
             let Some(target) = under(world, animator, &curve.path) else {
                 continue;
             };
+            if let Some((name, part)) = material::split(&curve.field) {
+                keyed.push((target, name.to_owned(), part, value));
+                continue;
+            }
             let place = places
                 .entry(curve.field.clone())
                 .or_insert_with(|| values::find(world, &curve.field).ok())
@@ -174,21 +199,77 @@ pub(crate) fn show(world: &mut World) {
             }
         }
     }
+    poses.show_materials(world, keyed);
     world.insert_resource(poses);
 }
 
+impl ScenePoses {
+    /// Draws each object `keyed` names a value of with a copy of the material the scene gives it,
+    /// the values written into the copy; forgets the copies of objects no longer posed. See the
+    /// module's notes.
+    fn show_materials(&mut self, world: &mut World, keyed: Vec<MaterialPose>) {
+        let mut posed: HashSet<Entity> = HashSet::new();
+        for (target, name, part, number) in keyed {
+            if !posed.contains(&target) {
+                // The scene's, given back as this frame began.
+                let Some(scene) = material::drawn(world, target) else {
+                    continue;
+                };
+                if scene.value(world, &name).is_none() {
+                    continue;
+                }
+                let copy = match self.copies.get(&target) {
+                    Some((of, copy)) if *of == scene && material::refresh(world, &scene, copy) => {
+                        copy.clone()
+                    }
+                    _ => {
+                        let Some(copy) = material::copy(world, &scene) else {
+                            continue;
+                        };
+                        copy
+                    }
+                };
+                material::put(world, target, &copy);
+                self.copies.insert(target, (scene.clone(), copy));
+                self.drawn.push((target, scene));
+                posed.insert(target);
+            }
+
+            let Some((_, copy)) = self.copies.get(&target) else {
+                continue;
+            };
+            let Some(value) = copy.value(world, &name) else {
+                continue;
+            };
+            let Some(now) = value
+                .read(world)
+                .and_then(|numbers| material::with_part(&value, numbers, part, number))
+            else {
+                continue;
+            };
+            value.write(world, &now);
+        }
+        self.copies.retain(|target, _| posed.contains(target));
+    }
+}
+
 /// Puts back what the last frame's poses wrote over, the last written first, so a value two wrote
-/// is what was there before either. See the module's notes.
+/// is what was there before either; and the material each object drawn with a copy was given. See
+/// the module's notes.
 pub(crate) fn release(world: &mut World) {
     let Some(mut poses) = world.get_resource_mut::<ScenePoses>() else {
         return;
     };
-    if poses.written.is_empty() {
+    if poses.written.is_empty() && poses.drawn.is_empty() {
         return;
     }
     let written = std::mem::take(&mut poses.written);
+    let drawn = std::mem::take(&mut poses.drawn);
     for (target, place, was) in written.into_iter().rev() {
         place.write(world, target, was);
+    }
+    for (target, scene) in drawn {
+        material::put(world, target, &scene);
     }
 }
 

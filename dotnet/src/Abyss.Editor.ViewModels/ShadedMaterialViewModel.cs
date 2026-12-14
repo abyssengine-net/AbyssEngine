@@ -19,6 +19,7 @@ public sealed class ShadedMaterialViewModel : IFieldOwner
 {
     private readonly InspectorViewModel _inspector;
     private readonly Func<string> _name;
+    private readonly Func<string, bool> _animates;
     private readonly ObservableCollection<FieldViewModel> _fields = [];
     private readonly Dictionary<string, FieldViewModel> _byName = [];
     private readonly Dictionary<string, ColorViewModel> _colors = [];
@@ -30,10 +31,11 @@ public sealed class ShadedMaterialViewModel : IFieldOwner
     private bool _doubleSided;
     private (AlphaKind Transparency, bool DoubleSided, int Patience)? _wantedDrawing;
 
-    internal ShadedMaterialViewModel(InspectorViewModel inspector, MaterialId id, Func<string> name)
+    internal ShadedMaterialViewModel(InspectorViewModel inspector, MaterialId id, Func<string> name, Func<string, bool> animates)
     {
         _inspector = inspector;
         _name = name;
+        _animates = animates;
         Id = id;
         Fields = new ReadOnlyObservableCollection<FieldViewModel>(_fields);
         Textures = new ReadOnlyObservableCollection<TextureViewModel>(_textures);
@@ -54,6 +56,16 @@ public sealed class ShadedMaterialViewModel : IFieldOwner
 
     /// <summary>Whether an edit is still waiting to be seen in the world.</summary>
     public bool Held => _wanted.Count > 0 || _wantedDrawing is not null;
+
+    /// <summary>
+    /// Whether a row shows the Animation window's clip at the playhead, not the material's own
+    /// value: as its material's (<see cref="MaterialViewModel.Animates"/>).
+    /// </summary>
+    /// <param name="row">The row's name: the value's.</param>
+    internal bool Animates(string row) => _animates(row);
+
+    /// <summary>The value its shader calls <paramref name="name"/>, as the last capture described it; null for none.</summary>
+    internal ShaderValue? ValueNamed(string name) => _values.FirstOrDefault(value => value.Value.Name == name)?.Value;
 
     /// <summary>The ways a material can be drawn over what is behind it, in the order the list offers them.</summary>
     public IReadOnlyList<AlphaKind> TransparencyOptions { get; } = Enum.GetValues<AlphaKind>();
@@ -239,7 +251,7 @@ public sealed class ShadedMaterialViewModel : IFieldOwner
             }
             else
             {
-                _colors[value.Name] = new ColorViewModel(value.Name, color, picked => Pick(value, picked), alpha: value.Count == 4, hdr: value.IsHdr);
+                _colors[value.Name] = new ColorViewModel(value.Name, color, picked => Pick(value, picked), alpha: value.Count == 4, hdr: value.IsHdr, animated: () => Animates(value.Name));
             }
         }
     }

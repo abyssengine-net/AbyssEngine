@@ -121,6 +121,7 @@ pub mod condition;
 pub mod controller;
 pub(crate) mod fields;
 pub mod frames;
+pub mod material;
 pub mod root;
 pub mod rotation;
 #[cfg(feature = "editor")]
@@ -648,20 +649,31 @@ impl TurnWrite {
 /// what is under it its path names: its value at the clip's time, and while clips fade, the values
 /// of those with a curve for the field weighed by how much of what is drawn each is. What the path
 /// names nothing under the animator, a field what it names does not carry, and a component the
-/// world does not describe, are left alone. One of Bevy's values no clip writes any more goes back;
-/// see the module's notes.
+/// world does not describe, are left alone. One of Bevy's values no clip writes any more goes back,
+/// as a value of a material's does; see the module's notes and [`material`].
 fn apply_curves(world: &mut World) {
     let (writes, turns) = curve_writes(world);
-    // Inited by the plugin that adds this system, so it is always there.
+    // Inited by the plugin that adds this system, so they are always there.
     let Some(mut held) = world.remove_resource::<CurvesHeld>() else {
         return;
     };
-    if writes.is_empty() && turns.is_empty() && held.held.is_empty() && held.turns.is_empty() {
+    let Some(mut materials) = world.remove_resource::<material::ClipMaterials>() else {
         world.insert_resource(held);
+        return;
+    };
+    if writes.is_empty()
+        && turns.is_empty()
+        && held.held.is_empty()
+        && held.turns.is_empty()
+        && materials.is_idle()
+    {
+        world.insert_resource(held);
+        world.insert_resource(materials);
         return;
     }
 
     let mut touched: HashSet<(Entity, String)> = HashSet::default();
+    let mut keyed: HashSet<(Entity, String)> = HashSet::default();
     for (animator, path, field, unit, value) in writes {
         let Some(target) = under(world, animator, &path) else {
             continue;
@@ -669,6 +681,12 @@ fn apply_curves(world: &mut World) {
 
         // A blend shape's weight, by its name on the mesh there: left as the clip leaves it.
         if crate::shapes::write_curve(world, target, &field, value) {
+            continue;
+        }
+
+        // A value of the material it is drawn with, into a copy of its own.
+        if let Some((name, part)) = material::split(&field) {
+            materials.write(world, &mut keyed, target, name, part, value);
             continue;
         }
 
@@ -760,7 +778,9 @@ fn apply_curves(world: &mut World) {
         }
     }
     held.turns.retain(|key, _| turned.contains(key));
+    materials.release(world, &keyed);
     world.insert_resource(held);
+    world.insert_resource(materials);
 }
 
 /// A game's turn, `Acme.Game.Gait.Aim`, as `entity` holds it: its four numbers, X, Y, Z and W; none
@@ -1235,6 +1255,7 @@ pub fn install(app: &mut App) {
     app.init_resource::<ClipCurves>();
     app.init_resource::<rotation::ClipOrientations>();
     app.init_resource::<CurvesHeld>();
+    app.init_resource::<material::ClipMaterials>();
     app.init_resource::<CurveTargets>();
     app.init_resource::<ClipMarkers>();
     app.init_resource::<ClipPaths>();
@@ -1246,10 +1267,11 @@ pub fn install(app: &mut App) {
     app.add_systems(
         PostUpdate,
         // Root motion once Bevy has moved the clips on, and before where everything is is worked
-        // out from it.
+        // out from it. The curves before the frame's asset events are sent, so a material they
+        // change is drawn so this frame (bevy_asset 0.20.1, `src/lib.rs:677-683`).
         (
             settle_events,
-            apply_curves,
+            apply_curves.before(bevy_asset::AssetEventSystems),
             frames::apply_frames,
             root::move_by_root.before(bevy_transform::TransformSystems::Propagate),
         )
@@ -1265,10 +1287,14 @@ pub fn install(app: &mut App) {
         app.init_resource::<scene_pose::ScenePoses>();
         app.add_systems(
             PostUpdate,
+            // Before a sprite is given what it is drawn with, and the assets' events, so a copy of
+            // a material it is drawn with for the frame is drawn so this frame.
             scene_pose::show
                 .in_set(AnimatorsSettled)
                 .after(root::move_by_root)
                 .before(crate::shapes::push)
+                .before(crate::sprite::material::shade)
+                .before(bevy_asset::AssetEventSystems)
                 .before(bevy_transform::TransformSystems::Propagate),
         );
         app.add_systems(bevy_app::First, scene_pose::release.before(crate::game::stepping));

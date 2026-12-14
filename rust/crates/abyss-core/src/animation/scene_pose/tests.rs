@@ -1,13 +1,15 @@
 //! The Animation window's pose on a scene's objects: drawn as the clip says at the playhead, while
 //! what the editor's frame reads is the scene as it is; moved as asked again, let go of, and none
-//! while the game plays.
+//! while the game plays; and a value of a material's shown on its object alone.
 
 use bevy_app::Update;
+use bevy_asset::Assets;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::name::Name;
 use bevy_ecs::prelude::{Query, ResMut, Resource, With};
 use bevy_math::{Quat, Vec3};
+use bevy_pbr::{MeshMaterial3d, StandardMaterial};
 use bevy_transform::components::{GlobalTransform, Transform};
 
 use crate::animation::Animator;
@@ -121,4 +123,70 @@ fn nothing_is_posed_while_the_game_plays() {
     assert_eq!(drawn(&world, lid).0, Vec3::ZERO);
     assert!(world.pose_scene(animator.to_bits(), clip, -1.0).is_err(), "no time");
     assert!(world.pose_scene(u64::MAX, clip, 0.0).is_err(), "no animator");
+}
+
+/// What the editor's frame, in `Update`, found the lid drawn with: its material's asset.
+#[derive(Resource, Default)]
+struct ReadMaterial(Option<bevy_asset::AssetId<StandardMaterial>>);
+
+/// A clip keying a value of the lid's material is shown on the lid alone: drawn with a copy holding
+/// the clip's value, the same frame after frame, while the editor's frame finds it drawn with the
+/// scene's material, which is as it was, as is everything else drawn with it. Let go of, the lid is
+/// drawn with the scene's again.
+#[test]
+fn a_materials_value_is_posed_on_its_object_alone() {
+    let root =
+        std::env::temp_dir().join(format!("abyss-scene-pose-material-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("anims")).unwrap();
+    let shine = serde_json::json!({
+        "abyssClip": 1,
+        "curves": [
+            { "path": "Lid", "field": "Material.metallic", "keys": [{ "time": 0, "value": 0 }, { "time": 1, "value": 1 }] },
+        ],
+    });
+    std::fs::write(root.join("anims/shine.anim"), shine.to_string()).unwrap();
+    let mut world = AbyssWorld::with(&WorldSetup::assets(Some(root.to_str().unwrap()))).unwrap();
+    world.set_game_mode(crate::game::GameMode::Editing).unwrap();
+    let clip = world.load_clip("anims/shine.anim").unwrap();
+    let shared = world.create_material(&crate::asset::MaterialSpec::default()).unwrap();
+    let scene = world.assets().material(shared).unwrap();
+
+    let bevy = world.bevy_world_mut();
+    bevy.init_resource::<ReadMaterial>();
+    bevy.resource_mut::<bevy_ecs::schedule::Schedules>().add_systems(
+        Update,
+        |lids: Query<&MeshMaterial3d<StandardMaterial>, With<Lid>>,
+         mut read: ResMut<ReadMaterial>| {
+            read.0 = lids.iter().next().map(|drawn| drawn.0.id());
+        },
+    );
+    let animator = bevy.spawn((Name::new("Box"), Transform::default(), Animator::default())).id();
+    let lid =
+        bevy.spawn((Name::new("Lid"), Lid, MeshMaterial3d(scene.clone()), ChildOf(animator))).id();
+    let base = bevy.spawn((Name::new("Base"), MeshMaterial3d(scene.clone()))).id();
+    let drawn_with = |world: &AbyssWorld, entity: Entity| {
+        world.bevy_world().get::<MeshMaterial3d<StandardMaterial>>(entity).unwrap().0.id()
+    };
+    let metallic = |world: &AbyssWorld, material| {
+        world.bevy_world().resource::<Assets<StandardMaterial>>().get(material).unwrap().metallic
+    };
+
+    world.pose_scene(animator.to_bits(), clip, 0.5).unwrap();
+    frame(&mut world);
+    let copy = drawn_with(&world, lid);
+    assert_ne!(copy, scene.id(), "drawn with a copy");
+    for _ in 0..3 {
+        frame(&mut world);
+        assert_eq!(drawn_with(&world, lid), copy, "the same copy");
+        assert!((metallic(&world, copy) - 0.5).abs() < 1e-4, "{}", metallic(&world, copy));
+        assert_eq!(world.bevy_world().resource::<ReadMaterial>().0, Some(scene.id()));
+        assert_eq!(metallic(&world, scene.id()), 0.0, "the scene's as it was");
+        assert_eq!(drawn_with(&world, base), scene.id());
+    }
+
+    world.end_scene_pose(animator.to_bits()).unwrap();
+    frame(&mut world);
+    frame(&mut world);
+    assert_eq!(drawn_with(&world, lid), scene.id(), "drawn with the scene's again");
 }

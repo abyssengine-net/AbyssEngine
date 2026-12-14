@@ -113,9 +113,18 @@ public sealed class MaterialViewModel : IFieldOwner
         foreach ((string name, bool hdr) in (ReadOnlySpan<(string, bool)>)[("base_color", false), ("emissive", true)])
         {
             MaterialField field = MaterialSpec.Fields.First(each => each.Name == name);
-            _colors[name] = new ColorViewModel(name, Color(_spec, field), picked => Pick(field, picked), alpha: !hdr, hdr: hdr);
+            _colors[name] = new ColorViewModel(name, Color(_spec, field), picked => Pick(field, picked), alpha: !hdr, hdr: hdr, animated: () => Animates(name));
         }
     }
+
+    /// <summary>
+    /// Whether a row shows the Animation window's clip at the playhead, not the material's own
+    /// value: <c>Material/metallic</c> among <see cref="InspectorViewModel.Animated"/>, for the
+    /// material of the entity inspected, never a material file's, which is the material itself.
+    /// </summary>
+    /// <param name="row">The row's name.</param>
+    internal bool Animates(string row) =>
+        ReferenceEquals(_inspector.Material, this) && _inspector.Animated.Contains($"{MaterialAnimation.Component}/{row}");
 
     /// <summary>Which material.</summary>
     public MaterialId Id { get; }
@@ -255,7 +264,7 @@ public sealed class MaterialViewModel : IFieldOwner
         // A material running a game's shader holds what its shader names, and no spec.
         if (material.Values is not null)
         {
-            Shaded ??= new ShadedMaterialViewModel(_inspector, Id, () => Name);
+            Shaded ??= new ShadedMaterialViewModel(_inspector, Id, () => Name, Animates);
             Shaded.Push(material);
             return;
         }

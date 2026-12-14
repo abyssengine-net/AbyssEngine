@@ -1030,6 +1030,8 @@ impl crate::world::AbyssWorld {
             // stopped first, which would go on moving the material put back.
             if let Some(copies) = &snapshot.materials {
                 crate::tween::stop_every_material(world);
+                // And what clips wrote into them, which would go back into the copies they made.
+                crate::animation::material::forget(world);
                 registry.put_back_materials(world, copies);
             }
             Ok(())

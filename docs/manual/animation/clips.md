@@ -65,6 +65,7 @@ Click **Add Property** to animate a value of the Animator's entity or an entity 
 - a sprite's **Color**, and a light's color, intensity and range
 - a number, flag or vector of your C# components, on the Animator's entity or one under it, a vector's axes as one, and a `Quaternion` as a rotation
 - a blend shape of a mesh under it (see [Keying blend shapes](../graphics/blend-shapes.md#keying-blend-shapes))
+- a value of the material it is drawn with, under **Material** (see [Material values](#material-values))
 
 The value is keyed at the playhead as it is now. Change it in its row at other moments to add keys.
 
@@ -75,6 +76,14 @@ Rotation is keyed as angles in degrees, as the Inspector shows them, so keys of 
 A `Quaternion` of your components is keyed as a rotation is: as its angles in degrees, X, Y and Z, or as quaternions. To key a 3D rotation as quaternions instead, right-click its row and choose **Quaternion**. Each key then turns to the next the shortest way, which keeps a free turn from wobbling. The rows under it show the angles at the playhead, and typing one keys the rotation there. The keys are converted: a key is made wherever any angle had one, and a turn of more than half a circle between two keys becomes the short way round. **Euler Angles** converts them back.
 
 When no clip writes a value any more, it goes back to the scene's value, or to what your code set since. A field of your C# components keeps the last value a clip wrote.
+
+### Material values
+
+A clip can key a value of the material an entity is drawn with, such as a door's glow or a sign's fade: a value of your shader, or of Bevy's own surface, such as its **Color**, **Emissive**, **Metallic** or **Tiling**. A matrix isn't keyed. Values are named as your code sets them, such as `Shaders.Glow.Speed` and `Shaders.Standard.Color`, and a color is keyed in linear values, as the material holds it.
+
+A material is shared by everything drawn with it, but a clip keys one entity. The first time a clip writes a value as the game plays, the entity gets its own copy of the material, and the clip changes only that copy. The entity keeps the copy, as one from `CopyMaterial` is kept, and `MaterialOf` gives it from the next frame. A tween of the copy wins over the clip while it runs (see [Tweens](tweens.md#materials)). The Scene view shows the clip on that entity alone too.
+
+In the Inspector, the material's values the clip keys are shown at the playhead and tinted, and changing one keys it. Changing any other value changes the material itself, for everything drawn with it.
 
 ### The dopesheet
 

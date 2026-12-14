@@ -1344,7 +1344,7 @@ internal sealed partial class Panels
         }
 
         at += font;
-        bool color = row.Property is { IsColor: true } && row.Curves.Count == 4;
+        bool color = row.Property is { IsColor: true } property && row.Curves.Count == property.Fields.Count;
         float box = row.IsCurve || row.IsAngle ? MathF.Round(font * 4.5f) : color ? ImGui.GetFrameHeight() * 1.6f : 0f;
         float named = box > 0f ? end - box - 4f : end;
         ImGui.SetCursorScreenPos(new Vector2(at, y0));
@@ -1427,14 +1427,28 @@ internal sealed partial class Panels
     {
         if (color)
         {
-            var value = new Vector4(window.ValueOf(row.Curves[0]), window.ValueOf(row.Curves[1]), window.ValueOf(row.Curves[2]), window.ValueOf(row.Curves[3]));
-            if (ImGui.ColorEdit4("##color", ref value, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel | ImGuiColorEditFlags.AlphaBar | ImGuiColorEditFlags.AlphaPreviewHalf))
+            // A material's color is keyed linear and may hold light past 1, as the material does; shown
+            // and picked as a screen shows a color, as a sprite's is keyed.
+            bool linear = row.Property?.Component == MaterialAnimation.Component;
+            bool alpha = row.Curves.Count == 4;
+            float Shown(int at) => linear && at < 3 ? (float)ColorSpace.ToSrgb(window.ValueOf(row.Curves[at])) : window.ValueOf(row.Curves[at]);
+            float Kept(float channel) => linear ? (float)ColorSpace.ToLinear(channel) : channel;
+            var value = new Vector4(Shown(0), Shown(1), Shown(2), alpha ? Shown(3) : 1f);
+            ImGuiColorEditFlags flags = ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel
+                | (alpha ? ImGuiColorEditFlags.AlphaBar | ImGuiColorEditFlags.AlphaPreviewHalf : ImGuiColorEditFlags.NoAlpha);
+            if (ImGui.ColorEdit4("##color", ref value, linear ? flags | ImGuiColorEditFlags.HDR : flags))
             {
-                window.SetValues([(row.Curves[0], value.X), (row.Curves[1], value.Y), (row.Curves[2], value.Z), (row.Curves[3], value.W)]);
+                List<(int Curve, float Value)> keyed = [(row.Curves[0], Kept(value.X)), (row.Curves[1], Kept(value.Y)), (row.Curves[2], Kept(value.Z))];
+                if (alpha)
+                {
+                    keyed.Add((row.Curves[3], value.W));
+                }
+
+                window.SetValues(keyed);
             }
 
             Placed(_animationPlaces, $"value:{row.Key}");
-            Tooltips.ForItem("Its color at the playhead: picked, its four parts are keyed there");
+            Tooltips.ForItem(alpha ? "Its color at the playhead: picked, its four parts are keyed there" : "Its color at the playhead: picked, its three parts are keyed there");
             return;
         }
 

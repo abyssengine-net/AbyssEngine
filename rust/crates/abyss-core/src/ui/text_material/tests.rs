@@ -101,6 +101,7 @@ fn material(kind: ShaderKind) -> ShaderMaterial {
         alpha: AlphaKind::Opaque,
         double_sided: false,
         default_prepass: None,
+        params: Default::default(),
     }
 }
 
