@@ -795,6 +795,14 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     private unsafe void Grounded(World world, in Physics3DSettings settings, ulong entity, Pose3D placed)
     {
         _seen.Add(entity);
+
+        // A character whose Rigidbody 3D was taken off: let go of, as its character would go on moving it, and ground
+        // made in its place.
+        if (_bodies.TryGetValue(entity, out Body? character) && character.Character != 0)
+        {
+            Forget(character);
+        }
+
         var held = new BodySettings(BodyType3D.Static, 1f, 1f, 0f, 0f, Freeze3D.None, false, false);
         List<ShapeSpec3D> made = Resolved(world, settings, entity, out List<ShapeSpec3D> triggers);
         Body body = Made(entity, held, placed, made, out bool fresh);

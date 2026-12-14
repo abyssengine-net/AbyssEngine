@@ -403,6 +403,29 @@ public sealed partial class Physics3DTests
         Assert.InRange(Y(person), 0.1f + Standing - 0.03f, 0.1f + Standing + 0.03f);
     }
 
+    /// <summary>
+    /// A walking character whose Rigidbody 3D is taken off is ground, as any collider with none: it walks no further,
+    /// and a ray finds it where its Transform puts it.
+    /// </summary>
+    [Fact]
+    public void ACharacterWithNoRigidbodyIsGround()
+    {
+        Ground(Vector3.Zero, new Vector3(40f, 0.2f, 40f));
+        ulong person = Character(new Vector3(0f, 0.1f + Standing, 0f));
+        Run(10);
+        Write(person, Body(person) with { LinearVelocity = new Vector3(2f, 0f, 0f) });
+        Run(10);
+        _world.RemoveComponent(person, _rigidbody.Id);
+        Transform put = _world.ReadTransform(person)!.Value;
+        put.TranslationX = 5f;
+        _world.WriteTransform(person, put);
+        Run(30);
+
+        Assert.Equal(5f, X(person));
+        Assert.Equal(person, _physics.Raycast(new Vector3(5f, 5f, 0f), -Vector3.UnitY)?.Entity);
+        Assert.NotEqual(person, _physics.Raycast(new Vector3(1f, 5f, 0f), -Vector3.UnitY)?.Entity);
+    }
+
     /// <summary>A character walking off a step no deeper than its Snap To Ground stays on the ground, at every step of the way; one deeper it falls from.</summary>
     [Fact]
     public void ACharacterWalkingDownAStepKeepsToTheGround()
