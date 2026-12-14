@@ -3245,6 +3245,37 @@ mod controls {
         assert_eq!(has_focus(&world), Some(menu.volume));
     }
 
+    /// Tab pressed with only a HUD shown - a game's own Tab, for its scoreboard - goes nowhere and
+    /// says nothing: Bevy's Tab warns that it found nowhere to go, which the log does not keep.
+    #[test]
+    fn tab_with_nothing_to_focus_says_nothing() {
+        crate::log::install();
+        let mut abyss = world();
+        abyss.app_mut().unwrap().add_plugins(bevy_camera::CameraPlugin);
+        let bevy = abyss.bevy_world_mut();
+        bevy.resource_mut::<InputActions>().use_set(actions());
+        bevy.spawn((bevy_window::Window::default(), bevy_window::PrimaryWindow));
+        bevy.spawn((Camera2d, Camera::default()));
+        let hud = bevy.spawn(Node::default()).id();
+        bevy.spawn((Node::default(), bevy_ui::widget::Text::new("100"), ChildOf(hud)));
+        let owner = bevy.spawn(UiDocument { document: [3, 3], ..UiDocument::default() }).id();
+        show(bevy, hud, owner).unwrap();
+        frames(&mut abyss, 3);
+
+        let from = crate::log::latest();
+        tap(&mut abyss, Key::Tab);
+
+        let mut said = Vec::new();
+        let mut after = from;
+        while let Some((next, target, message)) = crate::log::read_after(after, |entry, _| {
+            (entry.sequence, entry.target.clone(), entry.message.clone())
+        }) {
+            after = next;
+            said.push((target, message));
+        }
+        assert!(!said.iter().any(|(target, _)| target.starts_with("bevy_input_focus")), "{said:?}");
+    }
+
     /// The focus is let go of while the game has no keyboard, and no key reaches what had it, Tab
     /// included; it is given back as the game has the keyboard again.
     #[test]

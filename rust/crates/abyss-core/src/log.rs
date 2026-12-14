@@ -18,8 +18,8 @@
 //!
 //! - Bevy's default filter (`bevy_log::DEFAULT_FILTER`, `src/lib.rs:278`) at `info`, with
 //!   `RUST_LOG` read as the plugin reads it (`src/lib.rs:422-447`): wgpu only at error, naga from
-//!   warnings up, and `bevy_winit`'s warnings about already-closed windows left out, the engine's
-//!   one addition ([`QUIET_WINDOWS`]).
+//!   warnings up; and the engine's additions, `bevy_winit`'s warnings about already-closed windows
+//!   ([`QUIET_WINDOWS`]) and Bevy's Tab's about nowhere to go ([`QUIET_TABS`]) left out.
 //! - The same standard-error line the plugin prints, so a game run from a terminal prints what a
 //!   Bevy game prints.
 //! - The `log` bridge, which `try_init` installs alongside the subscriber (tracing-subscriber
@@ -358,14 +358,14 @@ pub fn install() -> Capture {
     })
 }
 
-/// Bevy's default filter at `info`, and [`QUIET_WINDOWS`], [`QUIET_ANDROID`] and [`QUIET_IOS`],
-/// with `RUST_LOG` on top.
+/// Bevy's default filter at `info`, and [`QUIET_WINDOWS`], [`QUIET_TABS`], [`QUIET_ANDROID`] and
+/// [`QUIET_IOS`], with `RUST_LOG` on top.
 ///
 /// The same as `LogPlugin` builds (bevy_log 0.20.1, `src/lib.rs:422-447`), down to falling back
 /// to the defaults alone when `RUST_LOG` does not parse rather than to some of it.
 fn filter() -> EnvFilter {
     let defaults = EnvFilter::builder().parse_lossy(format!(
-        "{},{},{QUIET_WINDOWS}{QUIET_ANDROID}{QUIET_IOS}",
+        "{},{},{QUIET_WINDOWS}{QUIET_TABS}{QUIET_ANDROID}{QUIET_IOS}",
         Level::INFO,
         bevy_log::DEFAULT_FILTER
     ));
@@ -395,6 +395,17 @@ fn filter() -> EnvFilter {
 /// `RUST_LOG=bevy_winit::state=warn,bevy_winit::system=info` brings the rest back. Bevy's own
 /// filter keeps wgpu out of the way the same way.
 const QUIET_WINDOWS: &str = "bevy_winit::state=error,bevy_winit::system=warn";
+
+/// Bevy's Tab from errors up, and not its warnings.
+///
+/// Its window observer warns of every Tab that finds nowhere to go (bevy_input_focus 0.20.1,
+/// `src/tab_navigation.rs:455-456`), its module's only warning: with no document shown, or none
+/// with an element Tab can reach - a game playing with only its HUD up, Tab its scoreboard or its
+/// inventory - each press put `Tab navigation error: No focusable entities found` in the Logs
+/// panel. Its other causes are a focused element outside every tab group or one its group no longer
+/// lists, which the engine's documents never leave, as each root is a group
+/// (`ui/navigation.rs`). `RUST_LOG=bevy_input_focus::tab_navigation=warn` brings them back.
+const QUIET_TABS: &str = ",bevy_input_focus::tab_navigation=error";
 
 /// On Android, winit's Android events from errors up, and not its warnings.
 ///
