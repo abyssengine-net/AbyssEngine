@@ -134,6 +134,23 @@ A player's game also sends each step's input to the server. The server writes it
 
 An input holds what the player did, not what came of it: a direction and a button, not a position. It is at most 256 bytes, and like a message it holds values only: the build warns of a field holding a number that means something only in this copy of the game (`ABYSS077`). An `EntityRef` in an input, such as the target a player aims at, names on the server the server's entity of the copy it named, and nothing where that entity is not networked.
 
+The server writes a player's input into an entity it gave them a moment ago, which their game does not have yet: those steps' inputs were made for the entity before, such as a fighter that went down, and would turn the new one the way the old one looked. Where that matters, name in the input the entity it is meant for, once the player's game has it, and leave an entity alone in a step whose input names another:
+
+```csharp
+[AbyssComponent, NetInput]
+public partial struct Controls
+{
+    public EntityRef Fighter;   // set once this player's game has its fighter
+    public float Yaw;
+}
+
+// In the fixed system: controls meant for another fighter leave this one as it was spawned.
+if (controls[i].Fighter.Entity != entities[i])
+{
+    continue;
+}
+```
+
 ## Predicted movement
 
 A character the server moves is fair to everyone, but its player sees what they press a round trip late. Set **Movement** to **Predicted** on the prefab's **Networked**, and mark the fixed systems that move it `Predicted`. The owner's game then moves its own copy at once, by its own input, and the server moves the real one by the same input a little later:
