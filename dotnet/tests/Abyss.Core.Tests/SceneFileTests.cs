@@ -10,6 +10,10 @@ public struct Bare
     public int Count;
 }
 
+/// <summary>A component a game marks entities with that holds nothing: a spawn point, say.</summary>
+[AbyssComponent]
+public partial struct Waypoint;
+
 /// <summary>
 /// A world written to a file, and the file built back into a world.
 /// </summary>
@@ -417,7 +421,9 @@ public sealed class SceneFileTests
         Archetype node = source.CreateArchetype(transform.Id, bare.Id);
 
         CommandBuffer commands = source.CreateCommandBuffer();
-        ulong[] entities = commands.Spawn(node, 3).Entities.ToArray();
+        SpawnBatch batch = commands.Spawn(node, 3);
+        batch.GetSpan<Bare>(1).Fill(new Bare { Count = 7 });
+        ulong[] entities = batch.Entities.ToArray();
         source.Apply(commands);
 
         SceneCapture captured = SceneFile.Capture(source, entities);
@@ -427,6 +433,52 @@ public sealed class SceneFileTests
             candidate => candidate.Contains("Bare", StringComparison.Ordinal));
 
         Assert.Contains("(x3)", note, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A component that describes no fields is saved by its name, so a load puts it back: a game's
+    /// marker - a spawn point - quietly, its presence being all it holds; and one holding bytes
+    /// nobody can name with a note, where they are not what a load gives it.
+    /// </summary>
+    [Fact]
+    public void AComponentThatDescribesNoFieldsIsSavedByItsName()
+    {
+        string first;
+        using (World source = World.Create())
+        {
+            ComponentType<Transform> transform = source.Transform();
+            ComponentType<Waypoint> waypoint = Waypoint.Register(source);
+            ComponentType<Bare> bare = source.RegisterComponent<Bare>("Bare");
+
+            CommandBuffer commands = source.CreateCommandBuffer();
+            ulong[] marked = commands.Spawn(source.CreateArchetype(transform.Id, waypoint.Id), 2).Entities.ToArray();
+            ulong[] plain = commands.Spawn(source.CreateArchetype(transform.Id, bare.Id), 1).Entities.ToArray();
+            SpawnBatch counted = commands.Spawn(source.CreateArchetype(transform.Id, bare.Id), 1);
+            counted.GetSpan<Bare>(1)[0].Count = 7;
+            ulong[] held = counted.Entities.ToArray();
+            source.Apply(commands);
+
+            SceneCapture quiet = SceneFile.Capture(source, [.. marked, .. plain]);
+            Assert.Empty(quiet.Notes);
+            first = SceneJson.ToJson(quiet.Document);
+
+            SceneCapture lost = SceneFile.Capture(source, held);
+            Assert.Contains(lost.Notes, note => note.Contains("Bare", StringComparison.Ordinal));
+            Assert.Contains(Assert.Single(lost.Document.Entities).Components, component => component.Name == "Bare");
+        }
+
+        using World target = World.Create();
+        target.Transform();
+        ComponentType<Waypoint> again = Waypoint.Register(target);
+        ComponentType<Bare> bareAgain = target.RegisterComponent<Bare>("Bare");
+
+        SceneLoad load = SceneFile.Apply(target, SceneJson.Parse(first));
+
+        Assert.Empty(load.Notes);
+        Assert.Equal(3, load.Entities.Count);
+        Assert.Equal(2, load.Entities.Count(entity => target.ComponentsOf(entity).Contains(again.Id)));
+        Assert.Single(load.Entities, entity => target.ComponentsOf(entity).Contains(bareAgain.Id));
+        Assert.Equal(first, SceneJson.ToJson(SceneFile.Capture(target, [.. load.Entities]).Document));
     }
 
     /// <summary>A mesh crosses as a name and a material crosses as its values.</summary>

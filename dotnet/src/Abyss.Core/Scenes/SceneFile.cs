@@ -1079,7 +1079,15 @@ public static partial class SceneFile
             }
             else if (layout is null || layout.Fields.Count == 0)
             {
-                notes.Add($"'{name}' describes no fields, so what it holds was not saved");
+                // A game's marker - a spawn point - describes no fields and holds nothing, its presence
+                // being all of it, so it is listed by name and a load adds it with its start. Bytes that
+                // are not that start are what is lost, and only then is there something to say.
+                described.Add(new SceneComponent { Name = name });
+                if (!HoldsItsStart(world, entity, id))
+                {
+                    notes.Add($"'{name}' describes no fields, so what it holds was not saved: a load gives it its start");
+                }
+
                 continue;
             }
 
@@ -1169,6 +1177,22 @@ public static partial class SceneFile
         }
 
         return new Description(described, implied, same, differences, whole);
+    }
+
+    /// <summary>
+    /// Whether an entity's component holds just the bytes a load gives a new one of it - its start - so
+    /// listing it by name loses nothing.
+    /// </summary>
+    private static bool HoldsItsStart(World world, ulong entity, ComponentId id)
+    {
+        byte[] start = world.StartOf(id);
+        if (start.Length == 0)
+        {
+            return true;
+        }
+
+        var bytes = new byte[start.Length];
+        return world.ReadComponent(entity, id, bytes) == bytes.Length && bytes.AsSpan().SequenceEqual(start);
     }
 
     /// <summary>
