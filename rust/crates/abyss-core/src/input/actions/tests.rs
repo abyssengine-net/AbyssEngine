@@ -500,6 +500,39 @@ fn the_mouse_moving_up_is_positive_and_a_binding_turns_and_scales_it() {
     assert_eq!((states[1].x, states[1].y), (-2.0, -1.0));
 }
 
+/// An action is an amount on the frames the mouse moved it, and not where a stick did, as a view
+/// turned by the one turns by it and by the other at a speed; a step reads the mouse's amounts
+/// summed as one.
+#[test]
+fn an_action_is_an_amount_where_the_mouse_moved_it() {
+    let mut actions = using(only(
+        "Vector2",
+        vec![bind(json!({"mouse": "Motion"})), bind(json!({"stick": "Right", "deadzone": 0.0}))],
+    ));
+    let amount = |state: ActionState| state.flags & action_flags::AMOUNT != 0;
+    let stick = |x: f32| pads(vec![pad(&[], &[(PadAxis::RightStickX, x)])]);
+
+    let moved = Devices { motion: Vec2::new(4.0, 0.0), ..Devices::default() };
+    assert!(amount(step(&mut actions, &moved)[0]), "the mouse moved it");
+
+    let pushed = step(&mut actions, &stick(0.5))[0];
+    assert_eq!((pushed.x, amount(pushed)), (0.5, false), "a stick is where it is");
+
+    let mut both = stick(0.9);
+    both.motion = Vec2::new(0.3, 0.0);
+    let both = step(&mut actions, &both)[0];
+    assert_eq!((both.x, amount(both)), (0.9, false), "the stick is the stronger");
+
+    stepped(&mut actions);
+    step(&mut actions, &moved);
+    step(&mut actions, &moved);
+    let summed = stepped(&mut actions)[0];
+    assert_eq!((summed.x, amount(summed)), (8.0, true), "two frames' amounts, as one");
+    step(&mut actions, &Devices::default());
+    let still = stepped(&mut actions)[0];
+    assert_eq!((still.x, amount(still)), (0.0, false), "nothing moved since");
+}
+
 #[test]
 fn the_cursor_s_position_is_where_it_is_in_the_window() {
     let mut actions = using(only("Vector2", vec![bind(json!({"mouse": "Position"}))]));

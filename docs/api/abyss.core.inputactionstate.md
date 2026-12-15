@@ -54,6 +54,14 @@ public bool Released { get; }
 
 Whether it went from held to not held this frame; in a fixed step, since the step before.
 
+### IsAmount
+
+```csharp
+public bool IsAmount { get; }
+```
+
+Whether its value is an amount, how far the mouse moved or its wheel turned this frame (in a fixed step, since the step before), not a position such as a stick's: a view turned by it turns by the amount, and by a stick's value times the frame's seconds.
+
 ### HeldFor
 
 ```csharp

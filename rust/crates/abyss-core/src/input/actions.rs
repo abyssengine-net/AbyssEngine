@@ -837,6 +837,10 @@ pub mod action_flags {
     pub const PRESSED: u32 = 1 << 1;
     /// It went from held to not held this frame.
     pub const RELEASED: u32 = 1 << 2;
+    /// Its value is an amount, how far the mouse moved or its wheel turned this frame (in a fixed
+    /// step, since the step before), not a position such as a stick's: code turning a view by it
+    /// turns by the amount, and by a stick's value times the frame's seconds.
+    pub const AMOUNT: u32 = 1 << 3;
 }
 
 /// One action of one player's, this frame.
@@ -1067,9 +1071,13 @@ impl PlayerState {
         {
             let since = core::mem::take(since);
             let now = Vec2::new(state.x, state.y);
-            let value = if amount || now == Vec2::ZERO { since.moved } else { now };
+            let summed = amount || now == Vec2::ZERO;
+            let value = if summed { since.moved } else { now };
             let held = state.flags & action_flags::HELD != 0;
             let mut flags = if held { action_flags::HELD } else { 0 };
+            if summed && value != Vec2::ZERO {
+                flags |= action_flags::AMOUNT;
+            }
             if since.pressed {
                 flags |= action_flags::PRESSED;
             }
@@ -1164,6 +1172,9 @@ impl PlayerState {
                         held = false;
                     }
                     self.states[index] = next(self.states[index], value, held, delta);
+                    if amount {
+                        self.states[index].flags |= action_flags::AMOUNT;
+                    }
                 }
             }
             // Claimed after the level is read, so maps of one priority share.

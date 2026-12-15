@@ -177,6 +177,9 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     // And Camera Follow 2D and Camera Bounds 2D, which a world with no renderer holds and saves as
     // a drawn one does; see `crate::camera_follow`.
     crate::camera_follow::install(app);
+    // And the Camera Director, its shots and what makes their poses, which a world with no
+    // renderer holds and saves as a drawn one does; see `crate::camera_shots`.
+    crate::camera_shots::install(app);
     // Bevy's UI, which a world with no renderer lays out and hits as a drawn one does; see
     // `crate::ui`. A game built without the interface has none.
     #[cfg(feature = "ui")]
@@ -384,6 +387,8 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // What moves a following camera after its target, and shakes a camera; see
     // `crate::camera_follow`.
     crate::camera_follow::install_rendering(app);
+    // What puts a directed camera at its live shot; see `crate::camera_shots`.
+    crate::camera_shots::install_rendering(app);
     // What draws a game's interface, in the camera each document is drawn by; see `crate::ui`.
     #[cfg(feature = "ui")]
     crate::ui::install_rendering(app);

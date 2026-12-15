@@ -2133,6 +2133,12 @@
           "summary": "What Log.Info and its neighbors are given in place of a string: an interpolated string's pieces, written into a buffer it borrows as the compiler hands them over, so a message makes no garbage."
         },
         {
+          "page": "abyss.core.lookangles",
+          "title": "LookAngles",
+          "kind": "Record struct",
+          "summary": "Which way a view looks, in degrees, as a Look Control holds it."
+        },
+        {
           "page": "abyss.core.loops",
           "title": "Loops",
           "kind": "Class",
@@ -3894,7 +3900,7 @@
           "page": "abyss.core.worldcameras",
           "title": "WorldCameras",
           "kind": "Struct",
-          "summary": "Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam, or drawing into a render texture."
+          "summary": "Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam, turned to face the way a player spawned, or drawing into a render texture."
         },
         {
           "page": "abyss.core.worldlights2d",

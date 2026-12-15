@@ -57,6 +57,7 @@
           "title": "Graphics",
           "pages": [
             { "path": "graphics/cameras", "title": "Cameras" },
+            { "path": "graphics/camera-shots", "title": "Camera shots" },
             { "path": "graphics/lights", "title": "Lights" },
             { "path": "graphics/meshes-and-materials", "title": "Meshes and materials" },
             { "path": "graphics/textures", "title": "Textures" },

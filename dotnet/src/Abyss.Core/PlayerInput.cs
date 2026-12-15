@@ -36,6 +36,13 @@ public readonly struct InputActionState
     /// <summary>Whether it went from held to not held this frame; in a fixed step, since the step before.</summary>
     public bool Released => (_flags & 4) != 0;
 
+    /// <summary>
+    /// Whether its value is an amount, how far the mouse moved or its wheel turned this frame (in a fixed step, since the
+    /// step before), not a position such as a stick's: a view turned by it turns by the amount, and by a stick's value
+    /// times the frame's seconds.
+    /// </summary>
+    public bool IsAmount => (_flags & 8) != 0;
+
     /// <summary>Seconds since it was pressed, by the game's clock: zero the frame it is pressed, and on the frame it is let go, how long it was held.</summary>
     public float HeldFor => _heldFor;
 

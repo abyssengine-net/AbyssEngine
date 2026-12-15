@@ -4,7 +4,7 @@ A camera is an entity that draws the scene from where it is. A sky, fog and effe
 
 ## Make a camera
 
-Choose **Entity ▸ Camera**, then **Camera** for a 3D perspective camera that looks along its −Z, or **Camera 2D** for a 2D orthographic camera that shows ten units from bottom to top. A scene made from the **Basic** or **2D** template already has a **Main Camera**. For **Camera Bounds 2D** and following cameras, see [2D cameras](../2d/cameras-2d.md).
+Choose **Entity ▸ Camera**, then **Camera** for a 3D perspective camera that looks along its −Z, or **Camera 2D** for a 2D orthographic camera that shows ten units from bottom to top. A scene made from the **Basic** or **2D** template already has a **Main Camera**. For a first-person view and cameras that move between shots, see [Camera shots](camera-shots.md). For **Camera Bounds 2D** and following cameras, see [2D cameras](../2d/cameras-2d.md).
 
 To make an existing entity a camera, choose **Add Component ▸ Camera** or **Camera 2D**. An entity can only be one camera.
 
@@ -235,10 +235,10 @@ schedule.AddFlow("Weather", async flow =>
 
 ### Shake a camera
 
-`world.Cameras.Shake` shakes a camera along world X and Y, so it suits a 2D camera or a 3D one looking along Z:
+`world.Cameras.Shake` shakes a perspective camera by turning it up to `strength` degrees and moving it a little, and an orthographic one by up to `strength` units along world X and Y. It fades out over `seconds`:
 
 ```csharp
-world.Cameras.Shake(camera, strength: 0.3f, seconds: 0.3f);
+world.Cameras.Shake(camera, strength: 2f, seconds: 0.3f);
 ```
 
 ### What is under the pointer
@@ -258,6 +258,7 @@ if (context.Input.Pointer is Vector2 pointer
 
 ## See also
 
+- [Camera shots](camera-shots.md)
 - [Lights](lights.md)
 - [Textures](textures.md)
 - [Render textures](render-textures.md)

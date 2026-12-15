@@ -68,6 +68,7 @@ The build generates `Actions` from `settings/input.json`, with a field for each 
 | `HeldFor(action, seconds)` | True on the frame a hold reaches `seconds`. |
 | `Tapped(action, within)` | True on release after a hold of `within` seconds or less, 0.2 by default. |
 | `Pointer` | The mouse position over the game, in logical pixels from the top left, or null. Only player 0 has one. |
+| `State(action)` | All of these at once. Its `IsAmount` is true when the value is how far the mouse moved, not a position such as a stick's, so turn a view by the value itself, and by a stick's times `DeltaTime`. |
 
 Pass `Pointer` to a camera's `ScreenRay` (see [What is under the pointer](../graphics/cameras.md#what-is-under-the-pointer)). Naming an action that doesn't exist throws, and so does a name two maps share.
 

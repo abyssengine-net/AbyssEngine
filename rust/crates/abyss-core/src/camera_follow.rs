@@ -28,12 +28,16 @@
 //!
 //! [`shake`] moves any camera around its position by up to its strength, less as the shake fades
 //! over its seconds, by the square of what remains; a stronger shake replaces a weaker one. On a
-//! Pixel Perfect Camera it moves by whole art pixels.
+//! Pixel Perfect Camera it moves by whole art pixels. A camera with a perspective projection, a 3D
+//! one, is turned instead about its own axes by up to its strength in degrees, half that about the
+//! way it looks, and moved by up to a fiftieth of it in units along its own axes.
 //!
 //! # When
 //!
 //! After Bevy has propagated transforms (`TransformSystems::Propagate`), before Parallax 2D reads
-//! the camera's position and a Pixel Perfect Camera places its texture ([`CameraFollowSystems`]).
+//! the camera's position and a Pixel Perfect Camera places its texture ([`CameraFollowSystems`]);
+//! after a Camera Director puts its camera at its shot (`crate::camera_shots`), so a shake moves
+//! the camera from there.
 //! The camera is moved as game code would move it, in its `Transform`, and where it is drawn this
 //! frame (`GlobalTransform`). While the editor is not playing nothing moves, so the Scene panel
 //! shows the camera where it was placed; when play starts the camera jumps to its aim. Each
@@ -47,7 +51,7 @@ use bevy_ecs::entity::EntityHashMap;
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::SystemSet;
-use bevy_math::{Rect, Vec2, Vec3};
+use bevy_math::{EulerRot, Quat, Rect, Vec2, Vec3};
 use bevy_reflect::Reflect;
 use bevy_reflect::std_traits::ReflectDefault;
 use bevy_time::Time;
@@ -72,6 +76,9 @@ const MOVING_SPEED: f32 = 0.1;
 
 /// How long the lead takes to turn round, in seconds: most of the way in three times this.
 const LEAD_SECONDS: f32 = 0.2;
+
+/// How far a 3D camera's shake moves it, in units, for each degree it turns it.
+const SHAKE_UNITS_A_DEGREE: f32 = 0.02;
 
 /// A camera following an entity through a level while the game plays; see the module's notes.
 #[derive(Component, Reflect, Clone, Copy, Debug, PartialEq)]
@@ -180,14 +187,18 @@ struct Following {
 /// One camera shaking.
 #[derive(Clone, Copy, Debug, Default)]
 struct Shaking {
-    /// How far it moves at most as it starts, in units.
+    /// How far it moves at most as it starts, in units; a 3D camera's, how far it turns, in
+    /// degrees.
     strength: f32,
     /// How long it lasts, in seconds.
     seconds: f32,
     /// How long it has gone on, in seconds.
     gone: f32,
-    /// How far it moved the camera last, which is taken away again first.
-    offset: Vec2,
+    /// How far it moved the camera last in the world, which is taken away again first.
+    offset: Vec3,
+    /// How far it turned the camera last, about the camera's own axes, which is taken away again
+    /// first.
+    turn: Quat,
 }
 
 impl Shaking {
@@ -218,8 +229,9 @@ pub(crate) fn install_rendering(app: &mut App) {
     app.add_systems(PostUpdate, follow.in_set(CameraFollowSystems));
 }
 
-/// Shakes `camera` as far as `strength` units at most, fading over `seconds`; a stronger shake than
-/// the one going on takes over from it, and a weaker one does nothing. See the module's notes.
+/// Shakes `camera` as far as `strength` units at most, or a 3D one by as many degrees, fading over
+/// `seconds`; a stronger shake than the one going on takes over from it, and a weaker one does
+/// nothing. See the module's notes.
 ///
 /// # Errors
 ///
@@ -249,7 +261,7 @@ pub fn shake(world: &mut World, camera: Entity, strength: f32, seconds: f32) -> 
     let mut cameras = world.get_resource_or_init::<FollowedCameras>();
     let shaking = cameras.shaking.entry(camera).or_default();
     if strength >= shaking.reach() {
-        *shaking = Shaking { strength, seconds, gone: 0.0, offset: shaking.offset };
+        *shaking = Shaking { strength, seconds, gone: 0.0, ..*shaking };
     }
     Ok(())
 }
@@ -310,7 +322,7 @@ fn area(rect: Rect) -> f32 {
 
 /// How much of the way to its aim something catching up in `seconds` goes in `dt`: most of it in
 /// that time, all of it at once for none.
-fn caught_up(dt: f32, seconds: f32) -> f32 {
+pub(crate) fn caught_up(dt: f32, seconds: f32) -> f32 {
     if seconds > 0.0 && seconds.is_finite() { 1.0 - (-3.0 * dt / seconds).exp() } else { 1.0 }
 }
 
@@ -320,6 +332,16 @@ fn wobble(gone: f32, reach: f32) -> Vec2 {
     let across = 0.6 * (gone * 41.3).sin() + 0.4 * (gone * 23.7 + 1.3).sin();
     let up = 0.6 * (gone * 37.1 + 2.1).sin() + 0.4 * (gone * 29.3 + 0.7).sin();
     Vec2::new(across, up).clamp_length_max(1.0) * reach
+}
+
+/// How a 3D camera trembles at `gone` seconds into a shake, each way from -1 to 1: smooth, and
+/// differently about each axis; `phase` seconds on, another way.
+fn tremble(gone: f32, phase: f32) -> Vec3 {
+    let at = gone + phase;
+    let x = 0.6 * (at * 41.3).sin() + 0.4 * (at * 23.7 + 1.3).sin();
+    let y = 0.6 * (at * 37.1 + 2.1).sin() + 0.4 * (at * 29.3 + 0.7).sin();
+    let z = 0.6 * (at * 31.9 + 4.2).sin() + 0.4 * (at * 19.1 + 2.9).sin();
+    Vec3::new(x, y, z).clamp_length_max(1.0)
 }
 
 /// Moves each following camera after its target and each shaken one about where it is, while the
@@ -420,36 +442,59 @@ pub fn follow(world: &mut World) {
         moved.push(camera);
     }
 
-    // Shaken about where each is now: where it follows, or where it was less the last shake.
+    // Shaken about where each is now: where it follows or its director put it, or where it was
+    // less the last shake.
     let shaken: Vec<Entity> = cameras.shaking.keys().copied().collect();
     for camera in shaken {
         let Some(mut shaking) = cameras.shaking.get(&camera).copied() else {
             continue;
         };
-        let Some(global) = world.get::<GlobalTransform>(camera) else {
+        let Some(global) = world.get::<GlobalTransform>(camera).copied() else {
             continue;
         };
-        let base = if moved.contains(&camera) {
-            global.translation().truncate()
-        } else {
-            global.translation().truncate() - shaking.offset
-        };
+        let placed = moved.contains(&camera)
+            || world
+                .get_resource::<crate::camera_shots::DirectedCameras>()
+                .is_some_and(|directed| directed.placed(camera));
+        let (_, turn, at) = global.to_scale_rotation_translation();
+        let (base_at, base_turn) =
+            if placed { (at, turn) } else { (at - shaking.offset, turn * shaking.turn.inverse()) };
 
         shaking.gone += dt;
-        let mut offset = wobble(shaking.gone, shaking.reach());
-        if let Some(per_unit) = world
-            .get::<crate::pixel_camera::PixelPerfectCamera>(camera)
-            .map(|pixel| pixel.pixels_per_unit)
-            .filter(|per_unit| per_unit.is_finite() && *per_unit > 0.0)
-        {
-            offset = (offset * per_unit).round() / per_unit;
+        let reach = shaking.reach();
+        if matches!(world.get::<Projection>(camera), Some(Projection::Perspective(_))) {
+            let angles = tremble(shaking.gone, 0.0) * reach;
+            shaking.turn = Quat::from_euler(
+                EulerRot::YXZ,
+                angles.x.to_radians(),
+                angles.y.to_radians(),
+                (angles.z / 2.0).to_radians(),
+            );
+            shaking.offset =
+                base_turn * (tremble(shaking.gone, 5.0) * reach * SHAKE_UNITS_A_DEGREE);
+            crate::camera_shots::place(
+                world,
+                camera,
+                base_at + shaking.offset,
+                base_turn * shaking.turn,
+            );
+        } else {
+            let mut offset = wobble(shaking.gone, reach);
+            if let Some(per_unit) = world
+                .get::<crate::pixel_camera::PixelPerfectCamera>(camera)
+                .map(|pixel| pixel.pixels_per_unit)
+                .filter(|per_unit| per_unit.is_finite() && *per_unit > 0.0)
+            {
+                offset = (offset * per_unit).round() / per_unit;
+            }
+            place(world, camera, base_at.truncate() + offset);
+            shaking.offset = offset.extend(0.0);
+            shaking.turn = Quat::IDENTITY;
         }
-        place(world, camera, base + offset);
 
         if shaking.gone >= shaking.seconds {
             cameras.shaking.remove(&camera);
         } else {
-            shaking.offset = offset;
             cameras.shaking.insert(camera, shaking);
         }
     }

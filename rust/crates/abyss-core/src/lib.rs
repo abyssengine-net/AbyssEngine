@@ -56,6 +56,7 @@ pub mod asset;
 pub mod audio;
 pub mod borrow;
 pub mod camera_follow;
+pub mod camera_shots;
 #[cfg(feature = "editor")]
 pub mod capture;
 pub mod caught;

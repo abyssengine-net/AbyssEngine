@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam, or drawing into a render texture.
+Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam, turned to face the way a player spawned, or drawing into a render texture.
 
 ```csharp
 public readonly struct WorldCameras
@@ -10,7 +10,7 @@ public readonly struct WorldCameras
 
 ## Remarks
 
-A camera with a Camera Follow 2D follows its Target while the game plays, kept inside the Camera Bounds 2D box the target is in; a shake moves it about where it follows. See `abyss_core::camera_follow`.
+A camera with a Camera Follow 2D follows its Target while the game plays, kept inside the Camera Bounds 2D box the target is in; a shake moves it about where it follows. See `abyss_core::camera_follow`. A camera with a Camera Director shows the live Camera Shot, at a First Person target's eyes, turned by its Look Control or toward a Look At Target; a shake moves it about where its shot puts it. See `abyss_core::camera_shots`.
 
 ## Constructors
 
@@ -20,13 +20,13 @@ A camera with a Camera Follow 2D follows its Target while the game plays, kept i
 public WorldCameras(World world)
 ```
 
-Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam, or drawing into a render texture.
+Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam, turned to face the way a player spawned, or drawing into a render texture.
 
 **Parameters**
 
 - `world`: The world they are in.
 
-A camera with a Camera Follow 2D follows its Target while the game plays, kept inside the Camera Bounds 2D box the target is in; a shake moves it about where it follows. See `abyss_core::camera_follow`.
+A camera with a Camera Follow 2D follows its Target while the game plays, kept inside the Camera Bounds 2D box the target is in; a shake moves it about where it follows. See `abyss_core::camera_follow`. A camera with a Camera Director shows the live Camera Shot, at a First Person target's eyes, turned by its Look Control or toward a Look At Target; a shake moves it about where its shot puts it. See `abyss_core::camera_shots`.
 
 ## Methods
 
@@ -36,12 +36,12 @@ A camera with a Camera Follow 2D follows its Target while the game plays, kept i
 public void Shake(ulong camera, float strength, float seconds = 0.4)
 ```
 
-Shakes `camera` around its position by at most `strength` units, fading over `seconds`; a Pixel Perfect Camera shakes by whole art pixels. A stronger shake replaces the current one, and a weaker one does nothing. It moves the camera only during play.
+Shakes `camera` around its position by at most `strength` units, fading over `seconds`; a Pixel Perfect Camera shakes by whole art pixels. A camera with a perspective projection, a 3D one, turns about its own axes by at most `strength` degrees instead, and moves by at most a fiftieth of it in units. A stronger shake replaces the current one, and a weaker one does nothing. It moves the camera only during play.
 
 **Parameters**
 
 - `camera`: The camera's entity.
-- `strength`: The largest offset at the start, in units.
+- `strength`: The largest offset at the start, in units; a 3D camera's largest turn, in degrees.
 - `seconds`: How long it lasts.
 
 **Exceptions**
@@ -81,3 +81,52 @@ Has `camera`, drawing into its render texture only when asked - its Target Textu
 **Exceptions**
 
 - `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, `AbyssStatus.EntityNotFound` for a removed entity, and `AbyssStatus.InvalidImage` for an entity that is not a camera.
+
+### LiveShot
+
+```csharp
+public ulong LiveShot(ulong director)
+```
+
+The shot the camera with a Camera Director on `director` shows now, or blends to: the active Camera Shot of the highest Priority, and of those the one made active last. Zero where it shows none, has no Camera Director, or the game does not play.
+
+**Parameters**
+
+- `director`: The camera's entity.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, and `AbyssStatus.EntityNotFound` for a removed entity.
+
+### Look
+
+```csharp
+public LookAngles Look(ulong shot)
+```
+
+Which way the Look Control on `shot` looks: what the player has turned it to, or a Look At Target has.
+
+**Parameters**
+
+- `shot`: The shot's entity.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, `AbyssStatus.EntityNotFound` for a removed entity, and `AbyssStatus.InvalidCameraEffect` for one with no Look Control.
+
+### SetLook
+
+```csharp
+public void SetLook(ulong shot, LookAngles look)
+```
+
+Turns the Look Control on `shot` to `look` at once, its pitch kept inside its limits: facing a player the way they spawned, or kicking the view up for a gun's recoil.
+
+**Parameters**
+
+- `shot`: The shot's entity.
+- `look`: Which way it looks.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, `AbyssStatus.EntityNotFound` for a removed entity, and `AbyssStatus.InvalidCameraEffect` for one with no Look Control, or an angle that is not a number.

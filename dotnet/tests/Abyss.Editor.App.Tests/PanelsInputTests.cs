@@ -95,6 +95,49 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// A field naming an input action is a list of the game's actions by their paths under None: one
+    /// the game has not is Missing, and picking another puts its identity in the field.
+    /// </summary>
+    [Fact]
+    public void AFieldNamingAnActionIsPickedFromTheGamesActions()
+    {
+        using var folder = new Folders();
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        EditorViewModel editor = Editor();
+        editor.Input.Open(folder.Home);
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+
+        editor.Select(2);
+        List<EntitySnapshot> tree = Tree();
+        ComponentSnapshot Control(ulong action) => new(
+            new ComponentId(9),
+            "LookControl",
+            16,
+            true,
+            true,
+            [new FieldSnapshot("smoothing", 0, FieldKind.F32, [0]), new FieldSnapshot("lookAction", 8, FieldKind.U64, [FieldValue.Whole(action)])],
+            Hints: [new FieldHint("lookAction") { Action = true }]);
+        editor.Apply(new InspectionSnapshot(2, 2, tree.Count, 0, tree, [Control(7)], null));
+        Settle(gui, panels);
+
+        FieldViewModel look = editor.Inspector.Components.Single(each => each.Name == "LookControl").Fields.Single(field => field.Name == "lookAction");
+        Assert.Equal(7UL, look.Action);
+        Assert.NotNull(panels.PlaceOfInspectorItem("action"));
+
+        List<Change> changes = Changes(editor);
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("action"))));
+        Assert.NotNull(panels.PlaceOfInspectorItem("action:None"));
+        Assert.NotNull(panels.PlaceOfInspectorItem("action:UI/Navigate"));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("action:Player/Look"))));
+        FieldChange change = Assert.IsType<FieldChange>(Assert.Single(changes));
+        ulong id = editor.Input.Actions.Find("Player/Look")!.Id;
+        Assert.Equal((8, id), (change.After.Offset, change.After.Value.ToUInt64()));
+        Assert.Equal(id, look.Action);
+    }
+
+    /// <summary>
     /// Play gives the Game panel the keyboard: W, E and R are the game's then, Escape lets a cursor
     /// the game holds go and a click into the picture takes it again; with the Scene panel in front,
     /// the keys are the editor's once more.

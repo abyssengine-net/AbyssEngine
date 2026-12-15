@@ -149,6 +149,71 @@ pub unsafe extern "C" fn abyss_camera_shake(
     })
 }
 
+/// Writes the shot the camera on `director` shows now, by its bits, to `out_shot`: 0 where it shows
+/// none. See `abyss_core::camera_shots::live_shot`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_shot` must be valid for writing a `u64`.
+#[unsafe(no_mangle)]
+#[leaf]
+pub unsafe extern "C" fn abyss_camera_live_shot(
+    world: *mut AbyssWorldHandle,
+    director: u64,
+    out_shot: *mut u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let shot = handle.world.live_shot(director)?;
+        // SAFETY: forwarded to the caller's obligation on `out_shot`.
+        unsafe { write_out(out_shot, shot, "out_shot") }
+    })
+}
+
+/// Writes the yaw and pitch of the Look Control on `shot`, in degrees, to `out_look`. See
+/// `abyss_core::camera_shots::look_of`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_look` must be valid for writing two `f32`s.
+#[unsafe(no_mangle)]
+#[leaf]
+pub unsafe extern "C" fn abyss_camera_look(
+    world: *mut AbyssWorldHandle,
+    shot: u64,
+    out_look: *mut [f32; 2],
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let look = handle.world.camera_look(shot)?;
+        // SAFETY: forwarded to the caller's obligation on `out_look`.
+        unsafe { write_out(out_look, look, "out_look") }
+    })
+}
+
+/// Turns the Look Control on `shot` to `yaw` and `pitch`, in degrees, at once. See
+/// `abyss_core::camera_shots::set_look`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+#[leaf]
+pub unsafe extern "C" fn abyss_camera_set_look(
+    world: *mut AbyssWorldHandle,
+    shot: u64,
+    yaw: f32,
+    pitch: f32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.set_camera_look(shot, yaw, pitch)
+    })
+}
+
 /// Writes the point of the world on the XY plane under `x`, `y` - logical pixels from the top left
 /// of where the camera on `camera` draws, through a Pixel Perfect Camera's enlargement - to
 /// `out_point`, and to `out_found` one where it sees one there and zero where not. See

@@ -619,9 +619,9 @@ internal sealed partial class Panels
     /// The icon a menu shows before what it makes: the hierarchy's cube for an empty entity and a
     /// cube; Phosphor's sphere, pill, cylinder, grid and square for the other 3D objects; its sun,
     /// lightbulb and flashlight for the lights; its speaker for an Audio
-    /// Source and its video camera for a camera, the icons the Scene panel marks them with; for a
-    /// 2D object its image-square, or its shape's; and for a UI Document its layout, as a UI
-    /// document's file has, and for a UI Panel its monitor.
+    /// Source and its video camera for a camera, the icons the Scene panel marks them with; its film
+    /// slate for a camera shot; for a 2D object its image-square, or its shape's; and for a UI
+    /// Document its layout, as a UI document's file has, and for a UI Panel its monitor.
     /// </summary>
     internal static string IconOf(NewEntity what) =>
         what.Look is { } look ? look switch
@@ -649,6 +649,7 @@ internal sealed partial class Panels
         }
         : what == NewEntity.Camera || what == NewEntity.Camera2D ? Icons.VideoCamera
         : what == NewEntity.CameraBounds2D ? Icons.BoundingBox
+        : what.Directed ? Icons.FilmSlate
         : what == NewEntity.AudioSource ? Icons.SpeakerHigh
         : what == NewEntity.ParticleEmitter || what == NewEntity.ParticleEmitter2D ? Icons.Sparkle
         : what == NewEntity.ParticlePlane ? Icons.Rectangle

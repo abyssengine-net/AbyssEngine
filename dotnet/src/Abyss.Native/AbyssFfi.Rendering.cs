@@ -68,6 +68,24 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_camera_shake(nint world, ulong camera, float strength, float seconds);
 
+    /// <summary>Writes the shot the camera on <c>director</c> shows now to <c>outShot</c>, or 0 for none.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
+    public static partial int abyss_camera_live_shot(nint world, ulong director, ulong* outShot);
+
+    /// <summary>Writes the yaw and pitch of the Look Control on <c>shot</c>, in degrees, to <c>outLook</c>.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
+    public static partial int abyss_camera_look(nint world, ulong shot, float* outLook);
+
+    /// <summary>Turns the Look Control on <c>shot</c> to <c>yaw</c> and <c>pitch</c>, in degrees, at once.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
+    public static partial int abyss_camera_set_look(nint world, ulong shot, float yaw, float pitch);
+
     /// <summary>Writes the point of the world on the XY plane under <c>x</c>, <c>y</c>, logical pixels from the top left of where the camera on <c>camera</c> draws, through a Pixel Perfect Camera's enlargement, and one to <c>outFound</c> where it sees one there.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

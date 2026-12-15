@@ -126,6 +126,14 @@ public bool Bus { get; init; }
 
 Whether the field names a bus of the game's mix by its identity - a Rust field of one number that says `@AudioBusRef`, an Audio Source's Output - shown as a list of the buses by their names.
 
+### Action
+
+```csharp
+public bool Action { get; init; }
+```
+
+Whether the field names an input action of the game's by its identity, zero for none - a Rust field of one number that says `@InputActionRef`, a Look Control's Look Action - shown as a list of the actions by their paths.
+
 ### SortingLayer
 
 ```csharp

@@ -1,27 +1,33 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
 using Abyss.Native;
 
 namespace Abyss.Core;
 
 /// <summary>
 /// Cameras, as a game moves them from its code beyond what their components say: shaken for a hit
-/// or a boss's slam, or drawing into a render texture.
+/// or a boss's slam, turned to face the way a player spawned, or drawing into a render texture.
 /// </summary>
 /// <remarks>
 /// A camera with a Camera Follow 2D follows its Target while the game plays, kept inside the Camera
 /// Bounds 2D box the target is in; a shake moves it about where it follows. See
-/// <c>abyss_core::camera_follow</c>.
+/// <c>abyss_core::camera_follow</c>. A camera with a Camera Director shows the live Camera Shot, at a
+/// First Person target's eyes, turned by its Look Control or toward a Look At Target; a shake moves it
+/// about where its shot puts it. See <c>abyss_core::camera_shots</c>.
 /// </remarks>
 /// <param name="world">The world they are in.</param>
 public readonly unsafe struct WorldCameras(World world)
 {
     /// <summary>
     /// Shakes <paramref name="camera"/> around its position by at most <paramref name="strength"/> units,
-    /// fading over <paramref name="seconds"/>; a Pixel Perfect Camera shakes by whole art pixels. A
+    /// fading over <paramref name="seconds"/>; a Pixel Perfect Camera shakes by whole art pixels. A camera
+    /// with a perspective projection, a 3D one, turns about its own axes by at most
+    /// <paramref name="strength"/> degrees instead, and moves by at most a fiftieth of it in units. A
     /// stronger shake replaces the current one, and a weaker one does nothing. It moves the camera only
     /// during play.
     /// </summary>
     /// <param name="camera">The camera's entity.</param>
-    /// <param name="strength">The largest offset at the start, in units.</param>
+    /// <param name="strength">The largest offset at the start, in units; a 3D camera's largest turn, in degrees.</param>
     /// <param name="seconds">How long it lasts.</param>
     /// <exception cref="AbyssException">
     /// <see cref="AbyssStatus.MalformedEntityId"/> for bits that are not an entity,
@@ -76,11 +82,91 @@ public readonly unsafe struct WorldCameras(World world)
     {
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_redraw(world.CheckedHandle, camera));
     }
+
+    /// <summary>
+    /// The shot the camera with a Camera Director on <paramref name="director"/> shows now, or blends to: the active
+    /// Camera Shot of the highest Priority, and of those the one made active last. Zero where it shows none, has no Camera
+    /// Director, or the game does not play.
+    /// </summary>
+    /// <param name="director">The camera's entity.</param>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.MalformedEntityId"/> for bits that are not an entity, and
+    /// <see cref="AbyssStatus.EntityNotFound"/> for a removed entity.
+    /// </exception>
+    public ulong LiveShot(ulong director)
+    {
+        ulong shot;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_live_shot(world.CheckedHandle, director, &shot));
+        return shot;
+    }
+
+    /// <summary>
+    /// Which way the Look Control on <paramref name="shot"/> looks: what the player has turned it to, or a Look At
+    /// Target has.
+    /// </summary>
+    /// <param name="shot">The shot's entity.</param>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.MalformedEntityId"/> for bits that are not an entity,
+    /// <see cref="AbyssStatus.EntityNotFound"/> for a removed entity, and
+    /// <see cref="AbyssStatus.InvalidCameraEffect"/> for one with no Look Control.
+    /// </exception>
+    public LookAngles Look(ulong shot)
+    {
+        LookAngles look;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_look(world.CheckedHandle, shot, (float*)&look));
+        return look;
+    }
+
+    /// <summary>
+    /// Turns the Look Control on <paramref name="shot"/> to <paramref name="look"/> at once, its pitch kept inside its
+    /// limits: facing a player the way they spawned, or kicking the view up for a gun's recoil.
+    /// </summary>
+    /// <param name="shot">The shot's entity.</param>
+    /// <param name="look">Which way it looks.</param>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.MalformedEntityId"/> for bits that are not an entity,
+    /// <see cref="AbyssStatus.EntityNotFound"/> for a removed entity, and
+    /// <see cref="AbyssStatus.InvalidCameraEffect"/> for one with no Look Control, or an angle that is not a number.
+    /// </exception>
+    public void SetLook(ulong shot, LookAngles look)
+    {
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_look(world.CheckedHandle, shot, look.Yaw, look.Pitch));
+    }
+}
+
+/// <summary>Which way a view looks, in degrees, as a Look Control holds it.</summary>
+/// <param name="Yaw">Which way it faces about the up axis: 0 along -Z, more to the left.</param>
+/// <param name="Pitch">How far up it looks: 0 level, more up.</param>
+[StructLayout(LayoutKind.Sequential)]
+public readonly record struct LookAngles(float Yaw, float Pitch)
+{
+    /// <summary>The way it faces along the ground, a unit long: where a player walking forward goes.</summary>
+    public Vector3 Forward
+    {
+        get
+        {
+            (float sin, float cos) = MathF.SinCos(Yaw * (MathF.PI / 180f));
+            return new Vector3(-sin, 0f, -cos);
+        }
+    }
+
+    /// <summary>The way to its right along the ground, a unit long.</summary>
+    public Vector3 Right
+    {
+        get
+        {
+            (float sin, float cos) = MathF.SinCos(Yaw * (MathF.PI / 180f));
+            return new Vector3(cos, 0f, -sin);
+        }
+    }
+
+    /// <summary>The turn of something facing this way about the up axis alone: a player's body turned with its view.</summary>
+    public Quaternion Facing => Quaternion.CreateFromAxisAngle(Vector3.UnitY, Yaw * (MathF.PI / 180f));
 }
 
 public sealed partial class World
 {
-    /// <summary>Cameras, as a game shakes them and points them at render textures; see <see cref="WorldCameras"/>.</summary>
+    /// <summary>Cameras, as a game shakes them, turns their shots and points them at render textures; see <see cref="WorldCameras"/>.</summary>
     public WorldCameras Cameras => new(this);
 }
 

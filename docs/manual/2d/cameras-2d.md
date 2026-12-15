@@ -54,7 +54,7 @@ Only the drawing moves, and the Transform keeps what you set. Give a far backgro
 
 ## From code
 
-`World.ScreenToWorld(camera, point)` returns the point on the world's XY plane under a screen point, in logical pixels from the top left of the camera's view. `World.WorldToScreen` goes the other way. `world.Cameras.Shake` shakes a camera by up to `strength` units, fading out over `seconds`. A stronger shake replaces the current one. These work for any camera.
+`World.ScreenToWorld(camera, point)` returns the point on the world's XY plane under a screen point, in logical pixels from the top left of the camera's view. `World.WorldToScreen` goes the other way. `world.Cameras.Shake` shakes a 2D camera by up to `strength` units, and a 3D one by turning it up to `strength` degrees, fading out over `seconds`. A stronger shake replaces the current one. These work for any camera.
 
 ```csharp
 // In a flow. camera: the camera's entity.

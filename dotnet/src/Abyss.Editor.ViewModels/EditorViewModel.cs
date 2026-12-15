@@ -212,6 +212,7 @@ public sealed class EditorViewModel
         // An entity dragged somewhere else in the hierarchy, made, renamed, duplicated or deleted
         // there, the same way; made at the top, where the Scene panel looks.
         Hierarchy.Edits.MadeAt = MadeAt;
+        Hierarchy.Edits.LookAction = LookAction;
         Hierarchy.Edits.Changed += change =>
         {
             if (Refused())
@@ -1791,6 +1792,23 @@ public sealed class EditorViewModel
         // Worked in doubles, so 420 steps of 0.01 is the float nearest 4.2; and + 0 so -0 is 0.
         float Rounded(float value) => (float)((Math.Round(value / step) * step) + 0d);
         return new Vector3(Rounded(middle.X), Rounded(middle.Y), Rounded(middle.Z));
+    }
+
+    /// <summary>
+    /// The game's Look action, by its identity, which a camera shot made in the hierarchy is turned by:
+    /// <c>Player/Look</c>, or the one action called Look of a game with no Player map's; zero for none,
+    /// or one that is not a vector.
+    /// </summary>
+    internal ulong LookAction()
+    {
+        InputActions actions = Input.Actions;
+        InputAction? look = actions.Map(InputActions.PlayerMap)?.Action("Look")
+            ?? actions.AllActions.Where(action => action.Name == "Look").Take(2).ToList() switch
+            {
+                [InputAction only] => only,
+                _ => null,
+            };
+        return look is { Type: ActionType.Vector2 } ? look.Id : 0;
     }
 
     /// <summary>

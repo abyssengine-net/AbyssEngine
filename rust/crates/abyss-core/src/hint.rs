@@ -183,6 +183,12 @@ pub const ASSET_KINDS: [&str; 6] =
 #[derive(Reflect, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AudioBusRef;
 
+/// A `u64` field that names an input action of the game's by its identity, 0 for none, which the
+/// inspector shows as a list of the actions by their paths: a Look Control's Look Action.
+/// `#[reflect(@InputActionRef)]`. See [`crate::input::actions`].
+#[derive(Reflect, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InputActionRef;
+
 /// A `u32` field that names a sorting layer of the project's by its identity, which the inspector
 /// shows as a list of the layers by their names: a sprite's Sorting Layer.
 /// `#[reflect(@SortingLayerRef)]`. See [`crate::sprite::SortingLayers`].
@@ -228,6 +234,8 @@ pub struct FieldHint {
     pub asset: Option<&'static str>,
     /// Whether it names a bus of the mix by its identity, from [`AudioBusRef`].
     pub bus: bool,
+    /// Whether it names an input action by its identity, from [`InputActionRef`].
+    pub action: bool,
     /// Whether it names a sorting layer by its identity, from [`SortingLayerRef`].
     pub sorting_layer: bool,
     /// Whether it is a mask of the project's layers, from [`LayerMaskRef`].
@@ -245,6 +253,7 @@ impl FieldHint {
             || self.color.is_some()
             || self.asset.is_some()
             || self.bus
+            || self.action
             || self.sorting_layer
             || self.layer_mask
             || self.entity
@@ -316,6 +325,9 @@ pub fn hints_json(hints: &[FieldHint]) -> String {
             }
             if hint.bus {
                 entry.insert("bus".into(), true.into());
+            }
+            if hint.action {
+                entry.insert("action".into(), true.into());
             }
             if hint.sorting_layer {
                 entry.insert("sortingLayer".into(), true.into());
@@ -472,6 +484,17 @@ fn read(
             hint.bus = true;
         } else {
             bevy_log::warn!("{} names a bus, and holds no u64, so it is shown as it was", name());
+        }
+    }
+
+    if attributes.contains::<InputActionRef>() {
+        if field_type.is_some_and(|info| info.type_id() == TypeId::of::<u64>()) {
+            hint.action = true;
+        } else {
+            bevy_log::warn!(
+                "{} names an input action, and holds no u64, so it is shown as it was",
+                name()
+            );
         }
     }
 
@@ -714,6 +737,17 @@ mod tests {
         pair: [u64; 2],
     }
 
+    /// A component whose number names an input action, and whose number of another kind says so
+    /// wrongly.
+    #[derive(Component, Reflect, Debug, Default)]
+    #[reflect(Component, Default)]
+    struct Steering {
+        #[reflect(@InputActionRef)]
+        turn: u64,
+        #[reflect(@InputActionRef)]
+        small: u32,
+    }
+
     /// A component whose number names an entity, and whose numbers of another kind say so wrongly.
     #[derive(Component, Reflect, Debug, Default)]
     #[reflect(Component, Default)]
@@ -798,6 +832,7 @@ mod tests {
         registry.write().register::<Lamp>();
         registry.write().register::<Speaker>();
         registry.write().register::<Mixer>();
+        registry.write().register::<Steering>();
         registry.write().register::<Follower>();
         registry.write().register::<Layered>();
         registry.write().register::<Masked>();
@@ -1036,6 +1071,18 @@ mod tests {
         let json: serde_json::Value =
             serde_json::from_str(&hints_json(&hints_of(&world, id))).expect("JSON");
         assert_eq!(json, serde_json::json!([{ "field": "output", "bus": true }]));
+    }
+
+    /// A `u64` names an input action by its identity; on any other field it is left out.
+    #[test]
+    fn a_number_says_it_names_an_input_action() {
+        let mut world = world();
+        assert_eq!(hints::<Steering>(&mut world), vec![FieldHint { action: true, ..hint("turn") }]);
+
+        let id = world.register_component::<Steering>();
+        let json: serde_json::Value =
+            serde_json::from_str(&hints_json(&hints_of(&world, id))).expect("JSON");
+        assert_eq!(json, serde_json::json!([{ "field": "turn", "action": true }]));
     }
 
     /// A `u64` names an entity by its bits; on any other field it is left out.

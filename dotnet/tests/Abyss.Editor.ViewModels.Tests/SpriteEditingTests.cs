@@ -63,7 +63,7 @@ public sealed class SpriteEditingTests : IDisposable
         (EditorViewModel editor, Func<ulong> made) = Editor(world);
 
         Assert.Equal(["Sprite", "Square", "Circle", "Capsule", "Triangle", "Hexagon", "Tilemap"], NewEntity.Sprites.Select(sprite => sprite.Name));
-        Assert.Equal(["Camera", "Camera 2D", "Camera Bounds 2D"], NewEntity.Cameras.Select(camera => camera.Name));
+        Assert.Equal(["Camera", "Camera 2D", "Camera Bounds 2D", "First Person Shot"], NewEntity.Cameras.Select(camera => camera.Name));
 
         foreach (NewEntity shape in NewEntity.Sprites.Skip(1).Where(each => each.Component == SpriteEditor.Component))
         {
@@ -110,6 +110,47 @@ public sealed class SpriteEditingTests : IDisposable
         // A Camera Bounds 2D, the box a following camera keeps to.
         Assert.True(editor.Hierarchy.Edits.Create(NewEntity.CameraBounds2D, null));
         Assert.Contains(world.ComponentByName("CameraBounds2D")!.Value, world.ComponentsOf(made()));
+    }
+
+    /// <summary>
+    /// The Camera menu's First Person Shot is a shot at no one's eyes yet, turned by the game's Look action, and gives
+    /// the scene's 3D camera a director to show it, not its 2D one; one undo takes both away.
+    /// </summary>
+    [Fact]
+    public void AFirstPersonShotIsShownByTheScenesCamera()
+    {
+        World world = Project();
+        (EditorViewModel editor, Func<ulong> made) = Editor(world);
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Camera, null));
+        ulong camera = made();
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Camera2D, null));
+        ulong flat = made();
+        Shown(editor);
+
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.FirstPersonShot, null));
+        ulong shot = made();
+        Shown(editor);
+        IReadOnlyList<ComponentId> carried = world.ComponentsOf(shot);
+        foreach (string component in new[] { "CameraShot", "FirstPerson", "LookControl" })
+        {
+            Assert.Contains(world.ComponentByName(component)!.Value, carried);
+        }
+
+        ComponentId looking = world.ComponentByName("LookControl")!.Value;
+        ComponentLayout layout = world.LayoutOf(looking)!;
+        var bytes = new byte[layout.Size];
+        world.ReadComponent(shot, looking, bytes);
+        ulong look = editor.Input.Actions.Find("Player/Look")!.Id;
+        Assert.Equal(look, BitConverter.ToUInt64(bytes, layout["look_action"].Offset));
+
+        ComponentId director = world.ComponentByName(NewEntity.CameraDirector)!.Value;
+        Assert.Contains(director, world.ComponentsOf(camera));
+        Assert.DoesNotContain(director, world.ComponentsOf(flat));
+
+        editor.History.Undo.Execute();
+        Shown(editor);
+        Assert.DoesNotContain(director, world.ComponentsOf(camera));
+        Assert.Null(editor.Hierarchy.RowOf(shot));
     }
 
     /// <summary>

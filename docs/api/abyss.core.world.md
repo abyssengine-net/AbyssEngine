@@ -60,7 +60,7 @@ How many models plugins have asked to be baked since the world was made; see [`W
 public WorldCameras Cameras { get; }
 ```
 
-Cameras, as a game shakes them and points them at render textures; see [`WorldCameras`](abyss.core.worldcameras.md).
+Cameras, as a game shakes them, turns their shots and points them at render textures; see [`WorldCameras`](abyss.core.worldcameras.md).
 
 ### DataAssetsVersion
 

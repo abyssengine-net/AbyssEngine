@@ -1921,7 +1921,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A row whose field holds something other than numbers, drawn as what it holds says, labeled
-    /// <paramref name="label"/>: a bus, a sorting layer, a fixed text, which layers meet which, a mask
+    /// <paramref name="label"/>: a bus, an input action, a sorting layer, a fixed text, which layers meet which, a mask
     /// of the layers, a C# enum, or a slot of an asset or an entity.
     /// </summary>
     /// <returns>Whether it was such a row; false for numbers, which <see cref="DrawField(FieldViewModel, string, bool)"/> draws.</returns>
@@ -1931,6 +1931,13 @@ internal sealed partial class Panels
         if (field.IsBus)
         {
             DrawBusChoice(field);
+            return true;
+        }
+
+        // One naming an input action a list of the game's actions.
+        if (field.IsAction)
+        {
+            DrawActionChoice(field);
             return true;
         }
 

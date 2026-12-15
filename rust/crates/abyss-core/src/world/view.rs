@@ -339,6 +339,44 @@ impl AbyssWorld {
         crate::camera_follow::shake(self.try_bevy_world_mut()?, target, strength, seconds)
     }
 
+    /// The shot the camera on `director` shows now, by its bits, or 0 for none; see
+    /// [`crate::camera_shots::live_shot`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
+    /// [`crate::camera_shots::live_shot`] refuses.
+    pub fn live_shot(&mut self, director: u64) -> AbyssResult<u64> {
+        let director = entity_of(director)?;
+        let live = crate::camera_shots::live_shot(self.try_bevy_world_mut()?, director)?;
+        Ok(live.map_or(0, |live| live.to_bits()))
+    }
+
+    /// The yaw and pitch of the Look Control on `shot`, in degrees; see
+    /// [`crate::camera_shots::look_of`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
+    /// [`crate::camera_shots::look_of`] refuses.
+    pub fn camera_look(&mut self, shot: u64) -> AbyssResult<[f32; 2]> {
+        let shot = entity_of(shot)?;
+        let (yaw, pitch) = crate::camera_shots::look_of(self.try_bevy_world_mut()?, shot)?;
+        Ok([yaw, pitch])
+    }
+
+    /// Turns the Look Control on `shot` to `yaw` and `pitch`, in degrees; see
+    /// [`crate::camera_shots::set_look`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
+    /// [`crate::camera_shots::set_look`] refuses.
+    pub fn set_camera_look(&mut self, shot: u64, yaw: f32, pitch: f32) -> AbyssResult<()> {
+        let shot = entity_of(shot)?;
+        crate::camera_shots::set_look(self.try_bevy_world_mut()?, shot, yaw, pitch)
+    }
+
     /// The point of the world on the XY plane under `at`, in logical pixels from the top left of
     /// where the camera on `camera` draws, through a Pixel Perfect Camera's enlargement; `None`
     /// where it sees none there. See [`crate::pixel_camera::screen_to_world`].

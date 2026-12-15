@@ -1089,6 +1089,78 @@ internal sealed partial class Panels
         ImGui.PopID();
     }
 
+    /// <summary>
+    /// A field naming an input action of the game's by its identity - a Look Control's Look Action - as
+    /// a list of the actions by their paths under None, the one it names picked. One the game has not
+    /// any more is said in amber, and reads nothing.
+    /// </summary>
+    private void DrawActionChoice(FieldViewModel field)
+    {
+        ImGui.PushID(field.Name);
+        InputActions actions = _editor.Input.Actions;
+        float width = Named(Words.Of(field.Name), field.Tooltip, code: field.Name);
+        InputAction? named = field.Action is { } wanted and not 0 ? actions.AllActions.FirstOrDefault(action => action.Id == wanted) : null;
+        bool missing = field.Action is not (null or 0) && named is null;
+        string shown = field.Action switch
+        {
+            null => Mixed,
+            0 => "None",
+            _ when named is not null => named.Path,
+            { } id => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Missing (Action {id:x16})"),
+        };
+
+        ImGui.BeginDisabled(field.ReadOnly);
+        ImGui.SetNextItemWidth(width);
+        if (missing)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
+        }
+
+        bool open = ImGui.BeginCombo("##action", shown);
+        if (missing)
+        {
+            ImGui.PopStyleColor();
+        }
+
+        if (!open)
+        {
+            Placed(_inspectorPlaces, "action");
+            if (missing)
+            {
+                Tooltips.ForItem("The game has no such input action any more, so it reads nothing");
+            }
+        }
+        else
+        {
+            if (Buttons.Selectable("None##0", field.Action == 0))
+            {
+                field.UseAction(0);
+            }
+
+            Placed(_inspectorPlaces, "action:None");
+            foreach (InputAction action in actions.AllActions)
+            {
+                bool now = action.Id == field.Action;
+                if (Buttons.Selectable($"{action.Path}##{action.Id}", now))
+                {
+                    field.UseAction(action.Id);
+                }
+
+                Placed(_inspectorPlaces, "action:" + action.Path);
+
+                if (now)
+                {
+                    ImGui.SetItemDefaultFocus();
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        ImGui.EndDisabled();
+        ImGui.PopID();
+    }
+
     /// <summary>A dropdown's Picked, as a list of its options by their words, the one picked lit; see <see cref="PickedRow"/>.</summary>
     private void DrawPicked(PickedRow row)
     {

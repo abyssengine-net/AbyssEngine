@@ -269,7 +269,23 @@ public sealed class HierarchyEdits
         // A UI document's element is laid out by its document, not put anywhere in the world.
         Vector3? at = parent == 0 && !what.Dropped && !what.IsUi ? MadeAt() : null;
         string called = Unique(what.Name, parent);
-        Changed?.Invoke(new CreateChange(what, called, new Placement(parent, 0), new MadeEntity(), at));
+        if (!what.Directed)
+        {
+            Changed?.Invoke(new CreateChange(what, called, new Placement(parent, 0), new MadeEntity(), at));
+            return true;
+        }
+
+        // A camera shot, read by the game's Look action, and shown by the scene's 3D cameras, as one
+        // undo step: each with no director is given one.
+        var made = new CreateChange(what.Looking(LookAction()), called, new Placement(parent, 0), new MadeEntity(), at);
+        List<Change> changes = [made];
+        changes.AddRange(_hierarchy.Known.Values
+            .Where(row => row is { IsEngine: false, IsInterface: false }
+                && row.Carries.Contains("Camera3d", StringComparer.Ordinal)
+                && !row.Carries.Contains(NewEntity.CameraDirector, StringComparer.Ordinal))
+            .OrderBy(row => row.Id)
+            .Select(row => new AddComponentChange(row.Id, NewEntity.CameraDirector, new AddedComponents())));
+        Changed?.Invoke(changes.Count == 1 ? made : new ManyChange(changes, made.Name));
         return true;
     }
 
@@ -278,6 +294,12 @@ public sealed class HierarchyEdits
     /// panel's view; the origin until it does.
     /// </summary>
     public Func<Vector3> MadeAt { get; set; } = static () => Vector3.Zero;
+
+    /// <summary>
+    /// The input action a camera shot made here is turned by, by its identity: the editor's to say, as
+    /// the game's Look action; none until it does.
+    /// </summary>
+    public Func<ulong> LookAction { get; set; } = static () => 0;
 
     /// <summary>
     /// Makes <paramref name="what"/> under the entity that is picked, or at the top when none is; of

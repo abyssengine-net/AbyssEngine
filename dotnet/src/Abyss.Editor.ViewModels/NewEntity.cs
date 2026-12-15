@@ -354,8 +354,53 @@ public sealed class NewEntity
     /// </summary>
     public static NewEntity CameraBounds2D { get; } = new("Camera Bounds 2D", Quaternion.Identity, "CameraBounds2D", false);
 
+    /// <summary>
+    /// The engine's <c>CameraShot</c> at a player's eyes, turned by the player: a <c>FirstPerson</c> following no
+    /// one yet, and a <c>LookControl</c> reading the game's Look action. Made, it is <see cref="Directed"/>.
+    /// </summary>
+    public static NewEntity FirstPersonShot { get; } = new("First Person Shot", Quaternion.Identity, "CameraShot", false)
+    {
+        _also = [new SceneComponent { Name = "FirstPerson" }, new SceneComponent { Name = "LookControl" }],
+        Directed = true,
+    };
+
     /// <summary>What the Camera menu lists.</summary>
-    public static IReadOnlyList<NewEntity> Cameras { get; } = [Camera, Camera2D, CameraBounds2D];
+    public static IReadOnlyList<NewEntity> Cameras { get; } = [Camera, Camera2D, CameraBounds2D, FirstPersonShot];
+
+    /// <summary>The name of the component a camera shows the live camera shot with.</summary>
+    public const string CameraDirector = "CameraDirector";
+
+    /// <summary>
+    /// Whether it is a camera shot, which a camera shows only with a <see cref="CameraDirector"/>: made, the scene's 3D
+    /// cameras with none are given one with it.
+    /// </summary>
+    public bool Directed { get; private init; }
+
+    /// <summary>The components it carries beside <see cref="Component"/>, as a scene writes them.</summary>
+    private IReadOnlyList<SceneComponent> _also = [];
+
+    /// <summary>
+    /// The same, its <c>LookControl</c> reading the input action of identity <paramref name="action"/>; itself for
+    /// none, or for one with no Look Control.
+    /// </summary>
+    /// <param name="action">The action, as the game's <c>settings/input.json</c> names it.</param>
+    public NewEntity Looking(ulong action)
+    {
+        int at = _also.ToList().FindIndex(component => component.Name == "LookControl");
+        if (action == 0 || at < 0)
+        {
+            return this;
+        }
+
+        List<SceneComponent> also = [.. _also];
+        also[at] = new SceneComponent { Name = "LookControl", Fields = [new SceneField("look_action", [FieldValue.Whole(action)])] };
+        return new NewEntity(Name, Rotation, Component, Shadows, Mesh, Image, Position, Dropped, Controller)
+        {
+            _fields = _fields,
+            _also = also,
+            Directed = Directed,
+        };
+    }
 
     /// <summary>The engine's <c>UiDocument</c>, showing on the screen the document it names, none yet.</summary>
     public static NewEntity UiDocument { get; } = new("UI Document", Quaternion.Identity, "UiDocument", false);
@@ -445,6 +490,8 @@ public sealed class NewEntity
                 components.Add(TwoDProjection());
             }
         }
+
+        components.AddRange(_also);
 
         if (Controller is { } controller)
         {

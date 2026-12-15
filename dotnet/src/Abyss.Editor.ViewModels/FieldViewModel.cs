@@ -415,6 +415,7 @@ public sealed class FieldViewModel : ICopyable
         Computed = computed;
         Asset = hint.Asset;
         IsBus = hint.Bus;
+        IsAction = hint.Action;
         IsSortingLayer = hint.SortingLayer;
         Choices = hint.Choices;
         IsFlags = hint.Flags && Choices.Count > 0;
@@ -839,6 +840,31 @@ public sealed class FieldViewModel : ICopyable
         }
 
         _values[0].Exact = FieldValue.Whole(bus);
+        return true;
+    }
+
+    /// <summary>
+    /// Whether the row names an input action of the game's by its identity - a Look Control's Look
+    /// Action - which the inspector shows as a list of the actions by their paths, rather than as its number.
+    /// </summary>
+    public bool IsAction { get; }
+
+    /// <summary>
+    /// The input action the row names, by its identity, zero for none, for a row that names one;
+    /// null for any other row, or while the entities picked name different ones.
+    /// </summary>
+    public ulong? Action => IsAction && _values.Count == 1 && !_values[0].Mixed ? _values[0].Exact.ToUInt64() : null;
+
+    /// <summary>Puts the input action of identity <paramref name="action"/>, zero for none, in an action row, on every entity picked, as one change named for the row.</summary>
+    /// <returns>Whether it was an action row that could be set.</returns>
+    public bool UseAction(ulong action)
+    {
+        if (!IsAction || _values.Count != 1 || ReadOnly)
+        {
+            return false;
+        }
+
+        _values[0].Exact = FieldValue.Whole(action);
         return true;
     }
 

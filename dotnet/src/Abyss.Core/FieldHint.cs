@@ -82,6 +82,13 @@ public sealed record FieldHint(string Field)
     public bool Bus { get; init; }
 
     /// <summary>
+    /// Whether the field names an input action of the game's by its identity, zero for none - a Rust
+    /// field of one number that says <c>@InputActionRef</c>, a Look Control's Look Action - shown as
+    /// a list of the actions by their paths.
+    /// </summary>
+    public bool Action { get; init; }
+
+    /// <summary>
     /// Whether the field names a sorting layer of the game's by its identity - a Rust field of one
     /// number that says <c>@SortingLayerRef</c>, a sprite's Sorting Layer - shown as a list of the
     /// layers by their names.
@@ -256,6 +263,7 @@ public sealed record FieldHint(string Field)
                     }
                     : FieldAsset.None,
                 Bus = entry.TryGetProperty("bus", out System.Text.Json.JsonElement bus) && bus.GetBoolean(),
+                Action = entry.TryGetProperty("action", out System.Text.Json.JsonElement action) && action.GetBoolean(),
                 SortingLayer = entry.TryGetProperty("sortingLayer", out System.Text.Json.JsonElement layer) && layer.GetBoolean(),
                 LayerMask = entry.TryGetProperty("layerMask", out System.Text.Json.JsonElement mask) && mask.GetBoolean(),
                 Entity = entry.TryGetProperty("entity", out System.Text.Json.JsonElement entity) && entity.GetBoolean(),

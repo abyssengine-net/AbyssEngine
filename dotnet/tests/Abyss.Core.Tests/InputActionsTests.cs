@@ -360,6 +360,30 @@ public sealed class InputActionsTests : IDisposable
         Assert.Throws<AbyssException>(() => world.SimulateMouseButton(MouseButtons.Left | MouseButtons.Right, down: true));
     }
 
+    /// <summary>A value the mouse moved is an amount to turn by; a stick's is a position, turned by over time.</summary>
+    [Fact]
+    public void TheMouseGivesAnAmountAndAStickAPosition()
+    {
+        World world = Bare();
+        Frame(world);
+
+        world.SimulateMouseMotion(3f, -4f);
+        Frame(world);
+        Assert.True(world.Input.State("Look").IsAmount);
+
+        SimulatedGamepad pad = world.SimulateGamepad();
+        pad.Move(GamepadAxis.RightStickX, 0.6f);
+        Frame(world);
+        InputActionState look = world.Input.State("Look");
+        Assert.False(look.IsAmount);
+        Assert.Equal(0.5f, look.Value, 4);
+
+        pad.Move(GamepadAxis.RightStickX, 0f);
+        Frame(world);
+        Assert.False(world.Input.State("Look").IsAmount, "nothing moved");
+        pad.Disconnect();
+    }
+
     /// <summary>
     /// How long an action has been held is the game's clock's: <c>HeldFor</c> is true on the one frame
     /// a hold gets to its time, and <c>Tapped</c> on letting go of one no longer than its.
