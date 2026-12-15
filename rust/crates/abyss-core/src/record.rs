@@ -30,9 +30,15 @@
 //! Two channels at 44.1 or 48 kHz, 16 bits per sample, which is what the platform's AAC encoder
 //! takes ([`SOUND_RATES`]); each frame and each run of sound gets its timestamp from how many came
 //! before it, so the two stay in sync however unevenly they arrive.
+//!
+//! # The cursor
+//!
+//! Where a video asks for it, the mouse cursor is drawn into each picture as the system shows it,
+//! where it is over the Game view as that frame is drawn; see `cursor`.
 
 #[cfg(target_os = "macos")]
 mod avfoundation;
+mod cursor;
 #[cfg(target_os = "linux")]
 mod gst;
 #[cfg(windows)]

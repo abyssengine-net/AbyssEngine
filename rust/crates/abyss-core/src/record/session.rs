@@ -9,7 +9,8 @@
 //! number. Bevy returns copies as each is ready, not necessarily in request order
 //! (`sync_readbacks`, `:275-292`), so the thread writes them by number. A copy's rows are as long
 //! as the GPU copied them, a multiple of 256 bytes, and an odd-length side is cut one pixel
-//! short.
+//! short. Where the cursor is drawn, the request also carries where it was over the Game view as
+//! its frame was drawn, and the thread draws it into the copy.
 //!
 //! # Steady, or as it plays
 //!
@@ -41,6 +42,7 @@ use bevy_image::Image;
 use bevy_render::gpu_readback::{Readback, ReadbackComplete};
 use bevy_time::TimeUpdateStrategy;
 
+use super::cursor::{Cursors, Placed, over_picture};
 use super::{Quality, SOUND_RATES, SoundSpec, VideoSpec, bitrate};
 
 #[cfg(test)]
@@ -77,6 +79,9 @@ pub struct Request {
     pub steady: bool,
     /// Whether the game's sound is kept beside its pictures.
     pub sound: bool,
+    /// Whether the mouse cursor is drawn into its pictures where it is over the Game view, as the
+    /// system shows it; see [`super::cursor`].
+    pub cursor: bool,
 }
 
 /// A video that has been written, or not.
@@ -110,8 +115,8 @@ pub enum State {
     allow(dead_code, reason = "videos are encoded on Windows, macOS and Linux alone")
 )]
 enum Message {
-    /// Picture `index`, its rows `stride` bytes long.
-    Picture { index: u64, bytes: Vec<u8>, stride: usize },
+    /// Picture `index`, its rows `stride` bytes long, and the cursor drawn into it, if one is.
+    Picture { index: u64, bytes: Vec<u8>, stride: usize, cursor: Option<Placed> },
     /// Pictures from `from` up to `to` are the one before them again.
     Repeat { from: u64, to: u64 },
     /// The next run of sound, two channels a frame.
@@ -131,12 +136,15 @@ struct Recording {
     id: u32,
     /// The image the Game view's cameras draw into, read back.
     view: Handle<Image>,
-    /// How many rows its copies are: the Game view's height, one more than the video's where that
-    /// is odd.
+    /// How many columns and rows its copies are: the Game view's size, one more than the video's
+    /// each way where that is odd.
+    columns: u32,
     rows: u32,
     spec: VideoSpec,
     steady: bool,
     sound: bool,
+    /// The pictures of the cursor drawn into the video, where it is drawn.
+    cursors: Option<Cursors>,
     /// The rate the game's sound is made at.
     rate: u32,
     /// The pictures asked for so far: the next one's number.
@@ -159,11 +167,13 @@ struct Recording {
     failed: Arc<Mutex<Option<String>>>,
 }
 
-/// On each entity asking for a copy of the Game view: the video and the picture it is for.
+/// On each entity asking for a copy of the Game view: the video, the picture it is for, and the
+/// cursor drawn into it, where it was over the Game view as that frame was drawn.
 #[derive(Component)]
 struct Asked {
     recording: u32,
     index: u64,
+    cursor: Option<Placed>,
 }
 
 /// Has what records videos run in an app that draws.
@@ -261,10 +271,12 @@ pub fn start(world: &mut World, request: Request) -> AbyssResult<u32> {
     world.resource_mut::<Recordings>().now = Some(Recording {
         id,
         view,
+        columns: size.x,
         rows: size.y,
         spec,
         steady: request.steady,
         sound: request.sound,
+        cursors: request.cursor.then(Cursors::default),
         rate: made_at,
         asked: 0,
         clock: Duration::ZERO,
@@ -370,7 +382,7 @@ fn copied(
     let bytes = std::mem::take(&mut copy.event_mut().data);
     let stride = bytes.len() / (recording.rows as usize).max(1);
     let message = if stride >= recording.spec.width as usize * 4 {
-        Message::Picture { index: ask.index, bytes, stride }
+        Message::Picture { index: ask.index, bytes, stride, cursor: ask.cursor.clone() }
     } else {
         // A copy of a picture of another size: the one before it again.
         Message::Repeat { from: ask.index, to: ask.index + 1 }
@@ -408,6 +420,11 @@ fn send(recording: &mut Recording, message: Message) {
 fn keep(world: &mut World) {
     let playing =
         world.get_resource::<GamePlay>().is_none_or(|play| play.mode() == GameMode::Playing);
+    let drawn = world
+        .get_resource::<Recordings>()
+        .and_then(|recordings| recordings.now.as_ref())
+        .is_some_and(|now| now.cursors.is_some() && now.stopped.is_none());
+    let pointer = if drawn { over_picture(world) } else { None };
     let Some(recordings) = world.get_resource_mut::<Recordings>() else {
         return;
     };
@@ -433,13 +450,14 @@ fn keep(world: &mut World) {
     let asked = picture_now(recording, playing).map(|index| {
         recording.reading += 1;
         recording.asked = index + 1;
-        (recording.id, recording.view.clone(), index, recording.steady)
+        let cursor = pointer.and_then(|along| recording.place_cursor(along));
+        (recording.id, recording.view.clone(), index, recording.steady, cursor)
     });
 
-    if let Some((id, view, index, steady)) = asked {
+    if let Some((id, view, index, steady, cursor)) = asked {
         world.spawn((
             Readback::texture(view),
-            Asked { recording: id, index },
+            Asked { recording: id, index, cursor },
             EngineOwned,
             Name::new("Video picture"),
         ));
@@ -449,6 +467,20 @@ fn keep(world: &mut World) {
         }
     }
     take_sound(world, playing);
+}
+
+impl Recording {
+    /// The cursor the system shows, placed over the pixel of the Game view's copy `along` its
+    /// width and height, a part of each from 0 up to 1; `None` where it shows none.
+    fn place_cursor(&mut self, along: bevy_math::Vec2) -> Option<Placed> {
+        let picture = self.cursors.as_mut()?.shown()?;
+        #[allow(clippy::cast_possible_truncation, reason = "a pixel of the picture")]
+        let at = (
+            (along.x * self.columns as f32).floor() as i32,
+            (along.y * self.rows as f32).floor() as i32,
+        );
+        Some(Placed { picture, at })
+    }
 }
 
 /// The number of the picture this frame is, if it is one: the next at a steady rate; as it plays,
@@ -588,7 +620,10 @@ fn encode(
 
         for message in from_engine {
             match message {
-                Message::Picture { index, bytes, stride } => {
+                Message::Picture { index, mut bytes, stride, cursor } => {
+                    if let Some(cursor) = cursor {
+                        super::cursor::draw(&cursor, &mut bytes, stride, spec.width, spec.height);
+                    }
                     waiting.insert(index, Some((bytes, stride)));
                 }
                 Message::Repeat { from, to } => {

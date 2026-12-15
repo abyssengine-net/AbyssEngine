@@ -7302,10 +7302,10 @@ The oldest screenshot taken since this was last asked - its number and whether i
 ### StartRecording
 
 ```csharp
-public uint StartRecording(string path, uint fps, RecordingQuality quality, bool steady, bool sound)
+public uint StartRecording(string path, uint fps, RecordingQuality quality, bool steady, bool sound, bool cursor)
 ```
 
-Starts recording a video of the game as the Game view draws it, to the MP4 at `path`, creating its folder, or a WebM beside it on a Linux without an MP4 encoder ([`World.FinishedRecording`](abyss.core.world.md#finishedrecording)): `fps` frames a second at `quality`, with the game clock stepped one frame at a time when `steady` (smooth however long a frame takes) or read as it plays otherwise, and the game's sound included when `sound`. Editor only: a game's executable is built without it.
+Starts recording a video of the game as the Game view draws it, to the MP4 at `path`, creating its folder, or a WebM beside it on a Linux without an MP4 encoder ([`World.FinishedRecording`](abyss.core.world.md#finishedrecording)): `fps` frames a second at `quality`, with the game clock stepped one frame at a time when `steady` (smooth however long a frame takes) or read as it plays otherwise, the game's sound included when `sound`, and the mouse cursor drawn in where it is over the Game view, as the system shows it, when `cursor`. Editor only: a game's executable is built without it.
 
 **Parameters**
 
@@ -7314,6 +7314,7 @@ Starts recording a video of the game as the Game view draws it, to the MP4 at `p
 - `quality`
 - `steady`
 - `sound`
+- `cursor`
 
 **Returns** The number [`World.FinishedRecording`](abyss.core.world.md#finishedrecording) reports it by.
 

@@ -57,7 +57,7 @@ public sealed class VideoViewModelTests : IDisposable
 
         VideoViewModel video = Video();
         Assert.True(video.Choice.Automatic);
-        Assert.Equal((60u, RecordingQuality.Medium, VideoTiming.Steady, true), (video.Fps, video.Quality, video.Timing, video.Sound));
+        Assert.Equal((60u, RecordingQuality.Medium, VideoTiming.Steady, true, true), (video.Fps, video.Quality, video.Timing, video.Sound, video.Cursor));
         int played = 0;
         video.PlayWanted += () => played++;
 
@@ -71,7 +71,10 @@ public sealed class VideoViewModelTests : IDisposable
         video.Hold(1280, 720, 1.5f);
         Assert.Equal((1280u, 720u, 1.5f), video.Held);
         string file = Path.Combine(Root, "DressUpMe", "DressUpMe 2026-11-07 14-32-05.mp4");
-        Assert.Equal(new VideoRequest(file, 60, RecordingQuality.Medium, true, true), video.Request);
+        Assert.Equal(new VideoRequest(file, 60, RecordingQuality.Medium, true, true, true), video.Request);
+        video.Cursor = false;
+        Assert.Equal(new VideoRequest(file, 60, RecordingQuality.Medium, true, true, false), video.Request);
+        video.Cursor = true;
 
         video.Started(4);
         Assert.Equal(VideoPhase.Recording, video.Phase);

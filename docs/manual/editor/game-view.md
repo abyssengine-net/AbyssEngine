@@ -59,6 +59,7 @@ The arrow beside Record holds its settings:
 | **Quality** | **Low**, **Medium** or **High**. |
 | **Timing** | **Steady** gives a smooth video, but the game may run slower. **As It Plays** records in real time, dropping or repeating frames. |
 | **The game's sound** | Records the game's sound, without the editor's. |
+| **The mouse cursor** | Draws the mouse cursor into the video, as your system shows it, wherever it is over the game. It isn't drawn while the game hides or locks the cursor. |
 
 Videos are MP4 files, saved outside the project in `AbyssEngine/<game>` in your Videos folder, or Movies on macOS. To change the folder, set **Folder** under **Videos** in **Edit ▸ Preferences...**.
 

@@ -45,7 +45,7 @@ fn world_with_view(width: u32, height: u32) -> World {
 }
 
 fn request(path: PathBuf, steady: bool) -> Request {
-    Request { path, fps: 30, quality: Quality::Medium, steady, sound: false }
+    Request { path, fps: 30, quality: Quality::Medium, steady, sound: false, cursor: false }
 }
 
 /// A frame as the engine runs one: the last frame's ask taken away, then this one's made.
@@ -191,6 +191,90 @@ fn a_paused_game_is_not_recorded() {
     stop(&mut world);
     frame(&mut world);
     assert_eq!(finished(&world).pictures, 2);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Where a video draws the cursor, each picture carries the cursor the system shows placed where the
+/// pointer was over the Game view as its frame was drawn, and the thread draws it in; none while
+/// the game hides it, nor where a video does not draw it.
+#[cfg(any(windows, target_os = "macos"))]
+#[test]
+fn the_cursor_is_drawn_where_the_pointer_is_over_the_game_view() {
+    use std::sync::Arc;
+
+    use bevy_math::Vec2;
+    use bevy_window::{CursorOptions, PrimaryWindow, Window, WindowResolution};
+
+    use crate::record::cursor::{CursorPicture, Placed};
+    #[cfg(target_os = "macos")]
+    use crate::record::tests::macos_encoders::{near, read_back};
+    #[cfg(windows)]
+    use crate::record::tests::windows_encoders::{near, read_back};
+
+    let root = folder("cursor");
+    let path = root.join("cursor.mp4");
+    let mut world = world_with_view(64, 48);
+    let mut window = Window { resolution: WindowResolution::new(64, 48), ..Window::default() };
+    // Over the pixel the read back's bottom color is of.
+    window.set_cursor_position(Some(Vec2::new(32.0, 36.0)));
+    let window = world.spawn((window, CursorOptions::default(), PrimaryWindow)).id();
+
+    // A white square 16 across, pointing with its middle.
+    let white = Arc::new(CursorPicture {
+        width: 16,
+        height: 16,
+        hot: (8, 8),
+        pixels: vec![[255, 255, 255, 255]; 256],
+        inverts: Vec::new(),
+    });
+    start(&mut world, Request { cursor: true, ..request(path.clone(), true) }).unwrap();
+    world.resource_mut::<Recordings>().now.as_mut().unwrap().cursors.as_mut().unwrap().given =
+        Some(white.clone());
+
+    for index in 0..6 {
+        // Hidden by the game for the last two.
+        if index == 4 {
+            world.get_mut::<CursorOptions>(window).unwrap().visible = false;
+        }
+        frame(&mut world);
+    }
+    let mut placed: Vec<_> =
+        world.query::<&Asked>().iter(&world).map(|ask| (ask.index, ask.cursor.clone())).collect();
+    placed.sort_by_key(|(index, _)| *index);
+    let over = Some(Placed { picture: white, at: (32, 36) });
+    assert_eq!(
+        placed.into_iter().map(|(_, cursor)| cursor).collect::<Vec<_>>(),
+        [over.clone(), over.clone(), over.clone(), over, None, None]
+    );
+
+    for (entity, index) in asks(&mut world) {
+        world.trigger(ReadbackComplete { entity, data: copy_of(index, 64, 48) });
+        world.flush();
+    }
+    stop(&mut world);
+    frame(&mut world);
+    assert_eq!(finished(&world).failed, None);
+    let read = read_back(&path);
+    assert_eq!(read.pictures.len(), 6);
+    for (index, (_, top, bottom)) in read.pictures.iter().enumerate() {
+        let game = color(index as u64);
+        assert!(near(*top, game, 24), "picture {index}'s top is the game's: {top:?}");
+        let want = if index < 4 { [255, 255, 255] } else { game };
+        assert!(near(*bottom, want, 24), "picture {index}'s bottom: {bottom:?}, not {want:?}");
+    }
+
+    // A video that does not draw it asks nothing of the pointer.
+    world.get_mut::<CursorOptions>(window).unwrap().visible = true;
+    start(&mut world, request(root.join("none.mp4"), true)).unwrap();
+    frame(&mut world);
+    let asked = asks(&mut world);
+    assert_eq!(asked.len(), 1);
+    assert!(world.query::<&Asked>().iter(&world).all(|ask| ask.cursor.is_none()));
+    world.trigger(ReadbackComplete { entity: asked[0].0, data: copy_of(0, 64, 48) });
+    world.flush();
+    stop(&mut world);
+    frame(&mut world);
+    assert_eq!(finished(&world).failed, None);
     let _ = std::fs::remove_dir_all(&root);
 }
 

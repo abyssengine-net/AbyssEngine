@@ -126,7 +126,7 @@ internal static partial class Program
             case VideoPhase.Starting when video.Request is { } request && video.Held is { } held && panels.GamePixels == (held.Width, held.Height):
                 try
                 {
-                    video.Started(world.StartRecording(request.Path, request.Fps, request.Quality, request.Steady, request.Sound));
+                    video.Started(world.StartRecording(request.Path, request.Fps, request.Quality, request.Steady, request.Sound, request.Cursor));
                 }
                 catch (AbyssException refused)
                 {

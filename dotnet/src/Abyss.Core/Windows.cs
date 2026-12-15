@@ -744,9 +744,10 @@ public sealed unsafe partial class World
     /// <paramref name="path"/>, creating its folder, or a WebM beside it on a Linux without an MP4 encoder
     /// (<see cref="FinishedRecording"/>): <paramref name="fps"/> frames a second at
     /// <paramref name="quality"/>, with the game clock stepped one frame at a time when
-    /// <paramref name="steady"/> (smooth however long a frame takes) or read as it plays otherwise, and the
-    /// game's sound included when <paramref name="sound"/>. Editor only: a game's executable is built
-    /// without it.
+    /// <paramref name="steady"/> (smooth however long a frame takes) or read as it plays otherwise, the
+    /// game's sound included when <paramref name="sound"/>, and the mouse cursor drawn in where it is over
+    /// the Game view, as the system shows it, when <paramref name="cursor"/>. Editor only: a game's
+    /// executable is built without it.
     /// </summary>
     /// <remarks>
     /// The Game view's current size is used, so keep it until <see cref="StopRecording"/>;
@@ -758,14 +759,14 @@ public sealed unsafe partial class World
     /// already running, there is no Game view, the rate is unsupported, there is nowhere to write, or the
     /// platform has no encoder.
     /// </exception>
-    public uint StartRecording(string path, uint fps, RecordingQuality quality, bool steady, bool sound)
+    public uint StartRecording(string path, uint fps, RecordingQuality quality, bool steady, bool sound, bool cursor)
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrEmpty(path);
 
         uint id;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_record_start(_handle, path, fps, (uint)quality, steady ? 1u : 0u, sound ? 1u : 0u, &id));
+            AbyssFfi.abyss_record_start(_handle, path, fps, (uint)quality, steady ? 1u : 0u, sound ? 1u : 0u, cursor ? 1u : 0u, &id));
 
         return id;
     }

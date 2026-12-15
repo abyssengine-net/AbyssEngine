@@ -611,9 +611,9 @@ internal sealed partial class Panels
     /// <summary>
     /// How videos are recorded, under the arrow beside the Game panel's Record button: the Resolution -
     /// Automatic, the Game view's own, one of a list, or a size of its own typed - the Frame Rate, the
-    /// Quality, whether it is Steady or As It Plays, and whether the game's sound is kept; and Record
-    /// or Stop, with the last video shown in its folder beside it. Each kept with the layout as it
-    /// changes; the folder they go in is Edit > Preferences'. See <see cref="VideoViewModel"/>.
+    /// Quality, whether it is Steady or As It Plays, whether the game's sound is kept and whether the mouse
+    /// cursor is drawn in; and Record or Stop, with the last video shown in its folder beside it. Each
+    /// kept with the layout as it changes; the folder they go in is Edit > Preferences'. See <see cref="VideoViewModel"/>.
     /// </summary>
     private void VideoMenu()
     {
@@ -711,6 +711,17 @@ internal sealed partial class Panels
         }
 
         Placed(ToolButtons, "VideoSound");
+
+        Label("Cursor");
+        bool cursor = video.Cursor;
+        if (ImGui.Checkbox("The mouse cursor##video-cursor", ref cursor))
+        {
+            video.Cursor = cursor;
+            Layout.Changed();
+        }
+
+        Placed(ToolButtons, "VideoCursor");
+        Tooltips.ForItem("Drawn as the system shows it, where it is over the game's picture; not while the game hides it or holds it still");
         ImGui.EndDisabled();
 
         // Record or Stop, and beside it the last video shown in its folder.

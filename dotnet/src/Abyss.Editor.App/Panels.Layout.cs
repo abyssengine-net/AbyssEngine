@@ -201,6 +201,9 @@ internal sealed partial class Panels
     /// <summary>The line the layout file has while videos are recorded without the game's sound.</summary>
     private const string VideoSilentKey = "VideoSilent";
 
+    /// <summary>The line the layout file has while videos are recorded without the mouse cursor.</summary>
+    private const string VideoNoCursorKey = "VideoNoCursor";
+
     /// <summary>What the layout file keeps for the panels.</summary>
     /// <remarks>
     /// Which panels are closed, which severities the Logs panel hides - a filter somebody turned
@@ -397,6 +400,11 @@ internal sealed partial class Panels
             yield return VideoSilentKey;
         }
 
+        if (!video.Cursor)
+        {
+            yield return VideoNoCursorKey;
+        }
+
         // Where the main window was, so it opens there again; read before the window is opened,
         // from the file itself (EditorWindowPlace.Read).
         if (MainWindow is { } place)
@@ -499,6 +507,7 @@ internal sealed partial class Panels
         video.Quality = RecordingQuality.Medium;
         video.Timing = lines.Contains(VideoRealTimeKey) ? VideoTiming.RealTime : VideoTiming.Steady;
         video.Sound = !lines.Contains(VideoSilentKey);
+        video.Cursor = !lines.Contains(VideoNoCursorKey);
         if (lines.Contains(Scene2DKey))
         {
             _editor.Scene.Camera.OpenInTwoD();

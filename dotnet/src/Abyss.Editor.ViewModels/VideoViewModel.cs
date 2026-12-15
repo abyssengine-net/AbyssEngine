@@ -35,13 +35,14 @@ public enum VideoPhase
 /// <param name="Quality">How good its pictures are.</param>
 /// <param name="Steady">Whether the game's clock is stepped a picture at a time.</param>
 /// <param name="Sound">Whether the game's sound is kept beside its pictures.</param>
-public sealed record VideoRequest(string Path, uint Fps, RecordingQuality Quality, bool Steady, bool Sound);
+/// <param name="Cursor">Whether the mouse cursor is drawn into its pictures where it is over the Game view.</param>
+public sealed record VideoRequest(string Path, uint Fps, RecordingQuality Quality, bool Steady, bool Sound, bool Cursor);
 
 /// <summary>
 /// The Game panel's videos: recorded with its Record button or Shift+F12 while the game plays, at the
 /// Game view's size or one set here, at a set frame rate and quality, at a steady rate or as played,
-/// with or without sound, and saved as an MP4 in the person's Videos folder (WebM on a Linux without
-/// an MP4 encoder).
+/// with or without sound and the mouse cursor, and saved as an MP4 in the person's Videos folder (WebM
+/// on a Linux without an MP4 encoder).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -148,6 +149,9 @@ public sealed class VideoViewModel
     /// <summary>Whether the game's sound is kept beside its pictures.</summary>
     public bool Sound { get; set; } = true;
 
+    /// <summary>Whether the mouse cursor is drawn into its pictures where it is over the Game view, as the system shows it.</summary>
+    public bool Cursor { get; set; } = true;
+
     /// <summary>The folder videos go in, a folder for each game made in it, as Preferences says.</summary>
     public string Root => _root();
 
@@ -250,7 +254,7 @@ public sealed class VideoViewModel
 
     /// <summary>The video to hand the engine once the Game view is held at its size; null otherwise.</summary>
     public VideoRequest? Request => Phase == VideoPhase.Starting && Held is not null && _path is { } path
-        ? new VideoRequest(path, Fps, Quality, Timing == VideoTiming.Steady, Sound)
+        ? new VideoRequest(path, Fps, Quality, Timing == VideoTiming.Steady, Sound, Cursor)
         : null;
 
     /// <summary>The engine started the video asked for as video <paramref name="id"/>.</summary>

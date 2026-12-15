@@ -1477,12 +1477,12 @@ fn a_video_needs_a_renderer_and_says_how_it_is_recorded() {
 
         let mut id = u32::MAX;
         let start = |quality: u32, id: &mut u32| {
-            abyss_record_start(world, c"clips/a.mp4".as_ptr(), 30, quality, 1, 1, id)
+            abyss_record_start(world, c"clips/a.mp4".as_ptr(), 30, quality, 1, 1, 1, id)
         };
         assert_eq!(start(1, &mut id), AbyssError::NoRenderer.code());
         assert_eq!(start(7, &mut id), AbyssError::InvalidRecording(String::new()).code());
         assert_eq!(
-            abyss_record_start(world, ptr::null(), 30, 1, 1, 1, &mut id),
+            abyss_record_start(world, ptr::null(), 30, 1, 1, 1, 1, &mut id),
             AbyssError::NullArgument("path").code()
         );
         assert_eq!(id, u32::MAX, "no number given");

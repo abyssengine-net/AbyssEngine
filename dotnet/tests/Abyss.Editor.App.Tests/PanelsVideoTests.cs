@@ -84,7 +84,7 @@ public sealed partial class PanelsTests
                 Assert.Null(panels.GameFixed);
                 Assert.False(panels.ToolButtons.ContainsKey("RecordElapsed"));
 
-                // Under the arrow: 1080p, 30 a second, High, as it plays, silent.
+                // Under the arrow: 1080p, 30 a second, High, as it plays, silent, no cursor.
                 Click(gui, panels, Middle(panels.ToolButtons["VideoSettings"]));
                 Settle(gui, panels);
                 Click(gui, panels, Middle(panels.ToolButtons["VideoSize"]));
@@ -100,7 +100,9 @@ public sealed partial class PanelsTests
                 Settle(gui, panels);
                 Click(gui, panels, Middle(panels.ToolButtons["VideoSound"]));
                 Settle(gui, panels);
-                Assert.Equal((30u, RecordingQuality.High, VideoTiming.RealTime, false), (video.Fps, video.Quality, video.Timing, video.Sound));
+                Click(gui, panels, Middle(panels.ToolButtons["VideoCursor"]));
+                Settle(gui, panels);
+                Assert.Equal((30u, RecordingQuality.High, VideoTiming.RealTime, false, false), (video.Fps, video.Quality, video.Timing, video.Sound, video.Cursor));
 
                 // The folder beside Record: with none recorded yet, the game's folder opened.
                 (Vector2 start, Vector2 startEnd) = panels.ToolButtons["VideoRecord"];
@@ -119,7 +121,7 @@ public sealed partial class PanelsTests
 
             string[] lines = File.ReadAllLines(file);
             Assert.Superset(
-                new HashSet<string> { "VideoSize=1920x1080", "VideoFps=30", "VideoQuality=High", "VideoRealTime", "VideoSilent" },
+                new HashSet<string> { "VideoSize=1920x1080", "VideoFps=30", "VideoQuality=High", "VideoRealTime", "VideoSilent", "VideoNoCursor" },
                 lines.ToHashSet());
 
             EditorViewModel after = Editor();
@@ -129,8 +131,8 @@ public sealed partial class PanelsTests
             {
                 VideoViewModel kept = after.Video;
                 Assert.Equal(
-                    ("Full HD", 30u, RecordingQuality.High, VideoTiming.RealTime, false),
-                    (kept.Choice.Size?.Name, kept.Fps, kept.Quality, kept.Timing, kept.Sound));
+                    ("Full HD", 30u, RecordingQuality.High, VideoTiming.RealTime, false, false),
+                    (kept.Choice.Size?.Name, kept.Fps, kept.Quality, kept.Timing, kept.Sound, kept.Cursor));
             }
         }
         finally

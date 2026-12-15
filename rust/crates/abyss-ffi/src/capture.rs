@@ -73,7 +73,8 @@ pub unsafe extern "C" fn abyss_screenshot_finished(
 /// Starts recording a video of the game as the Game view draws it, into the MP4 at `path`, its
 /// folder made: `fps` pictures a second, of `quality` - 0 Low, 1 Medium, 2 High - its clock stepped
 /// a picture at a time where `steady` is not zero and read as it plays where it is, and the game's
-/// sound kept beside where `sound` is not zero. Writes the number [`abyss_record_finished`] says it
+/// sound kept beside where `sound` is not zero, and the mouse cursor drawn into it where it is over
+/// the Game view where `cursor` is not zero. Writes the number [`abyss_record_finished`] says it
 /// by to `out_id`. Fails with the code for `AbyssError::InvalidRecording`, saying why, where it
 /// cannot be recorded. See `abyss_core::record`.
 ///
@@ -90,6 +91,7 @@ pub unsafe extern "C" fn abyss_record_start(
     quality: u32,
     steady: u32,
     sound: u32,
+    cursor: u32,
     out_id: *mut u32,
 ) -> i32 {
     guard(|| {
@@ -113,6 +115,7 @@ pub unsafe extern "C" fn abyss_record_start(
             quality,
             steady: steady != 0,
             sound: sound != 0,
+            cursor: cursor != 0,
         };
         let id = handle.world.start_recording(request)?;
         // SAFETY: forwarded to the caller's obligation on `out_id`.
