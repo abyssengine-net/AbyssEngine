@@ -127,7 +127,7 @@ public sealed class ParticlesTests : IDisposable
     /// reaching it within its radius from above.
     /// </summary>
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static unsafe int Floor(nint context, ParticleCast* casts, uint count, uint layers, ParticleHit* hits)
+    private static unsafe int Floor(nint context, ColliderCast* casts, uint count, uint layers, ColliderHit* hits)
     {
         s_floorLayers = layers;
         for (int i = 0; i < count; i++)
@@ -137,7 +137,7 @@ public sealed class ParticlesTests : IDisposable
             if (from >= 0f && to < 0f)
             {
                 float along = from / (from - to);
-                hits[i] = new ParticleHit
+                hits[i] = new ColliderHit
                 {
                     Fraction = along,
                     Point = Vector3.Lerp(casts[i].From, casts[i].To, along),
@@ -159,12 +159,12 @@ public sealed class ParticlesTests : IDisposable
     {
         World world = World.Create(new WorldSetup { Assets = new AssetSetup(_root) });
         _worlds.Add(world);
-        world.Particles.RegisterColliders("tests.floor", "Floor", flat: false, &Floor, 0);
+        world.Colliders.Register("tests.floor", "Floor", flat: false, &Floor, 0);
 
         world.RunFrameLoop(_ => true);
 
         Assert.True(world.LoopEnded);
-        Assert.False(world.Particles.UnregisterColliders("tests.floor"));
+        Assert.False(world.Colliders.Unregister("tests.floor"));
     }
 
     /// <summary>
@@ -178,8 +178,8 @@ public sealed class ParticlesTests : IDisposable
     {
         World world = World.Create(new WorldSetup { Assets = new AssetSetup(_root) });
         _worlds.Add(world);
-        world.Particles.RegisterColliders("tests.floor", "Floor", flat: false, &Floor, 0);
-        Assert.Equal([new ParticleColliderProvider("tests.floor", "Floor", false)], world.Particles.Colliders);
+        world.Colliders.Register("tests.floor", "Floor", flat: false, &Floor, 0);
+        Assert.Equal([new ColliderProvider("tests.floor", "Floor", false)], world.Colliders.Providers);
 
         string Emitter(string name, string provider, float x) =>
             $$"""
@@ -202,14 +202,14 @@ public sealed class ParticlesTests : IDisposable
         byte[] id = "tests.later"u8.ToArray();
         fixed (byte* first = id)
         {
-            int refused = AbyssFfi.abyss_particle_colliders_register(world.Handle, first, (uint)id.Length, first, (uint)id.Length, 0, WorldParticles.CollidersVersion + 1, (nint)(delegate* unmanaged[Cdecl]<nint, ParticleCast*, uint, uint, ParticleHit*, int>)&Floor, 0);
-            Assert.Equal(AbyssStatus.InvalidParticleColliders, refused);
+            int refused = AbyssFfi.abyss_colliders_register(world.Handle, first, (uint)id.Length, first, (uint)id.Length, 0, WorldColliders.Version + 1, (nint)(delegate* unmanaged[Cdecl]<nint, ColliderCast*, uint, uint, ColliderHit*, int>)&Floor, 0);
+            Assert.Equal(AbyssStatus.InvalidColliders, refused);
         }
 
-        Assert.Equal(WorldParticles.CollidersVersion, AbyssFfi.abyss_particle_colliders_version());
-        Assert.True(world.Particles.UnregisterColliders("tests.floor"));
-        Assert.False(world.Particles.UnregisterColliders("tests.floor"));
-        Assert.Empty(world.Particles.Colliders);
+        Assert.Equal(WorldColliders.Version, AbyssFfi.abyss_colliders_version());
+        Assert.True(world.Colliders.Unregister("tests.floor"));
+        Assert.False(world.Colliders.Unregister("tests.floor"));
+        Assert.Empty(world.Colliders.Providers);
     }
 
     /// <summary>

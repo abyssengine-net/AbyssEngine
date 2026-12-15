@@ -62,6 +62,14 @@ public WorldCameras Cameras { get; }
 
 Cameras, as a game shakes them, turns their shots and points them at render textures; see [`WorldCameras`](abyss.core.worldcameras.md).
 
+### Colliders
+
+```csharp
+public WorldColliders Colliders { get; }
+```
+
+The physics packages' colliders, as particles and cameras cast against them; see [`WorldColliders`](abyss.core.worldcolliders.md).
+
 ### DataAssetsVersion
 
 ```csharp

@@ -265,9 +265,9 @@ internal static partial class Jolt
     [LibraryImport(Library, EntryPoint = "abyss_jolt_overlap")]
     public static unsafe partial int Overlap(nint world, int kind, Vector3* size, Vector3* position, Quaternion* rotation, uint mask, QueryFlags flags, Seen* seen, int seenCount, ulong* entities, int capacity);
 
-    /// <summary>Where the library's particle colliders are, the function the engine is handed with a cell holding the world: see <see cref="ParticleColliders3D"/>.</summary>
-    [LibraryImport(Library, EntryPoint = "abyss_jolt_particle_cast_address")]
-    public static partial nint ParticleCastAddress();
+    /// <summary>Where the library's collider cast is, the function the engine is handed with a cell holding the world: see <see cref="ColliderCasts3D"/>.</summary>
+    [LibraryImport(Library, EntryPoint = "abyss_jolt_collider_cast_address")]
+    public static partial nint ColliderCastAddress();
 
     /// <summary>
     /// A mesh colliders can be made of, of its corners and its triangles, three indices into the

@@ -4,7 +4,7 @@ A camera is an entity that draws the scene from where it is. A sky, fog and effe
 
 ## Make a camera
 
-Choose **Entity ▸ Camera**, then **Camera** for a 3D perspective camera that looks along its −Z, or **Camera 2D** for a 2D orthographic camera that shows ten units from bottom to top. A scene made from the **Basic** or **2D** template already has a **Main Camera**. For a first-person view and cameras that move between shots, see [Camera shots](camera-shots.md). For **Camera Bounds 2D** and following cameras, see [2D cameras](../2d/cameras-2d.md).
+Choose **Entity ▸ Camera**, then **Camera** for a 3D perspective camera that looks along its −Z, or **Camera 2D** for a 2D orthographic camera that shows ten units from bottom to top. A scene made from the **Basic** or **2D** template already has a **Main Camera**. For first-person and third-person views and cameras that move between shots, see [Camera shots](camera-shots.md). For **Camera Bounds 2D** and following cameras, see [2D cameras](../2d/cameras-2d.md).
 
 To make an existing entity a camera, choose **Add Component ▸ Camera** or **Camera 2D**. An entity can only be one camera.
 

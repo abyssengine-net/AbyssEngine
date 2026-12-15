@@ -71,6 +71,15 @@ public enum MarkerKind : uint
     /// entity's scale in the world, <see cref="SceneMarker.Scale"/>.
     /// </summary>
     FogVolume = 14,
+
+    /// <summary>
+    /// A Camera Shot, where it would put a camera: while the game is edited, as play starts it, and
+    /// while it plays, where it is. Its field of view is <see cref="SceneMarker.Angle"/>, as wide as
+    /// <see cref="SceneMarker.Aspect"/> says; a Third Person shot's distance is
+    /// <see cref="SceneMarker.Range"/> and its pivot the first three of <see cref="SceneMarker.Area"/>,
+    /// and a Range of zero is no Third Person.
+    /// </summary>
+    CameraShot = 15,
 }
 
 /// <summary>
@@ -143,7 +152,7 @@ public readonly struct SceneMarker
     /// <summary>Where it is, in world space.</summary>
     public Vector3 Position { get; init; }
 
-    /// <summary>How far a point or spot light reaches, in world units.</summary>
+    /// <summary>How far a point or spot light reaches, or a Third Person shot is from its pivot, in world units.</summary>
     public float Range { get; init; }
 
     /// <summary>Which way it is turned. A light shines, and a camera looks, along its -Z.</summary>
@@ -151,11 +160,11 @@ public readonly struct SceneMarker
 
     /// <summary>
     /// A spot light's outer angle, from its middle to its edge, or a perspective camera's field of
-    /// view, from the top of what it sees to the bottom; in radians.
+    /// view or a Camera Shot's, from the top of what it sees to the bottom; in radians.
     /// </summary>
     public float Angle { get; init; }
 
-    /// <summary>A perspective camera's width over its height.</summary>
+    /// <summary>A perspective camera's width over its height, or a Camera Shot's.</summary>
     public float Aspect { get; init; }
 
     /// <summary>How far in front of a camera its near plane is, in world units; how near an Audio Source is heard whole.</summary>
@@ -166,7 +175,8 @@ public readonly struct SceneMarker
 
     /// <summary>
     /// What an orthographic camera sees, in its own space, in world units: left, bottom, right and
-    /// top, as X, Y, Z and W; a Particle Emitter's shape's numbers, as <see cref="MarkerShape"/> says.
+    /// top, as X, Y, Z and W; a Particle Emitter's shape's numbers, as <see cref="MarkerShape"/> says;
+    /// a Third Person shot's pivot in the world, as X, Y and Z.
     /// </summary>
     public Vector4 Area { get; init; }
 

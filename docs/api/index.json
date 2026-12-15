@@ -645,6 +645,24 @@
           "summary": "How a model's clips are imported, alongside its meshes: whether at all, which loop, and the events, curves and sync markers on each, by clip name, as the model's Inspector edits them."
         },
         {
+          "page": "abyss.core.collidercast",
+          "title": "ColliderCast",
+          "kind": "Struct",
+          "summary": "One move a provider of colliders is asked about, in the world: a ball swept from one place to another; see Register."
+        },
+        {
+          "page": "abyss.core.colliderhit",
+          "title": "ColliderHit",
+          "kind": "Struct",
+          "summary": "What a provider of colliders says a move met first; see Register."
+        },
+        {
+          "page": "abyss.core.colliderprovider",
+          "title": "ColliderProvider",
+          "kind": "Record struct",
+          "summary": "A physics package registered as a provider of colliders: its id, its package's, the name it is shown by, and whether it is 2D."
+        },
+        {
           "page": "abyss.core.colorusageattribute",
           "title": "ColorUsageAttribute",
           "kind": "Class",
@@ -2571,24 +2589,6 @@
           "summary": "One particle as code reads it, in the world; see Read."
         },
         {
-          "page": "abyss.core.particlecast",
-          "title": "ParticleCast",
-          "kind": "Struct",
-          "summary": "One particle's move this frame, in the world, as a provider of particle colliders is asked about it; see RegisterColliders."
-        },
-        {
-          "page": "abyss.core.particlecolliderprovider",
-          "title": "ParticleColliderProvider",
-          "kind": "Record struct",
-          "summary": "A physics package registered as a provider of particle colliders: its id, its package's, the name it is shown by, and whether it is 2D."
-        },
-        {
-          "page": "abyss.core.particlehit",
-          "title": "ParticleHit",
-          "kind": "Struct",
-          "summary": "What a provider of particle colliders says a particle met first along its move; see RegisterColliders."
-        },
-        {
           "page": "abyss.core.particlepreviewstate",
           "title": "ParticlePreviewState",
           "kind": "Record struct",
@@ -3903,6 +3903,12 @@
           "summary": "Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam, turned to face the way a player spawned, or drawing into a render texture."
         },
         {
+          "page": "abyss.core.worldcolliders",
+          "title": "WorldColliders",
+          "kind": "Struct",
+          "summary": "The physics packages' colliders, as the engine casts balls against them: what a particle emitter's Collision module meets in World mode, and what a Third Person shot keeps out of."
+        },
+        {
           "page": "abyss.core.worldlights2d",
           "title": "WorldLights2D",
           "kind": "Struct",
@@ -4775,6 +4781,12 @@
           "summary": "A Character Controller 3D added in the editor brings what it moves as: a Rigidbody 3D, Kinematic, and, where its entity has no capsule, cylinder or box collider to move as, a Capsule Collider 3D fitted to what the entity draws, in the same step of the undo; and the Inspector says under one with none of the three that it does not move as a character, and under one whose capsule or cylinder lies along X or Z that it stands up."
         },
         {
+          "page": "abyss.physics3d.collidercasts3dediting",
+          "title": "ColliderCasts3DEditing",
+          "kind": "Class",
+          "summary": "While the game is edited, a Jolt world of the editor's own kept in step with the entities - bodies and ground made, moved and taken away as they are, never stepped and nothing written back - so particles meet the scene's 3D colliders in the Scene panel, and a Third Person shot the editor looks through keeps out of its walls, as they will as the game plays."
+        },
+        {
           "page": "abyss.physics3d.colliders3dediting",
           "title": "Colliders3DEditing",
           "kind": "Class",
@@ -4893,12 +4905,6 @@
           "title": "MeshShape3D",
           "kind": "Class",
           "summary": "A Mesh Collider 3D's shape computed in advance from a mesh's data, on whatever thread the game generates on, and handed to Physics 3D with the mesh in one call (Physics3D.CreateMesh, Physics3D.UpdateMesh), so the physics step builds nothing: a block world's chunk built whole, mesh and collider, away from the game thread."
-        },
-        {
-          "page": "abyss.physics3d.particles3dediting",
-          "title": "Particles3DEditing",
-          "kind": "Class",
-          "summary": "While the game is edited, a Jolt world of the editor's own kept in step with the entities - bodies and ground made, moved and taken away as they are, never stepped and nothing written back - so particles meet the scene's 3D colliders in the Scene panel as they will as the game plays."
         },
         {
           "page": "abyss.physics3d.physics3d",

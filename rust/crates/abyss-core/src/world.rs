@@ -1245,6 +1245,7 @@ mod texts;
 mod animation;
 mod assets;
 mod audio;
+mod colliders;
 mod components;
 mod editor;
 mod effects;

@@ -132,6 +132,18 @@ public readonly unsafe struct WorldCameras(World world)
     {
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_look(world.CheckedHandle, shot, look.Yaw, look.Pitch));
     }
+
+    /// <summary>
+    /// Has every camera with a Camera Director look through <paramref name="shot"/> while the game is edited, as it
+    /// would as play starts, from the next frame until another shot or zero is named: what the editor does for the
+    /// shot it has selected. Nothing a scene saves is written, and while the game plays it does nothing.
+    /// </summary>
+    /// <param name="shot">The shot's entity, or zero for none. An entity with no Camera Shot counts as none.</param>
+    /// <exception cref="AbyssException"><see cref="AbyssStatus.MalformedEntityId"/> for bits that are not an entity.</exception>
+    public void LookThrough(ulong shot)
+    {
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_look_through(world.CheckedHandle, shot));
+    }
 }
 
 /// <summary>Which way a view looks, in degrees, as a Look Control holds it.</summary>

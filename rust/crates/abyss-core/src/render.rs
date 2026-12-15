@@ -146,6 +146,9 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     // Bevy's sprites, which a world with no renderer holds and saves as a drawn one does; see
     // `crate::sprite`.
     crate::sprite::install(app);
+    // The physics packages' colliders, which particles and cameras cast against in a world with no
+    // renderer as in a drawn one; see `crate::colliders`.
+    crate::colliders::install(app);
     // Particles, which a world with no renderer moves as a drawn one does; see `crate::particles`.
     crate::particles::install(app);
     // What a game will draw, drawn once before it is seen; with no renderer, nothing compiles and a

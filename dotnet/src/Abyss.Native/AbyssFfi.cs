@@ -183,8 +183,8 @@ public static class AbyssStatus
     /// <summary>Something asked of a Particle Emitter the ABI does not number: 0 plays, 1 stops and 2 emits.</summary>
     public const int UnknownParticleRequest = -82;
 
-    /// <summary>A provider of particle colliders that cannot be registered: written against another version of the contract, or with no id.</summary>
-    public const int InvalidParticleColliders = -83;
+    /// <summary>A provider of colliders that cannot be registered: written against another version of the contract, or with no id.</summary>
+    public const int InvalidColliders = -83;
 
     /// <summary>A Line's point asked for by a place past its last.</summary>
     public const int LinePointOutOfRange = -84;
@@ -1012,7 +1012,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 243;
+    public const uint ExpectedAbiVersion = 245;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]

@@ -281,7 +281,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     private bool _queriesStartInColliders = true;
 
     /// <summary>The colliders particles meet, last handed this world: left as it goes.</summary>
-    private ParticleColliders2D? _particles;
+    private ColliderCasts2D? _casts;
 
     /// <summary>
     /// Each body's shapes, as the collider systems found them this step - its own colliders' and those
@@ -330,7 +330,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         Begin(settings);
 
         // The world particles meet while the game plays.
-        Offer(ParticleColliders2D.Of(world));
+        Offer(ColliderCasts2D.Of(world));
 
         _seen.Clear();
         foreach (Chunk chunk in chunks)
@@ -349,10 +349,10 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         Forget();
     }
 
-    /// <summary>Has particles meet this world's colliders, <paramref name="colliders"/> left meeting nothing as it goes.</summary>
-    internal void Offer(ParticleColliders2D colliders)
+    /// <summary>Has the engine's casts meet this world's colliders, <paramref name="colliders"/> left meeting nothing as it goes.</summary>
+    internal void Offer(ColliderCasts2D colliders)
     {
-        _particles = colliders;
+        _casts = colliders;
         colliders.Use(_world);
     }
 
@@ -875,13 +875,13 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         {
             if (_world.Known)
             {
-                _particles?.Leave(_world);
+                _casts?.Leave(_world);
                 Box2D.DestroyWorld(_world);
                 _world = default;
             }
         }
 
-        _particles = null;
+        _casts = null;
 
         _bodies.Clear();
         _owners.Clear();

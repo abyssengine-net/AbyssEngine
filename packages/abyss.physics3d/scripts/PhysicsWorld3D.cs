@@ -237,8 +237,8 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     private (int Velocity, int Position, float Penetration) _solver;
     private bool _overflowSaid;
 
-    /// <summary>The colliders particles meet, last handed this world: left as it goes, as they hold it itself.</summary>
-    private ParticleColliders3D? _particles;
+    /// <summary>The colliders particles and cameras meet, last handed this world: left as it goes, as they hold it itself.</summary>
+    private ColliderCasts3D? _casts;
 
     /// <summary>
     /// Each body's shapes, as the collider systems found them this step - its own colliders' and those
@@ -276,10 +276,10 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     /// <summary>Whether the body of <paramref name="entity"/> was awake as the last step left it: false for none, and for ground.</summary>
     internal bool IsAwake(ulong entity) => _bodies.TryGetValue(entity, out Body? body) && body.Awake;
 
-    /// <summary>Has particles meet this world's colliders, <paramref name="colliders"/> left meeting nothing as it goes.</summary>
-    internal void Offer(ParticleColliders3D colliders)
+    /// <summary>Has the engine's casts meet this world's colliders, <paramref name="colliders"/> left meeting nothing as it goes.</summary>
+    internal void Offer(ColliderCasts3D colliders)
     {
-        _particles = colliders;
+        _casts = colliders;
         colliders.Use(_world);
     }
 
@@ -296,8 +296,8 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         GameNetwork network = world.Network;
         _stepped = (world.Time.FixedSteps, network.IsActive && !network.IsServer);
 
-        // The world particles meet while the game plays.
-        Offer(ParticleColliders3D.Of(world));
+        // The world particles and cameras meet while the game plays.
+        Offer(ColliderCasts3D.Of(world));
 
         _seen.Clear();
         foreach (Chunk chunk in chunks)
@@ -320,8 +320,8 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     /// <summary>
     /// The bodies of <paramref name="chunks"/> - Transform and Rigidbody 3D, read - and ground made,
     /// changed and taken away as the entities are now, as a step does, and nothing more: nothing done
-    /// that code asked, no step, nothing written back and nothing told. What particles meet in the
-    /// Scene panel while the game is edited; see <see cref="Particles3DEditing"/>.
+    /// that code asked, no step, nothing written back and nothing told. What particles and cameras
+    /// meet while the game is edited; see <see cref="ColliderCasts3DEditing"/>.
     /// </summary>
     internal void Sync(World world, in Physics3DSettings settings, ChunkCollection chunks)
     {
@@ -650,13 +650,13 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         {
             if (_world != 0)
             {
-                _particles?.Leave(_world);
+                _casts?.Leave(_world);
                 Jolt.DestroyWorld(_world);
                 _world = 0;
             }
         }
 
-        _particles = null;
+        _casts = null;
 
         ForgetMeshes();
         ForgetJoints();

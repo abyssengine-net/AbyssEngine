@@ -822,28 +822,28 @@ B2_API bool abyss_b2_cast_shape( b2WorldId worldId, const b2Vec2* points, int co
 	return hit->fraction <= 1.0f;
 }
 
-// The engine's particle colliders, version 1 of their contract (abyss_core::particles::colliders):
-// a particle's move this frame, from where to where in the world, and how wide; and what it met
+// The engine's collider casts, version 1 of their contract (abyss_core::colliders), as particles sweep
+// balls: a move, from where to where in the world, and how wide; and what it met
 // first along it.
-typedef struct abyss_particle_cast
+typedef struct abyss_collider_cast
 {
 	float from[3];
 	float to[3];
 	float radius;
-} abyss_particle_cast;
+} abyss_collider_cast;
 
-typedef struct abyss_particle_hit
+typedef struct abyss_collider_hit
 {
 	float fraction;
 	float point[3];
 	float normal[3];
 	uint32_t met;
 	uint64_t entity;
-} abyss_particle_hit;
+} abyss_collider_hit;
 
-// What a particle's move meets first: the hit, and whether it began over what it met, with the
+// What a move meets first: the hit, and whether it began over what it met, with the
 // nearest point of that on its surface; and the move.
-typedef struct abyss_particle_query
+typedef struct abyss_cast_query
 {
 	b2Vec2 center;
 	float radius;
@@ -852,16 +852,16 @@ typedef struct abyss_particle_query
 	bool over;
 	b2Vec2 surface;
 	b2Vec2 move;
-} abyss_particle_query;
+} abyss_cast_query;
 
-// The nearest shape a particle's move meets. A cast counts one it begins within a quarter of Box2D's
+// The nearest shape a move meets. A cast counts one it begins within a quarter of Box2D's
 // slop of meeting as one it starts over (b2ShapeCast, distance.c), as a particle that crept onto it
-// under gravity does, and gives it no way out: a particle within a few slops of its surface meets it
+// under gravity does, and gives it no way out: a ball within a few slops of its surface meets it
 // there, the way out its middle's from the nearest point of it, unless it is going out that way, as
 // one leaving what it was born in is; one deeper in goes on out of it.
-static float abyss_particle_nearest( b2ShapeId shapeId, b2Vec2 point, b2Vec2 normal, float fraction, void* context )
+static float abyss_cast_nearest( b2ShapeId shapeId, b2Vec2 point, b2Vec2 normal, float fraction, void* context )
 {
-	abyss_particle_query* query = context;
+	abyss_cast_query* query = context;
 	bool over = abyss_started_inside( normal, fraction );
 	b2Vec2 surface = point;
 	if ( over )
@@ -892,14 +892,14 @@ static float abyss_particle_nearest( b2ShapeId shapeId, b2Vec2 point, b2Vec2 nor
 	return fraction;
 }
 
-// What each of a frame's particle moves meets first among the solid shapes on these layers, as a
+// What each of a batch of moves meets first among the solid shapes on these layers, as a
 // circle its radius across swept along it in X and Y, which are all Box2D has, or a point with no
 // radius: in the world whose b2WorldId the context holds, none where it holds none. Where it met, its
 // middle as it met it, Z along with the rest, moved off the surface by twice Box2D's slop: a shape
 // cast stops a slop into what it meets (b2ShapeCast, distance.c), and a particle left there would
 // begin its next move over it. -1 where the world is gone.
-B2_API int32_t abyss_b2_particle_cast( void* context, const abyss_particle_cast* casts, uint32_t count, uint32_t layers,
-									   abyss_particle_hit* hits )
+B2_API int32_t abyss_b2_collider_cast( void* context, const abyss_collider_cast* casts, uint32_t count, uint32_t layers,
+									   abyss_collider_hit* hits )
 {
 	b2WorldId worldId = *(const b2WorldId*)context;
 	if ( b2World_IsValid( worldId ) == false )
@@ -909,8 +909,8 @@ B2_API int32_t abyss_b2_particle_cast( void* context, const abyss_particle_cast*
 
 	for ( uint32_t i = 0; i < count; ++i )
 	{
-		const abyss_particle_cast* cast = casts + i;
-		abyss_particle_hit* out = hits + i;
+		const abyss_collider_cast* cast = casts + i;
+		abyss_collider_hit* out = hits + i;
 		b2Vec2 from = { cast->from[0], cast->from[1] };
 		float dx = cast->to[0] - cast->from[0];
 		float dy = cast->to[1] - cast->from[1];
@@ -924,13 +924,13 @@ B2_API int32_t abyss_b2_particle_cast( void* context, const abyss_particle_cast*
 		float slop = 0.005f * b2GetLengthUnitsPerMeter();
 		float clear = 2.0f * slop;
 		abyss_b2_hit hit = { 0 };
-		abyss_particle_query query = { from, cast->radius, slop, &hit, false, from, { dx, dy } };
+		abyss_cast_query query = { from, cast->radius, slop, &hit, false, from, { dx, dy } };
 		bool met;
 		if ( cast->radius > 0.0f )
 		{
 			b2ShapeProxy proxy = b2MakeProxy( &from, 1, cast->radius );
 			hit.fraction = 2.0f;
-			b2World_CastShape( worldId, &proxy, ( b2Vec2 ){ dx, dy }, abyss_query_filter( layers, false ), abyss_particle_nearest, &query );
+			b2World_CastShape( worldId, &proxy, ( b2Vec2 ){ dx, dy }, abyss_query_filter( layers, false ), abyss_cast_nearest, &query );
 			met = hit.fraction <= 1.0f;
 		}
 		else
@@ -958,10 +958,10 @@ B2_API int32_t abyss_b2_particle_cast( void* context, const abyss_particle_cast*
 	return 0;
 }
 
-// Where the function above is, for the package to hand the engine as its particle colliders.
-B2_API void* abyss_b2_particle_cast_address( void )
+// Where the function above is, for the package to hand the engine as its colliders.
+B2_API void* abyss_b2_collider_cast_address( void )
 {
-	return (void*)&abyss_b2_particle_cast;
+	return (void*)&abyss_b2_collider_cast;
 }
 
 // The entities a shape overlaps, as many as there is room for, all of them counted.

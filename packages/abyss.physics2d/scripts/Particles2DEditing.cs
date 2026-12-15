@@ -9,7 +9,7 @@ namespace Abyss.Physics2D;
 /// While the game is edited, a Box2D world of the editor's own kept in step with the entities -
 /// bodies and ground made, moved and taken away as they are, never stepped and nothing written back -
 /// so particles meet the scene's 2D colliders in the Scene panel as they will as the game plays.
-/// While it plays, the game's world is the one they meet; see <see cref="ParticleColliders2D"/>.
+/// While it plays, the game's world is the one they meet; see <see cref="ColliderCasts2D"/>.
 /// </summary>
 [EditorOnly]
 public sealed class Particles2DEditing : IPlugin
@@ -37,7 +37,7 @@ public sealed class Particles2DEditing : IPlugin
             }
 
             _physics.Sync(world, context.Resource<Physics2DSettings>(0).Value, context.Chunks);
-            _physics.Offer(ParticleColliders2D.Of(world));
+            _physics.Offer(ColliderCasts2D.Of(world));
         });
     }
 
@@ -47,6 +47,6 @@ public sealed class Particles2DEditing : IPlugin
     {
         ArgumentNullException.ThrowIfNull(world);
         _physics.Dispose();
-        ParticleColliders2D.Drop(world);
+        ColliderCasts2D.Drop(world);
     }
 }

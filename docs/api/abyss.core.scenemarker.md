@@ -60,7 +60,7 @@ Where it is, in world space.
 public float Range { get; init; }
 ```
 
-How far a point or spot light reaches, in world units.
+How far a point or spot light reaches, or a Third Person shot is from its pivot, in world units.
 
 ### Rotation
 
@@ -76,7 +76,7 @@ Which way it is turned. A light shines, and a camera looks, along its -Z.
 public float Angle { get; init; }
 ```
 
-A spot light's outer angle, from its middle to its edge, or a perspective camera's field of view, from the top of what it sees to the bottom; in radians.
+A spot light's outer angle, from its middle to its edge, or a perspective camera's field of view or a Camera Shot's, from the top of what it sees to the bottom; in radians.
 
 ### Aspect
 
@@ -84,7 +84,7 @@ A spot light's outer angle, from its middle to its edge, or a perspective camera
 public float Aspect { get; init; }
 ```
 
-A perspective camera's width over its height.
+A perspective camera's width over its height, or a Camera Shot's.
 
 ### Near
 
@@ -108,7 +108,7 @@ How far in front of a camera its far plane is, in world units; how far an Audio 
 public Vector4 Area { get; init; }
 ```
 
-What an orthographic camera sees, in its own space, in world units: left, bottom, right and top, as X, Y, Z and W; a Particle Emitter's shape's numbers, as [`MarkerShape`](abyss.core.markershape.md) says.
+What an orthographic camera sees, in its own space, in world units: left, bottom, right and top, as X, Y, Z and W; a Particle Emitter's shape's numbers, as [`MarkerShape`](abyss.core.markershape.md) says; a Third Person shot's pivot in the world, as X, Y and Z.
 
 ### Scale
 

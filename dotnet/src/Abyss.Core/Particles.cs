@@ -1,44 +1,9 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Text.Json;
 using Abyss.Native;
 
 namespace Abyss.Core;
-
-/// <summary>One particle's move this frame, in the world, as a provider of particle colliders is asked about it; see <see cref="WorldParticles.RegisterColliders"/>.</summary>
-[StructLayout(LayoutKind.Sequential)]
-public struct ParticleCast
-{
-    /// <summary>Where it was.</summary>
-    public Vector3 From;
-
-    /// <summary>Where it went.</summary>
-    public Vector3 To;
-
-    /// <summary>How far from its middle it meets a collider: half its size, times Radius Scale.</summary>
-    public float Radius;
-}
-
-/// <summary>What a provider of particle colliders says a particle met first along its move; see <see cref="WorldParticles.RegisterColliders"/>.</summary>
-[StructLayout(LayoutKind.Sequential)]
-public struct ParticleHit
-{
-    /// <summary>How far along the move it met it, from 0, where it was, to 1, where it went.</summary>
-    public float Fraction;
-
-    /// <summary>Where its middle was as it met it, in the world.</summary>
-    public Vector3 Point;
-
-    /// <summary>The way the surface faces there, of length one.</summary>
-    public Vector3 Normal;
-
-    /// <summary>1 where it met something, 0 where it met nothing, and the rest says nothing.</summary>
-    public uint Met;
-
-    /// <summary>The entity it met; 0 for none known.</summary>
-    public ulong Entity;
-}
 
 /// <summary>One particle as code reads it, in the world; see <see cref="WorldParticles.Read(ulong, Span{Particle})"/>.</summary>
 [StructLayout(LayoutKind.Sequential)]
@@ -62,12 +27,6 @@ public struct Particle
     /// <summary>Its color, linear, red, green, blue and alpha.</summary>
     public Vector4 Color;
 }
-
-/// <summary>A physics package registered as a provider of particle colliders: its id, its package's, the name it is shown by, and whether it is 2D.</summary>
-/// <param name="Id">Its stable id: its package's.</param>
-/// <param name="Name">What it is shown as.</param>
-/// <param name="Flat">Whether it is 2D, met by emitters drawn flat on Auto.</param>
-public readonly record struct ParticleColliderProvider(string Id, string Name, bool Flat);
 
 /// <summary>What a parent's particle does that fires a sub-emitter.</summary>
 public enum SubEmitterTrigger
@@ -201,98 +160,6 @@ public readonly unsafe struct WorldParticles(World world)
             }
 
             return new ParticlePreviewState(seconds, (int)emitters, (int)count, playing != 0);
-        }
-    }
-
-    /// <summary>
-    /// The version of the particle colliders' contract this binding was written against:
-    /// <see cref="ParticleCast"/>, <see cref="ParticleHit"/> and the function
-    /// <see cref="RegisterColliders"/> takes. A provider registers with it.
-    /// </summary>
-    public const uint CollidersVersion = 1;
-
-    /// <summary>
-    /// Registers a physics package's colliders for particles to meet, in place of a provider with the
-    /// same id: an emitter whose Collision module is in World mode, naming <paramref name="id"/> or on
-    /// Auto suiting it (2D for one drawn flat, 3D for one that is not), has its particles' moves cast
-    /// against them once a frame. <paramref name="cast"/> is called on the engine's thread with
-    /// <paramref name="context"/>, the moves and as many hits to write, and the layers they meet, one
-    /// bit a layer; it returns 0, or a negative number where it could not cast. Native to native, or
-    /// an <c>UnmanagedCallersOnly</c> method's address.
-    /// </summary>
-    /// <param name="id">Its stable id: its package's, <c>abyss.physics2d</c>.</param>
-    /// <param name="name">What it is shown as: <c>Physics 2D</c>.</param>
-    /// <param name="flat">Whether it is 2D, reading X and Y alone.</param>
-    /// <param name="cast">Its function: <c>int (nint context, ParticleCast* casts, uint count, uint layers, ParticleHit* hits)</c>, called with the C convention.</param>
-    /// <param name="context">What its function is handed back each call.</param>
-    /// <exception cref="AbyssException">Another version of the contract, or no id. Nothing in a world with no particles, which nothing meets in.</exception>
-    public void RegisterColliders(string id, string name, bool flat, delegate* unmanaged[Cdecl]<nint, ParticleCast*, uint, uint, ParticleHit*, int> cast, nint context)
-    {
-        ArgumentNullException.ThrowIfNull(id);
-        ArgumentNullException.ThrowIfNull(name);
-        byte[] idBytes = Encoding.UTF8.GetBytes(id);
-        byte[] nameBytes = Encoding.UTF8.GetBytes(name);
-        lock (world.ParticlesLock)
-        {
-            fixed (byte* idFirst = idBytes)
-            fixed (byte* nameFirst = nameBytes)
-            {
-                AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_particle_colliders_register(world.CheckedHandle, idFirst, (uint)idBytes.Length, nameFirst, (uint)nameBytes.Length, flat ? 1u : 0u, CollidersVersion, (nint)cast, context));
-            }
-        }
-    }
-
-    /// <summary>Unregisters the provider of particle colliders <paramref name="id"/>, whose function is called no more: whether there was one.</summary>
-    /// <remarks>
-    /// None once the frame loop has ended, which took the world and every provider with it: a
-    /// package's plugin stopped as the editor closes lets go of its own after that, and is told there
-    /// was nothing to unregister rather than that the world is gone; see <see cref="World.LoopEnded"/>.
-    /// </remarks>
-    public bool UnregisterColliders(string id)
-    {
-        ArgumentNullException.ThrowIfNull(id);
-        if (world.LoopEnded)
-        {
-            return false;
-        }
-
-        byte[] idBytes = Encoding.UTF8.GetBytes(id);
-        uint found;
-        lock (world.ParticlesLock)
-        {
-            fixed (byte* first = idBytes)
-            {
-                AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_particle_colliders_unregister(world.CheckedHandle, first, (uint)idBytes.Length, &found));
-            }
-        }
-
-        return found != 0;
-    }
-
-    /// <summary>The providers of particle colliders registered, in the order they were.</summary>
-    public IReadOnlyList<ParticleColliderProvider> Colliders
-    {
-        get
-        {
-            string text;
-            lock (world.ParticlesLock)
-            {
-                nint handle = world.CheckedHandle;
-                text = World.CallForText(
-                    (output, capacity, written) => AbyssFfi.abyss_particle_colliders(handle, output, capacity, written),
-                    nameof(AbyssFfi.abyss_particle_colliders));
-            }
-
-            using var document = JsonDocument.Parse(text);
-            return
-            [
-                .. document.RootElement.EnumerateArray().Select(provider => new ParticleColliderProvider(
-                    provider.GetProperty("id").GetString() ?? string.Empty,
-                    provider.GetProperty("name").GetString() ?? string.Empty,
-                    provider.GetProperty("flat").GetBoolean())),
-            ];
         }
     }
 

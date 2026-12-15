@@ -1,6 +1,6 @@
 # Camera shots
 
-A camera shot is a place a 3D camera can be, such as the player's eyes, a corner of a room or a view the mouse turns. A camera with a **Camera Director** shows one shot at a time during Play and moves between shots on its own.
+A camera shot is a place a 3D camera can be, such as the player's eyes, a view over the player's shoulder, a corner of a room or a view the mouse turns. A camera with a **Camera Director** shows one shot at a time during Play and moves between shots on its own.
 
 ## Make a first-person camera
 
@@ -10,11 +10,25 @@ A camera shot is a place a 3D camera can be, such as the player's eyes, a corner
 
 Move the player the way it looks with the shot's angles (see [From code](#from-code)).
 
+## Make a third-person camera
+
+1. Choose **Entity ▸ Camera ▸ Third Person Shot**. This makes a shot with **Third Person** and **Look Control**, and its **Look Action** is the game's **Player/Look**. It also adds a Camera Director to each 3D camera in the scene that has none.
+2. Drag the player from the Hierarchy to the shot's Third Person **Target**.
+3. Lock the cursor when Play starts, as for a first-person camera.
+
+The view orbits the player as the mouse turns it, and comes in front of walls. To zoom with the wheel, add a **Vector2** action bound to the mouse's **Scroll**, such as **Player/Zoom**, and choose it as the shot's **Zoom Action**.
+
 ## Camera Director
 
 A **Camera Director** on a camera shows the live shot during Play. The live shot is the active Camera Shot with the highest **Priority**, and of those, the one made active last. Make a shot active, or make the live shot inactive, and the camera moves to the new live shot. With no shot to show, the camera stays where it is.
 
-The camera takes the shot's field of view. Out of Play, the camera stays where you placed it.
+The camera takes the shot's field of view. Out of Play, the camera stays where you placed it, and the Game view shows what it sees, or what the selected shot sees (see [See a shot while editing](#see-a-shot-while-editing)).
+
+## See a shot while editing
+
+Select a shot, and the Game view shows the scene through it as Play will start it: at its target, caught up with no lag, and in front of walls. Change its Distance, Shoulder or Field Of View and see the result at once. Nothing is saved into the scene. The camera stays where you placed it, and shows its own view again when you select something else.
+
+The Scene view marks each shot with a film slate icon where it will put the camera. A selected shot shows what it sees as a frame, and a Third Person shot also shows its orbit: a circle around the pivot at its Distance.
 
 ## Camera Shot
 
@@ -27,7 +41,7 @@ The camera takes the shot's field of view. Out of Play, the camera stays where y
 
 The first shot in Play is a cut. While the camera blends, the shot it comes from keeps moving. A blend cut short by another starts from where the camera was.
 
-A shot with nothing else on it stays where you place it, turned as you turn it. A shot with First Person, Look Control or Look At Target moves itself, so its Transform says where the view is.
+A shot with nothing else on it stays where you place it, turned as you turn it. A shot with First Person, Third Person, Look Control or Look At Target moves itself, so its Transform says where the view is.
 
 ## First Person
 
@@ -39,6 +53,42 @@ A shot with nothing else on it stays where you place it, turned as you turn it. 
 | **Eye Offset** | Where the eyes are from the target, in units, turned as the target is turned. The default is 1.6 units up. |
 
 Without a Look Control, the view faces the way the target faces.
+
+## Third Person
+
+**Third Person** puts the shot behind an entity. The view turns about a pivot above the target, by its Look Control's Yaw and Pitch.
+
+| Property | Description |
+| --- | --- |
+| **Target** | The entity the view follows. |
+| **Pivot Offset** | The point the view turns about, from the target, in units along the world's axes. The default is 1.5 units up. |
+| **Distance** | How far behind the pivot the view is, in units. The default is 4. |
+| **Min Distance**, **Max Distance** | The nearest and furthest the Zoom Action takes the view. The defaults are 1.5 and 8. |
+| **Zoom Action** | The input action that brings the view in and out, such as the wheel or a stick. Up brings it in. None by default. |
+| **Shoulder** | How far to the right of the pivot the view is, in units, to look over a shoulder. Less than 0 is the left. |
+| **Follow Lag** | How long the view takes to catch up with the target, in seconds. 0 keeps up at once. The default is 0.1. |
+| **Recenter After** | How long the view waits, when the player hasn't turned it, before it swings back behind the target, in seconds. 0 never does. |
+| **Avoid Walls** | Whether the view comes in front of walls. On by default. |
+| **Wall Radius** | How far the view stays from a wall, in units. The default is 0.2. |
+| **Wall Layers** | Which layers' colliders the view keeps out of. Every layer by default. |
+
+Without a Look Control, the view stays level behind the way the target faces.
+
+A shot with both First Person and Third Person is a Third Person shot. With no Target, Third Person does nothing.
+
+### Walls
+
+With **Avoid Walls** on, the view comes in at once when a collider is between it and the pivot, and goes back out slowly once nothing is in the way. The colliders are those of [Physics 3D](../physics-3d/bodies.md), or another physics package for 3D, on the **Wall Layers** (see [Layers](../scripting/layers.md)). Without one, nothing is in the way. The player's own collider never stops the view, even when the pivot is inside it.
+
+Turn Avoid Walls off to keep the view out of walls from your own code instead.
+
+### Zoom
+
+The Zoom Action reads one line of the wheel, or a tenth of a second of a stick held all the way, as a step of a tenth nearer. It writes the shot's Distance. Like the mouse's motion, the wheel zooms only while the cursor is locked.
+
+### Lock-on
+
+Add a **Look At Target** to a Third Person shot to lock on to an entity. The view's yaw turns toward the target, and its Look Control's Yaw follows. The player still turns the pitch. The view looks at the point halfway between the pivot and the target, so both stay in view. Remove Look At Target, or make a lock-on shot active over the normal one, to end the lock.
 
 ## Look Control
 
@@ -69,7 +119,7 @@ Mouse Sensitivity turns the mouse's motion after its binding's **Scale** (see [A
 | **Target** | The entity the view turns toward. |
 | **Offset** | Where the view looks from the target, in units, such as up at the head instead of the feet. |
 
-On a shot with a Look Control too, Look At Target turns the view, and the Look Control's angles follow it. When the target is gone, the view stays where it was looking.
+On a shot with a Look Control too, Look At Target turns the view, and the Look Control's angles follow it. When the target is gone, the view stays where it was looking. On a Third Person shot it locks on (see [Lock-on](#lock-on)).
 
 ## Shake
 
@@ -114,11 +164,11 @@ world.Cameras.SetLook(shot, now with { Pitch = now.Pitch + 2f });
 
 `Forward` and `Right` lie along the ground, a unit long. `SetLook` keeps the pitch inside the shot's limits and drops what its Smoothing still had to turn. `Look` and `SetLook` throw for an entity with no Look Control.
 
-To change shots, make them active or inactive with `world.SetActive`, or set their fields from C# with `World.LayoutOf` and its field views (see [How C# sees a Rust component](../concepts/rust.md#how-c-sees-a-rust-component)). In Rust the components are `abyss_ffi::CameraDirector`, `CameraShot`, `FirstPerson`, `LookControl` and `LookAtTarget`, and `abyss_ffi::live_shot`, `look_of` and `set_look` work as the C# calls do.
+To change shots, make them active or inactive with `world.SetActive`, or set their fields from C# with `World.LayoutOf` and its field views (see [How C# sees a Rust component](../concepts/rust.md#how-c-sees-a-rust-component)). In Rust the components are `abyss_ffi::CameraDirector`, `CameraShot`, `FirstPerson`, `ThirdPerson`, `LookControl` and `LookAtTarget`, and `abyss_ffi::live_shot`, `look_of` and `set_look` work as the C# calls do.
 
 ## In the Scripting API
 
-- [WorldCameras](../../api/abyss.core.worldcameras.md): `LiveShot`, `Look`, `SetLook` and `Shake`, through [World.Cameras](../../api/abyss.core.world.md#cameras).
+- [WorldCameras](../../api/abyss.core.worldcameras.md): `LiveShot`, `Look`, `SetLook`, `LookThrough` and `Shake`, through [World.Cameras](../../api/abyss.core.world.md#cameras).
 - [LookAngles](../../api/abyss.core.lookangles.md): which way a view looks.
 
 ## See also

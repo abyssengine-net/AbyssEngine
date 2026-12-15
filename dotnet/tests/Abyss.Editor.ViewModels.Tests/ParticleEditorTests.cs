@@ -459,7 +459,7 @@ public sealed class ParticleEditorTests
         InspectorViewModel meeting = Inspecting(new() { ["collision"] = world });
         Assert.True(Shown(meeting, "collision.collide_with") && Shown(meeting, "collides_with"));
         ParticleColliderRow collider = Row<ParticleColliderRow>(meeting, "collision.collide_with");
-        ParticleColliderProvider[] installed = [new("abyss.physics2d", "Physics 2D", true), new("abyss.physics3d", "Physics 3D", false)];
+        ColliderProvider[] installed = [new("abyss.physics2d", "Physics 2D", true), new("abyss.physics3d", "Physics 3D", false)];
         Assert.Equal((string.Empty, "Auto (Physics 3D)"), (collider.Id, collider.Shown(installed)));
         Assert.Equal("Auto (none installed)", collider.Shown([installed[0]]));
 

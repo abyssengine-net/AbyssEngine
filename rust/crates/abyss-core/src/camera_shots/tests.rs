@@ -412,6 +412,415 @@ fn a_3d_camera_alone_is_put_back_after_its_shake() {
     assert!(near(facing(&world, camera), turn * Vec3::NEG_Z));
 }
 
+/// The Z of the wall [`wall`] puts across the world.
+const WALL: f32 = 7.0;
+
+/// A provider whose world is a wall across Z 7, facing -Z: a move going into it within its radius
+/// meets it, on entity 9, its middle left 0.002 clear of it.
+unsafe extern "C" fn wall(
+    _: *mut std::ffi::c_void,
+    casts: *const ColliderCast,
+    count: u32,
+    _: u32,
+    hits: *mut ColliderHit,
+) -> i32 {
+    // SAFETY: the engine gives as many casts and hits as `count`.
+    let (casts, hits) = unsafe {
+        (
+            std::slice::from_raw_parts(casts, count as usize),
+            std::slice::from_raw_parts_mut(hits, count as usize),
+        )
+    };
+    for (cast, hit) in casts.iter().zip(hits) {
+        let (from, to) = (cast.from[2] + cast.radius, cast.to[2] + cast.radius);
+        if from <= WALL && to > WALL {
+            let along = (WALL - from) / (to - from);
+            let at = |axis: usize| cast.from[axis] + (cast.to[axis] - cast.from[axis]) * along;
+            *hit = ColliderHit {
+                fraction: along,
+                point: [at(0), at(1), at(2) - 0.002],
+                normal: [0.0, 0.0, -1.0],
+                met: 1,
+                entity: 9,
+            };
+        }
+    }
+    0
+}
+
+/// Puts [`wall`] in the world, as a physics package's colliders, 3D.
+fn build_wall(world: &mut World) {
+    let mut colliders = world.get_resource_or_init::<Colliders>();
+    // SAFETY: the wall never reads its context.
+    unsafe {
+        colliders
+            .register(
+                "walls",
+                "Walls",
+                false,
+                crate::colliders::COLLIDERS_VERSION,
+                wall,
+                std::ptr::null_mut(),
+            )
+            .unwrap();
+    }
+}
+
+/// A Third Person shot of `priority` following `target` at once, with a Look Control.
+fn behind(world: &mut World, priority: i32, target: Entity) -> Entity {
+    let view = shot(world, priority, Vec3::ZERO, 0.0);
+    world.entity_mut(view).insert((
+        ThirdPerson { target: target.to_bits(), follow_lag: 0.0, ..default() },
+        LookControl::default(),
+    ));
+    view
+}
+
+/// A Third Person shot is its distance behind its pivot, turned by its Look Control, and its
+/// shoulder to the right; with no Look Control, level behind the way its target faces. It wins
+/// over a First Person on the same shot, and with no target it is not there.
+#[test]
+fn a_third_person_shot_is_behind_its_target() {
+    let (mut world, camera, player) = world();
+    let view = behind(&mut world, 10, player);
+    step(&mut world, 0.1);
+    assert!(near(camera_at(&world, camera), Vec3::new(0.0, 1.5, 9.0)), "4 behind, 1.5 up");
+    assert!(near(facing(&world, camera), Vec3::NEG_Z));
+    assert!(near(world.get::<Transform>(view).unwrap().translation, Vec3::new(0.0, 1.5, 9.0)));
+
+    let mut third = world.get_mut::<ThirdPerson>(view).unwrap();
+    third.shoulder = 0.5;
+    let mut look = world.get_mut::<LookControl>(view).unwrap();
+    look.yaw = 90.0;
+    step(&mut world, 0.1);
+    assert!(
+        near(camera_at(&world, camera), Vec3::new(4.0, 1.5, 4.5)),
+        "facing -X, its right is -Z: {}",
+        camera_at(&world, camera)
+    );
+    assert!(near(facing(&world, camera), Vec3::NEG_X));
+
+    world.entity_mut(view).remove::<LookControl>();
+    world.get_mut::<ThirdPerson>(view).unwrap().shoulder = 0.0;
+    let turned = Quat::from_rotation_y(-core::f32::consts::FRAC_PI_2);
+    world.entity_mut(player).insert(placed(Vec3::new(0.0, 0.0, 5.0), turned));
+    step(&mut world, 0.1);
+    assert!(near(camera_at(&world, camera), Vec3::new(-4.0, 1.5, 5.0)), "behind it, facing +X");
+    assert!(near(facing(&world, camera), Vec3::X));
+
+    world.entity_mut(view).insert(FirstPerson { target: player.to_bits(), ..default() });
+    step(&mut world, 0.1);
+    assert!(near(camera_at(&world, camera), Vec3::new(-4.0, 1.5, 5.0)), "Third Person wins");
+
+    world.get_mut::<ThirdPerson>(view).unwrap().target = 0;
+    step(&mut world, 0.1);
+    assert!(near(camera_at(&world, camera), Vec3::new(0.0, 1.6, 5.0)), "at the eyes instead");
+}
+
+/// A wall between the pivot and the view brings the view in front of it at once, its radius
+/// clear; gone, the view goes back out over a moment. With Avoid Walls off it goes through.
+#[test]
+fn a_wall_brings_a_third_person_shot_in_at_once_and_it_eases_back_out() {
+    let (mut world, camera, player) = world();
+    let view = behind(&mut world, 10, player);
+    build_wall(&mut world);
+    step(&mut world, 0.1);
+    let held = WALL - 0.2 - 0.002;
+    assert!(close(camera_at(&world, camera).z, held), "{}", camera_at(&world, camera));
+
+    world.resource_mut::<Colliders>().unregister("walls");
+    step(&mut world, 0.1);
+    let easing = camera_at(&world, camera).z;
+    assert!(easing > held + 0.5 && easing < 8.5, "on its way out: {easing}");
+    for _ in 0..30 {
+        step(&mut world, 0.1);
+    }
+    assert!(close(camera_at(&world, camera).z, 9.0), "all the way out");
+
+    build_wall(&mut world);
+    step(&mut world, 0.1);
+    assert!(close(camera_at(&world, camera).z, held), "in at once");
+
+    world.get_mut::<ThirdPerson>(view).unwrap().avoid_walls = false;
+    for _ in 0..30 {
+        step(&mut world, 0.1);
+    }
+    assert!(close(camera_at(&world, camera).z, 9.0), "through the wall");
+}
+
+/// The pivot catches up with a target that moves over its Follow Lag, and keeps up at once the
+/// first frame.
+#[test]
+fn a_third_person_shot_catches_up_with_its_target() {
+    let (mut world, camera, player) = world();
+    let view = behind(&mut world, 10, player);
+    world.get_mut::<ThirdPerson>(view).unwrap().follow_lag = 0.3;
+    step(&mut world, 0.1);
+    assert!(near(camera_at(&world, camera), Vec3::new(0.0, 1.5, 9.0)), "there at once");
+
+    world.entity_mut(player).insert(placed(Vec3::new(3.0, 0.0, 5.0), Quat::IDENTITY));
+    step(&mut world, 0.1);
+    let caught = 3.0 * (1.0 - (-1f32).exp());
+    assert!(close(camera_at(&world, camera).x, caught), "{}", camera_at(&world, camera));
+    for _ in 0..30 {
+        step(&mut world, 0.1);
+    }
+    assert!(close(camera_at(&world, camera).x, 3.0));
+}
+
+/// Not turned for Recenter After seconds, the view swings back behind its target; turned by code,
+/// it waits again.
+#[test]
+fn a_third_person_shot_swings_back_behind_its_target() {
+    let (mut world, _, player) = world();
+    let view = behind(&mut world, 10, player);
+    world.get_mut::<ThirdPerson>(view).unwrap().recenter_after = 1.0;
+    let turned = Quat::from_rotation_y(core::f32::consts::FRAC_PI_2);
+    world.entity_mut(player).insert(placed(Vec3::new(0.0, 0.0, 5.0), turned));
+    step(&mut world, 0.5);
+    assert_eq!(world.get::<LookControl>(view).unwrap().yaw, 0.0, "not yet");
+
+    step(&mut world, 0.5);
+    let swung = world.get::<LookControl>(view).unwrap().yaw;
+    assert!(swung > 80.0 && swung < 90.0, "most of the way: {swung}");
+    for _ in 0..10 {
+        step(&mut world, 0.5);
+    }
+    assert!(close(world.get::<LookControl>(view).unwrap().yaw, 90.0));
+
+    set_look(&mut world, view, 0.0, 0.0).unwrap();
+    step(&mut world, 0.5);
+    assert_eq!(world.get::<LookControl>(view).unwrap().yaw, 0.0, "turned, so it waits");
+}
+
+/// The player's input with a Zoom action on the wheel and the left stick, and its identity.
+fn zooming(world: &mut World) -> u64 {
+    let file = json!({"abyssInput": 1, "maps": [{"id": "0000000000000001", "name": "Player",
+        "priority": 0, "enabled": true, "actions": [{"id": "00000000000000bb", "name": "Zoom",
+        "type": "Vector2", "bindings": [
+            {"id": "0000000000000002", "mouse": "Scroll"},
+            {"id": "0000000000000003", "stick": "Left", "deadzone": 0.0}]}]}]});
+    let mut actions = InputActions::default();
+    actions.use_set(ActionSet::parse(&file.to_string()).unwrap());
+    world.insert_resource(actions);
+    0xbb
+}
+
+/// The live shot's Zoom Action brings it in and out: a step a line of the wheel while the window
+/// holds the cursor, ten a second by a stick, up in, never past its limits; its Distance says so.
+#[test]
+fn a_third_person_shot_zooms_by_its_zoom_action() {
+    let (mut world, camera, player) = world();
+    let zoom = zooming(&mut world);
+    let view = behind(&mut world, 10, player);
+    world.get_mut::<ThirdPerson>(view).unwrap().zoom_action = zoom;
+    let window = world
+        .spawn((PrimaryWindow, CursorOptions { grab_mode: CursorGrabMode::None, ..default() }))
+        .id();
+    let wheel = |lines: f32| Devices { scroll: Vec2::new(0.0, lines), ..Devices::default() };
+    let distance = |world: &World| world.get::<ThirdPerson>(view).unwrap().distance;
+
+    read(&mut world, &wheel(1.0), 0.1);
+    step(&mut world, 0.1);
+    assert_eq!(distance(&world), 4.0, "the cursor is free");
+
+    world.get_mut::<CursorOptions>(window).unwrap().grab_mode = CursorGrabMode::Locked;
+    read(&mut world, &wheel(1.0), 0.1);
+    step(&mut world, 0.1);
+    assert!(close(distance(&world), 3.6), "a line up, in");
+    assert!(close(camera_at(&world, camera).z, 5.0 + 3.6));
+
+    read(&mut world, &wheel(-50.0), 0.1);
+    step(&mut world, 0.1);
+    assert!(close(distance(&world), 8.0), "out, no further than its Max Distance");
+
+    read(&mut world, &stick_left(0.0, 1.0), 0.1);
+    step(&mut world, 0.1);
+    assert!(close(distance(&world), 7.2), "a tenth of a second held up: a step");
+
+    read(&mut world, &wheel(50.0), 0.1);
+    step(&mut world, 0.1);
+    assert!(close(distance(&world), 1.5), "in, no nearer than its Min Distance");
+}
+
+fn stick_left(x: f32, y: f32) -> Devices {
+    let mut pad = PadReading::default();
+    pad.axes[PadAxis::LeftStickX as usize] = x;
+    pad.axes[PadAxis::LeftStickY as usize] = y;
+    Devices { pads: vec![pad], ..Devices::default() }
+}
+
+/// Locked on with a Look At Target, a Third Person shot turns its yaw toward that target from its
+/// pivot, its Look Control following, keeps the player's pitch, and looks halfway between.
+#[test]
+fn a_third_person_shot_locks_on_to_its_look_at_target() {
+    let (mut world, camera, player) = world();
+    let view = behind(&mut world, 10, player);
+    let enemy = world.spawn(placed(Vec3::new(10.0, 0.0, 5.0), Quat::IDENTITY)).id();
+    world.get_mut::<LookControl>(view).unwrap().pitch = -10.0;
+    world.entity_mut(view).insert(LookAtTarget { target: enemy.to_bits(), offset: Vec3::Y * 1.5 });
+    step(&mut world, 0.1);
+
+    let look = *world.get::<LookControl>(view).unwrap();
+    assert!(close(look.yaw, -90.0) && close(look.pitch, -10.0), "{look:?}");
+    let at = camera_at(&world, camera);
+    let orbit = Quat::from_euler(EulerRot::YXZ, -90f32.to_radians(), -10f32.to_radians(), 0.0);
+    assert!(near(at, Vec3::new(0.0, 1.5, 5.0) + orbit * Vec3::Z * 4.0), "{at}");
+    let halfway = Vec3::new(5.0, 1.5, 5.0);
+    assert!(near(facing(&world, camera), (halfway - at).normalize()), "looks halfway");
+
+    world.entity_mut(view).remove::<LookAtTarget>();
+    step(&mut world, 0.1);
+    assert!(close(world.get::<LookControl>(view).unwrap().yaw, -90.0), "stays that way");
+}
+
+/// One frame while the game is edited: the director, then the editor's look through a shot, in
+/// the order the app runs them.
+fn edit(world: &mut World) {
+    world.resource_mut::<Time>().advance_by(Duration::from_secs_f32(0.1));
+    world.run_system_once(direct).unwrap();
+    world.run_system_once(preview).unwrap();
+}
+
+/// When each of what a camera is drawn from, and what a scene saves of it, was last marked
+/// changed.
+fn changed(world: &World, camera: Entity) -> [bevy_ecs::change_detection::Tick; 5] {
+    let entity = world.entity(camera);
+    [
+        entity.get_change_ticks::<GlobalTransform>().unwrap().changed,
+        entity.get_change_ticks::<Transform>().unwrap().changed,
+        entity.get_change_ticks::<Projection>().unwrap().changed,
+        entity.get_change_ticks::<Camera>().unwrap().changed,
+        entity.get_change_ticks::<Frustum>().unwrap().changed,
+    ]
+}
+
+/// Each plane of `frustum`, as a normal and a distance.
+fn planes(frustum: &Frustum) -> Vec<bevy_math::Vec4> {
+    frustum.half_spaces.iter().map(|half| half.normal_d()).collect()
+}
+
+/// While the game is edited, a directed camera is drawn from the shot the editor names, where it
+/// would put the camera as play starts and through its field of view, and culled by what it sees;
+/// what a scene saves of the camera stays as it was and nothing is marked changed. It follows the
+/// shot's target, and named no shot, the camera is drawn from where it is again.
+#[test]
+fn a_named_shot_is_looked_through_while_editing() {
+    let (mut world, camera, player) = world();
+    set_mode(&mut world, GameMode::Editing);
+    world.entity_mut(camera).insert(Frustum::default());
+    let eyes = shot(&mut world, 10, Vec3::ZERO, 0.0);
+    world.entity_mut(eyes).insert(FirstPerson { target: player.to_bits(), ..default() });
+    world.get_mut::<CameraShot>(eyes).unwrap().field_of_view = 40.0;
+    let own = fov(&world, camera);
+    edit(&mut world);
+    let before = changed(&world, camera);
+
+    look_through(&mut world, Some(eyes));
+    edit(&mut world);
+    let drawn = *world.get::<GlobalTransform>(camera).unwrap();
+    assert!(near(drawn.translation(), Vec3::new(0.0, 1.6, 5.0)), "at the player's eyes");
+    assert_eq!(*world.get::<Transform>(camera).unwrap(), Transform::IDENTITY, "nothing saved");
+    assert!(close(fov(&world, camera), own), "its own field of view kept");
+    let through =
+        Projection::Perspective(PerspectiveProjection { fov: 40f32.to_radians(), ..default() });
+    assert_eq!(
+        world.get::<Camera>(camera).unwrap().computed.clip_from_view,
+        through.get_clip_from_view(),
+        "drawn through the shot's field of view"
+    );
+    assert_eq!(
+        planes(world.get::<Frustum>(camera).unwrap()),
+        planes(&through.compute_frustum(&drawn))
+    );
+    assert_eq!(changed(&world, camera), before, "none of it marked changed");
+    assert!(near(world.get::<Transform>(eyes).unwrap().translation, Vec3::ZERO), "nor the shot");
+
+    world.entity_mut(player).insert(placed(Vec3::new(2.0, 0.0, 5.0), Quat::IDENTITY));
+    edit(&mut world);
+    let drawn = world.get::<GlobalTransform>(camera).unwrap().translation();
+    assert!(near(drawn, Vec3::new(2.0, 1.6, 5.0)), "after the player: {drawn}");
+
+    look_through(&mut world, None);
+    edit(&mut world);
+    let drawn = *world.get::<GlobalTransform>(camera).unwrap();
+    assert_eq!(drawn, GlobalTransform::IDENTITY, "where it is");
+    let Some(Projection::Perspective(perspective)) = world.get::<Projection>(camera) else {
+        panic!("no perspective");
+    };
+    let seen = Projection::Perspective(perspective.clone());
+    assert_eq!(
+        world.get::<Camera>(camera).unwrap().computed.clip_from_view,
+        seen.get_clip_from_view()
+    );
+    assert_eq!(
+        planes(world.get::<Frustum>(camera).unwrap()),
+        planes(&seen.compute_frustum(&drawn))
+    );
+    assert_ne!(changed(&world, camera)[0], before[0], "where it is drawn marked changed");
+}
+
+/// An entity with no Camera Shot is not looked through; nor is a shot while the game plays or is
+/// paused, the camera put back the frame it is no longer edited.
+#[test]
+fn only_a_shot_is_looked_through_and_only_while_editing() {
+    let (mut world, camera, player) = world();
+    set_mode(&mut world, GameMode::Editing);
+    world.entity_mut(camera).insert(Frustum::default());
+    look_through(&mut world, Some(player));
+    edit(&mut world);
+    assert_eq!(*world.get::<GlobalTransform>(camera).unwrap(), GlobalTransform::IDENTITY);
+
+    let away = shot(&mut world, 10, Vec3::new(3.0, 0.0, 0.0), 0.0);
+    look_through(&mut world, Some(away));
+    edit(&mut world);
+    assert!(near(world.get::<GlobalTransform>(camera).unwrap().translation(), Vec3::X * 3.0));
+
+    set_mode(&mut world, GameMode::Paused);
+    edit(&mut world);
+    assert_eq!(*world.get::<GlobalTransform>(camera).unwrap(), GlobalTransform::IDENTITY, "back");
+
+    set_mode(&mut world, GameMode::Playing);
+    world.get_mut::<CameraShot>(away).unwrap().priority = -1;
+    world.entity_mut(away).insert(Disabled);
+    edit(&mut world);
+    assert_eq!(*world.get::<GlobalTransform>(camera).unwrap(), GlobalTransform::IDENTITY);
+}
+
+/// A Third Person shot is looked through as play starts it: caught up with its target whatever its
+/// Follow Lag, in front of a wall at once, and turned toward what it locks on to, its Look Control
+/// left as it is.
+#[test]
+fn a_third_person_shot_is_looked_through_as_play_starts_it() {
+    let (mut world, camera, player) = world();
+    set_mode(&mut world, GameMode::Editing);
+    world.entity_mut(camera).insert(Frustum::default());
+    let view = behind(&mut world, 10, player);
+    world.get_mut::<ThirdPerson>(view).unwrap().follow_lag = 0.3;
+    look_through(&mut world, Some(view));
+    edit(&mut world);
+    let at = world.get::<GlobalTransform>(camera).unwrap().translation();
+    assert!(near(at, Vec3::new(0.0, 1.5, 9.0)), "{at}");
+
+    world.entity_mut(player).insert(placed(Vec3::new(3.0, 0.0, 5.0), Quat::IDENTITY));
+    edit(&mut world);
+    let at = world.get::<GlobalTransform>(camera).unwrap().translation();
+    assert!(near(at, Vec3::new(3.0, 1.5, 9.0)), "no lag: {at}");
+
+    build_wall(&mut world);
+    edit(&mut world);
+    let at = world.get::<GlobalTransform>(camera).unwrap().translation();
+    assert!(close(at.z, WALL - 0.2 - 0.002), "in front of the wall at once: {at}");
+
+    let enemy = world.spawn(placed(Vec3::new(13.0, 0.0, 5.0), Quat::IDENTITY)).id();
+    world.entity_mut(view).insert(LookAtTarget { target: enemy.to_bits(), offset: Vec3::Y * 1.5 });
+    world.resource_mut::<Colliders>().unregister("walls");
+    edit(&mut world);
+    let at = world.get::<GlobalTransform>(camera).unwrap().translation();
+    assert!(near(at, Vec3::new(3.0, 1.5, 5.0) + Vec3::NEG_X * 4.0), "locked on: {at}");
+    assert_eq!(world.get::<LookControl>(view).unwrap().yaw, 0.0, "nothing saved");
+}
+
 /// Every component is offered to add, the targets are entity slots, and the Look Action names an
 /// input action.
 #[test]
@@ -422,13 +831,27 @@ fn the_components_are_offered_and_their_fields_say_what_they_hold() {
     let world = app.world_mut();
     let offered: Vec<&str> =
         crate::reflect::makeable(world).iter().map(|makeable| makeable.short).collect();
-    for name in ["CameraDirector", "CameraShot", "LookControl", "FirstPerson", "LookAtTarget"] {
+    for name in [
+        "CameraDirector",
+        "CameraShot",
+        "LookControl",
+        "FirstPerson",
+        "ThirdPerson",
+        "LookAtTarget",
+    ] {
         assert!(offered.contains(&name), "{name} in {offered:?}");
     }
 
     let first = world.register_component::<FirstPerson>();
     let hints = crate::hint::hints_of(world, first);
     assert!(hints.iter().any(|hint| hint.field == "target" && hint.entity), "{hints:?}");
+    let third = world.register_component::<ThirdPerson>();
+    let hints = crate::hint::hints_of(world, third);
+    assert!(hints.iter().any(|hint| hint.field == "target" && hint.entity), "{hints:?}");
+    assert!(hints.iter().any(|hint| hint.field == "zoom_action" && hint.action), "{hints:?}");
+    assert!(hints.iter().any(|hint| hint.field == "wall_layers" && hint.layer_mask), "{hints:?}");
+    assert_eq!(ThirdPerson::default().wall_layers, u32::MAX, "every layer's walls");
+    assert!(ThirdPerson::default().avoid_walls);
     let look_at = world.register_component::<LookAtTarget>();
     let hints = crate::hint::hints_of(world, look_at);
     assert!(hints.iter().any(|hint| hint.field == "target" && hint.entity), "{hints:?}");

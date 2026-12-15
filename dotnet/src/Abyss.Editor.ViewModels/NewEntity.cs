@@ -364,8 +364,18 @@ public sealed class NewEntity
         Directed = true,
     };
 
+    /// <summary>
+    /// The engine's <c>CameraShot</c> behind a player, turned by the player and kept out of walls: a <c>ThirdPerson</c>
+    /// following no one yet, and a <c>LookControl</c> reading the game's Look action. Made, it is <see cref="Directed"/>.
+    /// </summary>
+    public static NewEntity ThirdPersonShot { get; } = new("Third Person Shot", Quaternion.Identity, "CameraShot", false)
+    {
+        _also = [new SceneComponent { Name = "ThirdPerson" }, new SceneComponent { Name = "LookControl" }],
+        Directed = true,
+    };
+
     /// <summary>What the Camera menu lists.</summary>
-    public static IReadOnlyList<NewEntity> Cameras { get; } = [Camera, Camera2D, CameraBounds2D, FirstPersonShot];
+    public static IReadOnlyList<NewEntity> Cameras { get; } = [Camera, Camera2D, CameraBounds2D, FirstPersonShot, ThirdPersonShot];
 
     /// <summary>The name of the component a camera shows the live camera shot with.</summary>
     public const string CameraDirector = "CameraDirector";

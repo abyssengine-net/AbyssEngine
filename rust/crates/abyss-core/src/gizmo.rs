@@ -17,6 +17,11 @@
 //! [`crate::volumetric`]), so its box, a unit across scaled by its transform, is how it is found
 //! and placed.
 //!
+//! So is a Camera Shot, where its view is rather than where its entity is placed: while the game is
+//! edited, where it would put a camera as play starts, at its target's eyes or behind it (see
+//! [`crate::camera_shots`]), with the field of view it gives and, for a Third Person shot, the pivot
+//! it turns about and its Distance.
+//!
 //! What is listed is what the Scene panel shows: not the engine's own camera and light, which the
 //! hierarchy does not list either, and nothing hidden or disabled, by the rules a click in the
 //! panel follows (see [`crate::pick`]).
@@ -69,6 +74,7 @@ use bevy_sprite::Sprite;
 use bevy_transform::components::GlobalTransform;
 
 use crate::audio::AudioSource;
+use crate::camera_shots::{CameraDirector, CameraShot};
 use crate::engine::EngineOwned;
 use crate::pick::Sides;
 use crate::ui::panel::UiPanel;
@@ -113,6 +119,11 @@ pub const MARKER_CAMERA_BOUNDS_2D: u32 = 13;
 /// [`SceneMarker::kind`]: a Fog Volume, Bevy's box of fog a unit across about where it is, turned
 /// as its entity is and sized by its scale in the world, [`SceneMarker::scale`].
 pub const MARKER_FOG_VOLUME: u32 = 14;
+/// [`SceneMarker::kind`]: a Camera Shot, where its view is and how it is turned, its field of view
+/// in [`SceneMarker::angle`] and the width over the height of the first camera that shows shots in
+/// [`SceneMarker::aspect`]; a Third Person shot's Distance in [`SceneMarker::range`] and its pivot
+/// in the first three of [`SceneMarker::area`], in the world.
+pub const MARKER_CAMERA_SHOT: u32 = 15;
 
 /// [`SceneMarker::shape`] of a cone, [`SceneMarker::area`] its angle, radius and thickness.
 pub const SHAPE_CONE: u32 = 0;
@@ -155,16 +166,17 @@ pub struct SceneMarker {
     pub color: [f32; 4],
     /// Where it is, in world space.
     pub position: [f32; 3],
-    /// How far a point or spot light reaches, or a Point Light 2D's radius, in world units. Zero
-    /// otherwise.
+    /// How far a point or spot light reaches, a Point Light 2D's radius, or how far a Third Person
+    /// shot is from its pivot, in world units. Zero otherwise.
     pub range: f32,
     /// Which way it is turned, as a quaternion, `x`, `y`, `z`, `w`. A light shines, and a camera
     /// looks, along its `-Z`.
     pub rotation: [f32; 4],
-    /// A spot light's outer angle, from its middle to its edge, or a perspective camera's field of
-    /// view, from the top of what it sees to the bottom; in radians. Zero otherwise.
+    /// A spot light's outer angle, from its middle to its edge, or a perspective camera's or a
+    /// Camera Shot's field of view, from the top of what it sees to the bottom; in radians. Zero
+    /// otherwise.
     pub angle: f32,
-    /// A perspective camera's width over its height. Zero otherwise.
+    /// A perspective camera's width over its height, or a Camera Shot's. Zero otherwise.
     pub aspect: f32,
     /// How far in front of a camera its near plane is, in world units, or how near a source of
     /// sound is heard whole. Zero for a light.
@@ -176,7 +188,8 @@ pub struct SceneMarker {
     /// units; or a UI panel's rectangle the same way, its entity's scale with it; or a Particle
     /// Emitter's shape's numbers, in the order its [`SceneMarker::shape`] says, in the emitter's
     /// own units, its scale not with them; or a Point Light 2D's inner radius, outer angle and
-    /// inner angle, in degrees. Zero otherwise.
+    /// inner angle, in degrees; or a Third Person shot's pivot, in the world, then zero. Zero
+    /// otherwise.
     pub area: [f32; 4],
     /// How big it is along its own X, Y and Z, as its entity's scale says in the world.
     pub scale: [f32; 3],
@@ -190,8 +203,8 @@ pub struct SceneMarker {
 }
 
 /// Every light, camera, source of sound, UI panel, Particle Plane, Particle Emitter, Trail, Line,
-/// Particle Force Field, 2D light, Camera Bounds 2D and Fog Volume the Scene panel marks, by
-/// entity, and on one entity in that order; see the module's notes.
+/// Particle Force Field, 2D light, Camera Bounds 2D, Fog Volume and Camera Shot the Scene panel
+/// marks, by entity, and on one entity in that order; see the module's notes.
 pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
     let mut query = world.query_filtered::<(
         Entity,
@@ -234,6 +247,9 @@ pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
         )>,
         Without<EngineOwned>,
     )>();
+    // Apart from the rest, which fill all fifteen places Bevy gives a query's `Or`.
+    let mut shots = world.query_filtered::<Entity, (With<CameraShot>, Without<EngineOwned>)>();
+    let mut directors = world.query_filtered::<&Projection, (With<CameraDirector>, With<Camera>)>();
 
     let world = &*world;
     let mut markers = Vec::new();
@@ -297,6 +313,18 @@ pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
         }
 
         if camera {
+            let at = match crate::camera_shots::said_while_looking_through(world, entity) {
+                Some(said) => {
+                    let (scale, rotation, position) = said.to_scale_rotation_translation();
+                    SceneMarker {
+                        position: position.to_array(),
+                        rotation: rotation.to_array(),
+                        scale: scale.to_array(),
+                        ..at
+                    }
+                }
+                None => at,
+            };
             let mut marker = camera_marker(at, projection);
             if let Some(area) = crate::pixel_camera::shown_area(world, entity) {
                 marker.area = area;
@@ -396,6 +424,39 @@ pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
 
         if fog {
             markers.push(SceneMarker { kind: MARKER_FOG_VOLUME, ..at });
+        }
+    }
+
+    let shots: Vec<Entity> = shots.iter(world).collect();
+    if !shots.is_empty() {
+        let aspect = directors
+            .iter(world)
+            .find_map(|projection| match projection {
+                Projection::Perspective(perspective) => Some(perspective.aspect_ratio),
+                _ => None,
+            })
+            .unwrap_or(16.0 / 9.0);
+        for shot in shots {
+            if !crate::pick::shown(world, shot) {
+                continue;
+            }
+            let Some(mark) = crate::camera_shots::mark_of(world, shot) else {
+                continue;
+            };
+            let (pivot, distance) = mark.orbit.unwrap_or_default();
+            markers.push(SceneMarker {
+                entity: shot.to_bits(),
+                kind: MARKER_CAMERA_SHOT,
+                projection: PROJECTION_PERSPECTIVE,
+                position: mark.at.to_array(),
+                rotation: mark.turn.to_array(),
+                angle: mark.fov,
+                aspect,
+                range: distance,
+                area: [pivot.x, pivot.y, pivot.z, 0.0],
+                scale: [1.0; 3],
+                ..SceneMarker::default()
+            });
         }
     }
 

@@ -63,6 +63,7 @@ pub mod caught;
 pub mod choice;
 pub mod chunk;
 pub mod clipboard;
+pub mod colliders;
 pub mod command;
 pub mod component;
 pub mod computed;

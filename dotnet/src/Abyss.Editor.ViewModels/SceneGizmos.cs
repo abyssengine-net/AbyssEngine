@@ -20,10 +20,11 @@ public readonly record struct GizmoLine(Vector3 From, Vector3 To, Vector4 Color)
 /// along its direction, a handle being eighty pixels wherever it is. A point light is its range as
 /// a sphere: its outline as the camera sees it and a circle about each axis, the far side of each at
 /// a fifth of the strength. A spot light is four lines out to its range and the circle there. All
-/// three are light yellow. A camera is its view from near plane to far plane in light gray. An Audio
-/// Source is two spheres, drawn like a point light's, at its minimum and maximum distance in light
-/// blue. A Particle Emitter is its emission shape in light aqua. The handles that drag these shapes
-/// belong to the transform handles, not here.
+/// three are light yellow. A camera is its view from near plane to far plane in light gray; a Camera
+/// Shot the view a unit ahead of it in the same gray, and a Third Person one its orbit about its pivot
+/// too. An Audio Source is two spheres, drawn like a point light's, at its minimum and maximum
+/// distance in light blue. A Particle Emitter is its emission shape in light aqua. The handles that
+/// drag these shapes belong to the transform handles, not here.
 /// </para>
 /// <para>
 /// A light's icon is the light's own color at full brightness, so lights can be told apart and a dim
@@ -54,6 +55,9 @@ public static class SceneGizmos
     /// <summary>The color of a Fog Volume's box: a pale blue-gray.</summary>
     public static readonly Vector4 FogColor = new(0.78f, 0.84f, 0.95f, 0.6f);
 
+    /// <summary>How far ahead of a Camera Shot, in world units, the frame of what it sees is drawn.</summary>
+    public const float ShotDepth = 1f;
+
     /// <summary>How far up, in its own units, a Particle Emitter's cone is drawn to.</summary>
     public const float ConeLength = 1f;
 
@@ -83,14 +87,14 @@ public static class SceneGizmos
 
     /// <summary>
     /// The color <paramref name="marker"/>'s icon is drawn in: a light's own, made as bright as it
-    /// can be without changing what color it is, and white for one that is black; a camera's,
-    /// the light gray of its shape, an Audio Source's the light blue of its, a Fog Volume's the
-    /// blue-gray of its box, and a Particle Emitter's, a Trail's, a Line's and a Particle Force
-    /// Field's the aqua of an emitter's shape.
+    /// can be without changing what color it is, and white for one that is black; a camera's and a
+    /// Camera Shot's the light gray of a camera's shape, an Audio Source's the light blue of its, a
+    /// Fog Volume's the blue-gray of its box, and a Particle Emitter's, a Trail's, a Line's and a
+    /// Particle Force Field's the aqua of an emitter's shape.
     /// </summary>
     public static Vector4 IconColor(SceneMarker marker)
     {
-        if (marker.Kind is MarkerKind.Camera or MarkerKind.CameraBounds2D)
+        if (marker.Kind is MarkerKind.Camera or MarkerKind.CameraBounds2D or MarkerKind.CameraShot)
         {
             return CameraColor with { W = 1f };
         }
@@ -171,6 +175,9 @@ public static class SceneGizmos
                 break;
             case MarkerKind.FogVolume:
                 FogBox(marker, lines);
+                break;
+            case MarkerKind.CameraShot:
+                Shot(marker, lines);
                 break;
         }
 
@@ -646,6 +653,43 @@ public static class SceneGizmos
             {
                 lines.Add(new GizmoLine(frame[i], frame[(i + 1) % 4], CameraColor));
             }
+        }
+    }
+
+    /// <summary>
+    /// A Camera Shot: what it sees, as a frame <see cref="ShotDepth"/> ahead of it and the four lines
+    /// out to the frame's corners; a Third Person one its orbit too, the circle about its pivot as far
+    /// as its distance, level with the pivot, and the line from the pivot to the view.
+    /// </summary>
+    private static void Shot(SceneMarker marker, List<GizmoLine> lines)
+    {
+        if (!float.IsFinite(marker.Angle) || !float.IsFinite(marker.Aspect))
+        {
+            return;
+        }
+
+        (Vector3 right, Vector3 up, Vector3 forward) = Axes(marker.Rotation);
+        float tall = MathF.Tan(Math.Clamp(marker.Angle, 0f, MathF.PI - 0.01f) / 2f) * ShotDepth;
+        float wide = tall * marker.Aspect;
+        Vector3 middle = marker.Position + (forward * ShotDepth);
+        Vector3[] corners =
+        [
+            middle - (right * wide) - (up * tall),
+            middle - (right * wide) + (up * tall),
+            middle + (right * wide) + (up * tall),
+            middle + (right * wide) - (up * tall),
+        ];
+        for (int i = 0; i < 4; i++)
+        {
+            lines.Add(new GizmoLine(corners[i], corners[(i + 1) % 4], CameraColor));
+            lines.Add(new GizmoLine(marker.Position, corners[i], CameraColor));
+        }
+
+        if (marker.Range > 0f && float.IsFinite(marker.Range))
+        {
+            var pivot = new Vector3(marker.Area.X, marker.Area.Y, marker.Area.Z);
+            Circle(pivot, Vector3.UnitX, Vector3.UnitZ, marker.Range, CameraColor, lines);
+            lines.Add(new GizmoLine(pivot, marker.Position, CameraColor));
         }
     }
 

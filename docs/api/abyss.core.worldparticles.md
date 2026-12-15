@@ -38,14 +38,6 @@ public ParticlePreviewState PreviewState { get; }
 
 How what the editor plays was as of the last frame; see [`Preview`](abyss.core.worldparticles.md#preview).
 
-### Colliders
-
-```csharp
-public IReadOnlyList<ParticleColliderProvider> Colliders { get; }
-```
-
-The providers of particle colliders registered, in the order they were.
-
 ## Methods
 
 ### Play
@@ -140,40 +132,6 @@ public void RestartPreview()
 
 Starts what the editor plays again from nothing on the next frame; see [`Preview`](abyss.core.worldparticles.md#preview).
 
-### RegisterColliders
-
-```csharp
-public void RegisterColliders(string id, string name, bool flat, delegate* unmanaged[Cdecl]<nint, ParticleCast*, uint, uint, ParticleHit*, int> cast, nint context)
-```
-
-Registers a physics package's colliders for particles to meet, in place of a provider with the same id: an emitter whose Collision module is in World mode, naming `id` or on Auto suiting it (2D for one drawn flat, 3D for one that is not), has its particles' moves cast against them once a frame. `cast` is called on the engine's thread with `context`, the moves and as many hits to write, and the layers they meet, one bit a layer; it returns 0, or a negative number where it could not cast. Native to native, or an `UnmanagedCallersOnly` method's address.
-
-**Parameters**
-
-- `id`: Its stable id: its package's, `abyss.physics2d`.
-- `name`: What it is shown as: `Physics 2D`.
-- `flat`: Whether it is 2D, reading X and Y alone.
-- `cast`: Its function: `int (nint context, ParticleCast* casts, uint count, uint layers, ParticleHit* hits)`, called with the C convention.
-- `context`: What its function is handed back each call.
-
-**Exceptions**
-
-- `AbyssException`: Another version of the contract, or no id. Nothing in a world with no particles, which nothing meets in.
-
-### UnregisterColliders
-
-```csharp
-public bool UnregisterColliders(string id)
-```
-
-Unregisters the provider of particle colliders `id`, whose function is called no more: whether there was one.
-
-**Parameters**
-
-- `id`
-
-None once the frame loop has ended, which took the world and every provider with it: a package's plugin stopped as the editor closes lets go of its own after that, and is told there was nothing to unregister rather than that the world is gone; see [`World.LoopEnded`](abyss.core.world.md#loopended).
-
 ### SubEmitters
 
 ```csharp
@@ -218,13 +176,3 @@ The particles of the emitter on an entity as of the last frame, in the world; no
 **Exceptions**
 
 - `AbyssException`: The id packs no entity.
-
-## Constants
-
-### CollidersVersion
-
-```csharp
-public const uint CollidersVersion = 1
-```
-
-The version of the particle colliders' contract this binding was written against: [`ParticleCast`](abyss.core.particlecast.md), [`ParticleHit`](abyss.core.particlehit.md) and the function [`RegisterColliders`](abyss.core.worldparticles.md#registercolliders) takes. A provider registers with it.

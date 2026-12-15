@@ -964,12 +964,12 @@ fn in_world_mode_particles_meet_a_providers_colliders() {
     // SAFETY: `asked` lives as long as the test does, and the provider reads nothing else.
     unsafe {
         world
-            .register_particle_colliders(
+            .register_colliders(
                 "floor",
                 "Floor",
                 false,
-                crate::particles::colliders::PARTICLE_COLLIDERS_VERSION,
-                crate::particles::colliders::tests::floor,
+                crate::colliders::COLLIDERS_VERSION,
+                crate::colliders::tests::floor,
                 std::ptr::from_ref(asked).cast_mut().cast(),
             )
             .unwrap();
@@ -1015,7 +1015,7 @@ fn in_world_mode_particles_meet_a_providers_colliders() {
     assert!(lowest(&world, missing) < -1.0, "{}", lowest(&world, missing));
     assert_eq!(asked.load(Ordering::Relaxed), 0b110);
 
-    assert!(world.unregister_particle_colliders("floor"));
+    assert!(world.unregister_colliders("floor"));
     frames(&mut world, 20);
     assert!(lowest(&world, met) < -1.0, "{}", lowest(&world, met));
 }
@@ -1108,12 +1108,12 @@ fn in_planes_mode_a_provider_is_never_met() {
     // SAFETY: `asked` lives as long as the test does, and the provider reads nothing else.
     unsafe {
         world
-            .register_particle_colliders(
+            .register_colliders(
                 "floor",
                 "Floor",
                 false,
-                crate::particles::colliders::PARTICLE_COLLIDERS_VERSION,
-                crate::particles::colliders::tests::floor,
+                crate::colliders::COLLIDERS_VERSION,
+                crate::colliders::tests::floor,
                 std::ptr::from_ref(asked).cast_mut().cast(),
             )
             .unwrap();
@@ -1514,12 +1514,12 @@ fn a_sub_emitter_plays_where_its_parents_particles_meet_the_worlds_colliders() {
     // SAFETY: `asked` lives as long as the test does, and the provider reads nothing else.
     unsafe {
         world
-            .register_particle_colliders(
+            .register_colliders(
                 "floor",
                 "Floor",
                 false,
-                crate::particles::colliders::PARTICLE_COLLIDERS_VERSION,
-                crate::particles::colliders::tests::floor,
+                crate::colliders::COLLIDERS_VERSION,
+                crate::colliders::tests::floor,
                 std::ptr::from_ref(asked).cast_mut().cast(),
             )
             .unwrap();

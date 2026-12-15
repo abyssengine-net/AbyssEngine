@@ -412,8 +412,8 @@ internal static partial class Box2D
     [LibraryImport(Library, EntryPoint = "abyss_b2_cast_ray_all")]
     public static unsafe partial int CastRayAll(WorldId world, float x, float y, float dx, float dy, ulong layers, [MarshalAs(UnmanagedType.U1)] bool triggers, [MarshalAs(UnmanagedType.U1)] bool inside, Seen* seen, int seenCount, Hit* hits, int capacity);
 
-    [LibraryImport(Library, EntryPoint = "abyss_b2_particle_cast_address")]
-    public static partial nint ParticleCastAddress();
+    [LibraryImport(Library, EntryPoint = "abyss_b2_collider_cast_address")]
+    public static partial nint ColliderCastAddress();
 
     [LibraryImport(Library, EntryPoint = "abyss_b2_cast_shape")]
     [return: MarshalAs(UnmanagedType.U1)]

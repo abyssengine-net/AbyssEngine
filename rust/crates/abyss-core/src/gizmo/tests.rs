@@ -722,6 +722,103 @@ fn an_emitter_is_marked_by_its_shape() {
     assert!(scene_markers(&mut world).iter().all(|marker| marker.entity != emitters[0].to_bits()));
 }
 
+/// While the game is edited, a Camera Shot is marked where it would put a camera as play starts,
+/// seeing as much as its field of view and as wide as the first director's camera; a Third Person
+/// shot with its pivot and its distance. While the game plays it is marked where it is.
+#[test]
+fn a_camera_shot_is_marked_where_play_would_start_it() {
+    use crate::camera_shots::{FirstPerson, ThirdPerson};
+    use crate::game::{GameMode, set_mode};
+
+    let mut world = world();
+    set_mode(&mut world, GameMode::Editing);
+    world.spawn((
+        Camera::default(),
+        CameraDirector,
+        Projection::Perspective(PerspectiveProjection {
+            aspect_ratio: 1.5,
+            ..PerspectiveProjection::default()
+        }),
+        GlobalTransform::IDENTITY,
+    ));
+    let player = world.spawn((at(0.0, 0.0, 5.0), GlobalTransform::from(at(0.0, 0.0, 5.0)))).id();
+    let eyes = world
+        .spawn((
+            CameraShot { field_of_view: 40.0, ..CameraShot::default() },
+            FirstPerson { target: player.to_bits(), ..FirstPerson::default() },
+            Transform::IDENTITY,
+            GlobalTransform::IDENTITY,
+        ))
+        .id();
+    let orbiting = world
+        .spawn((
+            CameraShot::default(),
+            ThirdPerson { target: player.to_bits(), ..ThirdPerson::default() },
+            Transform::IDENTITY,
+            GlobalTransform::IDENTITY,
+        ))
+        .id();
+    let shots = |world: &mut World| {
+        scene_markers(world)
+            .into_iter()
+            .filter(|marker| marker.kind == MARKER_CAMERA_SHOT)
+            .collect::<Vec<_>>()
+    };
+
+    let marked = shots(&mut world);
+    let [first, third] = marked[..] else {
+        panic!("{marked:?}");
+    };
+    assert_eq!(
+        (Entity::from_bits(first.entity), Entity::from_bits(third.entity)),
+        (eyes, orbiting)
+    );
+    assert!(Vec3::from_array(first.position).abs_diff_eq(Vec3::new(0.0, 1.6, 5.0), 1e-5));
+    assert_eq!(first.projection, PROJECTION_PERSPECTIVE);
+    assert!((first.angle - 40f32.to_radians()).abs() < 1e-6);
+    assert_eq!((first.aspect, first.range, first.area), (1.5, 0.0, [0.0; 4]));
+    assert!(
+        Vec3::from_array(third.position).abs_diff_eq(Vec3::new(0.0, 1.5, 9.0), 1e-5),
+        "{third:?}"
+    );
+    assert_eq!((third.range, third.area), (4.0, [0.0, 1.5, 5.0, 0.0]), "its pivot and distance");
+
+    set_mode(&mut world, GameMode::Playing);
+    let marked = shots(&mut world);
+    assert_eq!(marked[0].position, [0.0; 3], "where it is");
+}
+
+/// A camera the editor has look through a shot is marked where it says it is, not where it is
+/// drawn from.
+#[test]
+fn a_camera_looking_through_a_shot_is_marked_where_it_says() {
+    use crate::camera_shots::{look_through, preview};
+    use crate::game::{GameMode, set_mode};
+
+    let mut world = world();
+    set_mode(&mut world, GameMode::Editing);
+    let placed = at(0.0, 0.0, -3.0);
+    let camera = world
+        .spawn((
+            Camera::default(),
+            CameraDirector,
+            Projection::Perspective(PerspectiveProjection::default()),
+            placed,
+            GlobalTransform::from(placed),
+        ))
+        .id();
+    let away = at(4.0, 0.0, 0.0);
+    let shot = world.spawn((CameraShot::default(), away, GlobalTransform::from(away))).id();
+    look_through(&mut world, Some(shot));
+    preview(&mut world);
+    assert_eq!(world.get::<GlobalTransform>(camera).unwrap().translation(), Vec3::X * 4.0);
+
+    let marked = scene_markers(&mut world);
+    let camera_marked =
+        marked.iter().find(|marker| marker.kind == MARKER_CAMERA).expect("the camera is marked");
+    assert_eq!(camera_marked.position, [0.0, 0.0, -3.0]);
+}
+
 /// The rows are laid out as C# reads them.
 #[test]
 fn rows_are_laid_out_as_csharp_reads_them() {

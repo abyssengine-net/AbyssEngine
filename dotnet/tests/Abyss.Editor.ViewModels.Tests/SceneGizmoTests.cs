@@ -533,6 +533,42 @@ public sealed class SceneGizmoTests
         Assert.True(SceneGizmos.HasIcon(MarkerKind.FogVolume));
     }
 
+    /// <summary>
+    /// A Camera Shot picked is what it sees, a frame a unit ahead as wide as its aspect and the four
+    /// lines out to it, in the camera's gray, as its icon is; a Third Person one its orbit too, level
+    /// about its pivot as far as its distance, and the line from the pivot to it.
+    /// </summary>
+    [Fact]
+    public void APickedCameraShotIsWhatItSeesAndItsOrbit()
+    {
+        var eyes = new SceneMarker
+        {
+            Kind = MarkerKind.CameraShot,
+            Projection = MarkerProjection.Perspective,
+            Position = new Vector3(0f, 1.6f, 5f),
+            Rotation = Quaternion.Identity,
+            Angle = MathF.PI / 2f,
+            Aspect = 2f,
+        };
+        IReadOnlyList<GizmoLine> lines = SceneGizmos.Shape(eyes, AtOrigin(), Size);
+        Assert.Equal(8, lines.Count);
+        Assert.All(lines, line => Assert.Equal(SceneGizmos.CameraColor, line.Color));
+        // A quarter turn from top to bottom: a unit up and down at a unit ahead, and twice that across.
+        Vector3[] ends = Ends(lines);
+        Assert.Contains(ends, end => Vector3.Distance(end, new Vector3(2f, 2.6f, 4f)) < 1e-4f);
+        Assert.Contains(ends, end => Vector3.Distance(end, new Vector3(-2f, 0.6f, 4f)) < 1e-4f);
+        Assert.Equal(SceneGizmos.CameraColor with { W = 1f }, SceneGizmos.IconColor(eyes));
+        Assert.True(SceneGizmos.HasIcon(MarkerKind.CameraShot));
+
+        SceneMarker behind = eyes with { Position = new Vector3(0f, 1.5f, 9f), Range = 4f, Area = new Vector4(0f, 1.5f, 5f, 0f) };
+        lines = SceneGizmos.Shape(behind, AtOrigin(), Size);
+        Assert.Equal(8 + SceneGizmos.CircleLines + 1, lines.Count);
+        Assert.Contains(lines, line => line.From == new Vector3(0f, 1.5f, 5f) && line.To == new Vector3(0f, 1.5f, 9f));
+        Assert.All(
+            lines.Skip(8).Take(SceneGizmos.CircleLines),
+            line => Assert.True(MathF.Abs(Vector3.Distance(line.From, new Vector3(0f, 1.5f, 5f)) - 4f) < 1e-4f && line.From.Y == 1.5f, $"{line}"));
+    }
+
     private static SceneMarker Emitter(MarkerShape shape, Vector4 area, bool flat = false) => new()
     {
         Entity = 11,

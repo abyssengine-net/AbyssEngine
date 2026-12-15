@@ -61,7 +61,7 @@ public sealed class ParticleCollidersTests : IDisposable
         }
 
         AssertMet(met, missing);
-        Assert.Contains(new ParticleColliderProvider("abyss.physics2d", "Physics 2D", true), _world.Particles.Colliders);
+        Assert.Contains(new ColliderProvider("abyss.physics2d", "Physics 2D", true), _world.Colliders.Providers);
         schedule.Stop();
     }
 
@@ -214,17 +214,17 @@ public sealed class ParticleCollidersTests : IDisposable
         var editing = new Schedule(_world);
         editing.AddPlugin(new Particles2DEditing());
         editing.Run(Step);
-        Assert.Contains(_world.Particles.Colliders, provider => provider.Id == ParticleColliders2D.Id);
-        Assert.True(_world.Services.TryGet(out ParticleColliders2D? _));
+        Assert.Contains(_world.Colliders.Providers, provider => provider.Id == ColliderCasts2D.Id);
+        Assert.True(_world.Services.TryGet(out ColliderCasts2D? _));
 
         editing.Dispose();
-        Assert.DoesNotContain(_world.Particles.Colliders, provider => provider.Id == ParticleColliders2D.Id);
-        Assert.False(_world.Services.TryGet(out ParticleColliders2D? _));
+        Assert.DoesNotContain(_world.Colliders.Providers, provider => provider.Id == ColliderCasts2D.Id);
+        Assert.False(_world.Services.TryGet(out ColliderCasts2D? _));
 
         using var again = new Schedule(_world);
         again.AddPlugin(new Particles2DEditing());
         again.Run(Step);
-        Assert.Contains(_world.Particles.Colliders, provider => provider.Id == ParticleColliders2D.Id);
+        Assert.Contains(_world.Colliders.Providers, provider => provider.Id == ColliderCasts2D.Id);
     }
 
     /// <summary>

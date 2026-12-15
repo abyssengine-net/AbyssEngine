@@ -18,7 +18,6 @@ use bevy_platform::collections::{HashMap, HashSet};
 use bevy_time::Time;
 use bevy_transform::components::GlobalTransform;
 
-use super::colliders::{ColliderProvider, ParticleCast, ParticleColliders, ParticleHit};
 use super::collision::{
     CollisionPlane, ParticleCollisionMode, ParticlePlane, met_plane, planes_of, radius_of, respond,
 };
@@ -29,6 +28,7 @@ use super::{
     ParticleAxes, ParticleBurst, ParticleEmitter, ParticlePreview, ParticleRequest,
     ParticleRequests, ParticleShape, ParticleSpace, ParticleState,
 };
+use crate::colliders::{ColliderCast, ColliderHit, ColliderProvider, Colliders};
 use crate::engine::EngineOwned;
 use crate::game::{GameMode, GamePlay};
 use crate::layer::EntityLayer;
@@ -558,7 +558,7 @@ impl ParticleRun {
                         }
                     }
                 } else if provider.is_some() {
-                    casts.push(ParticleCast {
+                    casts.push(ColliderCast {
                         from: in_world(from).to_array(),
                         to: in_world(particle.position).to_array(),
                         radius: radius_of(particle, collision),
@@ -582,7 +582,7 @@ impl ParticleRun {
             }
         }
         if let (Some(provider), Some(collision)) = (provider, meeting) {
-            let mut hits = vec![ParticleHit::default(); casts.len()];
+            let mut hits = vec![ColliderHit::default(); casts.len()];
             provider.cast(&casts, emitter.collides_with, &mut hits);
             for (particle, hit) in self.particles.iter_mut().zip(&hits) {
                 let normal = Vec3::from_array(hit.normal);
@@ -1101,7 +1101,7 @@ pub(crate) fn simulate(
         (&ParticleForceField, &GlobalTransform, Option<&EntityLayer>),
         Without<EngineOwned>,
     >,
-    colliders: Option<Res<ParticleColliders>>,
+    colliders: Option<Res<Colliders>>,
     mut runs: ResMut<ParticleRuns>,
     emitters: Query<(Entity, &ParticleEmitter, &GlobalTransform), GamesOrPrepared>,
     images: Option<Res<Assets<Image>>>,

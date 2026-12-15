@@ -58,7 +58,7 @@ public sealed class ParticleCollidersTests : IDisposable
         }
 
         AssertMet(met, missing);
-        Assert.Contains(new ParticleColliderProvider("abyss.physics3d", "Physics 3D", false), _world.Particles.Colliders);
+        Assert.Contains(new ColliderProvider("abyss.physics3d", "Physics 3D", false), _world.Colliders.Providers);
         schedule.Stop();
     }
 
@@ -71,7 +71,7 @@ public sealed class ParticleCollidersTests : IDisposable
     {
         _world.GameMode = GameMode.Editing;
         using var editing = new Schedule(_world);
-        editing.AddPlugin(new Particles3DEditing());
+        editing.AddPlugin(new ColliderCasts3DEditing());
         Ground();
         (ulong met, ulong missing) = Emitters();
         _world.Particles.Preview([met, missing], paused: false);
@@ -312,19 +312,19 @@ public sealed class ParticleCollidersTests : IDisposable
     {
         _world.GameMode = GameMode.Editing;
         var editing = new Schedule(_world);
-        editing.AddPlugin(new Particles3DEditing());
+        editing.AddPlugin(new ColliderCasts3DEditing());
         editing.Run(Step);
-        Assert.Contains(_world.Particles.Colliders, provider => provider.Id == ParticleColliders3D.Id);
-        Assert.True(_world.Services.TryGet(out ParticleColliders3D? _));
+        Assert.Contains(_world.Colliders.Providers, provider => provider.Id == ColliderCasts3D.Id);
+        Assert.True(_world.Services.TryGet(out ColliderCasts3D? _));
 
         editing.Dispose();
-        Assert.DoesNotContain(_world.Particles.Colliders, provider => provider.Id == ParticleColliders3D.Id);
-        Assert.False(_world.Services.TryGet(out ParticleColliders3D? _));
+        Assert.DoesNotContain(_world.Colliders.Providers, provider => provider.Id == ColliderCasts3D.Id);
+        Assert.False(_world.Services.TryGet(out ColliderCasts3D? _));
 
         using var again = new Schedule(_world);
-        again.AddPlugin(new Particles3DEditing());
+        again.AddPlugin(new ColliderCasts3DEditing());
         again.Run(Step);
-        Assert.Contains(_world.Particles.Colliders, provider => provider.Id == ParticleColliders3D.Id);
+        Assert.Contains(_world.Colliders.Providers, provider => provider.Id == ColliderCasts3D.Id);
     }
 
     /// <summary>A frame of the game playing: its systems, the engine's frame, a fixed step and the engine's frame again.</summary>

@@ -73,7 +73,6 @@ use bevy_transform::TransformSystems;
 
 use crate::hint::{LayerMaskRef, Range, SortingLayerRef, Tooltip, VariantDefault};
 
-pub mod colliders;
 pub mod collision;
 pub mod curve;
 pub mod draw;
@@ -1039,7 +1038,6 @@ pub fn install(app: &mut App) {
     app.register_type::<trails::TrailMode>();
     app.register_type::<trails::TrailTextureMode>();
     app.register_type::<trails::TrailMaterial>();
-    app.init_resource::<colliders::ParticleColliders>();
     app.register_type::<ParticleRotation3d>();
     app.init_resource::<ParticleRequests>();
     app.init_resource::<ParticlePreview>();

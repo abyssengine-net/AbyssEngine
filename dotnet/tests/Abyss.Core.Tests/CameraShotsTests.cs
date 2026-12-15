@@ -8,8 +8,8 @@ namespace Abyss.Core.Tests;
 
 /// <summary>
 /// Camera shots from C#: a scene's camera with a director shows its first-person shot at the
-/// player's eyes, the live shot is asked for, and a Look Control's angles are read and set, kept
-/// inside its limits, and refused of what has none.
+/// player's eyes, the live shot is asked for, a Look Control's angles are read and set, kept
+/// inside its limits, and refused of what has none, and the editor looks through a shot.
 /// </summary>
 public sealed class CameraShotsTests : IDisposable
 {
@@ -75,6 +75,30 @@ public sealed class CameraShotsTests : IDisposable
         Assert.Equal(AbyssStatus.InvalidCameraEffect, Assert.Throws<AbyssException>(() => world.Cameras.SetLook(eyes, new LookAngles(float.NaN, 0f))).Status);
         Assert.Equal(AbyssStatus.MalformedEntityId, Assert.Throws<AbyssException>(() => world.Cameras.Look(0)).Status);
         Assert.Equal(AbyssStatus.MalformedEntityId, Assert.Throws<AbyssException>(() => world.Cameras.LiveShot(0)).Status);
+    }
+
+    /// <summary>
+    /// While the game is edited the camera is drawn from the shot the editor names, as play would start it, and from
+    /// where it is once none is named; its own transform stays where the scene put it.
+    /// </summary>
+    [Fact]
+    public void TheEditorLooksThroughTheShotItNames()
+    {
+        (World world, SceneLoad load) = Loaded();
+        world.GameMode = GameMode.Editing;
+        ulong camera = load.Named["Main Camera"];
+        world.Cameras.LookThrough(load.Named["Eyes"]);
+        world.RunBevyFrame();
+
+        GlobalTransform drawn = Drawn(world, camera);
+        Assert.Equal(new Vector3(2f, 1.5f, 0f), new Vector3(drawn.TranslationX, drawn.TranslationY, drawn.TranslationZ));
+        Assert.Equal(0ul, world.Cameras.LiveShot(camera));
+
+        world.Cameras.LookThrough(0);
+        world.RunBevyFrame();
+        drawn = Drawn(world, camera);
+        Assert.Equal(Vector3.Zero, new Vector3(drawn.TranslationX, drawn.TranslationY, drawn.TranslationZ));
+        Assert.Equal(AbyssStatus.MalformedEntityId, Assert.Throws<AbyssException>(() => world.Cameras.LookThrough(1UL << 32)).Status);
     }
 
     /// <summary>Looking along -Z with a yaw of zero, a quarter turn to the left faces -X, and its right is -Z.</summary>

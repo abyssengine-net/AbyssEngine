@@ -377,6 +377,18 @@ impl AbyssWorld {
         crate::camera_shots::set_look(self.try_bevy_world_mut()?, shot, yaw, pitch)
     }
 
+    /// Has every directed camera look through the shot `shot`, by its bits, while the game is
+    /// edited, or none for 0; see [`crate::camera_shots::look_through`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that pack no entity.
+    pub fn look_through_shot(&mut self, shot: u64) -> AbyssResult<()> {
+        let shot = if shot == 0 { None } else { Some(entity_of(shot)?) };
+        crate::camera_shots::look_through(self.try_bevy_world_mut()?, shot);
+        Ok(())
+    }
+
     /// The point of the world on the XY plane under `at`, in logical pixels from the top left of
     /// where the camera on `camera` draws, through a Pixel Perfect Camera's enlargement; `None`
     /// where it sees none there. See [`crate::pixel_camera::screen_to_world`].

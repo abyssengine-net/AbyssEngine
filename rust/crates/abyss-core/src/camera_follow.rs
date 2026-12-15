@@ -35,7 +35,8 @@
 //! # When
 //!
 //! After Bevy has propagated transforms (`TransformSystems::Propagate`), before Parallax 2D reads
-//! the camera's position and a Pixel Perfect Camera places its texture ([`CameraFollowSystems`]);
+//! the camera's position, a Pixel Perfect Camera places its texture and Bevy fits a directional
+//! light's shadows to the camera ([`CameraFollowSystems`]);
 //! after a Camera Director puts its camera at its shot (`crate::camera_shots`), so a shake moves
 //! the camera from there.
 //! The camera is moved as game code would move it, in its `Transform`, and where it is drawn this
@@ -51,6 +52,7 @@ use bevy_ecs::entity::EntityHashMap;
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::SystemSet;
+use bevy_light::SimulationLightSystems;
 use bevy_math::{EulerRot, Quat, Rect, Vec2, Vec3};
 use bevy_reflect::Reflect;
 use bevy_reflect::std_traits::ReflectDefault;
@@ -224,7 +226,8 @@ pub(crate) fn install_rendering(app: &mut App) {
         CameraFollowSystems
             .after(TransformSystems::Propagate)
             .before(crate::parallax::ParallaxShift)
-            .before(VisibilitySystems::UpdateFrusta),
+            .before(VisibilitySystems::UpdateFrusta)
+            .before(SimulationLightSystems::UpdateDirectionalLightCascades),
     );
     app.add_systems(PostUpdate, follow.in_set(CameraFollowSystems));
 }

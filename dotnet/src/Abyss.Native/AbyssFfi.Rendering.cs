@@ -86,6 +86,12 @@ public static unsafe partial class AbyssFfi
     [SuppressGCTransition]
     public static partial int abyss_camera_set_look(nint world, ulong shot, float yaw, float pitch);
 
+    /// <summary>Has every camera with a Camera Director look through the shot <c>shot</c> while the game is edited, as it would as play starts, or none for 0.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
+    public static partial int abyss_camera_look_through(nint world, ulong shot);
+
     /// <summary>Writes the point of the world on the XY plane under <c>x</c>, <c>y</c>, logical pixels from the top left of where the camera on <c>camera</c> draws, through a Pixel Perfect Camera's enlargement, and one to <c>outFound</c> where it sees one there.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

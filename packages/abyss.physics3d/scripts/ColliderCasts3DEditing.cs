@@ -1,18 +1,19 @@
 using Abyss.Core;
 using Abyss.Physics3D;
 
-[assembly: AbyssPlugin<Particles3DEditing>]
+[assembly: AbyssPlugin<ColliderCasts3DEditing>]
 
 namespace Abyss.Physics3D;
 
 /// <summary>
 /// While the game is edited, a Jolt world of the editor's own kept in step with the entities -
 /// bodies and ground made, moved and taken away as they are, never stepped and nothing written back -
-/// so particles meet the scene's 3D colliders in the Scene panel as they will as the game plays.
-/// While it plays, the game's world is the one they meet; see <see cref="ParticleColliders3D"/>.
+/// so particles meet the scene's 3D colliders in the Scene panel, and a Third Person shot the editor
+/// looks through keeps out of its walls, as they will as the game plays.
+/// While it plays, the game's world is the one they meet; see <see cref="ColliderCasts3D"/>.
 /// </summary>
 [EditorOnly]
-public sealed class Particles3DEditing : IPlugin
+public sealed class ColliderCasts3DEditing : IPlugin
 {
     private readonly PhysicsWorld3D _physics = new();
 
@@ -28,7 +29,7 @@ public sealed class Particles3DEditing : IPlugin
         bool Idle() => world.GameMode != GameMode.Editing;
 
         Physics3DPlugin.Gathering(schedule, world, _physics, turn, Idle);
-        schedule.Add("Physics 3D for particles", [world.Transform().Read(), world.Component<Rigidbody3D>().Read()], default, [settings.Read(), turn.Write()], context =>
+        schedule.Add("Physics 3D while editing", [world.Transform().Read(), world.Component<Rigidbody3D>().Read()], default, [settings.Read(), turn.Write()], context =>
         {
             if (Idle())
             {
@@ -37,7 +38,7 @@ public sealed class Particles3DEditing : IPlugin
             }
 
             _physics.Sync(world, context.Resource<Physics3DSettings>(0).Value, context.Chunks);
-            _physics.Offer(ParticleColliders3D.Of(world));
+            _physics.Offer(ColliderCasts3D.Of(world));
         });
     }
 
@@ -47,6 +48,6 @@ public sealed class Particles3DEditing : IPlugin
     {
         ArgumentNullException.ThrowIfNull(world);
         _physics.Dispose();
-        ParticleColliders3D.Drop(world);
+        ColliderCasts3D.Drop(world);
     }
 }

@@ -1713,6 +1713,9 @@ internal static partial class Program
                 interfaceMs = System.Diagnostics.Stopwatch.GetElapsedTime(drawing).TotalMilliseconds;
 
                 Confine(world, gui, panels, scale, ref sceneWindow);
+                // The directed cameras look through the selected Camera Shot while the game is edited; the engine
+                // passes over any other entity, and play, and writes only when the selection changes.
+                world.Cameras.LookThrough(editor.Hierarchy.SelectedId);
                 ShowGame(world, panels, editor.Video, scale);
                 TakeScreenshots(world, editor);
                 RecordVideos(world, editor, panels, scale);

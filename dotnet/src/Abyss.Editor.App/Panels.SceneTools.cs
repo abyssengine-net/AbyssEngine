@@ -1597,7 +1597,7 @@ internal sealed partial class Panels
     /// Light 2D the globe - a video camera for a camera, the speaker
     /// its Audio menu makes an Audio Source with, and the rectangle, the sparkle, the shooting star and
     /// the line segments its Effects menu makes a Particle Plane, a Particle Emitter, a Trail and a Line
-    /// with, and a bounding box for a Camera Bounds 2D.
+    /// with, a bounding box for a Camera Bounds 2D, and the film slate its Camera menu makes a shot with.
     /// </summary>
     internal static string MarkOf(MarkerKind kind) => kind switch
     {
@@ -1613,6 +1613,7 @@ internal sealed partial class Panels
         MarkerKind.ParticleForceField => Icons.Hurricane,
         MarkerKind.CameraBounds2D => Icons.BoundingBox,
         MarkerKind.FogVolume => Icons.CloudFog,
+        MarkerKind.CameraShot => Icons.FilmSlate,
         _ => Icons.VideoCamera,
     };
 

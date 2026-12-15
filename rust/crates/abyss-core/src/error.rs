@@ -246,10 +246,10 @@ pub enum AbyssError {
     InvalidTimeSettings(String),
     /// Something asked of a Particle Emitter the ABI does not number; see `crate::particles`.
     UnknownParticleRequest(u32),
-    /// A physics package registered as a provider of particle colliders that cannot be: written
-    /// against another version of the contract, or with no id; the message says which. See
-    /// `crate::particles::colliders`.
-    InvalidParticleColliders(String),
+    /// A physics package registered as a provider of colliders that cannot be: written against
+    /// another version of the contract, or with no id; the message says which. See
+    /// `crate::colliders`.
+    InvalidColliders(String),
     /// A Line's point asked for by a place past its last; see `crate::line`.
     LinePointOutOfRange {
         /// The place asked for.
@@ -455,7 +455,7 @@ impl AbyssError {
             Self::NotInBuiltGame(_) => -80,
             Self::InvalidTimeSettings(_) => -81,
             Self::UnknownParticleRequest(_) => -82,
-            Self::InvalidParticleColliders(_) => -83,
+            Self::InvalidColliders(_) => -83,
             Self::LinePointOutOfRange { .. } => -84,
             Self::InvalidFog(_) => -85,
             Self::InvalidUiRequest(_) => -86,
@@ -703,8 +703,8 @@ impl fmt::Display for AbyssError {
             ),
             Self::NotTrashed(why) => write!(f, "not put in the trash: {why}"),
             Self::ClipboardRefused(why) => write!(f, "the clipboard refused: {why}"),
-            Self::InvalidParticleColliders(why) => {
-                write!(f, "a provider of particle colliders cannot be registered: {why}")
+            Self::InvalidColliders(why) => {
+                write!(f, "a provider of colliders cannot be registered: {why}")
             }
             Self::LinePointOutOfRange { index, count } => {
                 write!(

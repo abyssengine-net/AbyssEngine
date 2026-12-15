@@ -63,7 +63,7 @@ public sealed class SpriteEditingTests : IDisposable
         (EditorViewModel editor, Func<ulong> made) = Editor(world);
 
         Assert.Equal(["Sprite", "Square", "Circle", "Capsule", "Triangle", "Hexagon", "Tilemap"], NewEntity.Sprites.Select(sprite => sprite.Name));
-        Assert.Equal(["Camera", "Camera 2D", "Camera Bounds 2D", "First Person Shot"], NewEntity.Cameras.Select(camera => camera.Name));
+        Assert.Equal(["Camera", "Camera 2D", "Camera Bounds 2D", "First Person Shot", "Third Person Shot"], NewEntity.Cameras.Select(camera => camera.Name));
 
         foreach (NewEntity shape in NewEntity.Sprites.Skip(1).Where(each => each.Component == SpriteEditor.Component))
         {
@@ -113,11 +113,14 @@ public sealed class SpriteEditingTests : IDisposable
     }
 
     /// <summary>
-    /// The Camera menu's First Person Shot is a shot at no one's eyes yet, turned by the game's Look action, and gives
-    /// the scene's 3D camera a director to show it, not its 2D one; one undo takes both away.
+    /// The Camera menu's First Person Shot and Third Person Shot are each a shot following no one yet, turned by the
+    /// game's Look action, and give the scene's 3D camera a director to show it, not its 2D one; one undo takes both
+    /// away.
     /// </summary>
-    [Fact]
-    public void AFirstPersonShotIsShownByTheScenesCamera()
+    [Theory]
+    [InlineData("First Person Shot", "FirstPerson")]
+    [InlineData("Third Person Shot", "ThirdPerson")]
+    public void AShotIsShownByTheScenesCamera(string item, string following)
     {
         World world = Project();
         (EditorViewModel editor, Func<ulong> made) = Editor(world);
@@ -127,11 +130,11 @@ public sealed class SpriteEditingTests : IDisposable
         ulong flat = made();
         Shown(editor);
 
-        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.FirstPersonShot, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Cameras.Single(camera => camera.Name == item), null));
         ulong shot = made();
         Shown(editor);
         IReadOnlyList<ComponentId> carried = world.ComponentsOf(shot);
-        foreach (string component in new[] { "CameraShot", "FirstPerson", "LookControl" })
+        foreach (string component in new[] { "CameraShot", following, "LookControl" })
         {
             Assert.Contains(world.ComponentByName(component)!.Value, carried);
         }

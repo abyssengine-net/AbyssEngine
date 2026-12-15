@@ -138,26 +138,6 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_tilemaps_slice_named(nint world, ulong entity, string name, ulong* outSlice);
 
-    /// <summary>The version of the particle colliders' contract the engine reads.</summary>
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial uint abyss_particle_colliders_version();
-
-    /// <summary>Registers a physics package's colliders for particles to meet, in place of one with the same id.</summary>
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_particle_colliders_register(nint world, byte* id, uint idLen, byte* name, uint nameLen, uint flat, uint version, nint cast, nint context);
-
-    /// <summary>Unregisters a provider of particle colliders by its id; writes whether there was one, 1 or 0.</summary>
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_particle_colliders_unregister(nint world, byte* id, uint idLen, uint* outFound);
-
-    /// <summary>Writes the providers of particle colliders registered as JSON: an array of <c>{"id", "name", "flat"}</c>.</summary>
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_particle_colliders(nint world, byte* output, uint capacity, uint* written);
-
     /// <summary>Writes the sub-emitters of the emitter on <c>entity</c> as JSON: an array of <c>{"entity", "trigger"}</c>.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

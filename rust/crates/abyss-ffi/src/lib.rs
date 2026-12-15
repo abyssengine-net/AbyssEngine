@@ -140,8 +140,8 @@ pub use abyss_core::camera_follow::{CameraBounds2D, CameraFollow2D, VerticalFoll
 /// Targets an entity's bits and a Look Control's Yaw and Pitch in degrees, and the live shot and a
 /// look set at once, for a system given the world. See `abyss_core::camera_shots`.
 pub use abyss_core::camera_shots::{
-    BlendCurve, CameraDirector, CameraShot, FirstPerson, LookAtTarget, LookControl, live_shot,
-    look_of, set_look,
+    BlendCurve, CameraDirector, CameraShot, FirstPerson, LookAtTarget, LookControl, ThirdPerson,
+    live_shot, look_of, set_look,
 };
 
 /// Particle Force Fields, for a game's Rust systems: plain components a system sets as any other,
@@ -162,7 +162,7 @@ pub use abyss_core::audio::{
 /// Bumped whenever an exported signature or a `#[repr(C)]` layout changes. The C# bindings check
 /// it once at load time, turning a mismatched `abyss_ffi` binary into a clear startup error
 /// rather than into memory corruption.
-pub const ABYSS_ABI_VERSION: u32 = 243;
+pub const ABYSS_ABI_VERSION: u32 = 245;
 
 /// One pair of systems that cannot be in flight at the same time.
 ///
@@ -645,6 +645,8 @@ mod video;
 pub use video::*;
 mod effects;
 pub use effects::*;
+mod colliders;
+pub use colliders::*;
 mod two_d;
 pub use two_d::*;
 mod animation;

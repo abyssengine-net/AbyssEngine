@@ -9,11 +9,13 @@ use bevy_app::App;
 use bevy_ecs::schedule::Schedules;
 use bevy_ecs::world::Mut;
 
+use crate::render::RenderSpec;
 use crate::world::{AbyssWorld, WorldSetup};
 
 /// Every pair of systems in `app`'s schedules, its sub-apps' included, that conflict over data
-/// with nothing ordering them, both of them the engine's: `schedule: a / b on [what]`.
-fn unordered(app: &mut App) -> Vec<String> {
+/// with nothing ordering them, and that `asked` says yes to by their names:
+/// `schedule: a / b on [what]`.
+fn unordered(app: &mut App, asked: impl Fn(&str, &str) -> bool) -> Vec<String> {
     let mut found = Vec::new();
     let mut gather = |world: &mut bevy_ecs::world::World| {
         world.resource_scope(|world, schedules: Mut<Schedules>| {
@@ -29,9 +31,7 @@ fn unordered(app: &mut App) -> Vec<String> {
                     let (Some(a), Some(b)) = (names.get(a), names.get(b)) else {
                         continue;
                     };
-                    // The engine's own: a Bevy system of an engine type, `Assets<..>::asset_events`,
-                    // is named for Bevy's crate first.
-                    if a.starts_with("abyss_core") && b.starts_with("abyss_core") {
+                    if asked(a, b) {
                         let on: Vec<String> = on
                             .iter()
                             .map(|id| {
@@ -65,6 +65,34 @@ fn the_engine_s_systems_say_which_goes_first_where_they_share_data() {
     world.update_bevy().unwrap();
     world.update_bevy().unwrap();
 
-    let found = unordered(world.app_mut().unwrap());
+    // The engine's own: a Bevy system of an engine type, `Assets<..>::asset_events`, is named for
+    // Bevy's crate first.
+    let found = unordered(world.app_mut().unwrap(), |a, b| {
+        a.starts_with("abyss_core") && b.starts_with("abyss_core")
+    });
+    assert!(found.is_empty(), "{} unordered:\n{}", found.len(), found.join("\n"));
+}
+
+/// A world that renders, run a frame so its schedules are built: each of the engine's systems that
+/// moves a camera goes before Bevy fits a directional light's shadows to where the camera is, so
+/// the shadows near a moving camera are not fitted to where it was.
+#[test]
+fn cameras_move_before_shadows_are_fitted_to_them() {
+    let mut world = AbyssWorld::with(&WorldSetup {
+        rendering: Some(RenderSpec { gpu: false, ..Default::default() }),
+        ..Default::default()
+    })
+    .expect("no window, and no GPU");
+    world.update_bevy().unwrap();
+    world.update_bevy().unwrap();
+
+    let moves = |name: &str| {
+        ["abyss_core::camera_shots::", "abyss_core::camera_follow::"]
+            .iter()
+            .any(|module| name.starts_with(module))
+    };
+    let fits = |name: &str| name.ends_with("build_directional_light_cascades");
+    let found =
+        unordered(world.app_mut().unwrap(), |a, b| (moves(a) && fits(b)) || (moves(b) && fits(a)));
     assert!(found.is_empty(), "{} unordered:\n{}", found.len(), found.join("\n"));
 }

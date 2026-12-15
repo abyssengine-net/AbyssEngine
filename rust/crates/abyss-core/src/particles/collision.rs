@@ -5,7 +5,7 @@
 //!
 //! The module collides with one or the other, as its Mode says: the built-in planes, or in World
 //! mode the colliders of the physics package it names, or the one that fits it, through the hook
-//! physics packages register with ([`super::colliders`]), on the layers the emitter's Collides
+//! physics packages register with ([`crate::colliders`]), on the layers the emitter's Collides
 //! With says. What a particle does on a hit is the same for both.
 //!
 //! # Planes
@@ -62,7 +62,7 @@ pub enum ParticleCollisionMode {
     /// Every [`ParticlePlane`].
     #[default]
     Planes,
-    /// The colliders of a physics package; see [`super::colliders`].
+    /// The colliders of a physics package; see [`crate::colliders`].
     World,
 }
 

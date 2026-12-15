@@ -171,7 +171,7 @@ ParticleState state = world.Particles.StateOf(fire);   // as of the last frame
 - [WorldParticles](../../api/abyss.core.worldparticles.md)
 - [Particle](../../api/abyss.core.particle.md) and [ParticleState](../../api/abyss.core.particlestate.md)
 - [ParticleSubEmitter](../../api/abyss.core.particlesubemitter.md) and [SubEmitterTrigger](../../api/abyss.core.subemittertrigger.md)
-- [ParticleColliderProvider](../../api/abyss.core.particlecolliderprovider.md), [ParticleCast](../../api/abyss.core.particlecast.md) and [ParticleHit](../../api/abyss.core.particlehit.md)
+- [WorldColliders](../../api/abyss.core.worldcolliders.md), [ColliderProvider](../../api/abyss.core.colliderprovider.md), [ColliderCast](../../api/abyss.core.collidercast.md) and [ColliderHit](../../api/abyss.core.colliderhit.md): the physics packages' colliders, which World mode casts against
 
 ## See also
 

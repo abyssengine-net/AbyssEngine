@@ -214,6 +214,23 @@ pub unsafe extern "C" fn abyss_camera_set_look(
     })
 }
 
+/// Has every camera with a Camera Director look through the shot `shot` while the game is edited,
+/// as it would as play starts, from the next frame until another or 0 is named: what the editor
+/// does for the shot it has selected. See `abyss_core::camera_shots::look_through`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+#[leaf]
+pub unsafe extern "C" fn abyss_camera_look_through(world: *mut AbyssWorldHandle, shot: u64) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.look_through_shot(shot)
+    })
+}
+
 /// Writes the point of the world on the XY plane under `x`, `y` - logical pixels from the top left
 /// of where the camera on `camera` draws, through a Pixel Perfect Camera's enlargement - to
 /// `out_point`, and to `out_found` one where it sees one there and zero where not. See

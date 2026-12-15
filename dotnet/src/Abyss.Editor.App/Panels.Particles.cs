@@ -524,7 +524,7 @@ internal sealed partial class Panels
             return;
         }
 
-        IReadOnlyList<ParticleColliderProvider> providers = _editor.ParticleColliders();
+        IReadOnlyList<ColliderProvider> providers = _editor.ColliderProviders();
         ImGui.PushID($"collider:{row.Code}");
         float width = Named(row.Label, "The physics package whose colliders the particles meet: Auto is Physics 2D for an emitter drawn flat and Physics 3D for one that is not", code: row.Code);
         ImGui.SetNextItemWidth(width);
@@ -538,7 +538,7 @@ internal sealed partial class Panels
             }
 
             Placed(_inspectorPlaces, $"collider:{row.Code}:");
-            foreach (ParticleColliderProvider provider in providers)
+            foreach (ColliderProvider provider in providers)
             {
                 if (Buttons.Selectable($"{provider.Name}##{provider.Id}", provider.Id == row.Id) && provider.Id != row.Id)
                 {

@@ -433,8 +433,8 @@ struct AbyssWorld
     // The trigger bodies of ground, which find no ground.
     std::unordered_set<uint32_t> groundSensors;
 
-    // The ball particles are cast as, one across, scaled to each: made as they are first cast.
-    RefConst<Shape> particle;
+    // The ball the engine's collider casts sweep, one across, scaled to each: made as it is first cast.
+    RefConst<Shape> ball;
 
     // The pairs of entities — bodies or colliders — that do not meet, the lower first, sorted.
     std::vector<std::pair<uint64_t, uint64_t>> ignored;
@@ -1961,19 +1961,19 @@ ABYSS_JOLT_API int32_t abyss_jolt_overlap(AbyssWorld *world, int32_t kind, const
     return count;
 }
 
-// ---- Particles --------------------------------------------------------------------------------------
+// ---- Collider casts ---------------------------------------------------------------------------------
 
-// The engine's particle colliders, version 1 of their contract (abyss_core::particles::colliders):
-// a particle's move this frame, from where to where in the world, and how wide; and what it met
+// The engine's collider casts, version 1 of their contract (abyss_core::colliders), as particles and
+// cameras sweep balls: a move, from where to where in the world, and how wide; and what it met
 // first along it.
-struct abyss_particle_cast
+struct abyss_collider_cast
 {
     float from[3];
     float to[3];
     float radius;
 };
 
-struct abyss_particle_hit
+struct abyss_collider_hit
 {
     float fraction;
     float point[3];
@@ -1982,26 +1982,27 @@ struct abyss_particle_hit
     uint64_t entity;
 };
 
-static_assert(sizeof(abyss_particle_cast) == 28 && sizeof(abyss_particle_hit) == 40, "the contract's moves and hits as the engine lays them out");
+static_assert(sizeof(abyss_collider_cast) == 28 && sizeof(abyss_collider_hit) == 40, "the contract's moves and hits as the engine lays them out");
 
-// How far into a collider a particle may begin its move and still meet it there, put back onto it:
-// one that crept in, under gravity or as the collider moved, rather than one that began deeper, born
-// inside it, which goes on out of it. Jolt's own allowed penetration (PhysicsSettings).
-static constexpr float ABYSS_PARTICLE_REACH = 0.02f;
+// How far into a collider a ball may begin its move and still meet it there, put back onto it: a
+// particle that crept in, under gravity or as the collider moved, rather than one that began deeper,
+// born inside it, or a camera cast from inside its player, which goes on out of it. Jolt's own allowed
+// penetration (PhysicsSettings).
+static constexpr float ABYSS_CAST_REACH = 0.02f;
 
-// How far off what it met a particle is left: a cast stops where the two touch, within Jolt's
-// tolerance (cDefaultCollisionTolerance), and a particle left touching would begin its next move in it.
-static constexpr float ABYSS_PARTICLE_CLEAR = 0.002f;
+// How far off what it met a ball is left: a cast stops where the two touch, within Jolt's tolerance
+// (cDefaultCollisionTolerance), and a particle left touching would begin its next move in it.
+static constexpr float ABYSS_CAST_CLEAR = 0.002f;
 
-// What a particle's ball meets first: what it begins over within reach and is not going out of, at no
+// What a ball meets first: what it begins over within reach and is not going out of, at no
 // distance, the deepest of those first, or else what it meets first along its move; never what it
 // begins deeper in.
-class AbyssParticleCast final : public CastShapeCollector
+class AbyssBallCast final : public CastShapeCollector
 {
 public:
     void AddHit(const ShapeCastResult &inResult) override
     {
-        if (inResult.mFraction <= 0.0f && inResult.mPenetrationDepth > ABYSS_PARTICLE_REACH)
+        if (inResult.mFraction <= 0.0f && inResult.mPenetrationDepth > ABYSS_CAST_REACH)
         {
             return;
         }
@@ -2019,13 +2020,13 @@ public:
     ShapeCastResult mHit;
 };
 
-// What each of a frame's particle moves meets first among the solid colliders on these layers, as a
+// What each of a batch of moves meets first among the solid colliders on these layers, as a
 // ball its radius across swept along it, or a ray where it has none: in the world whose AbyssWorld
 // pointer the context holds, none where it holds none. Where it met, its middle as it met it, left
 // clear of the surface; one that began within reach of a collider and is not going out of it, put
 // back out onto it from its deepest point, which the way out is from. Triangles are met from their
 // front alone, as bodies and queries meet them. -1 where there is no world.
-ABYSS_JOLT_API int32_t abyss_jolt_particle_cast(void *context, const abyss_particle_cast *casts, uint32_t count, uint32_t layers, abyss_particle_hit *hits)
+ABYSS_JOLT_API int32_t abyss_jolt_collider_cast(void *context, const abyss_collider_cast *casts, uint32_t count, uint32_t layers, abyss_collider_hit *hits)
 {
     AbyssWorld *world = context != nullptr ? *static_cast<AbyssWorld *const *>(context) : nullptr;
     if (world == nullptr)
@@ -2033,9 +2034,9 @@ ABYSS_JOLT_API int32_t abyss_jolt_particle_cast(void *context, const abyss_parti
         return -1;
     }
 
-    if (world->particle == nullptr)
+    if (world->ball == nullptr)
     {
-        world->particle = new SphereShape(1.0f);
+        world->ball = new SphereShape(1.0f);
     }
 
     // A ball that begins in a convex collider meets it there going into it or along it, and not going
@@ -2056,9 +2057,9 @@ ABYSS_JOLT_API int32_t abyss_jolt_particle_cast(void *context, const abyss_parti
     const BodyLockInterfaceNoLock &locks = world->system.GetBodyLockInterfaceNoLock();
     for (uint32_t i = 0; i < count; ++i)
     {
-        const abyss_particle_cast &cast = casts[i];
-        abyss_particle_hit &out = hits[i];
-        out = abyss_particle_hit{};
+        const abyss_collider_cast &cast = casts[i];
+        abyss_collider_hit &out = hits[i];
+        out = abyss_collider_hit{};
         Vec3 from(cast.from[0], cast.from[1], cast.from[2]);
         Vec3 move = Vec3(cast.to[0], cast.to[1], cast.to[2]) - from;
         if (move == Vec3::sZero())
@@ -2072,8 +2073,8 @@ ABYSS_JOLT_API int32_t abyss_jolt_particle_cast(void *context, const abyss_parti
         BodyID body;
         if (cast.radius > 0.0f)
         {
-            RShapeCast ball = RShapeCast::sFromWorldTransform(world->particle, Vec3::sReplicate(cast.radius), RMat44::sTranslation(RVec3(from)), move);
-            AbyssParticleCast collector;
+            RShapeCast ball = RShapeCast::sFromWorldTransform(world->ball, Vec3::sReplicate(cast.radius), RMat44::sTranslation(RVec3(from)), move);
+            AbyssBallCast collector;
             query.CastShape(ball, swept, RVec3::sZero(), collector, BroadPhaseLayerFilter(), onLayers, solid, shapes);
             if (!collector.mHad)
             {
@@ -2083,8 +2084,8 @@ ABYSS_JOLT_API int32_t abyss_jolt_particle_cast(void *context, const abyss_parti
             const ShapeCastResult &found = collector.mHit;
             normal = -found.mPenetrationAxis.NormalizedOr(move.Normalized());
             along = max(found.mFraction, 0.0f);
-            middle = found.mFraction <= 0.0f ? found.mContactPointOn2 + normal * (cast.radius + ABYSS_PARTICLE_CLEAR)
-                                             : from + move * along + normal * ABYSS_PARTICLE_CLEAR;
+            middle = found.mFraction <= 0.0f ? found.mContactPointOn2 + normal * (cast.radius + ABYSS_CAST_CLEAR)
+                                             : from + move * along + normal * ABYSS_CAST_CLEAR;
             body = found.mBodyID2;
         }
         else
@@ -2101,7 +2102,7 @@ ABYSS_JOLT_API int32_t abyss_jolt_particle_cast(void *context, const abyss_parti
             Vec3 point(ray.GetPointOnRay(along));
             const Body *surface = locks.TryGetBody(collector.mHit.mBodyID);
             normal = surface != nullptr ? surface->GetWorldSpaceSurfaceNormal(collector.mHit.mSubShapeID2, RVec3(point)) : -move.Normalized();
-            middle = point + normal * ABYSS_PARTICLE_CLEAR;
+            middle = point + normal * ABYSS_CAST_CLEAR;
             body = collector.mHit.mBodyID;
         }
 
@@ -2120,10 +2121,10 @@ ABYSS_JOLT_API int32_t abyss_jolt_particle_cast(void *context, const abyss_parti
     return 0;
 }
 
-// Where the function above is, for the package to hand the engine as its particle colliders.
-ABYSS_JOLT_API void *abyss_jolt_particle_cast_address(void)
+// Where the function above is, for the package to hand the engine as its colliders.
+ABYSS_JOLT_API void *abyss_jolt_collider_cast_address(void)
 {
-    return reinterpret_cast<void *>(&abyss_jolt_particle_cast);
+    return reinterpret_cast<void *>(&abyss_jolt_collider_cast);
 }
 
 // ---- Meshes -----------------------------------------------------------------------------------------

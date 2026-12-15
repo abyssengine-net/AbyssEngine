@@ -130,3 +130,19 @@ Turns the Look Control on `shot` to `look` at once, its pitch kept inside its li
 **Exceptions**
 
 - `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, `AbyssStatus.EntityNotFound` for a removed entity, and `AbyssStatus.InvalidCameraEffect` for one with no Look Control, or an angle that is not a number.
+
+### LookThrough
+
+```csharp
+public void LookThrough(ulong shot)
+```
+
+Has every camera with a Camera Director look through `shot` while the game is edited, as it would as play starts, from the next frame until another shot or zero is named: what the editor does for the shot it has selected. Nothing a scene saves is written, and while the game plays it does nothing.
+
+**Parameters**
+
+- `shot`: The shot's entity, or zero for none. An entity with no Camera Shot counts as none.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity.

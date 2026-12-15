@@ -1290,7 +1290,7 @@ public sealed class ParticleAxesRow : InspectorRow
 /// <summary>
 /// The physics package whose colliders an emitter's particles meet in World mode, by its id, or Auto:
 /// the one that suits it, 2D for one drawn flat and 3D for one that is not. What it may be is what
-/// the world has registered (<see cref="WorldParticles.Colliders"/>); one named that is not
+/// the world has registered (<see cref="WorldColliders.Providers"/>); one named that is not
 /// registered - its package not installed - is met by nothing.
 /// </summary>
 public sealed class ParticleColliderRow : InspectorRow
@@ -1323,7 +1323,7 @@ public sealed class ParticleColliderRow : InspectorRow
     /// What it is shown as among <paramref name="providers"/>: Auto and the one that suits it, or none;
     /// a package by its name; one not registered by its id, not installed.
     /// </summary>
-    public string Shown(IReadOnlyList<ParticleColliderProvider> providers)
+    public string Shown(IReadOnlyList<ColliderProvider> providers)
     {
         ArgumentNullException.ThrowIfNull(providers);
         if (Id.Length == 0)

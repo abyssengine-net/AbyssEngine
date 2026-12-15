@@ -654,11 +654,11 @@ public sealed class EditorViewModel
     public ParticlePreview Particles { get; }
 
     /// <summary>
-    /// The providers of particle colliders the world has registered, as of a moment ago: what an
+    /// The providers of colliders the world has registered, as of a moment ago: what a particle
     /// emitter's Collide With lists. Asked of the world again, a second after it was last, as it is
     /// read; empty until the world first answers.
     /// </summary>
-    public IReadOnlyList<ParticleColliderProvider> ParticleColliders()
+    public IReadOnlyList<ColliderProvider> ColliderProviders()
     {
         long now = Environment.TickCount64;
         if (now - Interlocked.Read(ref _collidersAsked) >= 1000 && Interlocked.CompareExchange(ref _collidersAsking, 1, 0) == 0)
@@ -666,15 +666,15 @@ public sealed class EditorViewModel
             Interlocked.Exchange(ref _collidersAsked, now);
             _engine.Post(world =>
             {
-                Volatile.Write(ref _particleColliders, world.Particles.Colliders);
+                Volatile.Write(ref _colliderProviders, world.Colliders.Providers);
                 Volatile.Write(ref _collidersAsking, 0);
             });
         }
 
-        return Volatile.Read(ref _particleColliders);
+        return Volatile.Read(ref _colliderProviders);
     }
 
-    private IReadOnlyList<ParticleColliderProvider> _particleColliders = [];
+    private IReadOnlyList<ColliderProvider> _colliderProviders = [];
 
     // When the providers were last asked of the world, and whether that is yet to be answered.
     private long _collidersAsked = long.MinValue / 2;
