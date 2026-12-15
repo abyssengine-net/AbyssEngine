@@ -29,7 +29,7 @@ A game without `settings/input.json` has a **Player** map, which is on, and a **
 | **UI/Submit**, **UI/Cancel** | Enter or South, and Escape or East |
 | **UI/Point**, **UI/Click**, **UI/Scroll** | The mouse position, its left button and its wheel |
 
-Jump, Interact, Submit, Cancel and Click are buttons, and the others are vectors. Gamepad buttons are named by position, so South is A on an Xbox pad (see [Gamepads](devices.md#gamepads)). Mouse motion is in pixels per frame, so give the mouse binding a **Scale** to make Look feel like a stick.
+Jump, Interact, Submit, Cancel and Click are buttons, and the others are vectors. Gamepad buttons are named by position, so South is A on an Xbox pad (see [Gamepads](devices.md#gamepads)). Mouse motion is in pixels per frame, so give the mouse binding a **Scale** to make Look feel like a stick. The wheel is in lines, and a trackpad's scrolling is counted in lines too, so a Scroll binding moves about as far on either.
 
 ## The Input page
 

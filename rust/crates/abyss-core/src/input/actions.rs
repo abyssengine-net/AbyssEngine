@@ -49,10 +49,13 @@
 //! from the top left, since that is what it is for.
 
 use bevy_app::{App, PreUpdate};
+use bevy_ecs::message::MessageCursor;
 use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadAxis, GamepadButton};
 use bevy_input::keyboard::KeyCode;
-use bevy_input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseButton};
+use bevy_input::mouse::{
+    AccumulatedMouseMotion, MouseButton, MouseScrollPixelsPerLine, MouseScrollUnit, MouseWheel,
+};
 use bevy_input::{ButtonInput, InputSystems};
 use bevy_math::Vec2;
 use serde_json::{Map, Value};
@@ -242,7 +245,7 @@ pub enum MouseInput {
     Forward,
     /// How far it moved this frame, up positive.
     Motion,
-    /// How far its wheel turned this frame, in lines for a wheel.
+    /// How far its wheel turned this frame, in lines: a trackpad's pixels are counted as lines too.
     Scroll,
     /// Where the cursor is in the window, in its pixels from the top left; zero outside it.
     Position,
@@ -873,7 +876,7 @@ pub struct Devices {
     pub mouse: u32,
     /// How far the mouse moved, as Bevy says it: down positive.
     pub motion: Vec2,
-    /// How far the wheel turned.
+    /// How far the wheel turned, in lines.
     pub scroll: Vec2,
     /// Where the cursor is in the window, when it is in one.
     pub cursor: Option<Vec2>,
@@ -1907,14 +1910,28 @@ fn evaluate(
     keys: Option<Res<ButtonInput<KeyCode>>>,
     mouse: Option<Res<ButtonInput<MouseButton>>>,
     motion: Option<Res<AccumulatedMouseMotion>>,
-    scroll: Option<Res<AccumulatedMouseScroll>>,
+    wheel: Option<Res<Messages<MouseWheel>>>,
+    per_line: Option<Res<MouseScrollPixelsPerLine>>,
     touches: Option<Res<bevy_input::touch::Touches>>,
     windows: Query<(Entity, &bevy_window::Window, Has<bevy_window::PrimaryWindow>)>,
     pads: Query<&Gamepad>,
     time: Option<Res<bevy_time::Time>>,
     mut devices: Local<Devices>,
     mut tapped: Local<Option<Vec2>>,
+    mut turns: Local<MessageCursor<MouseWheel>>,
 ) {
+    // Each turn of the wheel is counted in its own unit, as Bevy's `AccumulatedMouseScroll` does
+    // not: it sums a frame's turns and keeps the last one's unit (bevy_input 0.20.1,
+    // `src/mouse.rs:343`). Read with no players too, so none is handed the turns of frames before.
+    let per_line = per_line.map_or_else(MouseScrollPixelsPerLine::default, |per_line| *per_line);
+    let mut scroll = Vec2::ZERO;
+    if let Some(wheel) = wheel {
+        for turn in turns.read(&wheel) {
+            let scale =
+                windows.get(turn.window).map_or(1.0, |(_, window, _)| window.scale_factor());
+            scroll += lines(turn, scale, per_line);
+        }
+    }
     if actions.players.is_empty() {
         return;
     }
@@ -1929,7 +1946,7 @@ fn evaluate(
     }
     devices.mouse = mouse.map_or(0, |mouse| super::mouse_bits(mouse.get_pressed()));
     devices.motion = motion.map_or(Vec2::ZERO, |motion| motion.delta);
-    devices.scroll = scroll.map_or(Vec2::ZERO, |scroll| scroll.delta);
+    devices.scroll = scroll;
     // Measured in the game's picture, in the window it is in, where an editor says where that is.
     let picture = actions.gate().picture;
     let shown = picture.and_then(|picture| picture.window);
@@ -1984,6 +2001,24 @@ fn evaluate(
 
     let delta = time.map_or(0.0, |time| time.delta_secs());
     actions.advance(&devices, delta);
+}
+
+/// How many lines a turn of the wheel scrolled, on a window of `scale` physical pixels to a logical
+/// one.
+///
+/// A trackpad, and a wheel in a browser, report pixels, and winit hands them on as physical ones
+/// (winit 0.30.13: `src/platform_impl/web/web_sys/event.rs:156`, `src/platform_impl/macos/view.rs:671`,
+/// `src/platform_impl/linux/wayland/seat/pointer/mod.rs:206`): they are made logical first, so a
+/// turn goes as far on a dense screen as on any other. Then they are counted by Bevy's own ratio,
+/// the one its scroll areas turn lines back into pixels by (bevy_ui_widgets 0.20.1,
+/// `src/scrollarea.rs:38`), so a list in the game's interface scrolls by the trackpad's pixels.
+pub(super) fn lines(turn: &MouseWheel, scale: f32, per_line: MouseScrollPixelsPerLine) -> Vec2 {
+    let delta = Vec2::new(turn.x, turn.y);
+    // Exhaustive on purpose: a unit Bevy adds stops this compiling rather than arriving as lines.
+    match turn.unit {
+        MouseScrollUnit::Line => delta,
+        MouseScrollUnit::Pixel => delta / scale / per_line,
+    }
 }
 
 /// Writes a key going down or up into `world`, as a keyboard would: Bevy reads it on the next

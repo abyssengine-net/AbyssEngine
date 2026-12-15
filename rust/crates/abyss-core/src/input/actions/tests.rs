@@ -924,6 +924,60 @@ fn a_world_s_actions_move_with_the_mouse_written_into_it() {
     assert!(inject_mouse_button(world.bevy_world_mut(), 3, true).is_err(), "two buttons' bits");
 }
 
+/// A trackpad's turn of the wheel, in its window's physical pixels, is counted in lines as a
+/// wheel's is: made logical, then a hundred to a line, as Bevy counts them. A frame with turns of
+/// both counts each in its own unit.
+#[test]
+fn a_trackpad_s_pixels_are_counted_as_lines() {
+    use bevy_input::mouse::{MouseScrollUnit, MouseWheel};
+    let mut world = world_using(only("Vector2", vec![bind(json!({"mouse": "Scroll"}))]));
+    let mut window = bevy_window::Window::default();
+    window.resolution.set_scale_factor(2.0);
+    let window = world.bevy_world_mut().spawn((window, bevy_window::PrimaryWindow)).id();
+    let phase = bevy_input::touch::TouchPhase::Moved;
+    let turn = |unit, y| MouseWheel { unit, x: 0.0, y, window, phase };
+
+    world.bevy_world_mut().write_message(turn(MouseScrollUnit::Pixel, -200.0));
+    let states = frame(&mut world);
+    assert_eq!((states[0].x, states[0].y), (0.0, -1.0), "200 pixels at twice the density");
+
+    world.bevy_world_mut().write_message(turn(MouseScrollUnit::Pixel, 100.0));
+    world.bevy_world_mut().write_message(turn(MouseScrollUnit::Line, 1.0));
+    assert_eq!(frame(&mut world)[0].y, 1.5, "each in its own unit");
+}
+
+/// A step's wheel is in the unit its turns came in, not the unit of the frame it begins in: a
+/// trackpad's pixels from a frame before stay pixels, and a step that saw both has all in lines.
+#[test]
+fn a_step_s_wheel_is_in_the_unit_its_turns_came_in() {
+    use bevy_input::mouse::{MouseScrollUnit, MouseWheel};
+    let mut world = world_using(only("Vector2", vec![bind(json!({"mouse": "Scroll"}))]));
+    let mut window = bevy_window::Window::default();
+    window.resolution.set_scale_factor(2.0);
+    let window = world.bevy_world_mut().spawn((window, bevy_window::PrimaryWindow)).id();
+    let phase = bevy_input::touch::TouchPhase::Moved;
+    let turn = |unit, y| MouseWheel { unit, x: 0.0, y, window, phase };
+    let step = |world: &mut AbyssWorld| {
+        crate::input::begin_step(world.bevy_world_mut());
+        let state = crate::input::capture_for_step(world.bevy_world_mut());
+        (state.scroll_y, state.scroll_unit)
+    };
+
+    world.bevy_world_mut().write_message(turn(MouseScrollUnit::Pixel, 30.0));
+    frame(&mut world);
+    frame(&mut world);
+    assert_eq!(step(&mut world), (30.0, 1), "pixels, from the frame before");
+
+    world.bevy_world_mut().write_message(turn(MouseScrollUnit::Pixel, 100.0));
+    frame(&mut world);
+    world.bevy_world_mut().write_message(turn(MouseScrollUnit::Line, 2.0));
+    frame(&mut world);
+    assert_eq!(step(&mut world), (2.5, 0), "both, in lines");
+
+    frame(&mut world);
+    assert_eq!(step(&mut world), (0.0, 0), "none");
+}
+
 /// A gamepad connected, its buttons and sticks written, drives player zero; unplugged, it reads
 /// nothing. It is the engine's own entity, not the game's.
 #[test]

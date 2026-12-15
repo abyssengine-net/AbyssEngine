@@ -112,7 +112,7 @@ Vertical scroll this frame, in [`InputState.ScrollUnit`](abyss.core.inputstate.m
 public readonly ScrollUnit ScrollUnit { get; }
 ```
 
-Whether the scroll deltas are lines or pixels.
+Whether the scroll deltas are lines or pixels; in a fixed step, pixels only when every turn since the step before was.
 
 ## Methods
 

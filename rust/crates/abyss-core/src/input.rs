@@ -26,9 +26,12 @@
 //! no step or several, so a press read as the frame's would be missed by a step a frame later and
 //! seen twice by two steps in one frame.
 
+use bevy_ecs::message::{MessageCursor, Messages};
 use bevy_ecs::resource::Resource;
-use bevy_ecs::system::{Res, ResMut};
+use bevy_ecs::system::{Local, Query, Res, ResMut};
 use bevy_ecs::world::World;
+use bevy_input::mouse::{MouseScrollPixelsPerLine, MouseScrollUnit, MouseWheel};
+use bevy_math::Vec2;
 
 pub mod actions;
 
@@ -295,7 +298,8 @@ pub struct InputState {
     ///
     /// Not a detail to ignore: a mouse wheel reports lines and a trackpad reports pixels, so a
     /// game that treats them alike scrolls either imperceptibly or absurdly fast depending on the
-    /// hardware.
+    /// hardware. In a fixed step, pixels only when every turn since the step before came in pixels:
+    /// a step that saw both has them all in lines.
     pub scroll_unit: u32,
 }
 
@@ -334,7 +338,7 @@ fn set(words: &mut [u64; KEY_WORDS], key: Key) {
 pub fn capture(world: &mut World) -> InputState {
     use bevy_input::ButtonInput;
     use bevy_input::keyboard::KeyCode;
-    use bevy_input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
+    use bevy_input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 
     let mut state = InputState::default();
 
@@ -466,7 +470,8 @@ pub fn capture_for_step(world: &mut World) -> InputState {
     state.mouse_pressed = seen.mouse_pressed;
     state.mouse_released = seen.mouse_released;
     (state.motion_x, state.motion_y) = (seen.motion[0], seen.motion[1]);
-    (state.scroll_x, state.scroll_y) = (seen.scroll[0], seen.scroll[1]);
+    let (scroll, unit) = seen.scroll.said();
+    (state.scroll_x, state.scroll_y, state.scroll_unit) = (scroll.x, scroll.y, unit);
     state
 }
 
@@ -493,23 +498,85 @@ struct Happened {
     mouse_pressed: u32,
     mouse_released: u32,
     motion: [f32; 2],
-    scroll: [f32; 2],
+    scroll: Scrolled,
+}
+
+/// How far the wheel turned over some frames, kept in the unit each turn came in.
+///
+/// A step's state says one unit, and the frame a step begins in cannot say it for the frames before:
+/// with no turn of its own, Bevy says lines (bevy_input 0.20.1, `src/mouse.rs:348`), and a
+/// trackpad's pixels gathered earlier would be read as as many lines.
+#[derive(Clone, Copy, Default)]
+struct Scrolled {
+    /// The turns that came in lines.
+    lines: Vec2,
+    /// The turns that came in pixels, as Bevy gives them.
+    pixels: Vec2,
+    /// Every turn counted in lines as the actions count them, for frames that had both.
+    counted: Vec2,
+    /// Whether any turn came in lines.
+    any_lines: bool,
+    /// Whether any turn came in pixels.
+    any_pixels: bool,
+}
+
+impl Scrolled {
+    /// Adds a turn of the wheel on a window of `scale` physical pixels to a logical one.
+    fn add(&mut self, turn: &MouseWheel, scale: f32, per_line: MouseScrollPixelsPerLine) {
+        let delta = Vec2::new(turn.x, turn.y);
+        match turn.unit {
+            MouseScrollUnit::Line => {
+                self.lines += delta;
+                self.any_lines = true;
+            }
+            MouseScrollUnit::Pixel => {
+                self.pixels += delta;
+                self.any_pixels = true;
+            }
+        }
+        self.counted += actions::lines(turn, scale, per_line);
+    }
+
+    /// The turns as a state says them, with [`InputState::scroll_unit`]: in pixels when every one
+    /// came in pixels, and otherwise in lines.
+    fn said(&self) -> (Vec2, u32) {
+        match (self.any_lines, self.any_pixels) {
+            (false, true) => (self.pixels, 1),
+            (true, true) => (self.counted, 0),
+            (_, false) => (self.lines, 0),
+        }
+    }
 }
 
 /// Gathers a frame's keyboard and mouse into what the next step sees: only while the game has them,
 /// so a key typed into an editor's field is no press of the game's once its Game panel has the keys.
+#[allow(clippy::too_many_arguments, reason = "one parameter for each thing a frame reads")]
 fn gather_for_step(
     mut steps: ResMut<StepInput>,
     keys: Option<Res<bevy_input::ButtonInput<bevy_input::keyboard::KeyCode>>>,
     buttons: Option<Res<bevy_input::ButtonInput<bevy_input::mouse::MouseButton>>>,
     motion: Option<Res<bevy_input::mouse::AccumulatedMouseMotion>>,
-    scroll: Option<Res<bevy_input::mouse::AccumulatedMouseScroll>>,
+    wheel: Option<Res<Messages<MouseWheel>>>,
+    per_line: Option<Res<MouseScrollPixelsPerLine>>,
+    windows: Query<&bevy_window::Window>,
     actions: Option<Res<actions::InputActions>>,
+    mut turns: Local<MessageCursor<MouseWheel>>,
 ) {
     if actions.is_some_and(|actions| !actions.gate().keyboard_mouse) {
+        // Passed over, so the turns made while the game had no mouse never reach a step later.
+        if let Some(wheel) = wheel {
+            turns.clear(&wheel);
+        }
         return;
     }
+    let per_line = per_line.map_or_else(MouseScrollPixelsPerLine::default, |per_line| *per_line);
     let since = &mut steps.since;
+    if let Some(wheel) = wheel {
+        for turn in turns.read(&wheel) {
+            let scale = windows.get(turn.window).map_or(1.0, bevy_window::Window::scale_factor);
+            since.scroll.add(turn, scale, per_line);
+        }
+    }
     if let Some(keys) = keys {
         for key in keys.get_just_pressed().filter_map(|code| Key::from_bevy(*code)) {
             set(&mut since.keys_pressed, key);
@@ -525,10 +592,6 @@ fn gather_for_step(
     if let Some(motion) = motion {
         since.motion[0] += motion.delta.x;
         since.motion[1] += motion.delta.y;
-    }
-    if let Some(scroll) = scroll {
-        since.scroll[0] += scroll.delta.x;
-        since.scroll[1] += scroll.delta.y;
     }
 }
 

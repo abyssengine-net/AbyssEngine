@@ -174,6 +174,7 @@ pub(crate) fn feed(
     let scroll = devices.scroll;
     if scroll != Vec2::ZERO {
         let action = PointerAction::Scroll {
+            // The actions count a trackpad's pixels in lines as well (`crate::input::actions`).
             unit: MouseScrollUnit::Line,
             x: scroll.x,
             y: scroll.y,

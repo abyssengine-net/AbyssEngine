@@ -242,7 +242,7 @@ public struct InputState
     /// <summary>Vertical scroll this frame, in <see cref="ScrollUnit"/>s; read in a fixed step, since the step before began.</summary>
     public readonly float ScrollY => _scrollY;
 
-    /// <summary>Whether the scroll deltas are lines or pixels.</summary>
+    /// <summary>Whether the scroll deltas are lines or pixels; in a fixed step, pixels only when every turn since the step before was.</summary>
     public readonly ScrollUnit ScrollUnit => (ScrollUnit)_scrollUnit;
 
     /// <summary>

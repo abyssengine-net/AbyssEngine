@@ -302,3 +302,26 @@ fn the_pointer_drags_a_thumb_and_pages_by_the_track() {
     let heard = &world.bevy_world().resource::<Pressed>().0;
     assert!(heard.len() == 1 && rows.contains(&heard[0]), "beside the bar, a row: {heard:?}");
 }
+
+/// The wheel scrolls the list under the cursor by Bevy's hundred pixels a line, and a trackpad by
+/// its own pixels, not a hundred times them.
+#[test]
+fn the_wheel_and_a_trackpad_scroll_a_list_as_far_as_they_turn() {
+    use bevy_input::mouse::{MouseScrollUnit, MouseWheel};
+    let (mut world, list, _) = a_list();
+    world.bevy_world_mut().entity_mut(list).insert(bevy_ui_widgets::ScrollArea);
+    point_at(&mut world, Vec2::new(250.0, 200.0));
+
+    crate::input::actions::inject_scroll(world.bevy_world_mut(), Vec2::new(0.0, -1.0));
+    frames(&mut world, 2);
+    assert!((scrolled(&world, list) - 100.0).abs() < 0.5, "a line: {}", scrolled(&world, list));
+
+    let mut windows =
+        world.bevy_world_mut().query_filtered::<Entity, With<bevy_window::PrimaryWindow>>();
+    let window = windows.single(world.bevy_world()).unwrap();
+    let phase = bevy_input::touch::TouchPhase::Moved;
+    let turn = MouseWheel { unit: MouseScrollUnit::Pixel, x: 0.0, y: -50.0, window, phase };
+    world.bevy_world_mut().write_message(turn);
+    frames(&mut world, 2);
+    assert!((scrolled(&world, list) - 150.0).abs() < 0.5, "50 pixels: {}", scrolled(&world, list));
+}

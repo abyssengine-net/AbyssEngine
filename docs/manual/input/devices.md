@@ -26,7 +26,7 @@ if (input.WasPressed(Key.Escape)) { /* ... */ }
 
 In a fixed system, "this frame" means since the step before, as it does for [actions](actions.md#in-a-fixed-system).
 
-While the game plays in the editor, these read what the Game view has, as input actions do: nothing while you work in the editor's panels, and the cursor over the game's picture, in the game's pixels. `ReadKeys` and `ReadText` are the same. A mouse wheel scrolls in lines and a trackpad in pixels, so check `ScrollUnit`. Media keys, international keys and F13 and up aren't reported.
+While the game plays in the editor, these read what the Game view has, as input actions do: nothing while you work in the editor's panels, and the cursor over the game's picture, in the game's pixels. `ReadKeys` and `ReadText` are the same. A mouse wheel scrolls in lines and a trackpad in pixels, so check `ScrollUnit`, or bind an [input action](actions.md) to the mouse's Scroll, which counts both in lines. Media keys, international keys and F13 and up aren't reported.
 
 ### Keys in the order they went down
 

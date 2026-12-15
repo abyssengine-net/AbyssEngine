@@ -76,7 +76,7 @@ public enum MouseInput
     /// <summary>How far it moved this frame, up positive.</summary>
     Motion,
 
-    /// <summary>How far its wheel turned this frame, in lines for a wheel.</summary>
+    /// <summary>How far its wheel turned this frame, in lines: a trackpad's pixels are counted as lines too.</summary>
     Scroll,
 
     /// <summary>Where the cursor is in the window, in its pixels from the top left; zero outside it.</summary>
