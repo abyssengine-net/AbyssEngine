@@ -54,6 +54,75 @@ fn written_with(path: &Path, codec: Codec) -> PackWritten {
     writer.finish().unwrap()
 }
 
+/// What a game's pack might hold as its `at`th entry: noise that does not compress, or words that
+/// do, longer the later it is.
+fn content(at: u8) -> Vec<u8> {
+    let length = 1 + usize::from(at) * 997;
+    let mut state = u64::from(at) + 1;
+    (0..length)
+        .map(|each| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            if at.is_multiple_of(3) {
+                (state >> 56) as u8
+            } else {
+                b"stone grass water "[each % 18]
+            }
+        })
+        .collect()
+}
+
+/// Forty entries written with Zstd, `most` bytes of them waiting at most: most compressed, every
+/// seventh kept as it is, and the file at `streamed` copied in among them.
+fn written_on_threads(path: &Path, most: usize, streamed: &Path) -> Vec<u8> {
+    let mut writer = PackWriter::create(path, Codec::Zstd).unwrap();
+    writer.wait_at_most(most);
+    for at in 0..40u8 {
+        let name = format!("assets/{at}.bin");
+        if at == 20 {
+            writer.add_file(id(at), 0, EntryKind::Video, &name, streamed, &[]).unwrap();
+        } else if at.is_multiple_of(7) {
+            writer.add_stored(id(at), 0, EntryKind::Audio, &name, &content(at), &[]).unwrap();
+        } else {
+            writer.add(id(at), 0, EntryKind::Mesh, &name, &content(at), &[]).unwrap();
+        }
+    }
+    writer.finish().unwrap();
+    std::fs::read(path).unwrap()
+}
+
+/// Compressed on threads, a pack is written in the order its entries were added, so its bytes are
+/// the same however the work was shared out and however long the writer waited for room; each
+/// entry reads back as it went in.
+#[test]
+fn a_pack_compressed_on_threads_is_written_in_the_order_added() {
+    let scratch = Scratch::new("threads");
+    let streamed = scratch.file("clip.webm");
+    std::fs::write(&streamed, content(20)).unwrap();
+
+    let first = written_on_threads(&scratch.file(MAIN), usize::MAX, &streamed);
+    let again = written_on_threads(&scratch.file("again.abypack"), usize::MAX, &streamed);
+    let waited = written_on_threads(&scratch.file("waited.abypack"), 1, &streamed);
+    assert!(first == again, "the same bytes each time");
+    assert!(first == waited, "the same bytes when each entry waits for the one before");
+
+    let pack = Pack::open(&scratch.file(MAIN)).unwrap();
+    let mut placed: Vec<&Entry> = pack.entries().iter().collect();
+    placed.sort_by_key(|entry| entry.offset);
+    let order: Vec<u8> = placed.iter().map(|entry| entry.id.0[0]).collect();
+    assert_eq!(order, (0..40).collect::<Vec<u8>>(), "written in the order added");
+
+    for entry in pack.entries() {
+        assert_eq!(pack.read(entry).unwrap(), content(entry.id.0[0]), "{}", entry.id.0[0]);
+    }
+    let codec = |at: u8| pack.find(id(at), 0).unwrap().codec;
+    assert_eq!(
+        (codec(1), codec(3), codec(7), codec(20)),
+        (Codec::Zstd, Codec::Stored, Codec::Stored, Codec::Stored)
+    );
+}
+
 /// What goes in comes back, found by its identity and part and by its path: compressed where that
 /// is smaller and kept as it is where it is not, sorted, with what it needs.
 #[test]

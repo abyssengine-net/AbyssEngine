@@ -72,7 +72,7 @@ Open **Edit ▸ Project Settings… ▸ Player**, or click **Player Settings…*
 | **Copyright** | Follows the year and **Company Name** until you type your own. |
 | **Default Icon** | The image each icon size is made from. |
 | **Third-Party Notices** | Untick to leave the notices file out. A `.txt` or `.md` asset whose **Import As** is **License** is added to it. |
-| **Optimize For** | **Speed**, or **Size**: code about a third smaller and 8% slower in engine work, and packs about half the size but slower to load. Web builds always use **Size**. |
+| **Optimize For** | **Speed**, or **Size**: code about a third smaller and 8% slower in engine work, and packs about half the size but slower to build and to load. Web builds always use **Size**. |
 | **Culture Data** | Makes dates, numbers and text follow each language's rules. A Linux player then needs the ICU library. |
 | **Glass Shows** | What [glass](../ui/style-sheets.md#what-glass-shows) shows behind it: **Scene and UI**, or **Scene Only**, which costs nothing more. |
 | **Resolution** | On desktop, the **Fullscreen Mode**, **Default Window Size** and **Resizable Window**. |

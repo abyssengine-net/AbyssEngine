@@ -1,9 +1,12 @@
 //! Writing a pack, which only the editor does, as it builds a game: a game reads its packs and
 //! never writes one, so a game's executable carries neither this nor the Zstd encoder.
 
+use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufWriter, Seek, SeekFrom, Write};
 use std::path::Path;
+use std::sync::{Arc, Mutex, mpsc};
+use std::thread::JoinHandle;
 
 use super::{Codec, Entry, EntryKind, HEADER, MAGIC, ROW, VERSION};
 use crate::asset::index::FileId;
@@ -18,6 +21,15 @@ pub(super) const COPY_PIECE: usize = 1 << 20;
 /// slowest to write, which a build does once, and read about as fast as any, which a game does each
 /// time it loads. The levels above it ask a reader for more memory.
 const ZSTD_LEVEL: i32 = 19;
+
+/// The most threads a pack is compressed on with Zstd. At [`ZSTD_LEVEL`] one compresses about five
+/// megabytes a second, and holds tables of up to about 85 MB while it compresses an entry of
+/// several megabytes, so more would cost the editor more memory than a build gains.
+const ZSTD_THREADS: usize = 8;
+
+/// How many bytes of entries added may wait to be compressed and written: enough to keep every
+/// thread busy on a pack of large images, few enough that a pack of any size is never held whole.
+const WAITING: usize = 256 << 20;
 
 /// What writing a pack made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,11 +47,138 @@ pub struct PackWriter {
     file: BufWriter<File>,
     at: u64,
     codec: Codec,
-    /// What compresses with Zstd, kept from entry to entry, as making one takes as long as
-    /// compressing a small entry.
-    zstd: Option<zstd::bulk::Compressor<'static>>,
+    /// The threads compressing a pack written with Zstd; none for another codec.
+    zstd: Option<Compressing>,
+    /// Each entry's row, in the order added: an entry handed to [`Compressing`] has its offset,
+    /// stored length, codec and hash once it is written.
     entries: Vec<Entry>,
     length: u64,
+    /// How many bytes of entries may wait to be written: [`WAITING`], or what a test asks.
+    most_waiting: usize,
+}
+
+/// Entries being compressed with Zstd on threads of their own. What they give back is written in
+/// the order it was added, so a pack's bytes are the same however the work was shared out: an
+/// add-on's file name is the hash of its bytes.
+struct Compressing {
+    /// Where entries are sent; dropped, it ends the threads once they finish what they have.
+    jobs: Option<mpsc::Sender<Job>>,
+    done: mpsc::Receiver<Done>,
+    threads: Vec<JoinHandle<()>>,
+    /// Entries compressed before one added ahead of them, by turn.
+    early: BTreeMap<usize, Done>,
+    /// The turn of the next entry to write.
+    next: usize,
+    /// The turn the next entry added takes.
+    added: usize,
+    /// How many bytes of entries added are not written yet.
+    waiting: usize,
+}
+
+/// An entry to compress, unless it is to be kept as it is: its bytes, and which row is its.
+struct Job {
+    turn: usize,
+    row: usize,
+    bytes: Vec<u8>,
+    compress: bool,
+}
+
+/// An entry a thread is done with: its bytes, their hash, and what Zstd made of them, none where
+/// it was not asked to, or why it could not.
+struct Done {
+    turn: usize,
+    row: usize,
+    bytes: Vec<u8>,
+    hash: [u8; 16],
+    compressed: Result<Option<Vec<u8>>, String>,
+}
+
+impl Compressing {
+    fn start() -> AbyssResult<Self> {
+        let count = std::thread::available_parallelism()
+            .map_or(1, std::num::NonZero::get)
+            .min(ZSTD_THREADS);
+        let (jobs, taken) = mpsc::channel::<Job>();
+        let taken = Arc::new(Mutex::new(taken));
+        let (give, done) = mpsc::channel();
+        let mut threads = Vec::with_capacity(count);
+        for _ in 0..count {
+            let taken = Arc::clone(&taken);
+            let give = give.clone();
+            let thread = std::thread::Builder::new()
+                .name("abyss-pack-zstd".into())
+                .spawn(move || compress_jobs(&taken, &give))
+                .map_err(|error| {
+                    AbyssError::InvalidPack(format!("Zstd could not be set up: {error}"))
+                })?;
+            threads.push(thread);
+        }
+
+        Ok(Self {
+            jobs: Some(jobs),
+            done,
+            threads,
+            early: BTreeMap::new(),
+            next: 0,
+            added: 0,
+            waiting: 0,
+        })
+    }
+}
+
+impl Drop for Compressing {
+    fn drop(&mut self) {
+        self.jobs = None;
+        for thread in self.threads.drain(..) {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// A thread's work: each job taken compressed with a Zstd context of its own, kept from entry to
+/// entry, as making one takes as long as compressing a small entry, until the writer sends no more.
+fn compress_jobs(taken: &Mutex<mpsc::Receiver<Job>>, give: &mpsc::Sender<Done>) {
+    let mut compressor = zstd::bulk::Compressor::new(ZSTD_LEVEL);
+    loop {
+        // The lock is held to take a job, not to do it.
+        let job = match taken.lock() {
+            Ok(taken) => taken.recv(),
+            Err(_) => return,
+        };
+        let Ok(job) = job else {
+            return;
+        };
+
+        let hash = hash_of(&job.bytes);
+        let compressed = if job.compress {
+            match &mut compressor {
+                Ok(compressor) => {
+                    // A panic would leave the writer waiting for this entry's turn.
+                    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        compressor.compress(&job.bytes)
+                    }))
+                    .map_err(|_| "Zstd panicked".to_owned())
+                    .and_then(|compressed| compressed.map_err(|error| error.to_string()))
+                    .map(Some)
+                }
+                Err(error) => Err(format!("Zstd could not be set up: {error}")),
+            }
+        } else {
+            Ok(None)
+        };
+
+        let done = Done { turn: job.turn, row: job.row, bytes: job.bytes, hash, compressed };
+        if give.send(done).is_err() {
+            return;
+        }
+    }
+}
+
+/// The first 16 bytes of the BLAKE3 hash of what an entry holds, as its row keeps it.
+fn hash_of(bytes: &[u8]) -> [u8; 16] {
+    let mut hash = [0; 16];
+    hash.copy_from_slice(&blake3::hash(bytes).as_bytes()[..16]);
+    hash
 }
 
 impl PackWriter {
@@ -53,9 +192,7 @@ impl PackWriter {
     pub fn create(path: &Path, codec: Codec) -> AbyssResult<Self> {
         let zstd = match codec {
             Codec::Stored | Codec::Lz4 => None,
-            Codec::Zstd => Some(zstd::bulk::Compressor::new(ZSTD_LEVEL).map_err(|error| {
-                AbyssError::InvalidPack(format!("Zstd could not be set up: {error}"))
-            })?),
+            Codec::Zstd => Some(Compressing::start()?),
             Codec::Unknown(number) => {
                 return Err(AbyssError::InvalidPack(format!(
                     "{number} is no codec a pack is written with"
@@ -68,7 +205,15 @@ impl PackWriter {
         })?);
         file.write_all(&[0; HEADER]).map_err(Self::failed)?;
 
-        Ok(Self { file, at: HEADER as u64, codec, zstd, entries: Vec::new(), length: 0 })
+        Ok(Self {
+            file,
+            at: HEADER as u64,
+            codec,
+            zstd,
+            entries: Vec::new(),
+            length: 0,
+            most_waiting: WAITING,
+        })
     }
 
     /// Adds an entry: `bytes` under `id` and `part`, compressed where that makes them smaller.
@@ -129,6 +274,8 @@ impl PackWriter {
         };
         let mut source = File::open(path).map_err(unread)?;
 
+        // Streamed straight into the pack, so after everything added before it.
+        self.write_waiting()?;
         let offset = self.at;
         let mut hasher = blake3::Hasher::new();
         let mut piece = vec![0; COPY_PIECE];
@@ -194,7 +341,112 @@ impl PackWriter {
     ) -> AbyssResult<()> {
         self.check(id, part, name)?;
 
-        let compressed = if compress { self.compressed(name, bytes)? } else { None };
+        let row = self.entries.len();
+        self.entries.push(Entry {
+            id,
+            part,
+            kind,
+            codec: Codec::Stored,
+            offset: 0,
+            stored: 0,
+            length: bytes.len() as u64,
+            hash: [0; 16],
+            name: name.to_owned(),
+            dependencies: dependencies.to_vec(),
+        });
+        self.length += bytes.len() as u64;
+
+        if self.zstd.is_some() {
+            // Even an entry kept as it is waits its turn, so it is written after those before it.
+            return self.send(row, bytes.to_vec(), compress);
+        }
+
+        let compressed =
+            (compress && self.codec == Codec::Lz4).then(|| lz4_flex::block::compress(bytes));
+        self.place(row, bytes, compressed, hash_of(bytes))
+    }
+
+    /// Lets at most `bytes` of entries wait to be compressed and written, for a test to see the
+    /// writer wait for room.
+    #[cfg(test)]
+    pub(super) fn wait_at_most(&mut self, bytes: usize) {
+        self.most_waiting = bytes;
+    }
+
+    /// Hands an entry to the threads, once what waits leaves room for it, and writes what they
+    /// have finished in its turn.
+    fn send(&mut self, row: usize, bytes: Vec<u8>, compress: bool) -> AbyssResult<()> {
+        while self
+            .zstd
+            .as_ref()
+            .is_some_and(|zstd| zstd.waiting > 0 && zstd.waiting + bytes.len() > self.most_waiting)
+        {
+            self.write_next()?;
+        }
+
+        let Some(zstd) = &mut self.zstd else {
+            return Err(stopped());
+        };
+        zstd.waiting += bytes.len();
+        let turn = zstd.added;
+        zstd.added += 1;
+        let job = Job { turn, row, bytes, compress };
+        zstd.jobs.as_ref().ok_or_else(stopped)?.send(job).map_err(|_| stopped())?;
+
+        while let Ok(done) = zstd.done.try_recv() {
+            zstd.early.insert(done.turn, done);
+        }
+        while self.zstd.as_ref().is_some_and(|zstd| zstd.early.contains_key(&zstd.next)) {
+            self.write_next()?;
+        }
+        Ok(())
+    }
+
+    /// Writes the entry whose turn is next, waiting for a thread to finish it; nothing where no
+    /// entry waits.
+    fn write_next(&mut self) -> AbyssResult<()> {
+        let Some(zstd) = &mut self.zstd else {
+            return Ok(());
+        };
+        if zstd.next == zstd.added {
+            return Ok(());
+        }
+        let done = loop {
+            if let Some(done) = zstd.early.remove(&zstd.next) {
+                break done;
+            }
+            let done = zstd.done.recv().map_err(|_| stopped())?;
+            zstd.early.insert(done.turn, done);
+        };
+        zstd.next += 1;
+        zstd.waiting -= done.bytes.len();
+
+        let compressed = done.compressed.map_err(|error| {
+            AbyssError::InvalidPack(format!(
+                "{} could not be compressed: {error}",
+                self.entries[done.row].name
+            ))
+        })?;
+        self.place(done.row, &done.bytes, compressed, done.hash)
+    }
+
+    /// Writes every entry handed to the threads.
+    fn write_waiting(&mut self) -> AbyssResult<()> {
+        while self.zstd.as_ref().is_some_and(|zstd| zstd.next < zstd.added) {
+            self.write_next()?;
+        }
+        Ok(())
+    }
+
+    /// Writes an entry's bytes where the pack is, compressed where that made them smaller, and
+    /// says in its row where they are.
+    fn place(
+        &mut self,
+        row: usize,
+        bytes: &[u8],
+        compressed: Option<Vec<u8>>,
+        hash: [u8; 16],
+    ) -> AbyssResult<()> {
         let (codec, kept): (Codec, &[u8]) = match &compressed {
             Some(compressed) if compressed.len() < bytes.len() => (self.codec, compressed),
             _ => (Codec::Stored, bytes),
@@ -203,36 +455,13 @@ impl PackWriter {
         let offset = self.at;
         self.file.write_all(kept).map_err(Self::failed)?;
         self.at += kept.len() as u64;
-        self.length += bytes.len() as u64;
 
-        let mut hash = [0; 16];
-        hash.copy_from_slice(&blake3::hash(bytes).as_bytes()[..16]);
-
-        self.entries.push(Entry {
-            id,
-            part,
-            kind,
-            codec,
-            offset,
-            stored: kept.len() as u64,
-            length: bytes.len() as u64,
-            hash,
-            name: name.to_owned(),
-            dependencies: dependencies.to_vec(),
-        });
-
+        let entry = &mut self.entries[row];
+        entry.codec = codec;
+        entry.offset = offset;
+        entry.stored = kept.len() as u64;
+        entry.hash = hash;
         Ok(())
-    }
-
-    /// `bytes` compressed with the pack's codec; `None` for a pack that compresses nothing.
-    fn compressed(&mut self, name: &str, bytes: &[u8]) -> AbyssResult<Option<Vec<u8>>> {
-        Ok(match (self.codec, &mut self.zstd) {
-            (Codec::Lz4, _) => Some(lz4_flex::block::compress(bytes)),
-            (Codec::Zstd, Some(zstd)) => Some(zstd.compress(bytes).map_err(|error| {
-                AbyssError::InvalidPack(format!("{name} could not be compressed: {error}"))
-            })?),
-            _ => None,
-        })
     }
 
     /// Writes the table, the dependencies, the names and the header: the pack is whole.
@@ -242,6 +471,8 @@ impl PackWriter {
     /// [`AbyssError::InvalidPack`] for more entries, dependencies or names than a pack counts, or
     /// where it cannot be written.
     pub fn finish(mut self) -> AbyssResult<PackWritten> {
+        self.write_waiting()?;
+        self.zstd = None;
         self.entries.sort_by_key(|entry| (entry.id.0, entry.part));
 
         let table = self.at;
@@ -357,6 +588,10 @@ pub fn variant_entry(target: Target, switches: &str, spirv: &[u8]) -> AbyssResul
     bytes.extend_from_slice(switches.as_bytes());
     bytes.extend_from_slice(spirv);
     Ok(bytes)
+}
+
+fn stopped() -> AbyssError {
+    AbyssError::InvalidPack("the threads compressing the pack stopped".to_owned())
 }
 
 fn too_many() -> AbyssError {
