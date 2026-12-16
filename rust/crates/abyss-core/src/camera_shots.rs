@@ -910,6 +910,7 @@ fn said(world: &World, camera: Entity) -> Option<GlobalTransform> {
 
 /// Where `camera` says it is while the editor has it look through a shot, for the Scene panel to
 /// mark it there; none while it does not, and it is drawn where it says.
+#[cfg(feature = "editor")]
 pub(crate) fn said_while_looking_through(world: &World, camera: Entity) -> Option<GlobalTransform> {
     let preview = world.get_resource::<ShotPreview>()?;
     if preview.posed.contains(&camera) { said(world, camera) } else { None }
@@ -917,6 +918,7 @@ pub(crate) fn said_while_looking_through(world: &World, camera: Entity) -> Optio
 
 /// Where a shot is, as the Scene panel marks it: while the game is edited, where it would put a
 /// camera as play starts, and while it plays, where it is.
+#[cfg(feature = "editor")]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ShotMark {
     /// Where the view is, in the world.
@@ -930,6 +932,7 @@ pub(crate) struct ShotMark {
 }
 
 /// Where `shot` is, as the Scene panel marks it; none for an entity with no [`CameraShot`].
+#[cfg(feature = "editor")]
 pub(crate) fn mark_of(world: &World, shot: Entity) -> Option<ShotMark> {
     let settings = *world.get::<CameraShot>(shot)?;
     let own = own_pose(world, shot, settings.field_of_view);
