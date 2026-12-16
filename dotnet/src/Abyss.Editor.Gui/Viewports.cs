@@ -602,7 +602,10 @@ public sealed unsafe partial class GuiRuntime
     /// <summary>The window the dialog open now is in; see <see cref="DialogWindow"/>.</summary>
     private WindowId? _dialog;
 
-    /// <summary>The dialog's window once it has been brought in front of the rest, which is once per dialog.</summary>
+    /// <summary>
+    /// The dialog's window once it has been brought in front of the rest and given the keyboard: once per dialog,
+    /// on Windows once the system shows it.
+    /// </summary>
     private WindowId? _raised;
 
     /// <summary>The editor's windows behind the dialog open now; see <see cref="IsBehindDialog"/>.</summary>
@@ -642,6 +645,14 @@ public sealed unsafe partial class GuiRuntime
     /// and is given the keyboard back whenever one of them takes it.
     /// </para>
     /// <para>
+    /// Windows has no level for a dialog above the rest of its program's windows: each is shown in front of
+    /// the others, and a torn-off panel with a frame of its own is shown frames after it was asked for, once it
+    /// is where it was asked to be - in front of a dialog opened as the editor starts, such as the crash
+    /// report. So every frame each window behind that is in front of the dialog is put back behind it, and the
+    /// dialog is given the keyboard once the system shows it, and again whenever one behind takes it
+    /// (<see cref="KeepInFront"/>).
+    /// </para>
+    /// <para>
     /// The dialog's window is the one whose viewport the topmost dialog owns. A list or a tooltip it opens in a
     /// window of its own is above it, and stays usable.
     /// </para>
@@ -674,6 +685,23 @@ public sealed unsafe partial class GuiRuntime
             return;
         }
 
+        // The library puts a window made without taking focus in front of every other as it is made
+        // (imgui.cpp:7198-7202 at v1.93.1-docking), and brings a dock node's window to the front as it appears
+        // (imgui.cpp:19633-19634), a dialog's open then too: panels restored in a torn-off window as the editor
+        // starts would be drawn in front of the crash report, not dimmed and taking the pointer. Only what the
+        // dialog opened stays in front of it.
+        for (int at = 1; at < platform->Viewports.Size; at++)
+        {
+            ImGuiWindow* host = ((ImGuiViewportP*)viewports[at])->Window;
+            if (host != null
+                && host != modal
+                && ImGuiNative.igIsWindowAbove(host, modal) != 0
+                && ImGuiNative.igIsWindowWithinBeginStackOf(host, modal) == 0)
+            {
+                ImGuiNative.igBringWindowToDisplayBehind(host, modal);
+            }
+        }
+
         _behind.Clear();
         _behind.Add(WindowId.Primary);
         for (int at = 1; at < platform->Viewports.Size; at++)
@@ -694,30 +722,51 @@ public sealed unsafe partial class GuiRuntime
         }
 
         Own(shown, made);
+        if (OperatingSystem.IsWindows())
+        {
+            DisableBehind();
+            KeepInFront(shown);
+            return;
+        }
+
         if (_raised != shown)
         {
             _raised = shown;
             Raise(shown);
         }
 
-        if (OperatingSystem.IsWindows())
+        ReturnKeyboard(shown);
+    }
+
+    /// <summary>
+    /// Keeps a dialog's window in front of every window behind it and with the keyboard, once the system shows
+    /// it: Windows.
+    /// </summary>
+    /// <remarks>
+    /// A dialog given the keyboard before the system shows it does not become the window a click on the
+    /// disabled main window brings forward, and such a click does nothing. Given it again whenever a window
+    /// behind takes it: a panel's window shown late takes it as it is shown.
+    /// </remarks>
+    [SupportedOSPlatform("windows")]
+    private void KeepInFront(WindowId dialog)
+    {
+        if (_world.HandleOf(dialog) is not (WindowHandleKind.Win32, ulong window) || !Desktop.IsShown(window))
         {
-            DisableBehind();
+            return;
         }
-        else
+
+        Desktop.PutBehind(window, _disabled);
+        if (_raised != dialog || _disabled.Contains(Desktop.ActiveWindow()))
         {
-            ReturnKeyboard(shown);
+            _raised = dialog;
+            Desktop.Raise(window);
         }
     }
 
-    /// <summary>Brings a dialog's window in front of every window of the editor's and gives it the keyboard.</summary>
+    /// <summary>Brings a dialog's window in front of every window of the editor's and gives it the keyboard: a Mac and X11.</summary>
     private void Raise(WindowId dialog)
     {
-        if (OperatingSystem.IsWindows() && _world.HandleOf(dialog) is (WindowHandleKind.Win32, ulong window))
-        {
-            Desktop.Activate(window);
-        }
-        else if (OperatingSystem.IsMacOS() && _world.HandleOf(dialog) is (WindowHandleKind.AppKit, ulong view))
+        if (OperatingSystem.IsMacOS() && _world.HandleOf(dialog) is (WindowHandleKind.AppKit, ulong view))
         {
             MacDesktop.KeepAboveAll(view);
             MacDesktop.Activate(view);
@@ -730,6 +779,12 @@ public sealed unsafe partial class GuiRuntime
     }
 
     /// <summary>Disables the windows behind the dialog, and enables again any that is no longer behind it.</summary>
+    /// <remarks>
+    /// Whether each is disabled is asked of the system every frame rather than remembered: winit sets a window's
+    /// whole style whenever one of its flags changes, as it shows the window or maximizes it (winit 0.30.13,
+    /// <c>src/platform_impl/windows/window_state.rs:403-407</c>), and so enables it again. A torn-off panel's
+    /// window, disabled while hidden, would be enabled as it is shown, in front of the dialog.
+    /// </remarks>
     [SupportedOSPlatform("windows")]
     private void DisableBehind()
     {
@@ -751,7 +806,8 @@ public sealed unsafe partial class GuiRuntime
 
         foreach (ulong held in handles)
         {
-            if (_disabled.Add(held))
+            _disabled.Add(held);
+            if (Desktop.IsEnabled(held))
             {
                 Desktop.Enable(held, false);
             }

@@ -461,6 +461,65 @@ public sealed class GuiViewportTests
         Assert.False(gui.IsBehindDialog(panel));
     }
 
+    /// <summary>
+    /// A panel that appears in a window of its own while a dialog is open, as one restored when the editor starts
+    /// under its crash report, waits behind the dialog as the rest do.
+    /// </summary>
+    /// <remarks>
+    /// The library puts a window made without taking focus in front of every other, a dialog's too, and brings a
+    /// dock node's window to the front as it appears; the panel would then be drawn in front of the dialog, not
+    /// dimmed, and not held behind it.
+    /// </remarks>
+    [Fact]
+    public void APanelAppearingUnderADialogWaitsBehindIt()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world, viewports: true);
+
+        uint? dialogViewport = null;
+        for (int frame = 0; frame < 6; frame++)
+        {
+            dialogViewport = Asked(gui, asking: true);
+        }
+
+        WindowId dialog = Assert.IsType<WindowId>(gui.WindowOf(Assert.IsType<uint>(dialogViewport)));
+
+        uint restoredViewport = 0;
+        for (int frame = 0; frame < 6; frame++)
+        {
+            restoredViewport = AskedOverRestored(gui);
+        }
+
+        WindowId restored = Assert.IsType<WindowId>(gui.WindowOf(restoredViewport));
+        Assert.NotEqual(dialog, restored);
+        Assert.Equal(dialog, gui.DialogWindow);
+        Assert.True(gui.IsBehindDialog(restored));
+    }
+
+    /// <summary>
+    /// One frame of the dialog over a panel off the main window's edge that does not take focus as it appears, drawn
+    /// first as the editor draws its panels: the panel's viewport.
+    /// </summary>
+    private static uint AskedOverRestored(GuiRuntime gui)
+    {
+        gui.BeginFrame(1f / 60f, 1280f, 720f, default);
+        ImGui.SetNextWindowPos(new Vector2(1100f, 400f), ImGuiCond.Once);
+        ImGui.SetNextWindowSize(new Vector2(300f, 200f), ImGuiCond.Once);
+        ImGui.Begin("Restored", ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
+        ImGui.TextUnformatted("a panel the layout brought back");
+        uint viewport = ImGui.GetWindowViewport().ID;
+        ImGui.End();
+
+        if (Dialogs.Begin("Question", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
+        {
+            ImGui.TextUnformatted("Save the changes to the scene?");
+            ImGui.EndPopup();
+        }
+
+        gui.EndFrame();
+        return viewport;
+    }
+
     /// <summary>One frame of the panel torn off, with a dialog over it while asking: the dialog's viewport, or null with none.</summary>
     private static uint? Asked(GuiRuntime gui, bool asking)
     {

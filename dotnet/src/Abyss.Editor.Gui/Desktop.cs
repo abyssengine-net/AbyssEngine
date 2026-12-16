@@ -69,8 +69,108 @@ internal static unsafe partial class Desktop
     /// </summary>
     public static void Enable(ulong window, bool enabled) => EnableWindow((nint)window, enabled ? 1 : 0);
 
+    /// <summary>Whether a window takes the pointer and the keyboard now: the system's say, see <see cref="Enable"/>.</summary>
+    public static bool IsEnabled(ulong window) => IsWindowEnabled((nint)window) != 0;
+
+    /// <summary>Whether a window is shown now: the system's say, which comes frames after the engine is told to show one.</summary>
+    public static bool IsShown(ulong window) => IsWindowVisible((nint)window) != 0;
+
+    /// <summary>
+    /// The window of the calling thread's that has the keyboard, or that gets it as soon as the program is in
+    /// front again; zero for none.
+    /// </summary>
+    public static ulong ActiveWindow() => (ulong)GetActiveWindow();
+
+    /// <summary>
+    /// Gives a dialog's window the keyboard, bringing it to the front where the program is in front, from the
+    /// thread that made it. Either way it is then the window a click on its owner brings forward and flashes
+    /// while the owner is disabled: the last of the owner's windows to have had the keyboard
+    /// (<c>GetLastActivePopup</c>), which <c>SetActiveWindow</c> sets even in a program behind another, where
+    /// <c>SetForegroundWindow</c> only flashes the taskbar.
+    /// </summary>
+    public static void Raise(ulong window)
+    {
+        SetActiveWindow((nint)window);
+        SetForegroundWindow((nint)window);
+    }
+
+    /// <summary>
+    /// Puts each of <paramref name="behind"/> that is in front of <paramref name="window"/> right behind it,
+    /// in the order they were in, saying how many it moved. A window is shown in front of every other of the
+    /// same owner's, as a torn-off panel is, frames after it was asked for; nothing else would keep it behind
+    /// a dialog it came after.
+    /// </summary>
+    /// <remarks>
+    /// Only windows in front of it short of the topmost ones, which are all in front of every other: one of
+    /// <paramref name="behind"/> among them would lose being topmost when put behind a window that is not.
+    /// </remarks>
+    public static int PutBehind(ulong window, IReadOnlySet<ulong> behind)
+    {
+        var ahead = new List<nint>();
+        for (nint above = GetWindow((nint)window, PreviousWindow); above != 0; above = GetWindow(above, PreviousWindow))
+        {
+            if ((GetWindowLongPtrW(above, ExtendedStyle) & TopmostStyle) != 0)
+            {
+                break;
+            }
+
+            if (behind.Contains((ulong)above))
+            {
+                ahead.Add(above);
+            }
+        }
+
+        // The nearest first: each goes right behind the window, in front of the one put there before it,
+        // which was nearer, as it was.
+        foreach (nint moved in ahead)
+        {
+            SetWindowPos(moved, (nint)window, 0, 0, 0, 0, KeepPlaceAndSize | NoActivate | NoOwnerOrder);
+        }
+
+        return ahead.Count;
+    }
+
     /// <summary><c>GetAncestor</c>'s answer for a window's top-level one.</summary>
     private const uint RootAncestor = 2;
+
+    /// <summary><c>GetWindow</c>'s answer for the window right in front of one (<c>GW_HWNDPREV</c>).</summary>
+    private const uint PreviousWindow = 3;
+
+    /// <summary>Which field <c>GetWindowLongPtr</c> reads for a window's extended style (<c>GWL_EXSTYLE</c>).</summary>
+    private const int ExtendedStyle = -20;
+
+    /// <summary>The extended style of a window kept in front of every window that is not (<c>WS_EX_TOPMOST</c>).</summary>
+    private const nint TopmostStyle = 0x8;
+
+    /// <summary><c>SWP_NOSIZE | SWP_NOMOVE</c>: only the order changes.</summary>
+    private const uint KeepPlaceAndSize = 0x1 | 0x2;
+
+    /// <summary><c>SWP_NOACTIVATE</c>: the keyboard stays where it is.</summary>
+    private const uint NoActivate = 0x10;
+
+    /// <summary><c>SWP_NOOWNERZORDER</c>: the owner, the main window, stays where it is.</summary>
+    private const uint NoOwnerOrder = 0x200;
+
+    [LibraryImport("user32.dll")]
+    private static partial int IsWindowVisible(nint window);
+
+    [LibraryImport("user32.dll")]
+    private static partial int IsWindowEnabled(nint window);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetActiveWindow();
+
+    [LibraryImport("user32.dll")]
+    private static partial nint SetActiveWindow(nint window);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetWindow(nint window, uint relation);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetWindowLongPtrW(nint window, int index);
+
+    [LibraryImport("user32.dll")]
+    private static partial int SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
 
     [LibraryImport("user32.dll")]
     private static partial nint WindowFromPoint(Point point);
