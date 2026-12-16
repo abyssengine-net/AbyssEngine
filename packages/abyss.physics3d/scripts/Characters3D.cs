@@ -146,13 +146,17 @@ internal sealed partial class PhysicsWorld3D
             }
 
             // Moved by the game's code since physics wrote it, or carried by its parent, as a character
-            // is a Kinematic body: there at once, standing on what is there.
-            if (!follows && (raw != body.Written || parent != body.Parent || released))
+            // is a Kinematic body: there at once, standing on what is there. What code left as it was
+            // stays as the character is: an interpolated one's Transform says where it is drawn.
+            bool carried = parent != body.Parent;
+            if (!follows && (raw != body.Written || body.Asked || carried || released))
             {
-                Place(body, pose.Position);
+                Pose3D at = carried || released ? pose : Asked(body.Written, raw, pose, body.Current);
+                Place(body, at.Position);
                 body.Written = raw;
-                body.Previous = pose;
-                body.Current = pose;
+                body.Previous = at;
+                body.Current = at;
+                body.Asked = false;
             }
 
             if (!follows)
@@ -329,6 +333,14 @@ internal sealed partial class PhysicsWorld3D
             Place(body, pose.Position);
             body.Previous = pose;
             body.Current = pose;
+            body.Asked = false;
+        }
+        else if (body.Asked)
+        {
+            // Moved by the game's code before the frame was drawn, where its Transform no longer says.
+            Place(body, body.Current.Position);
+            body.Previous = body.Current;
+            body.Asked = false;
         }
 
         body.Current = body.Current with { Rotation = pose.Rotation };

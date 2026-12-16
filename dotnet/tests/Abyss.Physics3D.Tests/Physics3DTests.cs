@@ -246,6 +246,39 @@ public sealed partial class Physics3DTests : IDisposable
     }
 
     /// <summary>
+    /// An interpolated body the game's fixed code turns after a step is drawn turned at once and stays turned, its place
+    /// still drawn between steps; moved, it is drawn where code put it at once, and the steps after go on from there.
+    /// </summary>
+    [Fact]
+    public void AnInterpolatedBodyMovedByFixedCodeIsWhereCodePutsIt()
+    {
+        _world.Settings<Physics3DSettings>().Gravity = Vector3.Zero;
+        ulong crate = Crate(Vector3.Zero, type: BodyType3D.Kinematic, interpolate: true);
+        Write(crate, Body(crate) with { LinearVelocity = new Vector3(1f, 0f, 0f) });
+        Run(10);
+
+        Transform turned = _world.ReadTransform(crate)!.Value;
+        float stepped = turned.TranslationX;
+        Quaternion turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.5f);
+        turned.Rotation = turn;
+        _world.WriteTransform(crate, turned);
+        _schedule.Run(Step);
+        Assert.True(MathF.Abs(Quaternion.Dot(turn, Rotation(crate))) > 0.99999f, $"drawn turned: {Rotation(crate)}");
+        Assert.True(X(crate) < stepped, $"drawn behind the last step: {X(crate)}, from {stepped}");
+        Run(1);
+        Assert.True(MathF.Abs(Quaternion.Dot(turn, Rotation(crate))) > 0.99999f, $"turned: {Rotation(crate)}");
+        Assert.InRange(X(crate), stepped + Step - 0.0001f, stepped + Step + 0.0001f);
+
+        Transform moved = _world.ReadTransform(crate)!.Value;
+        moved.TranslationZ = 3f;
+        _world.WriteTransform(crate, moved);
+        _schedule.Run(Step);
+        Assert.Equal(new Vector3(moved.TranslationX, 0f, 3f), Translation(crate), new Vector3Within(0.0001f));
+        Run(60);
+        Assert.Equal(new Vector3(moved.TranslationX + 1f, 0f, 3f), Translation(crate), new Vector3Within(0.01f));
+    }
+
+    /// <summary>
     /// Gravity changed as the game plays pulls from the next step, what slept woken by it; a body of
     /// gravity scale 0 is not pulled; and one damped slows of itself.
     /// </summary>
@@ -933,6 +966,8 @@ public sealed partial class Physics3DTests : IDisposable
     private float Y(ulong entity) => _world.ReadTransform(entity)!.Value.TranslationY;
 
     private float Z(ulong entity) => _world.ReadTransform(entity)!.Value.TranslationZ;
+
+    private Vector3 Translation(ulong entity) => new(X(entity), Y(entity), Z(entity));
 
     private Quaternion Rotation(ulong entity)
     {

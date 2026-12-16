@@ -638,6 +638,18 @@ internal sealed partial class PhysicsWorld3D : IDisposable
             return false;
         }
 
+        // Moved or turned by the game's code since physics wrote it, as its fixed systems do after the
+        // step: what code changed is drawn where code put it at once, and the next step puts it there,
+        // as the Transform written here no longer says it.
+        RawTransform raw = Raw(transform);
+        if (raw != body.Written)
+        {
+            Pose3D pose = body.Parent.Place(PoseOf(transform));
+            body.Previous = Asked(body.Written, raw, pose, body.Previous);
+            body.Current = Asked(body.Written, raw, pose, body.Current);
+            body.Asked = true;
+        }
+
         Write(body.Parent.Unplace(Pose3D.Lerp(body.Previous, body.Current, Math.Clamp(between, 0f, 1f))), ref transform);
         body.Written = Raw(transform);
         return true;
@@ -750,8 +762,15 @@ internal sealed partial class PhysicsWorld3D : IDisposable
 
         // Moved by the game's code since physics wrote it: there at once, and awake; awake, it wakes
         // what rests on it and what it now meets.
-        if (fresh || raw != body.Written || carried || released)
+        if (fresh || raw != body.Written || body.Asked || carried || released)
         {
+            // What code left as it was stays as the body is: an interpolated body's Transform says
+            // where it is drawn, behind where it is.
+            if (!fresh && !carried && !released)
+            {
+                pose = Asked(body.Written, raw, pose, body.Current);
+            }
+
             if (!fresh)
             {
                 // A static body is in no island: what rested on it where it was, and what sleeps where
@@ -774,6 +793,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
             body.Written = raw;
             body.Previous = pose;
             body.Current = pose;
+            body.Asked = false;
         }
 
         Sensed(body, triggers);
@@ -1186,6 +1206,18 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     private static RawTransform Raw(in Transform transform) =>
         new(transform.TranslationX, transform.TranslationY, transform.TranslationZ, transform.RotationX, transform.RotationY, transform.RotationZ, transform.RotationW);
 
+    /// <summary>
+    /// Where the game's code put a body by a Transform that says <paramref name="raw"/>, or <paramref name="pose"/> in
+    /// the world, where physics last wrote <paramref name="written"/>: its place if code moved it, its turn if code
+    /// turned it, and the rest as <paramref name="was"/>.
+    /// </summary>
+    private static Pose3D Asked(RawTransform written, RawTransform raw, Pose3D pose, Pose3D was)
+    {
+        bool moved = raw.X != written.X || raw.Y != written.Y || raw.Z != written.Z;
+        bool turned = raw.RotationX != written.RotationX || raw.RotationY != written.RotationY || raw.RotationZ != written.RotationZ || raw.RotationW != written.RotationW;
+        return new Pose3D(moved ? pose.Position : was.Position, turned ? pose.Rotation : was.Rotation);
+    }
+
     /// <summary>What a Transform said as physics last wrote it, number for number: what tells a move by the game's code from none.</summary>
     private readonly record struct RawTransform(float X, float Y, float Z, float RotationX, float RotationY, float RotationZ, float RotationW);
 
@@ -1226,6 +1258,12 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         public bool Awake { get; set; }
 
         public bool Interpolate { get; set; }
+
+        /// <summary>
+        /// Whether the game's code moved or turned it since the last step, where <see cref="Current"/> says, which its
+        /// Transform, drawn between steps since, no longer does.
+        /// </summary>
+        public bool Asked { get; set; }
 
         public Pose3D Previous { get; set; }
 

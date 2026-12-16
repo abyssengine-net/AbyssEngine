@@ -24,7 +24,7 @@ A Rigidbody 3D makes its entity a body that physics moves, made of the colliders
 | **Collision Detection** | **Continuous** keeps fast bodies such as bullets from passing through thin ones. **Discrete** is cheaper. |
 | **Linear Velocity**, **Angular Velocity** | Speed in meters per second, and rotation about each world axis in degrees per second. |
 
-Setting a body's `Transform` from code teleports it.
+Setting a body's `Transform` from code teleports it. Only what you change moves at once: turn an interpolated body, and it is still drawn smoothly along its path.
 
 A body under a parent is placed, turned and scaled by its parent, as it's drawn. When the parent moves, a Kinematic or Static body or a character moves with it, and a Dynamic body stays where it is in the world. Its `Transform` is then written in its parent's units.
 

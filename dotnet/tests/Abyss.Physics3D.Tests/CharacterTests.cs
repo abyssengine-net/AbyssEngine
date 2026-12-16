@@ -320,6 +320,42 @@ public sealed partial class Physics3DTests
         Assert.True(X(held) > 2f, $"pushed once strong: {X(held)}");
     }
 
+    /// <summary>
+    /// An interpolated character the game's fixed code turns after each step, as a player turns it with the mouse, is
+    /// drawn turned at once and keeps each turn, and walks as its velocity says, drawn between steps all the while.
+    /// </summary>
+    [Fact]
+    public void AnInterpolatedCharacterTurnedByFixedCodeKeepsItsTurnAndItsPace()
+    {
+        Ground(Vector3.Zero, new Vector3(40f, 0.2f, 40f));
+        ulong person = Character(new Vector3(0f, 0.1f + Standing, 0f));
+        Write(person, Body(person) with { Interpolate = Interpolation3D.Interpolate });
+        Run(10);
+        Write(person, Body(person) with { LinearVelocity = new Vector3(1f, 0f, 0f) });
+        Run(1);
+        float from = X(person);
+
+        for (int step = 1; step <= 60; step++)
+        {
+            Transform turned = _world.ReadTransform(person)!.Value;
+            Quaternion turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, step * 0.02f);
+            turned.Rotation = turn;
+            _world.WriteTransform(person, turned);
+            float stepped = X(person);
+
+            _schedule.Run(Step);
+            Assert.True(MathF.Abs(Quaternion.Dot(turn, Rotation(person))) > 0.99999f, $"turned {Rotation(person)}, not {turn}");
+            Assert.True(X(person) < stepped, $"drawn behind the last step: {X(person)}, from {stepped}");
+
+            _world.RunBevyFrame();
+            _schedule.RunFixed(Step);
+            _world.RunBevyFrame();
+            Assert.True(MathF.Abs(Quaternion.Dot(turn, Rotation(person))) > 0.99999f, $"turned {Rotation(person)}, not {turn}");
+        }
+
+        Assert.InRange(X(person) - from, 0.95f, 1.05f);
+    }
+
     /// <summary>A ray finds a character, its entity and its capsule's; a trigger it stands in finds it; and code putting it somewhere puts it there.</summary>
     [Fact]
     public void ACharacterIsFoundAsABodyAndPutWhereCodePutsIt()

@@ -679,6 +679,18 @@ internal sealed partial class PhysicsWorld2D : IDisposable
             return false;
         }
 
+        // Moved or turned by the game's code since physics wrote it, as its fixed systems do after the
+        // step: what code changed is drawn where code put it at once, and the next step puts it there,
+        // as the Transform written here no longer says it.
+        RawTransform raw = Raw(transform);
+        if (raw != body.Written)
+        {
+            Pose2D pose = body.Parent.Place(PoseOf(transform));
+            body.Previous = Asked(body.Written, raw, pose, body.Previous);
+            body.Current = Asked(body.Written, raw, pose, body.Current);
+            body.Asked = true;
+        }
+
         Write(body.Parent.Unplace(Pose2D.Lerp(body.Previous, body.Current, Math.Clamp(between, 0f, 1f))), ref transform);
         body.Written = Raw(transform);
         return true;
@@ -1098,13 +1110,21 @@ internal sealed partial class PhysicsWorld2D : IDisposable
 
         // Moved by the game's code since physics wrote it: there at once, and awake, as Box2D sets a
         // body somewhere without waking it; awake, it wakes what rests on it and what it now meets.
-        if (raw != body.Written || carried || released)
+        if (raw != body.Written || body.Asked || carried || released)
         {
+            // What code left as it was stays as the body is: an interpolated body's Transform says
+            // where it is drawn, behind where it is.
+            if (!carried && !released)
+            {
+                pose = Asked(body.Written, raw, pose, body.Current);
+            }
+
             Box2D.SetPose(body.Id, new Box2D.Vec2(pose.X, pose.Y), Box2D.Rot.Of(pose.Angle));
             Box2D.SetAwake(body.Id, true);
             body.Written = raw;
             body.Previous = pose;
             body.Current = pose;
+            body.Asked = false;
             if (body.Mover is { } put)
             {
                 put.Teleported = true;
@@ -1439,6 +1459,18 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     private static RawTransform Raw(in Transform transform) =>
         new(transform.TranslationX, transform.TranslationY, transform.RotationZ, transform.RotationW, transform.RotationX, transform.RotationY);
 
+    /// <summary>
+    /// Where the game's code put a body by a Transform that says <paramref name="raw"/>, or <paramref name="pose"/> in
+    /// the world, where physics last wrote <paramref name="written"/>: its place if code moved it, its turn if code
+    /// turned it, and the rest as <paramref name="was"/>.
+    /// </summary>
+    private static Pose2D Asked(RawTransform written, RawTransform raw, Pose2D pose, Pose2D was)
+    {
+        bool moved = raw.X != written.X || raw.Y != written.Y;
+        bool turned = raw.RotationZ != written.RotationZ || raw.RotationW != written.RotationW || raw.RotationX != written.RotationX || raw.RotationY != written.RotationY;
+        return new Pose2D(moved ? pose.X : was.X, moved ? pose.Y : was.Y, turned ? pose.Angle : was.Angle);
+    }
+
     private static int TypeOf(BodyType2D type) => type switch
     {
         BodyType2D.Dynamic => 2,
@@ -1496,6 +1528,12 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         public float AngularBefore { get; set; }
 
         public bool Interpolate { get; set; }
+
+        /// <summary>
+        /// Whether the game's code moved or turned it since the last step, where <see cref="Current"/> says, which its
+        /// Transform, drawn between steps since, no longer does.
+        /// </summary>
+        public bool Asked { get; set; }
 
         public Pose2D Previous { get; set; }
 

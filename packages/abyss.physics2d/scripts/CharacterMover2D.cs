@@ -113,6 +113,16 @@ internal sealed partial class PhysicsWorld2D
             Box2D.SetPose(body.Id, new Box2D.Vec2(pose.X, pose.Y), Box2D.Rot.Of(pose.Angle));
             body.Previous = pose;
             body.Current = pose;
+            body.Asked = false;
+            Landed(body, mover, settings);
+        }
+        else if (body.Asked)
+        {
+            // Moved by the game's code before the frame was drawn, where its Transform no longer says.
+            Pose2D pose = body.Current;
+            Box2D.SetPose(body.Id, new Box2D.Vec2(pose.X, pose.Y), Box2D.Rot.Of(pose.Angle));
+            body.Previous = pose;
+            body.Asked = false;
             Landed(body, mover, settings);
         }
 

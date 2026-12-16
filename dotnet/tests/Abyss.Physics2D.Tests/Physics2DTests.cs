@@ -279,6 +279,40 @@ public sealed partial class Physics2DTests : IDisposable
     }
 
     /// <summary>
+    /// An interpolated body the game's fixed code turns after a step is drawn turned at once and stays turned, its place
+    /// still drawn between steps; moved, it is drawn where code put it at once, and the steps after go on from there.
+    /// </summary>
+    [Fact]
+    public void AnInterpolatedBodyMovedByFixedCodeIsWhereCodePutsIt()
+    {
+        _world.Settings<Physics2DSettings>().Gravity = Vector2.Zero;
+        ulong crate = Crate(Vector2.Zero, type: BodyType2D.Kinematic, interpolate: true);
+        Write(crate, Body(crate) with { LinearVelocity = new Vector2(1f, 0f) });
+        Run(10);
+
+        float stepped = _world.ReadTransform(crate)!.Value.TranslationX;
+        Transform turned = _world.ReadTransform(crate)!.Value;
+        turned.Rotation = new System.Numerics.Quaternion(0f, 0f, MathF.Sin(0.25f), MathF.Cos(0.25f));
+        _world.WriteTransform(crate, turned);
+        _schedule.Run(Step);
+        Assert.InRange(Angle(crate), 28.64f, 28.66f);
+        Assert.True(_world.ReadTransform(crate)!.Value.TranslationX < stepped, "drawn behind the last step");
+        Run(1);
+        Assert.InRange(Angle(crate), 28.64f, 28.66f);
+        Assert.InRange(_world.ReadTransform(crate)!.Value.TranslationX, stepped + Step - 0.0001f, stepped + Step + 0.0001f);
+
+        Transform moved = _world.ReadTransform(crate)!.Value;
+        moved.TranslationY = 3f;
+        _world.WriteTransform(crate, moved);
+        _schedule.Run(Step);
+        Assert.InRange(_world.ReadTransform(crate)!.Value.TranslationY, 2.9999f, 3.0001f);
+        Assert.InRange(_world.ReadTransform(crate)!.Value.TranslationX, moved.TranslationX - 0.0001f, moved.TranslationX + 0.0001f);
+        Run(60);
+        Assert.InRange(_world.ReadTransform(crate)!.Value.TranslationX, moved.TranslationX + 0.99f, moved.TranslationX + 1.01f);
+        Assert.InRange(_world.ReadTransform(crate)!.Value.TranslationY, 2.99f, 3.01f);
+    }
+
+    /// <summary>
     /// Gravity changed as the game plays pulls from the next step; a body of gravity scale 0 is not
     /// pulled; and one damped slows of itself.
     /// </summary>
