@@ -93,6 +93,19 @@ public sealed class PackageRestoreTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// The tool that publishes the engine's packages packs every folder a package carries, as Export does: it writes
+    /// the archive again rather than build anything of the engine, so a folder added to a package is added there too.
+    /// </summary>
+    [Fact]
+    public void ThePublishToolPacksEveryFolderAPackageCarries()
+    {
+        string tool = File.ReadAllText(Path.Combine(Repository(), "tools", "publish-package.cs"));
+        string line = tool.ReplaceLineEndings("\n").Split('\n').Single(each => each.StartsWith("string[] folders = [", StringComparison.Ordinal));
+        string[] folders = [.. line["string[] folders = [".Length..line.LastIndexOf(']')].Split(',').Select(folder => folder.Trim().Trim('"'))];
+        Assert.Equal(PackagePath.Folders, folders);
+    }
+
     /// <summary>A member of a file, from its first line to the brace that closes it at its indent.</summary>
     private static string Member(string text, string first)
     {

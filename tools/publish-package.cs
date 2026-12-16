@@ -8,12 +8,13 @@
 //
 // The package is packed as the editor's Export packs it (Abyss.Tooling's PackageFiles and PackageArchive,
 // written again here so nothing of the engine is built for it): its manifest and notes, and every file
-// of its assets, shaders, scripts, rust and native folders but those whose names start with a dot,
-// each listed with its SHA-256 in package.files.json; the registry checks every one as it takes it. A
-// package that declares native libraries is published only with them built for every runtime the
-// engine runs on. Its version goes up as a draft and is published; the first time, the package is then
-// made Public, which waits for the malware scanner, and later versions of a Public package wait for it
-// before they are published. A version the registry has published already is left as it is.
+// of its assets, shaders, scripts, rust, native, web, android and ios folders but those whose names
+// start with a dot, each listed with its SHA-256 in package.files.json; the registry checks every one
+// as it takes it. A package that declares native libraries is published only with them built for every
+// runtime the engine runs on. Its version goes up as a draft and is published; the first time, the
+// package is then made Public, which waits for the malware scanner, and later versions of a Public
+// package wait for it before they are published. A version the registry has published already is left
+// as it is.
 
 using System.IO.Compression;
 using System.Net;
@@ -24,7 +25,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 
 string[] runtimes = ["win-x64", "linux-x64", "osx-arm64"];
-string[] folders = ["assets", "shaders", "scripts", "rust", "native", "web"];
+string[] folders = ["assets", "shaders", "scripts", "rust", "native", "web", "android", "ios"];
 string[] notes = ["README", "CHANGELOG", "LICENSE", "LICENCE"];
 
 if (args.Length != 1)
