@@ -1252,11 +1252,12 @@ fn a_change_keeps_what_each_player_has() {
     assert!(!actions.map_enabled(0, 1).unwrap());
 }
 
-/// A game on its own has its cursor put on its window as it asks - held and hidden, then let go -
-/// and only as it changes, so a cursor something else shows is not hidden again; in an editor's
-/// world, which holds the cursor in its Game panel itself, it is left alone.
+/// A game on its own has its cursor hidden and shown on its window as it asks, and only as it
+/// changes, so a cursor something else shows is not hidden again; held, it is held by the window
+/// while the window has focus (`crate::window::hold_cursors`), not here; in an editor's world,
+/// which hides the cursor in its Game panel itself, it is left alone.
 #[test]
-fn a_game_s_cursor_is_put_on_its_window_as_it_changes() {
+fn a_game_s_cursor_is_shown_on_its_window_as_it_changes() {
     use bevy_ecs::system::RunSystemOnce;
     use bevy_window::{CursorGrabMode, CursorOptions, PrimaryWindow, Window};
 
@@ -1269,7 +1270,8 @@ fn a_game_s_cursor_is_put_on_its_window_as_it_changes() {
     world.run_system_once(put_cursor).unwrap();
     assert_eq!(
         (options(&world).grab_mode, options(&world).visible),
-        (CursorGrabMode::Locked, false)
+        (CursorGrabMode::None, false),
+        "hidden here, held by the window",
     );
     assert_eq!(
         world.resource::<InputActions>().cursor(),
@@ -1282,13 +1284,13 @@ fn a_game_s_cursor_is_put_on_its_window_as_it_changes() {
 
     world.resource_mut::<InputActions>().set_cursor(GameCursor { locked: false, hidden: true });
     world.run_system_once(put_cursor).unwrap();
-    assert_eq!((options(&world).grab_mode, options(&world).visible), (CursorGrabMode::None, false));
+    assert!(!options(&world).visible);
 
     let mut actions = world.resource_mut::<InputActions>();
     actions.set_gate(InputGate { cursor: false, ..InputGate::default() });
     actions.set_cursor(GameCursor { locked: true, hidden: false });
     world.run_system_once(put_cursor).unwrap();
-    assert_eq!(options(&world).grab_mode, CursorGrabMode::None, "an editor's to put");
+    assert!(!options(&world).visible, "an editor's to put");
 }
 
 /// A game's first cursor, free and shown, is what a window has already: its options are not

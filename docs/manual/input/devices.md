@@ -65,6 +65,8 @@ world.Cursor.Unlock();
 world.Cursor.Show();
 ```
 
+A locked cursor stays inside the game's window, and only while that window is in front. Switch to another window and the cursor is free there; come back and it's locked again.
+
 In the editor, Escape releases the cursor, and a click in the game locks it again. Each Play starts with the cursor unlocked and shown.
 
 ## Gamepads

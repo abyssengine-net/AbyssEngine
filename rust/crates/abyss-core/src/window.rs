@@ -125,6 +125,10 @@ pub fn open_window(app: &mut App, spec: &WindowSpec) {
     // where it was last as a window opened beside it is; see `place_clients`.
     app.add_systems(bevy_app::Last, place_clients);
 
+    // The pointer held over a window only while it has focus, and inside it; see `hold_cursors`.
+    // Before `Last`, where Bevy hands both to the platform in the same frame.
+    app.add_systems(bevy_app::PostUpdate, hold_cursors);
+
     // The input method where a text field of the caller's own drawing asked for it, after a game's
     // text field puts its caret in the primary; see `set_input_method`.
     {
@@ -1359,9 +1363,9 @@ struct CapturedCursor(Option<bevy_math::DVec2>);
 ///
 /// For a camera turned by the mouse: the pointer stays where it was, hidden and held while the
 /// right button turns the view, and returns when released, while motion still arrives as raw
-/// motion. Bevy holds both halves in the window's `CursorOptions`: hidden, which on Windows, X11
-/// and Wayland hides it only inside the window, and grabbed as `Locked`, which holds it inside
-/// (bevy_window 0.20.1, `src/window.rs:753-770`). On Windows the platform locks it to its pixel
+/// motion. Hidden in the window's `CursorOptions`, which on Windows, X11 and Wayland hides it only
+/// inside the window (bevy_window 0.20.1, `src/window.rs:753-770`), and held there as `Locked` by
+/// [`hold_cursors`] while the window has focus. On Windows the platform locks it to its pixel
 /// (winit 0.30.13, `src/platform_impl/windows/window_state.rs:486-496`); where the platform cannot
 /// lock it, as on X11 (`src/platform_impl/linux/x11/window.rs:1495-1497`), `bevy_winit` confines
 /// it to the window instead (bevy_winit 0.20.1, `src/winit_windows.rs:448-450`), still hidden.
@@ -1377,7 +1381,7 @@ pub fn capture_cursor(
     id: u64,
     captured: bool,
 ) -> AbyssResult<()> {
-    use bevy_window::{CursorGrabMode, CursorOptions, Window};
+    use bevy_window::{CursorOptions, Window};
 
     let entity = any_window(world, id)?;
     if world.get::<CapturedCursor>(entity).is_some() == captured {
@@ -1386,10 +1390,10 @@ pub fn capture_cursor(
 
     let mut window = world.entity_mut(entity);
 
-    // Only what this says is changed: a window's other cursor options are its own.
+    // Only what this says is changed: a window's other cursor options are its own, and the hold
+    // is `hold_cursors`', which follows the window's focus.
     let mut options = window.get::<CursorOptions>().cloned().unwrap_or_default();
     options.visible = !captured;
-    options.grab_mode = if captured { CursorGrabMode::Locked } else { CursorGrabMode::None };
     window.insert(options);
 
     if captured {
@@ -1432,6 +1436,88 @@ pub fn show_cursor(world: &mut bevy_ecs::world::World, id: u64, shown: bool) -> 
         window.insert(options);
     }
     Ok(())
+}
+
+/// Holds the pointer over each window something asks to hold it over - the primary, for a game on
+/// its own whose cursor is locked ([`crate::input::actions::GameCursor`]), and any window
+/// [`capture_cursor`] took it over - while that window has the keyboard, and only then; first put
+/// inside the window where it is not over it.
+///
+/// Bevy hands the platform a hold as it is asked (bevy_winit 0.20.1, `src/system.rs:597-647`), and
+/// none of the desktops keeps that right across focus by itself. On Windows the hold is a clip of
+/// the pointer, which winit sets only while the window has focus, and only as the hold is asked or
+/// the pointer crosses the window's edge (winit 0.30.13,
+/// `src/platform_impl/windows/window_state.rs:483-544`), and which Windows drops as the window
+/// loses focus (`src/changelog/v0.19.md:25`): clicked into with the pointer already over it, a
+/// window never held it, the pointer drifted out as the mouse turned the view and was held just
+/// outside, and the next click went to whatever window was there. A locked pointer is held on
+/// the pixel it is on (`:489-503`), so a window that took focus as it opened held it over
+/// another window, where the pointer had been. On macOS the hold detaches the pointer from the
+/// mouse for the whole desktop, whichever window is in front
+/// (`src/platform_impl/macos/window_delegate.rs:1123-1135`); on X11 it is a grab of the pointer
+/// that outlasts the window's focus (`src/platform_impl/linux/x11/window.rs:1493-1571`). Taken off
+/// as the window loses focus, the hold is handed to the platform again each time it comes back,
+/// by then the window's. Bevy puts the pointer before it holds it (bevy_winit 0.20.1,
+/// `src/lib.rs:157-165`), so on Windows and macOS a pointer off the window is held in its
+/// middle; X11 confines it into the window itself.
+///
+/// The focus is winit's, kept from the platform's messages
+/// (`src/platform_impl/windows/window.rs:972-975`): Bevy's flag starts as the window asked
+/// (bevy_winit 0.20.1, `src/winit_windows.rs:124`), and a window that opened behind another is
+/// never told otherwise. Bevy's where winit has no window, as in a world with no platform. A
+/// browser and a phone let go of the pointer themselves when the game is not in front, so there it
+/// is held as it is asked.
+#[allow(
+    clippy::type_complexity,
+    reason = "a query of each window and what asks to hold its pointer, as Bevy writes one"
+)]
+fn hold_cursors(
+    actions: Option<bevy_ecs::system::Res<crate::input::actions::InputActions>>,
+    mut windows: bevy_ecs::system::Query<(
+        bevy_ecs::entity::Entity,
+        &mut Window,
+        &mut bevy_window::CursorOptions,
+        bevy_ecs::query::Has<CapturedCursor>,
+        bevy_ecs::query::Has<bevy_window::PrimaryWindow>,
+    )>,
+    _main_thread: bevy_ecs::system::NonSendMarker,
+) {
+    use bevy_window::CursorGrabMode;
+
+    let game = actions.is_some_and(|actions| actions.gate().cursor && actions.cursor().locked);
+    for (entity, mut window, mut options, captured, primary) in &mut windows {
+        let asked = captured || (primary && game);
+        let held = asked && (!HOLD_NEEDS_FOCUS || has_focus(entity, &window));
+        let mode = if held { CursorGrabMode::Locked } else { CursorGrabMode::None };
+        if options.grab_mode == mode {
+            continue;
+        }
+        if held && HOLD_WHERE_IT_IS && window.physical_cursor_position().is_none() {
+            let middle = bevy_math::DVec2::new(
+                f64::from(window.physical_width()),
+                f64::from(window.physical_height()),
+            ) / 2.0;
+            window.set_physical_cursor_position(Some(middle));
+        }
+        options.grab_mode = mode;
+    }
+}
+
+/// Whether a held pointer is let go while its window does not have focus: on the desktops, whose
+/// holds do not follow focus by themselves; see [`hold_cursors`].
+const HOLD_NEEDS_FOCUS: bool =
+    cfg!(any(target_os = "windows", target_os = "macos", target_os = "linux"));
+
+/// Whether the platform holds the pointer on the pixel it is on, wherever that is, rather than
+/// inside the window; see [`hold_cursors`].
+const HOLD_WHERE_IT_IS: bool = cfg!(any(target_os = "windows", target_os = "macos"));
+
+/// Whether `window` has the keyboard, as winit has it from the platform; as Bevy has it where winit
+/// has no window for it. See [`hold_cursors`].
+fn has_focus(entity: bevy_ecs::entity::Entity, window: &Window) -> bool {
+    bevy_winit::WINIT_WINDOWS
+        .with_borrow(|windows| windows.get_window(entity).map(|platform| platform.has_focus()))
+        .unwrap_or(window.focused)
 }
 
 /// The entity of the window `id` names: zero for the primary, as [`capture_cursor`] takes one.
@@ -2196,11 +2282,12 @@ mod tests {
     /// pointer to hold over a primary a headless world does not have.
     #[test]
     fn the_pointer_held_over_a_window_goes_back_where_it_was_taken() {
+        use bevy_ecs::system::RunSystemOnce;
         use bevy_math::{DVec2, Vec2};
         use bevy_window::{CursorGrabMode, CursorOptions};
 
         let mut world = World::new();
-        let panel = open(&mut world, 0);
+        let panel = open(&mut world, window_flags::FOCUS_ON_APPEAR);
         let id = panel.to_bits();
         let place = |world: &mut World, x: f64, y: f64| {
             world
@@ -2214,6 +2301,7 @@ mod tests {
         assert!(!cursor_captured(&world, id).expect("a window"));
 
         capture_cursor(&mut world, id, true).expect("a window");
+        world.run_system_once(hold_cursors).expect("holds");
         let held = world.get::<CursorOptions>(panel).expect("options").clone();
         assert!(cursor_captured(&world, id).expect("a window"));
         assert!(!held.visible);
@@ -2224,6 +2312,7 @@ mod tests {
         capture_cursor(&mut world, id, true).expect("a window");
 
         capture_cursor(&mut world, id, false).expect("a window");
+        world.run_system_once(hold_cursors).expect("lets go");
         let free = world.get::<CursorOptions>(panel).expect("options").clone();
         assert!(!cursor_captured(&world, id).expect("a window"));
         assert!(free.visible);
@@ -2243,6 +2332,87 @@ mod tests {
         );
 
         assert!(matches!(capture_cursor(&mut world, 0, true), Err(AbyssError::WindowNotFound(0))));
+    }
+
+    /// A window holds the pointer it was asked to only while it has the keyboard, lets go of it
+    /// while another window has it, and holds it again as it comes back: the platform is handed
+    /// the hold each time, which Windows drops with the focus and set none of while the window was
+    /// behind another. A game on its own holds it over its primary as its cursor is locked; in an
+    /// editor's world, which holds it itself, the game's lock holds nothing.
+    #[test]
+    fn a_window_holds_the_pointer_only_while_it_has_focus() {
+        use crate::input::actions::{GameCursor, InputActions, InputGate};
+        use bevy_ecs::system::RunSystemOnce;
+        use bevy_window::{CursorGrabMode, CursorOptions, PrimaryWindow};
+
+        let mut world = World::new();
+        let panel = open(&mut world, window_flags::FOCUS_ON_APPEAR);
+        let hold = |world: &mut World, window| {
+            world.run_system_once(hold_cursors).expect("holds");
+            world.get::<CursorOptions>(window).expect("options").grab_mode
+        };
+        let focus = |world: &mut World, window, focused| {
+            world.get_mut::<Window>(window).expect("a window").focused = focused;
+        };
+
+        assert_eq!(hold(&mut world, panel), CursorGrabMode::None, "nothing asked");
+        capture_cursor(&mut world, panel.to_bits(), true).expect("a window");
+        assert_eq!(hold(&mut world, panel), CursorGrabMode::Locked);
+        focus(&mut world, panel, false);
+        assert_eq!(hold(&mut world, panel), CursorGrabMode::None, "another window has the keys");
+        focus(&mut world, panel, true);
+        assert_eq!(hold(&mut world, panel), CursorGrabMode::Locked, "handed over again");
+        capture_cursor(&mut world, panel.to_bits(), false).expect("a window");
+        assert_eq!(hold(&mut world, panel), CursorGrabMode::None);
+
+        let primary = world.spawn((Window::default(), PrimaryWindow)).id();
+        world.init_resource::<InputActions>();
+        world.resource_mut::<InputActions>().set_cursor(GameCursor { locked: true, hidden: true });
+        assert_eq!(hold(&mut world, primary), CursorGrabMode::Locked);
+        assert_eq!(hold(&mut world, panel), CursorGrabMode::None, "the game's is the primary");
+        focus(&mut world, primary, false);
+        assert_eq!(hold(&mut world, primary), CursorGrabMode::None);
+        focus(&mut world, primary, true);
+        world
+            .resource_mut::<InputActions>()
+            .set_gate(InputGate { cursor: false, ..InputGate::default() });
+        assert_eq!(hold(&mut world, primary), CursorGrabMode::None, "an editor's to hold");
+    }
+
+    /// A pointer held while it is off its window - over another, as a window took focus as it
+    /// opened - is put in the window's middle first, where the platform holds a pointer on the
+    /// pixel it is on; one over the window is held where it is; and a window behind another takes
+    /// nothing.
+    #[test]
+    fn a_pointer_held_from_off_its_window_is_held_in_it() {
+        use bevy_ecs::system::RunSystemOnce;
+        use bevy_math::{DVec2, Vec2};
+        use bevy_window::{CursorGrabMode, CursorOptions};
+
+        let mut world = World::new();
+        let panel = open(&mut world, 0);
+        let id = panel.to_bits();
+        let hold = |world: &mut World| {
+            world.run_system_once(hold_cursors).expect("holds");
+            let grab = world.get::<CursorOptions>(panel).expect("options").grab_mode;
+            (grab, world.get::<Window>(panel).expect("a window").physical_cursor_position())
+        };
+
+        capture_cursor(&mut world, id, true).expect("a window");
+        assert_eq!(hold(&mut world), (CursorGrabMode::None, None), "behind another window");
+
+        world.get_mut::<Window>(panel).expect("a window").focused = true;
+        let middle = HOLD_WHERE_IT_IS.then_some(Vec2::new(320.0, 240.0));
+        assert_eq!(hold(&mut world), (CursorGrabMode::Locked, middle));
+
+        capture_cursor(&mut world, id, false).expect("a window");
+        hold(&mut world);
+        world
+            .get_mut::<Window>(panel)
+            .expect("a window")
+            .set_physical_cursor_position(Some(DVec2::new(100.0, 50.0)));
+        capture_cursor(&mut world, id, true).expect("a window");
+        assert_eq!(hold(&mut world), (CursorGrabMode::Locked, Some(Vec2::new(100.0, 50.0))));
     }
 
     /// A request to close is reported once, because it is an event.

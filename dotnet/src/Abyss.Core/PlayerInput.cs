@@ -378,9 +378,9 @@ public readonly record struct HeardInput(HeardKind Kind, uint Number, int Sign)
 /// mouse - whose motion still arrives - and <see cref="Hide"/> hides it.
 /// </summary>
 /// <remarks>
-/// A game on its own has it on its window. In the editor it is held in the Game panel while the panel
-/// has focus; Escape lets it go there, and a click into the panel takes it again. Play starts with
-/// it free and shown.
+/// A game on its own holds it inside its window, while that window is in front. In the editor it is
+/// held in the Game panel while the panel has focus; Escape lets it go there, and a click into the
+/// panel takes it again. Play starts with it free and shown.
 /// </remarks>
 public sealed class GameCursor
 {

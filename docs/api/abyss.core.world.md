@@ -7152,7 +7152,7 @@ Hides the pointer over a window and holds it there, or lets go of it where it wa
 - `window`
 - `captured`
 
-For a camera the mouse turns. The motion still arrives, in [`InputState.MotionX`](abyss.core.inputstate.md#motionx) and [`InputState.MotionY`](abyss.core.inputstate.md#motiony). Where the platform cannot hold the pointer still (X11) it is kept inside the window. Saying what is already so changes nothing: held twice, the pointer goes back to where it was taken first. False, not an exception, where there is no such window.
+For a camera the mouse turns. The motion still arrives, in [`InputState.MotionX`](abyss.core.inputstate.md#motionx) and [`InputState.MotionY`](abyss.core.inputstate.md#motiony). Held only while the window has focus, and inside it. Where the platform cannot hold the pointer still (X11) it is kept inside the window. Saying what is already so changes nothing: held twice, the pointer goes back to where it was taken first. False, not an exception, where there is no such window.
 
 ### ShowCursor
 

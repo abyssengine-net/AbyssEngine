@@ -511,9 +511,10 @@ public sealed unsafe partial class World
     /// <summary>Hides the pointer over a window and holds it there, or lets go of it where it was taken.</summary>
     /// <remarks>
     /// For a camera the mouse turns. The motion still arrives, in <see cref="InputState.MotionX"/> and
-    /// <see cref="InputState.MotionY"/>. Where the platform cannot hold the pointer still (X11) it is kept
-    /// inside the window. Saying what is already so changes nothing: held twice, the pointer goes back to
-    /// where it was taken first. False, not an exception, where there is no such window.
+    /// <see cref="InputState.MotionY"/>. Held only while the window has focus, and inside it. Where the
+    /// platform cannot hold the pointer still (X11) it is kept inside the window. Saying what is already
+    /// so changes nothing: held twice, the pointer goes back to where it was taken first. False, not an
+    /// exception, where there is no such window.
     /// </remarks>
     public bool CaptureCursor(WindowId window, bool captured)
     {

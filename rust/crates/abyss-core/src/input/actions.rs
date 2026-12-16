@@ -1869,15 +1869,15 @@ pub(crate) fn install(app: &mut App) {
     app.add_systems(bevy_app::Last, put_cursor);
 }
 
-/// Puts the game's cursor on the primary window as it changes, where the engine puts it rather
-/// than an editor: held as `Locked` and hidden as Bevy's `CursorOptions` say them
-/// (bevy_window 0.20.1, `src/window.rs:753-770`), which `bevy_winit` holds and hides (see
-/// `crate::window::capture_cursor`).
+/// Shows or hides the game's cursor on the primary window as it changes, where the engine puts it
+/// rather than an editor, as Bevy's `CursorOptions` say it (bevy_window 0.20.1,
+/// `src/window.rs:753-770`). Held, it is held by `crate::window::hold_cursors`, which holds it only
+/// while the window has focus.
 ///
 /// A window brings its `CursorOptions` with it (bevy_window 0.20.1, `src/window.rs:163`).
 ///
 /// They are written only where they differ: `bevy_winit` hands every change of them to the
-/// platform, grab and all (bevy_winit 0.20.1, `src/system.rs:597-623`), and on a phone, where
+/// platform, grab and all (bevy_winit 0.20.1, `src/system.rs:597-647`), and on a phone, where
 /// winit holds no cursor, letting go of it is an error in the log on every start.
 fn put_cursor(
     mut actions: ResMut<InputActions>,
@@ -1891,13 +1891,7 @@ fn put_cursor(
         return;
     };
 
-    let grab_mode = if wanted.locked {
-        bevy_window::CursorGrabMode::Locked
-    } else {
-        bevy_window::CursorGrabMode::None
-    };
-    if options.grab_mode != grab_mode || options.visible == wanted.hidden {
-        options.grab_mode = grab_mode;
+    if options.visible == wanted.hidden {
         options.visible = !wanted.hidden;
     }
     actions.cursor_put = Some(wanted);
