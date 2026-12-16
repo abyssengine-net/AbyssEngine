@@ -224,12 +224,17 @@ objc2 = { version = "0.6", default-features = false, features = ["std"] }
 block2 = { version = "0.6", default-features = false, features = ["std"] }
 dispatch2 = { version = "0.3", default-features = false, features = ["std", "objc2"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSError", "NSObject", "NSString", "NSURL", "NSValue"] }
-objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFBase", "CFString"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFBase", "CFCGTypes", "CFString"] }
 objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "dispatch2", "objc2-core-media", "objc2-core-video", "AVAsset", "AVAssetReader", "AVAssetReaderOutput", "AVAssetResourceLoader", "AVAssetTrack", "AVAssetWriter", "AVAssetWriterInput", "AVMediaFormat", "AVVideoSettings"] }
 objc2-avf-audio = { version = "0.3", default-features = false, features = ["std", "AVAudioSettings"] }
 objc2-core-media = { version = "0.3", default-features = false, features = ["std", "objc2-core-audio-types", "objc2-core-video", "CMBase", "CMBlockBuffer", "CMFormatDescription", "CMSampleBuffer", "CMTime", "CMTimeRange"] }
 objc2-core-video = { version = "0.3", default-features = false, features = ["std", "CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVPixelBufferPool", "CVReturn"] }
 objc2-core-audio-types = { version = "0.3", default-features = false, features = ["std", "CoreAudioBaseTypes"] }
+# AppKit's picture of the cursor macOS shows, drawn into a Core Graphics bitmap at the scale of the
+# screen it is on, for a video the editor records with the cursor in it
+# (`abyss-core/src/record/cursor/mac.rs`). The 0.3.2 bindings winit and wgpu already depend on.
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "objc2-core-graphics", "NSCursor", "NSEvent", "NSGraphicsContext", "NSImage", "NSScreen"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGBitmapContext", "CGColorSpace", "CGContext", "CGImage"] }
 # GStreamer, Linux's own media framework, loaded as a video the editor records is made, never linked,
 # so an editor on a Linux without it still runs and says so when a video is asked for; see
 # `abyss-core/src/record/gst.rs`. The build wgpu already depends on (ISC).

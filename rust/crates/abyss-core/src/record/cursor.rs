@@ -6,9 +6,11 @@
 //! # The system's picture
 //!
 //! On Windows, the cursor `GetCursorInfo` says is shown, its bitmaps read through GDI
-//! ([`windows`]); on Linux, X11's, through the XFixes extension, which gives the pixels of the one
-//! shown ([`x11`]). Each is read once a cursor, and kept by the system's name for it
-//! ([`Cursors`]). Elsewhere none is read, and nothing is drawn.
+//! (`record::cursor::windows`); on Linux, X11's, through the XFixes extension, which gives the
+//! pixels of the one shown (`record::cursor::x11`). Each is read once a cursor, and kept by the
+//! system's name for it ([`Cursors`]). On macOS, AppKit's picture of the cursor on the screen,
+//! drawn at the scale of the screen it is on (`record::cursor::mac`); macOS names no cursor, so it
+//! is read for each picture. Elsewhere none is read, and nothing is drawn.
 
 use std::sync::Arc;
 
@@ -21,6 +23,8 @@ use bevy_window::{CursorGrabMode, CursorOptions, PrimaryWindow, Window};
 
 use crate::input::actions::InputActions;
 
+#[cfg(target_os = "macos")]
+mod mac;
 #[cfg(test)]
 mod tests;
 #[cfg(windows)]
@@ -82,7 +86,11 @@ impl Cursors {
             let (name, picture) = x11::shown()?;
             Some(self.read.entry(name).or_insert_with(|| Arc::new(picture)).clone())
         }
-        #[cfg(not(any(windows, target_os = "linux")))]
+        #[cfg(target_os = "macos")]
+        {
+            mac::shown().map(Arc::new)
+        }
+        #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
         None
     }
 }

@@ -246,3 +246,48 @@ mod x11_cursors {
         assert_eq!(picture.pixels.len(), (picture.width * picture.height) as usize);
     }
 }
+
+#[cfg(target_os = "macos")]
+mod mac_cursors {
+    use objc2_app_kit::NSCursor;
+
+    use super::super::mac::{picture_of, straight};
+
+    /// Core Graphics' pixels have their colors multiplied by their alpha, which is undone.
+    #[test]
+    fn core_graphics_pixels_are_divided_by_their_alpha() {
+        assert_eq!(straight([0x20, 0x40, 0x60, 0xFF]), [0x20, 0x40, 0x60, 0xFF]);
+        assert_eq!(straight([0x40, 0x20, 0x00, 0x80]), [0x80, 0x40, 0x00, 0x80]);
+        assert_eq!(straight([0, 0, 0, 0]), [0, 0, 0, 0]);
+        assert_eq!(straight([2, 3, 4, 0]), [0, 0, 0, 0], "no alpha: nothing");
+        assert_eq!(straight([0xFF, 0xFF, 0xFF, 0x10]), [255, 255, 255, 0x10], "kept within a byte");
+    }
+
+    /// The cursor on the screen is read through the function the recorder reads it with: at 2x it
+    /// is twice as many pixels each way as at 1x, its hot spot scaled with it and inside it, some
+    /// of it drawn and some of it clear.
+    ///
+    /// macOS's arrow itself (`+[NSCursor arrowCursor]`) is nil here: AppKit makes its cursors with
+    /// an `NSApplication`, which wants the main thread, and libtest runs each test on a thread of
+    /// its own. The cursor the window server shows needs neither; with no window server to ask, as
+    /// in a session with no screen, there is nothing to read and nothing is checked.
+    #[test]
+    fn the_cursor_on_the_screen_is_read() {
+        #[allow(deprecated, reason = "what the recorder reads; see record::cursor::mac")]
+        let Some(cursor) = NSCursor::currentSystemCursor() else {
+            return;
+        };
+        let one = picture_of(&cursor, 1.0).expect("read at 1x");
+        let two = picture_of(&cursor, 2.0).expect("read at 2x");
+        assert!(one.width >= 8 && one.height >= 8, "{} by {}", one.width, one.height);
+        assert_eq!((two.width, two.height), (one.width * 2, one.height * 2));
+        assert!(two.hot.0.abs_diff(one.hot.0 * 2) <= 1 && two.hot.1.abs_diff(one.hot.1 * 2) <= 1);
+        for picture in [&one, &two] {
+            assert!(picture.hot.0 < picture.width && picture.hot.1 < picture.height);
+            assert_eq!(picture.pixels.len(), (picture.width * picture.height) as usize);
+            assert!(picture.pixels.iter().any(|pixel| pixel[3] == 255), "none of it drawn");
+            assert!(picture.pixels.iter().any(|pixel| pixel[3] == 0), "all of it drawn");
+            assert!(picture.inverts.is_empty());
+        }
+    }
+}

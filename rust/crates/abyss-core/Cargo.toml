@@ -134,6 +134,8 @@ editor = [
     "dep:objc2-core-media",
     "dep:objc2-core-video",
     "dep:objc2-core-audio-types",
+    "dep:objc2-app-kit",
+    "dep:objc2-core-graphics",
 ]
 
 [dependencies]
@@ -252,6 +254,12 @@ objc2-avf-audio = { workspace = true, optional = true }
 objc2-core-media = { workspace = true, optional = true }
 objc2-core-video = { workspace = true, optional = true }
 objc2-core-audio-types = { workspace = true, optional = true }
+
+# The picture of the cursor macOS shows, for a video the editor records; see
+# `src/record/cursor/mac.rs`.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { workspace = true, optional = true }
+objc2-core-graphics = { workspace = true, optional = true }
 
 # GStreamer, loaded as a video the editor records is made and as a game's video is played; see
 # `src/gstreamer.rs`. And glibc's
