@@ -20,6 +20,11 @@
     <Compile Include="..\Abyss.Core.Tests\TestMovies.cs" Link="TestMovies.cs" />
   </ItemGroup>
 
+  <!-- Packages' archives signed as the website signs them, with the tests' own key. -->
+  <ItemGroup>
+    <Compile Include="..\Abyss.Tooling.Tests\TestSigning.cs" Link="TestSigning.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

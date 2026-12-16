@@ -61,7 +61,9 @@ public sealed class PackageRestoreTests : IDisposable
     private void List(string id, string version, string from = "abyss") =>
         Write(Game, "settings/packages.json", $$"""{ "abyssPackages": 1, "packages": { "{{id}}": { "version": "{{version}}", "from": "{{from}}" } } }""");
 
-    private AbyssPackageRestore.Outcome Restore() => AbyssPackageRestore.Restore(Game, RegistryFolder);
+    /// <summary>The restore, from the website given, trusting the tests' key alone.</summary>
+    private AbyssPackageRestore.Outcome Restore(AbyssPackageRestore.Website? website = null) =>
+        AbyssPackageRestore.Restore(Game, RegistryFolder, website, [TestSigning.PublicKey]);
 
     /// <summary>A game with no list has nothing done; one whose listed packages it has as listed, nothing either.</summary>
     [Fact]
@@ -323,7 +325,7 @@ public sealed class PackageRestoreTests : IDisposable
         File.Move(Path.Combine(RegistryFolder, "abyss.rocks", "1.1.0.abypackage"), website.Keep("abyss.rocks", "1.1.0"));
         List("abyss.rocks", "1.1.0");
 
-        AbyssPackageRestore.Outcome outcome = AbyssPackageRestore.Restore(Game, RegistryFolder, website.Of("abyss_pat_ci"));
+        AbyssPackageRestore.Outcome outcome = Restore(website.Of("abyss_pat_ci"));
         Assert.Empty(outcome.Errors);
         Assert.Equal(
             ["downloaded abyss.rocks 1.1.0 from abyss.test into the registry", "put back abyss.rocks 1.1.0 from the registry, as settings/packages.json lists it"],
@@ -336,7 +338,7 @@ public sealed class PackageRestoreTests : IDisposable
         // Asked as nobody, the engine's are given as they are.
         Directory.Delete(Package, recursive: true);
         File.Move(Path.Combine(RegistryFolder, "abyss.rocks", "1.1.0.abypackage"), website.Keep("abyss.rocks", "1.1.0"), overwrite: true);
-        Assert.Empty(AbyssPackageRestore.Restore(Game, RegistryFolder, website.Of(null)).Errors);
+        Assert.Empty(Restore(website.Of(null)).Errors);
         Assert.Null(website.Authorization);
     }
 
@@ -346,10 +348,10 @@ public sealed class PackageRestoreTests : IDisposable
     {
         var website = new Website(Registry);
         List("abyss.rocks", "1.1.0");
-        Assert.Single(AbyssPackageRestore.Restore(Game, RegistryFolder, website.Of("abyss_pat_ci")).Done);
+        Assert.Single(Restore(website.Of("abyss_pat_ci")).Done);
 
         List("acme.rocks", "1.0.0", from: "project");
-        Assert.EndsWith(": add that version to the registry, or put the package's folder back, as git keeps it", Assert.Single(AbyssPackageRestore.Restore(Game, RegistryFolder, website.Of("abyss_pat_ci")).Errors), StringComparison.Ordinal);
+        Assert.EndsWith(": add that version to the registry, or put the package's folder back, as git keeps it", Assert.Single(Restore(website.Of("abyss_pat_ci")).Errors), StringComparison.Ordinal);
 
         // An engine package changed here at another version is kept as it is: nothing to download for it.
         File.Delete(Path.Combine(RegistryFolder, "abyss.rocks", "1.1.0.abypackage"));
@@ -357,7 +359,7 @@ public sealed class PackageRestoreTests : IDisposable
         Registry.Install("abyss.rocks", "1.0.0", Game);
         File.AppendAllText(Path.Combine(Package, "scripts", "Rock.cs"), "// mine");
         List("abyss.rocks", "1.1.0");
-        Assert.Contains("your changed copy is kept as it is", Assert.Single(AbyssPackageRestore.Restore(Game, RegistryFolder, website.Of("abyss_pat_ci")).Warnings), StringComparison.Ordinal);
+        Assert.Contains("your changed copy is kept as it is", Assert.Single(Restore(website.Of("abyss_pat_ci")).Warnings), StringComparison.Ordinal);
         Assert.Empty(website.Asked);
     }
 
@@ -368,7 +370,7 @@ public sealed class PackageRestoreTests : IDisposable
         var website = new Website(Registry) { Refusing = ("NotOwned", "You do not own Acme Rocks.") };
         Write(Game, "settings/packages.json", """{ "abyssPackages": 1, "packages": { "abyss.rocks": { "version": "1.0.0", "from": "abyss" }, "acme.rocks": { "version": "2.0.0", "from": "assets" } } }""");
 
-        AbyssPackageRestore.Outcome outcome = AbyssPackageRestore.Restore(Game, RegistryFolder, website.Of("abyss_pat_ci"));
+        AbyssPackageRestore.Outcome outcome = Restore(website.Of("abyss_pat_ci"));
         Assert.Equal(["put back abyss.rocks 1.0.0 from the registry, as settings/packages.json lists it"], outcome.Done);
         Assert.Equal(
             [$"settings/packages.json lists acme.rocks 2.0.0, the game's packages folder has no acme.rocks, and the registry at {RegistryFolder} has no acme.rocks 2.0.0: abyss.test would not give it: You do not own Acme Rocks. (sign in in the editor as an account that owns it, or set ABYSS_REGISTRY_TOKEN to such an account's token); else add that version to the registry, or put the package's folder back, as git keeps it"],
@@ -383,18 +385,77 @@ public sealed class PackageRestoreTests : IDisposable
         var website = new Website(Registry) { Corrupt = true };
         File.Move(Path.Combine(RegistryFolder, "abyss.rocks", "1.1.0.abypackage"), website.Keep("abyss.rocks", "1.1.0"));
         List("abyss.rocks", "1.1.0");
-        Assert.Contains("abyss.rocks 1.1.0 could not be downloaded from abyss.test (it is not the file the website said: not downloaded whole)", Assert.Single(AbyssPackageRestore.Restore(Game, RegistryFolder, website.Of("abyss_pat_ci")).Errors), StringComparison.Ordinal);
+        Assert.Contains("abyss.rocks 1.1.0 could not be downloaded from abyss.test (it is not the file the website said: not downloaded whole)", Assert.Single(Restore(website.Of("abyss_pat_ci")).Errors), StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(RegistryFolder, "abyss.rocks", "1.1.0.abypackage")));
         Assert.Empty(Directory.EnumerateFiles(Path.Combine(RegistryFolder, "abyss.rocks"), "*.download"));
         Assert.False(Directory.Exists(Package));
 
         website.Corrupt = false;
         website.Offline = true;
-        Assert.Contains("abyss.test cannot be reached", Assert.Single(AbyssPackageRestore.Restore(Game, RegistryFolder, website.Of("abyss_pat_ci")).Errors), StringComparison.Ordinal);
+        Assert.Contains("abyss.test cannot be reached", Assert.Single(Restore(website.Of("abyss_pat_ci")).Errors), StringComparison.Ordinal);
 
         website.Offline = false;
         website.Unauthorized = true;
-        Assert.Contains("abyss.test does not take the access token it was asked with (The access token was revoked.): sign in again in the editor, or set another ABYSS_REGISTRY_TOKEN", Assert.Single(AbyssPackageRestore.Restore(Game, RegistryFolder, website.Of("abyss_pat_ci")).Errors), StringComparison.Ordinal);
+        Assert.Contains("abyss.test does not take the access token it was asked with (The access token was revoked.): sign in again in the editor, or set another ABYSS_REGISTRY_TOKEN", Assert.Single(Restore(website.Of("abyss_pat_ci")).Errors), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A file the website did not sign, or signed with a key the build does not trust, is not kept, and stops the
+    /// build: the file comes from where files are kept, not from the website.
+    /// </summary>
+    [Fact]
+    public void AFileTheWebsiteDidNotSign_IsNotKept()
+    {
+        var website = new Website(Registry) { SignsWith = null };
+        File.Move(Path.Combine(RegistryFolder, "abyss.rocks", "1.1.0.abypackage"), website.Keep("abyss.rocks", "1.1.0"));
+        List("abyss.rocks", "1.1.0");
+        Assert.Contains("abyss.rocks 1.1.0 could not be downloaded from abyss.test (the website did not sign it)", Assert.Single(Restore(website.Of(null)).Errors), StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(RegistryFolder, "abyss.rocks", "1.1.0.abypackage")));
+        Assert.Empty(Directory.EnumerateFiles(Path.Combine(RegistryFolder, "abyss.rocks"), "*.download"));
+        Assert.False(Directory.Exists(Package));
+
+        using var other = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        website.SignsWith = other;
+        Assert.Contains($"(it is signed with a key this build does not trust ({TestSigning.IdOf(other)}))", Assert.Single(Restore(website.Of(null)).Errors), StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(RegistryFolder, "abyss.rocks", "1.1.0.abypackage")));
+
+        // Signed by the website, as the editor's Store checks it too.
+        website.SignsWith = TestSigning.Key;
+        Assert.Empty(Restore(website.Of(null)).Errors);
+        Assert.True(PackageSignature.Of(Path.Combine(RegistryFolder, "abyss.rocks", "1.1.0.abypackage"), TestSigning.Signers).IsTrusted);
+    }
+
+    /// <summary>
+    /// An archive in the registry whose signature a trusted key did not make puts nothing back: its hashes, which
+    /// are what is signed, changed after it was signed. One unsigned, the person's own, is put back as ever.
+    /// </summary>
+    [Fact]
+    public void AnArchiveWhoseSignatureDoesNotHold_PutsNothingBack()
+    {
+        string archive = Path.Combine(RegistryFolder, "abyss.rocks", "1.1.0.abypackage");
+        TestSigning.Sign(archive);
+        string files;
+        using (var zip = System.IO.Compression.ZipFile.Open(archive, System.IO.Compression.ZipArchiveMode.Update))
+        {
+            System.IO.Compression.ZipArchiveEntry listed = zip.GetEntry("package.files.json")!;
+            using (var read = new StreamReader(listed.Open()))
+            {
+                files = read.ReadToEnd();
+            }
+
+            listed.Delete();
+            using var write = new StreamWriter(zip.CreateEntry("package.files.json").Open());
+            write.Write(files.Replace("\n  }", ",\n    \"README.md\": \"" + new string('0', 64) + "\"\n  }", StringComparison.Ordinal));
+        }
+
+        List("abyss.rocks", "1.1.0");
+        Assert.EndsWith("its signature is not the website's: it was changed after it was signed", Assert.Single(Restore().Errors), StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Package));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(Game, "obj", "restoring")));
+
+        // Signed again over what it holds now, the signature holds, and the hashes are what stop it.
+        TestSigning.Sign(archive);
+        Assert.EndsWith("its files are not those its package.files.json names", Assert.Single(Restore().Errors), StringComparison.Ordinal);
     }
 
     /// <summary>The website is abyssengine.net unless another is named, asked with the token given, and none at all offline.</summary>
@@ -425,6 +486,9 @@ public sealed class PackageRestoreTests : IDisposable
         public bool Offline { get; set; }
 
         public bool Unauthorized { get; set; }
+
+        /// <summary>The key it signs each file it gives with, as it gives it; none signs nothing.</summary>
+        public System.Security.Cryptography.ECDsa? SignsWith { get; set; } = TestSigning.Key;
 
         /// <summary>Where the website keeps a version's file, its folder made.</summary>
         public string Keep(string id, string version)
@@ -474,6 +538,11 @@ public sealed class PackageRestoreTests : IDisposable
                 {
                     (string reason, string message) = Refusing ?? ("VersionNotFound", "No such version.");
                     return $$$"""{"id":"{{{id}}}","version":null,"download":null,"refusal":{"reason":"{{{reason}}}","message":"{{{message}}}","block":null}}""";
+                }
+
+                if (SignsWith is { } key)
+                {
+                    TestSigning.Sign(archive, key);
                 }
 
                 string hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(archive)));

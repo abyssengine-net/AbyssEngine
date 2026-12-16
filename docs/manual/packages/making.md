@@ -585,7 +585,7 @@ The package goes into your registry as `acme.demo/1.2.0.abypackage`. A version y
 
 ## Share a package
 
-- **Send the file.** Give someone the `.abypackage` from your registry folder. They add it with **Add from File...**.
+- **Send the file.** Give someone the `.abypackage` from your registry folder. They add it with **Add from File...**, which asks first, as the file isn't signed.
 - **Share a registry.** Point everyone's **Edit ▸ Preferences... ▸ Packages ▸ Registry** at one folder.
 - **Keep it in the game.** Git keeps a package made in the game or installed from your registry.
 
@@ -595,7 +595,7 @@ A package published on abyssengine.net shows in every editor's Store, and a buil
 
 1. Get a publisher named like the first part of the id, such as `acme` for `acme.demo`. Your account gets a personal publisher on its first upload, or you can make a team one on your account's **Publishers** page. A publisher name is 2 to 32 lowercase letters and digits, starting with a letter.
 2. On your account's **Access tokens** page, make a token with the **Publish** scope for that publisher.
-3. Upload the `.abypackage` that Export wrote as a draft, then publish it. A published version can't change.
+3. Upload the `.abypackage` that Export wrote as a draft, then publish it. A published version can't change. The website signs the file as it takes it.
 
 ```shell
 curl -H "Authorization: Bearer $TOKEN" -F "File=@acme.demo/1.2.0.abypackage" -F "ReleaseNotes=Rocks cast shadows." https://abyssengine.net/api/v1/packages/acme.demo/versions

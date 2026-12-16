@@ -147,7 +147,7 @@ public sealed partial class PackageRegistry
             PackageInArchive read;
             try
             {
-                read = PackageArchive.Extract(archive, original);
+                read = PackageArchive.Extract(archive, original, Signers);
             }
             catch (FormatException unread)
             {

@@ -1,6 +1,7 @@
 using Abyss.Core;
 using Abyss.Editor.ViewModels;
 using Abyss.Tooling;
+using Abyss.Tooling.Tests;
 
 namespace Abyss.Editor.ViewModels.Tests;
 
@@ -25,7 +26,7 @@ public sealed class PackagesViewModelTests : IDisposable
 
     private string Game => Path.Combine(_root, "game");
 
-    private PackageRegistry Registry => new(Path.Combine(_root, "registry"));
+    private PackageRegistry Registry => new(Path.Combine(_root, "registry")) { Signers = TestSigning.Signers };
 
     public void Dispose()
     {
@@ -500,7 +501,10 @@ public sealed class PackagesViewModelTests : IDisposable
         Assert.Contains(window.Installed, row => row.Id == "acme.trees");
     }
 
-    /// <summary>A package's file is added to the registry and picked; one that is not one is refused, saying why.</summary>
+    /// <summary>
+    /// A package's file is added to the registry and picked, said to be signed by whom; one no trusted key signed
+    /// waits to be added anyway, or kept out; one that is not a package's file is refused, saying why.
+    /// </summary>
     [Fact]
     public void APackagesFileIsAddedToTheRegistry()
     {
@@ -509,14 +513,60 @@ public sealed class PackagesViewModelTests : IDisposable
         PackageArchive.Write(Path.Combine(_root, "sent", "acme.rocks"), archive);
         PackagesViewModel window = Window(out _);
 
-        Assert.True(window.Add(archive));
+        // Not signed: it waits, and nothing is added until the person says so.
+        Assert.False(window.Add(archive));
+        Assert.Equal((archive, false, null, false), (window.Unsigned, window.UnsignedHasKey, window.Note, window.Refused));
+        Assert.Empty(window.Available);
+        window.KeepOut();
+        Assert.Null(window.Unsigned);
+        Assert.Null(Registry.Find("acme.rocks"));
+
+        Assert.True(window.Add(archive, anyway: true));
+        Assert.Null(window.Unsigned);
         Assert.Equal(("Added acme.rocks 3.0.0 to the registry", "acme.rocks"), (window.Note, window.Picked));
         Assert.Equal(["acme.rocks"], window.Available.Select(row => row.Id));
+        Assert.Equal(("None", true), window.PickedSignature);
+
+        // Signed by the website, it is added at once, in the unsigned one's place, and said to be the website's.
+        TestSigning.Sign(archive);
+        Assert.True(window.Add(archive));
+        Assert.Equal(("abyss.test", false), window.PickedSignature);
+
+        // Signed by a key nobody trusts, it waits as an unsigned one does.
+        using var other = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        TestSigning.Sign(archive, other);
+        Assert.False(window.Add(archive));
+        Assert.Equal((archive, true), (window.Unsigned, window.UnsignedHasKey));
 
         Make("sent/broken.abypackage", "no zip");
         Assert.False(window.Add(Path.Combine(_root, "sent", "broken.abypackage")));
         Assert.True(window.Refused);
         Assert.StartsWith("broken.abypackage was not added to the registry: it cannot be read as an archive", window.Note, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The engine's own package, unsigned as the editor offers what it carries, is said to come with the editor at the
+    /// version it carries; at another, or one not the engine's, it is unsigned, as any other.
+    /// </summary>
+    [Fact]
+    public void TheEnginesOwnPackagesComeWithTheEditor()
+    {
+        Make("editor/packages/abyss.rocks/package.json", """{ "abyssPackage": 1, "id": "abyss.rocks", "version": "1.1.0" }""");
+        Make("editor/packages/abyss.rocks/scripts/Rock.cs", "namespace Abyss.Rocks;");
+        Assert.Empty(EnginePackages.Offer(Path.Combine(_root, "editor", "packages"), Registry).Refused);
+        Registered("abyss.rocks", "1.0.0");
+        Registered("acme.rocks", "1.1.0");
+        PackagesViewModel window = Window(out _);
+        window.EnginePackagesFolder = Path.Combine(_root, "editor", "packages");
+
+        window.Picked = "abyss.rocks";
+        Assert.Equal(("Comes with the editor", false), window.PickedSignature);
+        window.Picked = "acme.rocks";
+        Assert.Equal(("None", true), window.PickedSignature);
+
+        File.WriteAllText(Path.Combine(_root, "editor", "packages", "abyss.rocks", "package.json"), """{ "abyssPackage": 1, "id": "abyss.rocks", "version": "1.2.0" }""");
+        window.Picked = "abyss.rocks";
+        Assert.Equal(("None", true), window.PickedSignature);
     }
 
     /// <summary>

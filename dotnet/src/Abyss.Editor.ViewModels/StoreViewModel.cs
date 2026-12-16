@@ -493,6 +493,7 @@ public sealed class StoreViewModel
         string? token = Account.Token;
         AbyssSite site = Account.Site;
         Dictionary<string, IReadOnlyList<RegisteredVersion>> registered = _registered().ToDictionary(package => package.Id, package => package.Versions, StringComparer.Ordinal);
+        IReadOnlyList<PackageSigner> signers = _registry().Signers;
         _ = Task.Run(async () =>
         {
             try
@@ -502,7 +503,7 @@ public sealed class StoreViewModel
                     await site.AcquireAsync(id, token, CancellationToken.None).ConfigureAwait(false);
                 }
 
-                IReadOnlyList<Fetched> fetched = await FetchAsync(site, token, id, version, registered).ConfigureAwait(false);
+                IReadOnlyList<Fetched> fetched = await FetchAsync(site, token, id, version, registered, signers).ConfigureAwait(false);
                 _landed.Enqueue(() =>
                 {
                     bool added = AddAll(name, version, fetched);
@@ -618,7 +619,7 @@ public sealed class StoreViewModel
     /// the website resolves each to a version and signs its file's link; a free one the account does not own yet,
     /// needed, is added to its My Assets.
     /// </summary>
-    private async Task<IReadOnlyList<Fetched>> FetchAsync(AbyssSite site, string? token, string id, string version, Dictionary<string, IReadOnlyList<RegisteredVersion>> registered)
+    private async Task<IReadOnlyList<Fetched>> FetchAsync(AbyssSite site, string? token, string id, string version, Dictionary<string, IReadOnlyList<RegisteredVersion>> registered, IReadOnlyList<PackageSigner> signers)
     {
         Directory.CreateDirectory(Downloads);
         var fetched = new List<Fetched>();
@@ -661,7 +662,27 @@ public sealed class StoreViewModel
 
             string file = Path.Combine(Downloads, $"{next.Id}-{chosen}-{Guid.NewGuid():N}{PackageArchive.Extension}");
             await site.DownloadAsync(ticket, file, CancellationToken.None).ConfigureAwait(false);
-            PackageManifest manifest = PackageArchive.Read(file).Manifest;
+            PackageInArchive read;
+            try
+            {
+                read = PackageArchive.Read(file, signers);
+            }
+            catch (FormatException)
+            {
+                File.Delete(file);
+                throw;
+            }
+
+            // Kept only where the website signed it: the file comes from where files are kept, not from the website.
+            if (!read.Signature.IsTrusted)
+            {
+                File.Delete(file);
+                throw new StoreRefusedException(read.Signature.Key is { } key
+                    ? $"The file the website gave for {next.Id} {chosen} is signed with a key this editor does not trust ({key})."
+                    : $"The file the website gave for {next.Id} {chosen} is not signed by the website.");
+            }
+
+            PackageManifest manifest = read.Manifest;
             if (manifest.Id != next.Id || manifest.Version != chosen)
             {
                 File.Delete(file);

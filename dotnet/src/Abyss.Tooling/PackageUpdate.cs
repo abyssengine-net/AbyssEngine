@@ -197,7 +197,7 @@ public sealed partial class PackageRegistry
             PackageInArchive theirs;
             try
             {
-                theirs = PackageArchive.Extract(ArchiveOf(id, version), next);
+                theirs = PackageArchive.Extract(ArchiveOf(id, version), next, Signers);
             }
             catch (FormatException unread)
             {
@@ -277,7 +277,7 @@ public sealed partial class PackageRegistry
 
         try
         {
-            return (folder, PackageManifest.Read(folder), PackageArchive.Read(archive));
+            return (folder, PackageManifest.Read(folder), PackageArchive.Read(archive, Signers));
         }
         catch (FormatException unread)
         {

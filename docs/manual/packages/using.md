@@ -36,6 +36,8 @@ The Store lists the packages on abyssengine.net, most downloaded first.
 
 If a package needs a paid package, **Get** stops and names it. You need to be signed in for anything but the engine's own packages (see [Sign in](../getting-started/install.md#sign-in)).
 
+abyssengine.net signs every package file it keeps. The Store, and every build, keeps a download only if that signature checks out, so a file changed after it was uploaded is refused.
+
 ## Update or go back
 
 1. Pick one of your game's packages under **In Project** or **Updates**.
@@ -88,6 +90,7 @@ These environment variables or `dotnet build` properties change where a build lo
 | `ABYSS_REGISTRY` | `-p:AbyssRegistry=<folder>` | The registry to restore from, in place of the one in Preferences. |
 | `ABYSS_REGISTRY_TOKEN` | `-p:AbyssRegistryToken=<token>` | An access token with the **Read** scope, for a build server with no sign-in. |
 | `ABYSS_SITE` | `-p:AbyssSite=<address>` | Another website to download from. |
+| `ABYSS_PACKAGE_KEY` | - | The signing key of the website `ABYSS_SITE` names, as its `/api/v1/packages/signing-key` gives it, trusted besides abyssengine.net's. The editor reads it too. |
 | `ABYSS_OFFLINE` | `-p:AbyssOffline=true` | Downloads nothing. |
 
 Make an access token on the **Access tokens** page of your account on abyssengine.net.
@@ -98,7 +101,9 @@ The editor keeps `packages/.gitignore` up to date, so Git leaves out the engine 
 
 Your registry is a folder holding every version of every package, such as `acme.physics/1.2.0.abypackage`. Installing copies from it, and Export and the Store write into it.
 
-The default on Windows is `%LOCALAPPDATA%\AbyssEngine\Registry`. To use another folder, such as one your team shares, open **Edit ▸ Preferences... ▸ Packages** and click **Browse...**. **Add from File...** in the Package Manager copies an `.abypackage` file into your registry. A version your registry already has is kept as it is if the file holds the same files, and refused if they differ.
+The default on Windows is `%LOCALAPPDATA%\AbyssEngine\Registry`. To use another folder, such as one your team shares, open **Edit ▸ Preferences... ▸ Packages** and click **Browse...**. **Add from File...** in the Package Manager copies an `.abypackage` file into your registry. A file abyssengine.net didn't sign, such as one exported on another computer, asks before it is added. A version your registry already has stays as it is if the file holds the same files, or is replaced by the file if only the file is signed. A file of that version holding other files is refused.
+
+A package's **Signature** in the Package Manager says who signed that version: abyssengine.net, **Comes with the editor** for the engine's own packages, or **None**. A file whose files changed after it was signed is refused everywhere.
 
 ## Packages in the Project panel
 

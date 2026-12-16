@@ -18,6 +18,10 @@
 // server's, else with the computer's sign-in, which the editor and the Hub keep in the platform's
 // store of secrets, else as nobody, which the engine's own packages need no more than. The few
 // lines that read that sign-in are the editor's SecretStores, written again here, read only.
+//
+// A version downloaded is kept only where the website signed it, with a key Abyss.Tooling's PackageSigner
+// trusts, and an archive whose signature such a key did not make is refused, from the registry too: as
+// PackageSignature reads one, written again here.
 
 using System;
 using System.Collections.Generic;
@@ -106,6 +110,20 @@ public static class AbyssPackageRestore
 
     private const string FilesName = "package.files.json";
 
+    private const string SignatureName = "package.signature.json";
+
+    // Abyss.Tooling's PackageSigner.Site, the public halves of abyssengine.net's keys, which this task cannot
+    // reference: TheBuildTrustsTheEditorsKeys holds them equal.
+    public static readonly string[] SiteKeys = { "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHYEkO80/dQITRdPQRg5M/ODjGHfJlR51EZqvxBknagbJISGG9gBu0YZVw2lCg0Maw/bRcNskss33hrpPEWFJcg==" };
+
+    // What a P-256 public key's SubjectPublicKeyInfo starts with, up to the point's X and Y (RFC 5480): the
+    // algorithm id-ecPublicKey, the curve secp256r1, and an uncompressed point.
+    private static readonly byte[] P256Prefix =
+    {
+        0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a,
+        0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00, 0x04,
+    };
+
     // Abyss.Core's PackagePath.Folders, which this task cannot reference: EveryFolderAPackageCarriesIsPutBack holds them equal.
     private static readonly string[] Folders = { "assets", "shaders", "scripts", "rust", "native", "web", "android", "ios" };
 
@@ -164,11 +182,13 @@ public static class AbyssPackageRestore
     /// Puts back each package the game's list names that its packages folder is missing, and moves
     /// each engine package nobody changed to the version the list says, from <paramref name="registry"/>,
     /// each version it has not downloaded into it from <paramref name="website"/> first where one is
-    /// given; nothing where the game has no list.
+    /// given; nothing where the game has no list. Signatures are checked with <paramref name="keys"/>,
+    /// the public halves in base64, else <see cref="TrustedKeys"/>.
     /// </summary>
-    public static Outcome Restore(string game, string registry, Website? website = null)
+    public static Outcome Restore(string game, string registry, Website? website = null, List<string>? keys = null)
     {
         var outcome = new Outcome();
+        List<string> trusted = keys ?? TrustedKeys();
         string list = ListIn(game);
         if (!File.Exists(list))
         {
@@ -193,7 +213,7 @@ public static class AbyssPackageRestore
             List<(string Id, string Version)> wanted = listed.Where(package => Wants(game, registry, package)).Select(package => (package.Id, package.Version)).ToList();
             if (wanted.Count > 0)
             {
-                refused = website.Fetch(wanted, registry, outcome.Done);
+                refused = website.Fetch(wanted, registry, outcome.Done, trusted);
             }
         }
 
@@ -201,7 +221,7 @@ public static class AbyssPackageRestore
         {
             try
             {
-                Bring(game, registry, package, outcome, refused.TryGetValue(package.Id, out string? why) ? why : null);
+                Bring(game, registry, package, outcome, refused.TryGetValue(package.Id, out string? why) ? why : null, trusted);
             }
             catch (Exception failed) when (failed is IOException || failed is UnauthorizedAccessException || failed is InvalidDataException || failed is FormatException)
             {
@@ -210,6 +230,110 @@ public static class AbyssPackageRestore
         }
 
         return outcome;
+    }
+
+    /// <summary>
+    /// The keys a build trusts, the public halves in base64: the website's, and the one ABYSS_PACKAGE_KEY
+    /// gives, a website run for development, as PackageSigner.Trusted is.
+    /// </summary>
+    public static List<string> TrustedKeys()
+    {
+        var keys = new List<string>(SiteKeys);
+        string? named = Environment.GetEnvironmentVariable("ABYSS_PACKAGE_KEY");
+        if (!string.IsNullOrWhiteSpace(named))
+        {
+            keys.Add(named!.Trim());
+        }
+
+        return keys;
+    }
+
+    /// <summary>
+    /// Who signed an archive whose package.files.json is <paramref name="files"/> and package.signature.json
+    /// <paramref name="signature"/>, as Abyss.Tooling's PackageSignature reads it: null where it holds none,
+    /// else the id of the key, <paramref name="trusted"/> where it is one of <paramref name="keys"/>.
+    /// </summary>
+    /// <exception cref="InvalidDataException">It is not a signature, or a trusted key did not sign those files.</exception>
+    private static string? SignedBy(byte[] files, byte[]? signature, List<string> keys, out bool trusted)
+    {
+        trusted = false;
+        if (signature == null)
+        {
+            return null;
+        }
+
+        string id;
+        byte[] signed;
+        try
+        {
+            if (!(new Json(Encoding.UTF8.GetString(signature)).Document() is Dictionary<string, object?> root)
+                || !root.TryGetValue("abyssPackageSignature", out object? kind) || !(kind is double version) || version != 1)
+            {
+                throw new InvalidDataException("its " + SignatureName + " is not a signature this build reads");
+            }
+
+            if (!root.TryGetValue("key", out object? key) || !(key is string named) || named.Length != 16 || !named.All(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')))
+            {
+                throw new InvalidDataException("its " + SignatureName + " names no key");
+            }
+
+            id = named;
+            signed = root.TryGetValue("signature", out object? value) && value is string text ? Convert.FromBase64String(text) : Array.Empty<byte>();
+            if (signed.Length != 64)
+            {
+                throw new InvalidDataException("its " + SignatureName + " holds no signature");
+            }
+        }
+        catch (FormatException unread)
+        {
+            throw new InvalidDataException("its " + SignatureName + " cannot be read: " + unread.Message, unread);
+        }
+
+        foreach (string each in keys)
+        {
+            byte[] publicKey;
+            try
+            {
+                publicKey = Convert.FromBase64String(each);
+            }
+            catch (FormatException)
+            {
+                continue;
+            }
+
+            if (publicKey.Length != P256Prefix.Length + 64 || !publicKey.Take(P256Prefix.Length).SequenceEqual(P256Prefix) || IdOf(publicKey) != id)
+            {
+                continue;
+            }
+
+            var point = new ECPoint { X = publicKey.Skip(P256Prefix.Length).Take(32).ToArray(), Y = publicKey.Skip(P256Prefix.Length + 32).ToArray() };
+            using (ECDsa verifier = ECDsa.Create(new ECParameters { Curve = ECCurve.NamedCurves.nistP256, Q = point }))
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] context = Encoding.ASCII.GetBytes("abyss-package-signature-1\n");
+                byte[] digest = sha.ComputeHash(context.Concat(files).ToArray());
+
+                // VerifyHash takes r and s of 32 bytes each, as the website writes them, on every runtime a build runs on.
+                if (!verifier.VerifyHash(digest, signed))
+                {
+                    throw new InvalidDataException("its signature is not the website's: it was changed after it was signed");
+                }
+            }
+
+            trusted = true;
+            return id;
+        }
+
+        return id;
+    }
+
+    /// <summary>A key's id: the first 8 bytes of the SHA-256 of its public half, in lowercase hexadecimal, as PackageSigner.Id is.</summary>
+    private static string IdOf(byte[] publicKey)
+    {
+        using (SHA256 sha = SHA256.Create())
+        {
+            return string.Concat(sha.ComputeHash(publicKey).Take(8).Select(each => each.ToString("x2", System.Globalization.CultureInfo.InvariantCulture)));
+        }
     }
 
     /// <summary>One package as the list names it.</summary>
@@ -312,7 +436,7 @@ public static class AbyssPackageRestore
     /// One package put back, moved, or left as it is, as <paramref name="package"/> is listed;
     /// <paramref name="website"/> why the website did not give a version the registry has not, where it was asked.
     /// </summary>
-    private static void Bring(string game, string registry, Listed package, Outcome outcome, string? website)
+    private static void Bring(string game, string registry, Listed package, Outcome outcome, string? website, List<string> keys)
     {
         string folder = Path.Combine(game, "packages", package.Id);
         string manifest = Path.Combine(folder, "package.json");
@@ -327,7 +451,7 @@ public static class AbyssPackageRestore
                 return;
             }
 
-            string staging = Stage(game, archive);
+            string staging = Stage(game, archive, keys);
             if (Directory.Exists(folder))
             {
                 // A folder without its manifest - what a build left in one - written into, as it may be held open.
@@ -369,7 +493,7 @@ public static class AbyssPackageRestore
         }
 
         // Written over in place, file by file: a code editor may hold the folder itself open.
-        string next = Stage(game, archive);
+        string next = Stage(game, archive, keys);
         Replace(folder, next);
         Directory.Delete(next, true);
         outcome.Done.Add("moved " + package.Id + " from " + has + " to " + package.Version + ", as " + ListName + " lists it");
@@ -405,7 +529,8 @@ public static class AbyssPackageRestore
     /// <summary>
     /// The website a registry's missing versions are downloaded from, asked with an access token or as
     /// nobody: its resolve gives each version's link, signed for minutes, and the file comes straight
-    /// from where it is kept, checked against the size and SHA-256 the website said.
+    /// from where it is kept, checked against the size and SHA-256 the website said, and kept only where the
+    /// website signed it.
     /// </summary>
     public sealed class Website
     {
@@ -434,7 +559,7 @@ public static class AbyssPackageRestore
         /// Downloads each version the registry has not into it, checked, each one said in
         /// <paramref name="done"/>; why the website did not give one, by its id, for each it did not.
         /// </summary>
-        public Dictionary<string, string> Fetch(List<(string Id, string Version)> wanted, string registry, List<string> done)
+        public Dictionary<string, string> Fetch(List<(string Id, string Version)> wanted, string registry, List<string> done, List<string> keys)
         {
             var refused = new Dictionary<string, string>(StringComparer.Ordinal);
             string host = Origin.Host;
@@ -500,10 +625,10 @@ public static class AbyssPackageRestore
                             throw new FormatException("it gave no link to the file");
                         }
 
-                        Download(client, ticket, registry, id, version);
+                        Download(client, ticket, registry, id, version, keys);
                         done.Add("downloaded " + id + " " + version + " from " + host + " into the registry");
                     }
-                    catch (Exception failed) when (failed is HttpRequestException || failed is OperationCanceledException || failed is IOException || failed is UnauthorizedAccessException || failed is FormatException)
+                    catch (Exception failed) when (failed is HttpRequestException || failed is OperationCanceledException || failed is IOException || failed is UnauthorizedAccessException || failed is FormatException || failed is InvalidDataException)
                     {
                         refused[id] = id + " " + version + " could not be downloaded from " + host + " (" + failed.Message + ")";
                     }
@@ -522,7 +647,7 @@ public static class AbyssPackageRestore
         }
 
         /// <summary>One version's file, into the registry: written beside where it goes, checked, then moved there.</summary>
-        private static void Download(HttpClient client, Dictionary<string, object?> ticket, string registry, string id, string version)
+        private static void Download(HttpClient client, Dictionary<string, object?> ticket, string registry, string id, string version, List<string> keys)
         {
             string url = ticket.TryGetValue("url", out object? at) ? at as string ?? string.Empty : string.Empty;
             long size = ticket.TryGetValue("sizeBytes", out object? bytes) && bytes is double length ? (long)length : -1;
@@ -556,6 +681,22 @@ public static class AbyssPackageRestore
                 if (new FileInfo(partial).Length != size || !string.Equals(HashOf(partial), sha256, StringComparison.OrdinalIgnoreCase))
                 {
                     throw new IOException("it is not the file the website said: not downloaded whole");
+                }
+
+                // Kept only where the website signed it: the file comes from where files are kept, not from the website.
+                string? key;
+                bool trusted;
+                using (FileStream read = File.OpenRead(partial))
+                using (var zip = new ZipArchive(read, ZipArchiveMode.Read))
+                {
+                    ZipArchiveEntry files = zip.GetEntry(FilesName) ?? throw new InvalidDataException("it carries no " + FilesName);
+                    ZipArchiveEntry? signature = zip.GetEntry(SignatureName);
+                    key = SignedBy(BytesOf(files), signature != null ? BytesOf(signature) : null, keys, out trusted);
+                }
+
+                if (!trusted)
+                {
+                    throw new InvalidDataException(key == null ? "the website did not sign it" : "it is signed with a key this build does not trust (" + key + ")");
                 }
 
                 if (File.Exists(archive))
@@ -735,13 +876,17 @@ public static class AbyssPackageRestore
         }
     }
 
-    /// <summary>The archive written out beside the game's packages, in its obj, and checked against the hashes it carries; where.</summary>
-    private static string Stage(string game, string archive)
+    /// <summary>
+    /// The archive written out beside the game's packages, in its obj, and checked against the hashes it
+    /// carries and, where a trusted key signed it, its signature; where. The signature stays in the archive.
+    /// </summary>
+    private static string Stage(string game, string archive, List<string> keys)
     {
         string staging = Path.Combine(game, "obj", "restoring", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
         try
         {
+            byte[]? signature = null;
             using (FileStream read = File.OpenRead(archive))
             using (var zip = new ZipArchive(read, ZipArchiveMode.Read))
             {
@@ -749,6 +894,12 @@ public static class AbyssPackageRestore
                 {
                     if (entry.FullName.EndsWith("/", StringComparison.Ordinal))
                     {
+                        continue;
+                    }
+
+                    if (entry.FullName == SignatureName)
+                    {
+                        signature = BytesOf(entry);
                         continue;
                     }
 
@@ -773,6 +924,8 @@ public static class AbyssPackageRestore
                 throw new InvalidDataException("it carries no " + FilesName);
             }
 
+            // Checked against what was written out, so an entry the archive holds twice is checked as it was left.
+            SignedBy(File.ReadAllBytes(files), signature, keys, out _);
             Dictionary<string, string> hashes = HashesIn(File.ReadAllText(files));
             List<string> carried = Carried(staging);
             if (carried.Count != hashes.Count || carried.Any(path => !hashes.TryGetValue(path, out string? hash) || hash != HashOf(Path.Combine(staging, path))))
@@ -786,6 +939,17 @@ public static class AbyssPackageRestore
         {
             Directory.Delete(staging, true);
             throw;
+        }
+    }
+
+    /// <summary>An entry's bytes, whole.</summary>
+    private static byte[] BytesOf(ZipArchiveEntry entry)
+    {
+        using (Stream read = entry.Open())
+        using (var bytes = new MemoryStream())
+        {
+            read.CopyTo(bytes);
+            return bytes.ToArray();
         }
     }
 

@@ -6,6 +6,7 @@ using System.Text.Json;
 using Abyss.Core;
 using Abyss.Editor.ViewModels;
 using Abyss.Tooling;
+using Abyss.Tooling.Tests;
 
 namespace Abyss.Editor.ViewModels.Tests;
 
@@ -31,7 +32,7 @@ public sealed class StoreTests : IDisposable
 
     private string Game => Path.Combine(_root, "game");
 
-    private PackageRegistry Registry => new(Path.Combine(_root, "registry"));
+    private PackageRegistry Registry => new(Path.Combine(_root, "registry")) { Signers = TestSigning.Signers };
 
     public void Dispose()
     {
@@ -203,6 +204,60 @@ public sealed class StoreTests : IDisposable
         store.Get("1.3.0");
         Until(store, () => store.Getting is null);
         Assert.Equal("Acme Demo 1.3.0 was not got: acme.demo-1.3.0.abypackage was not downloaded whole: it is not the file the website said.", store.Note);
+        Assert.Null(Registry.Find("acme.demo"));
+        Assert.Empty(window.Installed);
+        Assert.Empty(Directory.EnumerateFiles(Path.Combine(_root, "downloads")));
+    }
+
+    /// <summary>
+    /// A file the website did not sign, or signed with a key the editor does not trust, is refused and not kept: it
+    /// comes from where files are kept, not from the website. One whose signature does not hold, too.
+    /// </summary>
+    [Fact]
+    public void AFileTheWebsiteDidNotSign_IsRefused_AndNothingIsInstalled()
+    {
+        Export(_website.Files, "acme.demo", "1.3.0");
+        _website.Listed = [Item("acme.demo", "Acme Demo", owned: true)];
+        PackagesViewModel window = Window();
+        StoreViewModel store = window.Store;
+        Pick(store, "acme.demo");
+
+        store.Get("1.3.0");
+        Until(store, () => store.Getting is null);
+        Assert.Equal("Acme Demo 1.3.0 was not got: The file the website gave for acme.demo 1.3.0 is not signed by the website.", store.Note);
+
+        using var other = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        TestSigning.Sign(_website.Files.ArchiveOf("acme.demo", "1.3.0"), other);
+        store.Get("1.3.0");
+        Until(store, () => store.Getting is null);
+        Assert.Equal($"Acme Demo 1.3.0 was not got: The file the website gave for acme.demo 1.3.0 is signed with a key this editor does not trust ({TestSigning.IdOf(other)}).", store.Note);
+
+        // Signed by the website, then its hashes changed: the signature does not hold.
+        string archive = _website.Files.ArchiveOf("acme.demo", "1.3.0");
+        TestSigning.Sign(archive);
+        using (var zip = System.IO.Compression.ZipFile.Open(archive, System.IO.Compression.ZipArchiveMode.Update))
+        {
+            using var write = new StreamWriter(zip.CreateEntry("README.md").Open());
+            write.Write("# added");
+        }
+
+        string files;
+        using (var zip = System.IO.Compression.ZipFile.Open(archive, System.IO.Compression.ZipArchiveMode.Update))
+        {
+            System.IO.Compression.ZipArchiveEntry listed = zip.GetEntry(PackageFiles.FileName)!;
+            using (var read = new StreamReader(listed.Open()))
+            {
+                files = read.ReadToEnd();
+            }
+
+            listed.Delete();
+            using var write = new StreamWriter(zip.CreateEntry(PackageFiles.FileName).Open());
+            write.Write(files.Replace("\"files\": {", "\"files\": {\n    \"README.md\": \"" + PackageFiles.HashOf(new MemoryStream(Encoding.UTF8.GetBytes("# added"))) + "\",", StringComparison.Ordinal));
+        }
+
+        store.Get("1.3.0");
+        Until(store, () => store.Getting is null);
+        Assert.Equal("Acme Demo 1.3.0 was not got: its signature is not abyss.test's: it was changed after it was signed", store.Note);
         Assert.Null(Registry.Find("acme.demo"));
         Assert.Empty(window.Installed);
         Assert.Empty(Directory.EnumerateFiles(Path.Combine(_root, "downloads")));
@@ -440,8 +495,12 @@ public sealed class StoreTests : IDisposable
         Until(store, () => store.Item?.Versions.Count > 0 || store.Item?.LatestVersion is null);
     }
 
-    /// <summary>A package the website has a version of: made, and exported into the website's registry.</summary>
-    private void Published(string id, string version, string fields = "") => Export(_website.Files, id, version, fields);
+    /// <summary>A package the website has a version of: made, exported into the website's registry, and signed as the website signs it.</summary>
+    private void Published(string id, string version, string fields = "")
+    {
+        Export(_website.Files, id, version, fields);
+        TestSigning.Sign(_website.Files.ArchiveOf(id, version));
+    }
 
     private void Export(PackageRegistry registry, string id, string version, string fields = "")
     {

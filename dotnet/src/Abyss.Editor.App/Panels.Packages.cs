@@ -30,6 +30,8 @@ internal sealed partial class Panels
 
     private const string UpdatePopup = "Update Package";
 
+    private const string UnsignedPopup = "Unsigned Package";
+
     private bool _preferencesOpen;
     private bool _preferencesFocus;
     private string? _preferencesProblem;
@@ -41,6 +43,7 @@ internal sealed partial class Panels
     private bool _openUpdate;
     private bool _packagesFocused;
     private bool _openNewPackage;
+    private bool _openUnsigned;
 
     /// <summary>What a file dialog chose, on its own thread, for the next frame: the registry's folder, and a package's file to add.</summary>
     private string? _chosenRegistry;
@@ -406,9 +409,9 @@ internal sealed partial class Panels
         PackagesShown = false;
         _packagePlaces.Clear();
         PackagesViewModel packages = _editor.Packages;
-        if (Interlocked.Exchange(ref _chosenArchive, null) is { } archive)
+        if (Interlocked.Exchange(ref _chosenArchive, null) is { } archive && !packages.Add(archive) && packages.Unsigned is not null)
         {
-            packages.Add(archive);
+            _openUnsigned = true;
         }
 
         if (!_packagesOpen)
@@ -550,6 +553,7 @@ internal sealed partial class Panels
             DrawRevertPopup(packages);
             DrawUpdatePopup(packages);
             DrawNewPackagePopup(packages);
+            DrawUnsignedPopup(packages);
         }
 
         ImGui.End();
@@ -1122,6 +1126,12 @@ internal sealed partial class Panels
                 Fact("Copyright", copyright);
             }
 
+            // Who signed the registry's archive of the version shown, where it has one.
+            if (packages.PickedSignature is { } signature)
+            {
+                Fact("Signature", signature.Said, signature.Warn);
+            }
+
             // What the game's copy has changed of what it was installed as, where it has.
             if (packages.PickedChanges is { Any: true } changes)
             {
@@ -1358,6 +1368,45 @@ internal sealed partial class Panels
         ImGui.SameLine();
         if (Buttons.Text("Cancel"))
         {
+            ImGui.CloseCurrentPopup();
+        }
+
+        ImGui.EndPopup();
+    }
+
+    /// <summary>Add from File's question for a file no key the editor trusts signed: Add Anyway, or Cancel.</summary>
+    private void DrawUnsignedPopup(PackagesViewModel packages)
+    {
+        if (_openUnsigned)
+        {
+            _openUnsigned = false;
+            ImGui.OpenPopup(UnsignedPopup);
+        }
+
+        if (!Dialogs.Begin(UnsignedPopup, ImGuiWindowFlags.AlwaysAutoResize))
+        {
+            return;
+        }
+
+        if (packages.Unsigned is not { } file)
+        {
+            ImGui.CloseCurrentPopup();
+            ImGui.EndPopup();
+            return;
+        }
+
+        ImGui.TextUnformatted($"Add {Path.GetFileName(file)} to the registry?");
+        Said(packages.UnsignedHasKey ? "It is signed with a key this editor does not trust." : "It is not signed by abyssengine.net.", WarningColor);
+        if (Buttons.Text("Add Anyway"))
+        {
+            packages.Add(file, anyway: true);
+            ImGui.CloseCurrentPopup();
+        }
+
+        ImGui.SameLine();
+        if (Buttons.Text("Cancel"))
+        {
+            packages.KeepOut();
             ImGui.CloseCurrentPopup();
         }
 

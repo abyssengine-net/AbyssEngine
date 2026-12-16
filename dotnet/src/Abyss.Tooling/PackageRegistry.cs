@@ -156,15 +156,17 @@ public sealed partial class PackageFiles
     }
 }
 
-/// <summary>What an archive of a package says it is: its manifest, and the hashes of the files it holds.</summary>
+/// <summary>What an archive of a package says it is: its manifest, the hashes of the files it holds, and who signed it.</summary>
 /// <param name="Manifest">What its manifest says.</param>
 /// <param name="Files">What it holds, each file's hash checked.</param>
-public sealed record PackageInArchive(PackageManifest Manifest, PackageFiles Files);
+/// <param name="Signature">Who signed it, checked.</param>
+public sealed record PackageInArchive(PackageManifest Manifest, PackageFiles Files, PackageSignature Signature);
 
 /// <summary>
 /// A package as one file, <c>acme.physics-1.2.0.abypackage</c>: a zip of what it carries
 /// (<see cref="PackageFiles"/>) and <see cref="PackageFiles.FileName"/>, every file's hash, which is
-/// what Export writes, the registry keeps and a store will send. Any zip tool opens it.
+/// what Export writes, the registry keeps and a store will send, the website's with
+/// <see cref="PackageSignature.FileName"/> added. Any zip tool opens it.
 /// </summary>
 public static class PackageArchive
 {
@@ -227,24 +229,36 @@ public static class PackageArchive
 
     /// <summary>
     /// What the archive <paramref name="archive"/> holds, every file checked against the hash it gives:
-    /// a manifest, a hash for each file and a file for each hash, each where a package keeps one.
+    /// a manifest, a hash for each file and a file for each hash, each where a package keeps one, no
+    /// path twice; and who signed it, a signature a trusted key does not verify refused.
     /// </summary>
-    /// <exception cref="FormatException">It is not an archive of a package, or a file differs from its hash, saying which.</exception>
-    public static PackageInArchive Read(string archive)
+    /// <param name="archive">The archive.</param>
+    /// <param name="signers">The keys trusted; <see cref="PackageSigner.Trusted"/> where none are given.</param>
+    /// <exception cref="FormatException">It is not an archive of a package, a file differs from its hash, or its signature is not what a trusted key signed, saying which.</exception>
+    public static PackageInArchive Read(string archive, IReadOnlyList<PackageSigner>? signers = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(archive);
         try
         {
             using ZipArchive zip = ZipFile.OpenRead(archive);
+
+            // A path twice would let what is checked differ from what is written out, the later written over the former.
+            if (zip.Entries.GroupBy(entry => entry.FullName, StringComparer.Ordinal).FirstOrDefault(named => named.Count() > 1) is { } twice)
+            {
+                throw new FormatException($"it holds {twice.Key} more than once");
+            }
+
             ZipArchiveEntry hashed = zip.GetEntry(PackageFiles.FileName) ?? throw new FormatException($"it holds no {PackageFiles.FileName}");
+            byte[] listed = PackageSignature.BytesOf(hashed);
+            PackageSignature signature = PackageSignature.Check(listed, zip.GetEntry(PackageSignature.FileName) is { } signed ? PackageSignature.BytesOf(signed) : null, signers ?? PackageSigner.Trusted);
             PackageFiles files;
-            using (var read = new StreamReader(hashed.Open()))
+            using (var read = new StreamReader(new MemoryStream(listed)))
             {
                 files = PackageFiles.Parse(read.ReadToEnd());
             }
 
             var held = new HashSet<string>(StringComparer.Ordinal);
-            foreach (ZipArchiveEntry entry in zip.Entries.Where(entry => entry.FullName != PackageFiles.FileName && !entry.FullName.EndsWith('/')))
+            foreach (ZipArchiveEntry entry in zip.Entries.Where(entry => entry.FullName is not (PackageFiles.FileName or PackageSignature.FileName) && !entry.FullName.EndsWith('/')))
             {
                 string path = entry.FullName;
                 if (!PackagePath.IsCarried(path))
@@ -273,7 +287,7 @@ public static class PackageArchive
 
             ZipArchiveEntry manifest = zip.GetEntry(PackageManifest.FileName) ?? throw new FormatException($"it holds no {PackageManifest.FileName}");
             using var text = new StreamReader(manifest.Open());
-            return new PackageInArchive(PackageManifest.Parse(text.ReadToEnd()), files);
+            return new PackageInArchive(PackageManifest.Parse(text.ReadToEnd()), files, signature);
         }
         catch (Exception refused) when (refused is InvalidDataException or IOException or UnauthorizedAccessException)
         {
@@ -283,15 +297,19 @@ public static class PackageArchive
 
     /// <summary>
     /// Writes what the archive holds into <paramref name="folder"/>, its hashes beside it as
-    /// <see cref="PackageFiles.FileName"/>, having checked them; what it held.
+    /// <see cref="PackageFiles.FileName"/>, having checked them; what it held. Its signature stays in
+    /// the archive: a game's copy is its own to change.
     /// </summary>
+    /// <param name="archive">The archive.</param>
+    /// <param name="folder">Where its files go.</param>
+    /// <param name="signers">The keys trusted; <see cref="PackageSigner.Trusted"/> where none are given.</param>
     /// <exception cref="FormatException">As <see cref="Read"/>.</exception>
-    public static PackageInArchive Extract(string archive, string folder)
+    public static PackageInArchive Extract(string archive, string folder, IReadOnlyList<PackageSigner>? signers = null)
     {
-        PackageInArchive read = Read(archive);
+        PackageInArchive read = Read(archive, signers);
         Directory.CreateDirectory(folder);
         using ZipArchive zip = ZipFile.OpenRead(archive);
-        foreach (ZipArchiveEntry entry in zip.Entries.Where(entry => !entry.FullName.EndsWith('/')))
+        foreach (ZipArchiveEntry entry in zip.Entries.Where(entry => entry.FullName != PackageSignature.FileName && !entry.FullName.EndsWith('/')))
         {
             string to = Path.Combine(folder, entry.FullName.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
@@ -349,6 +367,9 @@ public sealed partial class PackageRegistry
     /// <summary>Its folder, whole.</summary>
     public string Folder { get; }
 
+    /// <summary>The keys whose signatures it trusts, checking every archive it adds or installs from: <see cref="PackageSigner.Trusted"/> unless others are given.</summary>
+    public IReadOnlyList<PackageSigner> Signers { get; init; } = PackageSigner.Trusted;
+
     /// <summary>Where the registry keeps a version of a package.</summary>
     public string ArchiveOf(string id, string version) => Path.Combine(Folder, id, version + PackageArchive.Extension);
 
@@ -400,10 +421,12 @@ public sealed partial class PackageRegistry
     public RegisteredPackage? Find(string id) => Packages().FirstOrDefault(package => package.Id == id);
 
     /// <summary>
-    /// Copies the archive <paramref name="archive"/> into the registry, having checked it is one and
-    /// its files are as its hashes say; where it is now. One of a version the registry has already,
-    /// holding the same files, is where it was: an archive made again of the same files, elsewhere or
-    /// by another zip tool, is not the same bytes. One kept there that cannot be read is replaced.
+    /// Copies the archive <paramref name="archive"/> into the registry, having checked it is one, its
+    /// files are as its hashes say and its signature, where a trusted key made it, is that key's; where
+    /// it is now. One of a version the registry has already, holding the same files, is where it was:
+    /// an archive made again of the same files, elsewhere or by another zip tool, is not the same bytes;
+    /// unless only the one added is signed by a key it trusts, which then takes the kept one's place,
+    /// as one that cannot be read is replaced.
     /// </summary>
     /// <exception cref="FormatException">It is not a package's archive, saying why.</exception>
     /// <exception cref="InvalidOperationException">The registry has that version holding other files.</exception>
@@ -411,17 +434,20 @@ public sealed partial class PackageRegistry
     {
         ArgumentException.ThrowIfNullOrEmpty(archive);
 
-        PackageInArchive added = PackageArchive.Read(archive);
+        PackageInArchive added = PackageArchive.Read(archive, Signers);
         PackageManifest manifest = added.Manifest;
         string to = ArchiveOf(manifest.Id, manifest.Version);
         if (File.Exists(to) && Kept(to) is { } kept)
         {
-            if (Same(kept.Hashes, added.Files.Hashes))
+            if (!Same(kept.Files.Hashes, added.Files.Hashes))
+            {
+                throw new InvalidOperationException($"the registry has another {manifest.Id} {manifest.Version}; a version, once made, stays as it was made");
+            }
+
+            if (kept.Signature.IsTrusted || !added.Signature.IsTrusted)
             {
                 return to;
             }
-
-            throw new InvalidOperationException($"the registry has another {manifest.Id} {manifest.Version}; a version, once made, stays as it was made");
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(to)!);
@@ -430,12 +456,12 @@ public sealed partial class PackageRegistry
         return to;
     }
 
-    /// <summary>The files a version's archive in the registry holds, or null where it cannot be read, and is written over.</summary>
-    private static PackageFiles? Kept(string archive)
+    /// <summary>What a version's archive in the registry holds, or null where it cannot be read, and is written over.</summary>
+    private PackageInArchive? Kept(string archive)
     {
         try
         {
-            return PackageArchive.Read(archive).Files;
+            return PackageArchive.Read(archive, Signers);
         }
         catch (FormatException)
         {
@@ -461,7 +487,7 @@ public sealed partial class PackageRegistry
 
         PackageManifest manifest = ReadManifest(folder);
         string to = ArchiveOf(manifest.Id, manifest.Version);
-        if (File.Exists(to) && Kept(to) is { } kept && Same(kept.Hashes, PackageFiles.Of(folder).Hashes))
+        if (File.Exists(to) && Kept(to) is { } kept && Same(kept.Files.Hashes, PackageFiles.Of(folder).Hashes))
         {
             return (to, false);
         }
@@ -577,7 +603,7 @@ public sealed partial class PackageRegistry
 
             try
             {
-                PackageArchive.Extract(package.Archive, staging);
+                PackageArchive.Extract(package.Archive, staging, Signers);
             }
             catch (FormatException unread)
             {

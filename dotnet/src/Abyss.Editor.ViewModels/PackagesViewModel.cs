@@ -217,6 +217,7 @@ public sealed class PackagesViewModel
         {
             _picked = value;
             PickedChanges = ChangesOf(value);
+            PickedSignature = SignatureOf(value);
             if (value is not null)
             {
                 PickedOnline = null;
@@ -320,6 +321,7 @@ public sealed class PackagesViewModel
         }
 
         PickedChanges = ChangesOf(Picked);
+        PickedSignature = SignatureOf(Picked);
     }
 
     /// <summary>
@@ -330,6 +332,70 @@ public sealed class PackagesViewModel
     {
         Installed = [.. Installed.Select(row => row with { Changed = _project.Packages.FirstOrDefault(package => package.Manifest.Id == row.Id) is { } package && PackageFiles.ChangesOf(package.Folder)?.Any == true })];
         PickedChanges = ChangesOf(Picked);
+    }
+
+    /// <summary>
+    /// Who signed the registry's archive of the picked package at the version shown: the trusted key's name, the
+    /// editor where it carries that version itself, or nobody the editor trusts, said as a warning. Null where the
+    /// registry has no archive of that version. Read as it is picked, and again with <see cref="Refresh"/>.
+    /// </summary>
+    public (string Said, bool Warn)? PickedSignature { get; private set; }
+
+    /// <summary>
+    /// The folder the editor carries the engine's own packages in, each at the version it offered to the registry
+    /// as it started (<see cref="EnginePackages"/>): unsigned, as its native libraries are built on each machine.
+    /// </summary>
+    public string EnginePackagesFolder { get; set; } = Path.Combine(AppContext.BaseDirectory, EnginePackages.FolderName);
+
+    /// <summary>Who signed the registry's archive of the package <paramref name="id"/>, at the version shown; see <see cref="PickedSignature"/>.</summary>
+    private (string Said, bool Warn)? SignatureOf(string? id)
+    {
+        if (id is null || ManifestOf(id) is not { } manifest)
+        {
+            return null;
+        }
+
+        PackageRegistry registry = _registry();
+        string archive = registry.ArchiveOf(id, manifest.Version);
+        if (!File.Exists(archive))
+        {
+            return null;
+        }
+
+        try
+        {
+            PackageSignature signature = PackageSignature.Of(archive, registry.Signers);
+            if (signature.Signer is { } signer)
+            {
+                return (signer.Name, false);
+            }
+
+            if (id.StartsWith(PackageList.EnginePrefix, StringComparison.Ordinal) && Carries(id, manifest.Version))
+            {
+                return ("Comes with the editor", false);
+            }
+
+            return (signature.Key is null ? "None" : "Key not trusted", true);
+        }
+        catch (FormatException)
+        {
+            // Refused as it is installed from, saying why.
+            return ("Does not hold", true);
+        }
+    }
+
+    /// <summary>Whether the editor carries the engine's package <paramref name="id"/> at <paramref name="version"/>.</summary>
+    private bool Carries(string id, string version)
+    {
+        try
+        {
+            string folder = Path.Combine(EnginePackagesFolder, id);
+            return File.Exists(Path.Combine(folder, PackageManifest.FileName)) && PackageManifest.Read(folder).Version == version;
+        }
+        catch (Exception unread) when (unread is FormatException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     /// <summary>What the game's copy of the package <paramref name="id"/> has changed; null where it is not the game's, or keeps no original.</summary>
@@ -913,14 +979,35 @@ public sealed class PackagesViewModel
         return true;
     }
 
-    /// <summary>Adds a package's file to the registry, checked; said in <see cref="Note"/>, and the package picked.</summary>
-    public bool Add(string archive)
+    /// <summary>
+    /// A package's file given to <see cref="Add"/> that no key the registry trusts signed, waiting for the person to
+    /// add it anyway or not; null where none waits.
+    /// </summary>
+    public string? Unsigned { get; private set; }
+
+    /// <summary>Whether <see cref="Unsigned"/> is signed, by a key the registry does not trust; else it is not signed at all.</summary>
+    public bool UnsignedHasKey { get; private set; }
+
+    /// <summary>
+    /// Adds a package's file to the registry, checked; said in <see cref="Note"/>, and the package picked. One no
+    /// trusted key signed waits in <see cref="Unsigned"/> instead, to be added only <paramref name="anyway"/>.
+    /// </summary>
+    public bool Add(string archive, bool anyway = false)
     {
         ArgumentException.ThrowIfNullOrEmpty(archive);
+        Unsigned = null;
         try
         {
-            string kept = _registry().Add(archive);
-            PackageManifest manifest = PackageArchive.Read(kept).Manifest;
+            PackageRegistry registry = _registry();
+            if (!anyway && PackageSignature.Of(archive, registry.Signers) is { IsTrusted: false } signature)
+            {
+                Unsigned = archive;
+                UnsignedHasKey = signature.Key is not null;
+                return false;
+            }
+
+            string kept = registry.Add(archive);
+            PackageManifest manifest = PackageArchive.Read(kept, registry.Signers).Manifest;
             Say($"Added {manifest.Id} {manifest.Version} to the registry", refused: false);
             Picked = manifest.Id;
             Refresh();
@@ -932,6 +1019,9 @@ public sealed class PackagesViewModel
             return false;
         }
     }
+
+    /// <summary>Leaves <see cref="Unsigned"/> out of the registry.</summary>
+    public void KeepOut() => Unsigned = null;
 
     private void Say(string note, bool refused)
     {
