@@ -10,7 +10,8 @@
 //! pixels of the one shown (`record::cursor::x11`). Each is read once a cursor, and kept by the
 //! system's name for it ([`Cursors`]). On macOS, AppKit's picture of the cursor on the screen,
 //! drawn at the scale of the screen it is on (`record::cursor::mac`); macOS names no cursor, so it
-//! is read for each picture. Elsewhere none is read, and nothing is drawn.
+//! is read for each picture. Elsewhere none is read, and nothing is drawn. The three are named, not
+//! linked: each is built on its own system alone, where the others are no link.
 
 use std::sync::Arc;
 
