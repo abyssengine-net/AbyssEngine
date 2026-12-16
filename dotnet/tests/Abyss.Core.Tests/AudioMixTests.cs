@@ -643,7 +643,7 @@ public sealed class AudioMixTests : IDisposable
     /// <summary>A pack holding the build's settings and, unless there is none, a mix.</summary>
     private static void Packed(string path, string? mix)
     {
-        using PackWriter writer = PackWriter.Create(path, AssetGuid.Parse("00112233445566778899aabbccddeeff"));
+        using PackWriter writer = PackWriter.Create(path);
         writer.Add(AssetGuid.None, 0, PackEntryKind.Settings, BuildSettings.PathName, Encoding.UTF8.GetBytes(new BuildSettings().ToJson()));
         if (mix is not null)
         {

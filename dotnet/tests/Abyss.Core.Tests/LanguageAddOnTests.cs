@@ -180,7 +180,7 @@ public sealed class LanguageAddOnTests : IDisposable
     private string Packed(string name, params (string Language, AssetGuid[] Tables)[] languages)
     {
         string file = Path.Combine(_root, name);
-        using PackWriter writer = PackWriter.Create(file, new AssetGuid(Guid.NewGuid()));
+        using PackWriter writer = PackWriter.Create(file);
         uint part = 1000;
         foreach ((string language, AssetGuid[] tables) in languages)
         {

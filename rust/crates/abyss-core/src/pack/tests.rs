@@ -1,3 +1,4 @@
+use super::write::COPY_PIECE;
 use super::*;
 
 /// A folder of this test's own, gone when it is.
@@ -29,6 +30,11 @@ fn id(byte: u8) -> FileId {
 /// A pack of three: a run of zeroes that compresses, noise that does not, and a model's texture
 /// that needs its model.
 fn written(path: &Path) -> PackWritten {
+    written_with(path, Codec::Lz4)
+}
+
+/// The same pack, its entries compressed with `codec`.
+fn written_with(path: &Path, codec: Codec) -> PackWritten {
     let mut state = 0x9E37_79B9_7F4A_7C15u64;
     let noise: Vec<u8> = (0..4096)
         .map(|_| {
@@ -39,7 +45,7 @@ fn written(path: &Path) -> PackWritten {
         })
         .collect();
 
-    let mut writer = PackWriter::create(path, [7; 16]).unwrap();
+    let mut writer = PackWriter::create(path, codec).unwrap();
     writer.add(id(9), 0, EntryKind::Image, "textures/stone.png", &noise, &[]).unwrap();
     writer
         .add(id(3), 2, EntryKind::Image, "models/pyramid.gltf#Texture0", &[1, 2, 3], &[id(3)])
@@ -49,7 +55,7 @@ fn written(path: &Path) -> PackWritten {
 }
 
 /// What goes in comes back, found by its identity and part and by its path: compressed where that
-/// is smaller and kept as it is where it is not, sorted, with what it needs and the pack's identity.
+/// is smaller and kept as it is where it is not, sorted, with what it needs.
 #[test]
 fn what_goes_in_comes_back_by_identity_and_by_path() {
     let scratch = Scratch::new("back");
@@ -60,13 +66,11 @@ fn what_goes_in_comes_back_by_identity_and_by_path() {
     assert_eq!(made.entries, 3);
     assert_eq!(made.length, 4096 + 3 + 10_000);
     assert_eq!(made.stored, std::fs::metadata(&path).unwrap().len());
-    assert_eq!(pack.id(), [7; 16]);
 
     let mesh = pack.find(id(3), 0).unwrap();
     assert_eq!((mesh.kind, mesh.codec), (EntryKind::Mesh, Codec::Lz4));
     assert!(mesh.stored < 200, "ten thousand zeroes kept in {}", mesh.stored);
     assert_eq!(pack.read(mesh).unwrap(), vec![0; 10_000]);
-    assert_eq!(mesh.offset % ALIGN, 0);
 
     let stone = pack.named("textures/stone.png").unwrap();
     assert_eq!((stone.id, stone.part, stone.codec), (id(9), 0, Codec::Stored));
@@ -82,11 +86,121 @@ fn what_goes_in_comes_back_by_identity_and_by_path() {
     assert!(pack.named("textures/sand.png").is_none());
 }
 
+/// A pack written with Zstd holds the same and keeps less of what compresses; noise is kept as it
+/// is either way, and a pack written to compress nothing keeps everything so.
+#[test]
+fn a_pack_written_with_zstd_holds_the_same_in_less() {
+    let scratch = Scratch::new("zstd");
+    let (fast, small, none) =
+        (scratch.file("fast.abypack"), scratch.file(MAIN), scratch.file("none.abypack"));
+    written_with(&fast, Codec::Lz4);
+    let made = written_with(&small, Codec::Zstd);
+    written_with(&none, Codec::Stored);
+    let (fast, small, none) =
+        (Pack::open(&fast).unwrap(), Pack::open(&small).unwrap(), Pack::open(&none).unwrap());
+
+    assert_eq!(made.stored, std::fs::metadata(scratch.file(MAIN)).unwrap().len());
+    let mesh = small.find(id(3), 0).unwrap();
+    assert_eq!(mesh.codec, Codec::Zstd);
+    assert!(mesh.stored < fast.find(id(3), 0).unwrap().stored, "Zstd keeps zeroes in less");
+    assert_eq!(small.named("textures/stone.png").unwrap().codec, Codec::Stored);
+    assert!(none.entries().iter().all(|entry| entry.codec == Codec::Stored));
+
+    for entry in fast.entries() {
+        let (id, part) = (entry.id, entry.part);
+        let read = fast.read(entry).unwrap();
+        assert_eq!(small.read(small.find(id, part).unwrap()).unwrap(), read);
+        assert_eq!(none.read(none.find(id, part).unwrap()).unwrap(), read);
+    }
+
+    let unknown = PackWriter::create(&scratch.file("unknown.abypack"), Codec::Unknown(9));
+    assert!(
+        matches!(unknown, Err(AbyssError::InvalidPack(why)) if why.contains("9 is no codec")),
+        "a codec no pack is written with is refused"
+    );
+}
+
+/// Each byte is where the module's docs say: the header, the entries one after another from byte
+/// 32, each row of the table, the dependencies and the names after it, and nothing more.
+#[test]
+fn every_byte_is_where_the_layout_says() {
+    let scratch = Scratch::new("layout");
+    let path = scratch.file(MAIN);
+    let mut writer = PackWriter::create(&path, Codec::Stored).unwrap();
+    writer.add(id(2), 7, EntryKind::Scene, "scenes/b.scene", b"BBBB", &[id(1), id(4)]).unwrap();
+    writer.add(id(1), 0, EntryKind::Material, "materials/a.mat", b"AAA", &[]).unwrap();
+    writer.finish().unwrap();
+    let bytes = std::fs::read(&path).unwrap();
+    let u16_at = |at: usize| u16::from_le_bytes(bytes[at..at + 2].try_into().unwrap());
+    let u32_at = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
+    let u64_at = |at: usize| u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap());
+
+    assert_eq!(&bytes[0..8], b"ABYPACK\0");
+    assert_eq!((u32_at(8), u32_at(12), u32_at(16)), (VERSION, 2, 2));
+    let names = "materials/a.matscenes/b.scene";
+    assert_eq!((u32_at(20) as usize, u64_at(24)), (names.len(), 32 + 4 + 3));
+    assert_eq!(&bytes[32..39], b"BBBBAAA", "as they were added, nothing between");
+
+    // Sorted by identity: the material first.
+    let (a, b) = (39, 39 + 76);
+    assert_eq!(&bytes[a..a + 16], &[1; 16]);
+    assert_eq!((u32_at(a + 16), bytes[a + 20], bytes[a + 21]), (0, EntryKind::Material as u8, 0));
+    assert_eq!((u16_at(a + 22), u32_at(a + 24), u32_at(a + 28), u32_at(a + 32)), (15, 0, 0, 0));
+    assert_eq!((u64_at(a + 36), u64_at(a + 44), u64_at(a + 52)), (36, 3, 3));
+    assert_eq!(&bytes[a + 60..a + 76], &blake3::hash(b"AAA").as_bytes()[..16]);
+
+    assert_eq!(&bytes[b..b + 16], &[2; 16]);
+    assert_eq!((u32_at(b + 16), bytes[b + 20], bytes[b + 21]), (7, EntryKind::Scene as u8, 0));
+    assert_eq!((u16_at(b + 22), u32_at(b + 24), u32_at(b + 28), u32_at(b + 32)), (14, 15, 0, 2));
+    assert_eq!((u64_at(b + 36), u64_at(b + 44), u64_at(b + 52)), (32, 4, 4));
+
+    let needed = b + 76;
+    assert_eq!(&bytes[needed..needed + 16], &[1; 16]);
+    assert_eq!(&bytes[needed + 16..needed + 32], &[4; 16]);
+    assert_eq!(&bytes[needed + 32..], names.as_bytes(), "the names, and the end");
+
+    let pack = Pack::open(&path).unwrap();
+    assert_eq!(pack.named("scenes/b.scene").unwrap().dependencies, vec![id(1), id(4)]);
+}
+
+/// An entry of a kind this build does not know is left out, and the rest read; one kept by a codec
+/// it does not know is there, and refused as it is read.
+#[test]
+fn an_unknown_kind_is_left_out_and_an_unknown_codec_refused_as_read() {
+    let scratch = Scratch::new("unknown");
+    let path = scratch.file(MAIN);
+    written(&path);
+    let bytes = std::fs::read(&path).unwrap();
+    let table = u64::from_le_bytes(bytes[24..32].try_into().unwrap()) as usize;
+    // Sorted by identity and part, the pyramid's mesh is the first row, its texture the second.
+    let (mesh, texture) = (table, table + 76);
+
+    let mut later = bytes.clone();
+    later[mesh + 20] = 200;
+    later[texture + 21] = 9;
+    let changed = scratch.file("later.abypack");
+    std::fs::write(&changed, &later).unwrap();
+
+    let pack = Pack::open(&changed).unwrap();
+    assert!(pack.find(id(3), 0).is_none(), "the mesh of a kind not known is left out");
+    assert!(pack.named("models/pyramid.gltf").is_none());
+    let stone = pack.named("textures/stone.png").unwrap();
+    assert_eq!(pack.read(stone).unwrap().len(), 4096);
+
+    let texture = pack.named("models/pyramid.gltf#Texture0").unwrap();
+    assert_eq!(texture.codec, Codec::Unknown(9));
+    let read = pack.read(texture);
+    assert!(
+        matches!(read, Err(AbyssError::InvalidPack(why)) if why.contains("codec 9")),
+        "refused as it is read"
+    );
+}
+
 /// One identity and part is one entry: a second is refused.
 #[test]
 fn an_entry_added_twice_is_refused() {
     let scratch = Scratch::new("twice");
-    let mut writer = PackWriter::create(&scratch.file(MAIN), [0; 16]).unwrap();
+    let mut writer = PackWriter::create(&scratch.file(MAIN), Codec::Lz4).unwrap();
     writer.add(id(1), 0, EntryKind::Scene, "scenes/orbit.scene", &[1], &[]).unwrap();
 
     let again = writer.add(id(1), 0, EntryKind::Scene, "scenes/orbit.scene", &[2], &[]);
@@ -104,7 +218,7 @@ fn a_file_added_as_it_is_is_read_where_it_is() {
     let bytes: Vec<u8> = (0..COPY_PIECE * 2 + 1000).map(|at| (at / 7) as u8).collect();
     std::fs::write(&source, &bytes).unwrap();
     let path = scratch.file(MAIN);
-    let mut writer = PackWriter::create(&path, [5; 16]).unwrap();
+    let mut writer = PackWriter::create(&path, Codec::Lz4).unwrap();
     writer.add(id(1), 0, EntryKind::Scene, "scenes/first.scene", &[1, 2, 3], &[]).unwrap();
     writer.add_file(id(2), 0, EntryKind::Video, "videos/movie.mp4", &source, &[]).unwrap();
     let again = writer.add_file(id(2), 0, EntryKind::Video, "videos/movie.mp4", &source, &[]);
@@ -118,8 +232,8 @@ fn a_file_added_as_it_is_is_read_where_it_is() {
     let pack = Arc::new(Pack::open(&path).unwrap());
     let video = pack.named("videos/movie.mp4").unwrap().clone();
     assert_eq!(
-        (video.codec, video.length, video.offset % ALIGN),
-        (Codec::Stored, bytes.len() as u64, 0)
+        (video.codec, video.length, video.offset),
+        (Codec::Stored, bytes.len() as u64, 32 + 3)
     );
     assert_eq!(pack.read(&video).unwrap(), bytes);
     assert!(pack.video_window(pack.named("scenes/first.scene").unwrap()).is_none());
@@ -143,7 +257,7 @@ fn a_pack_mounted_over_another_answers_first() {
     written(&scratch.file(MAIN));
 
     let patch = scratch.file("patch.abypack");
-    let mut writer = PackWriter::create(&patch, [8; 16]).unwrap();
+    let mut writer = PackWriter::create(&patch, Codec::Lz4).unwrap();
     writer.add(id(9), 0, EntryKind::Image, "textures/stone.png", &[4, 5], &[]).unwrap();
     writer.finish().unwrap();
 
@@ -153,9 +267,9 @@ fn a_pack_mounted_over_another_answers_first() {
     packs.mount(Pack::open(&patch).unwrap());
 
     let (pack, stone) = packs.find(id(9), 0).unwrap();
-    assert_eq!((pack.id(), pack.read(stone).unwrap()), ([8; 16], vec![4, 5]));
-    assert_eq!(packs.named("textures/stone.png").unwrap().0.id(), [8; 16]);
-    assert_eq!(packs.named("models/pyramid.gltf").unwrap().0.id(), [7; 16]);
+    assert_eq!((pack.path(), pack.read(stone).unwrap()), (patch.as_path(), vec![4, 5]));
+    assert_eq!(packs.named("textures/stone.png").unwrap().0.path(), patch);
+    assert_eq!(packs.named("models/pyramid.gltf").unwrap().0.path(), scratch.file(MAIN));
 
     // Read by its path, as what it is and as nothing else.
     assert_eq!(packs.read("textures/stone.png", EntryKind::Image).unwrap(), Some(vec![4, 5]));
@@ -163,42 +277,52 @@ fn a_pack_mounted_over_another_answers_first() {
     assert_eq!(packs.read("textures/sand.png", EntryKind::Image).unwrap(), None);
 }
 
-/// An image entry gives back every setting it was imported with and its KTX2 after them; a
-/// variant its switches and its SPIR-V after them; and one cut short is refused.
+/// An image entry gives back the five settings it is read with, a byte each, and its KTX2 after
+/// them, and nothing of what shaped the KTX2 as it was imported; a clip its load type in a byte; a
+/// variant its GPU and switches in three bytes and theirs, and its SPIR-V after them. One cut short
+/// is refused, and so is a setting no byte holds.
 #[test]
 fn an_image_keeps_its_settings_and_a_variant_its_switches() {
     let settings = ImportSettings {
         axes: 1,
         color: 2,
         filter: 3,
-        wrap: 4,
-        mipmaps: 5,
-        mip_filter: 6,
-        max_size: 7,
-        aniso: 8,
-        texture_type: 9,
-        compression: 10,
-        scale: 11,
-        index_format: 12,
-        normals: 13,
-        smoothing_angle: 14,
-        tangents: 15,
-        preserve_hierarchy: 16,
-        blend_shapes: 0,
-        blend_shape_normals: 0,
-        cast_shadows: 0,
-        receive_shadows: 0,
-        import_cameras: 0,
-        shape: 0,
-        columns: 0,
-        rows: 0,
+        wrap: 1,
+        mipmaps: 2,
+        mip_filter: 2,
+        max_size: 512,
+        aniso: 16,
+        texture_type: 4,
+        compression: 3,
+        ..ImportSettings::NOTHING_SAID
     };
-    let image = image_entry(settings, &[0xAB, 0xCD]);
-    assert_eq!(image.len(), IMAGE_SETTINGS + 2);
-    assert_eq!(image_of("textures/stone.png", &image).unwrap(), (settings, &[0xAB, 0xCD][..]));
+    let image = image_entry(settings, &[0xAB, 0xCD]).unwrap();
+    assert_eq!(image, [2, 4, 3, 1, 16, 0xAB, 0xCD]);
+    let read = ImportSettings {
+        color: 2,
+        texture_type: 4,
+        filter: 3,
+        wrap: 1,
+        aniso: 16,
+        ..ImportSettings::NOTHING_SAID
+    };
+    assert_eq!(image_of("textures/stone.png", &image).unwrap(), (read, &[0xAB, 0xCD][..]));
     assert!(image_of("textures/stone.png", &image[..IMAGE_SETTINGS - 1]).is_err());
+    let wide = ImportSettings { aniso: 256, ..settings };
+    assert!(
+        matches!(image_entry(wide, &[]), Err(AbyssError::InvalidPack(why)) if why.contains("anisotropy"))
+    );
 
-    let variant = variant_entry(Target::WebGl2, "MATERIAL_BIND_GROUP=3u WARM", &[1, 2, 3, 4]);
+    let streamed =
+        crate::audio::AudioSettings::with_load_type(crate::audio::AudioLoadType::Streaming);
+    let clip = audio_entry(streamed, b"RIFF").unwrap();
+    assert_eq!(clip, [streamed.load_type as u8, b'R', b'I', b'F', b'F']);
+    assert_eq!(audio_of("sounds/rain.wav", &clip).unwrap(), (streamed, &b"RIFF"[..]));
+    assert!(audio_of("sounds/rain.wav", &[]).is_err());
+
+    let variant =
+        variant_entry(Target::WebGl2, "MATERIAL_BIND_GROUP=3u WARM", &[1, 2, 3, 4]).unwrap();
+    assert_eq!(&variant[..3], &[Target::WebGl2 as u8, 27, 0]);
     assert_eq!(
         variant_of("shaders/glow.wgsl#1", &variant).unwrap(),
         (Target::WebGl2, "MATERIAL_BIND_GROUP=3u WARM", &[1, 2, 3, 4][..])
@@ -207,6 +331,7 @@ fn an_image_keeps_its_settings_and_a_variant_its_switches() {
     let mut nowhere = variant.clone();
     nowhere[0] = 9;
     assert!(variant_of("shaders/glow.wgsl#1", &nowhere).is_err(), "no GPU the engine has");
+    assert!(variant_entry(Target::Native, &"X".repeat(65_536), &[]).is_err());
 }
 
 /// What is not a pack this build reads is refused, saying why: another file, another version, one
@@ -217,7 +342,7 @@ fn an_image_keeps_its_settings_and_a_variant_its_switches() {
 fn an_alias_names_the_entry_it_stands_for() {
     let scratch = Scratch::new("alias");
     let path = scratch.file(MAIN);
-    let mut writer = PackWriter::create(&path, [0; 16]).unwrap();
+    let mut writer = PackWriter::create(&path, Codec::Lz4).unwrap();
     writer.add(id(1), 0, EntryKind::Alias, "art/hero.ase", b"art/hero.ase#Idle", &[]).unwrap();
     writer.add(id(1), 1, EntryKind::Image, "art/hero.ase#Idle", b"idle", &[]).unwrap();
     writer.add(id(1), 2, EntryKind::Image, "art/hero.ase#Run", b"run", &[]).unwrap();
@@ -274,16 +399,27 @@ fn what_is_not_a_pack_is_refused() {
     other[5] = b'X';
     assert!(refused(&other).contains("ABYPACK"));
 
-    // Fewer names than entries.
-    let mut fewer = bytes.clone();
-    fewer[36..40].copy_from_slice(&2u32.to_le_bytes());
-    assert!(refused(&fewer).contains("a different number of entries"));
+    // More names than the file holds.
+    let mut longer = bytes.clone();
+    longer[20..24].copy_from_slice(&u32::MAX.to_le_bytes());
+    assert!(refused(&longer).contains("runs past its end"));
 
-    // The first entry's bytes said to start at the file's end.
-    let table = u64::from_le_bytes(bytes[16..24].try_into().unwrap()) as usize;
+    // The first entry's bytes said to start where the table does.
+    let table = u64::from_le_bytes(bytes[24..32].try_into().unwrap());
     let mut outside = bytes.clone();
-    outside[table + 32..table + 40].copy_from_slice(&(bytes.len() as u64).to_le_bytes());
+    let row = table as usize;
+    outside[row + 36..row + 44].copy_from_slice(&table.to_le_bytes());
     assert!(refused(&outside).contains("bytes are not inside it"));
+
+    // The first entry said to need more dependencies than there are.
+    let mut needy = bytes.clone();
+    needy[row + 32..row + 36].copy_from_slice(&5u32.to_le_bytes());
+    assert!(refused(&needy).contains("dependencies it does not list"));
+
+    // The first entry's name said to run past the names.
+    let mut unnamed = bytes.clone();
+    unnamed[row + 22..row + 24].copy_from_slice(&u16::MAX.to_le_bytes());
+    assert!(refused(&unnamed).contains("name is not inside it"));
 
     // The stone's first byte, which is kept as it is.
     let pack = Pack::open(&path).unwrap();
@@ -369,7 +505,7 @@ fn a_pack_in_an_archive_is_read_where_it_lies() {
     let inside = |name: &str| PathBuf::from(format!("{}{IN_ARCHIVE}{name}", archive.display()));
     let opened = Pack::open(&inside("assets/game.abypack")).unwrap();
     let own = Pack::open(&scratch.file(MAIN)).unwrap();
-    assert_eq!(opened.id(), own.id());
+    assert_eq!(opened.entries(), own.entries());
     let stone = own.find(id(9), 0).unwrap();
     let archived_stone = opened.find(id(9), 0).unwrap();
     assert_eq!(opened.read(archived_stone).unwrap(), own.read(stone).unwrap());

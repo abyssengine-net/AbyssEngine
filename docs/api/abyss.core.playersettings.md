@@ -284,7 +284,7 @@ Whether a build writes `THIRD-PARTY-NOTICES.txt` beside the executable: the lice
 public BuildOptimization Optimize { get; set; }
 ```
 
-What its executable is compiled for; Speed unless a game says otherwise.
+What its executable is compiled and its packs compressed for; Speed unless a game says otherwise.
 
 ### CultureData
 

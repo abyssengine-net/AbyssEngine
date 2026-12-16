@@ -276,7 +276,7 @@ public sealed class UiDocumentTests : IDisposable
         AssetGuid menuId = world.SceneLoader.Database!.IdOf(MenuPath);
         string pack = Path.Combine(_root, Pack.Main);
         using (World packing = World.Create())
-        using (PackWriter writer = PackWriter.Create(pack, new AssetGuid(Guid.NewGuid())))
+        using (PackWriter writer = PackWriter.Create(pack))
         {
             packing.Transform();
             using var image = new MemoryStream();

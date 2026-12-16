@@ -102,7 +102,7 @@ fn an_importers_mesh_is_read_from_a_pack_by_its_name_and_its_file() {
     written(&root.join("rock.abymesh"), "Rock", 3);
     written(&root.join("pebble.abymesh"), "Pebble", 2);
     let path = root.join(MAIN);
-    let mut writer = PackWriter::create(&path, [8; 16]).unwrap();
+    let mut writer = PackWriter::create(&path, crate::pack::Codec::Lz4).unwrap();
     let rock = std::fs::read(root.join("rock.abymesh")).unwrap();
     let pebble = std::fs::read(root.join("pebble.abymesh")).unwrap();
     writer.add(FileId([1; 16]), 0, EntryKind::Mesh, "rocks.vox#Rock", &rock, &[]).unwrap();
@@ -225,7 +225,7 @@ fn an_importers_clip_is_read_from_a_pack_by_its_name_and_its_file() {
     let packed = editor.pack_clip_file("hero.ase#Walk").unwrap();
 
     let path = root.join(MAIN);
-    let mut writer = PackWriter::create(&path, [9; 16]).unwrap();
+    let mut writer = PackWriter::create(&path, crate::pack::Codec::Lz4).unwrap();
     writer
         .add(FileId([1; 16]), 0, EntryKind::AnimationClip, "hero.ase#Walk", &packed, &[])
         .unwrap();

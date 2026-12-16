@@ -168,13 +168,20 @@ fn a_built_games_sheet_images_are_read_out_of_its_pack() {
     let built = project("built");
     let assets = built.join("assets");
     let pack = built.join("game.abypack");
-    let mut writer = PackWriter::create(&pack, [5; 16]).unwrap();
+    let mut writer = PackWriter::create(&pack, crate::pack::Codec::Lz4).unwrap();
     for (at, path) in [(1u8, "ui/panel.png"), (2, "ui/flag.png"), (3, "ui/flag-ru.png")] {
         let artifact = built.join(format!("{at}.ktx2"));
         crate::texture::import(&assets.join(path), &settings(), &artifact).unwrap();
         let ktx2 = std::fs::read(&artifact).unwrap();
         writer
-            .add(FileId([at; 16]), 0, EntryKind::Image, path, &image_entry(settings(), &ktx2), &[])
+            .add(
+                FileId([at; 16]),
+                0,
+                EntryKind::Image,
+                path,
+                &image_entry(settings(), &ktx2).unwrap(),
+                &[],
+            )
             .unwrap();
     }
     writer

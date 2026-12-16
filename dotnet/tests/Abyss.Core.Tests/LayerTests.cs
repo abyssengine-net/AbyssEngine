@@ -225,7 +225,7 @@ public sealed class LayerTests : IDisposable
 
     private static void Packed(string path, string layers)
     {
-        using PackWriter writer = PackWriter.Create(path, AssetGuid.Parse("00112233445566778899aabbccddeeff"));
+        using PackWriter writer = PackWriter.Create(path);
         writer.Add(AssetGuid.None, 0, PackEntryKind.Settings, BuildSettings.PathName, Encoding.UTF8.GetBytes(new BuildSettings().ToJson()));
         writer.Add(AssetGuid.None, 8, PackEntryKind.Settings, LayerSettings.PathName, Encoding.UTF8.GetBytes(layers));
         writer.Finish();

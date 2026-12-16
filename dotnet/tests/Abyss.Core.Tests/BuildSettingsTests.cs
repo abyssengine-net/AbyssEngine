@@ -528,7 +528,7 @@ public sealed class BuildSettingsTests : IDisposable
     /// <summary>A pack holding a scene and, unless there are none, the settings of the build it was made for.</summary>
     private static void Packed(string path, BuildSettings? settings)
     {
-        using PackWriter writer = PackWriter.Create(path, AssetGuid.Parse("00112233445566778899aabbccddeeff"));
+        using PackWriter writer = PackWriter.Create(path);
         writer.Add(Level, 0, PackEntryKind.Scene, "scenes/level.scene", [1, 2, 3]);
         if (settings is not null)
         {

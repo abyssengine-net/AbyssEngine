@@ -123,7 +123,7 @@ See [Build and run your game](../getting-started/build.md).
 
 ### Add-ons
 
-An add-on group's pack doesn't ship with the game. The build writes it into a folder beside the game's, such as `builds/win64-addons`, with a list of the add-ons. Upload that folder as it is to your host.
+An add-on group's pack doesn't ship with the game. The build writes it into a folder beside the game's, such as `builds/win64-addons`, with a list of the add-ons. Add-ons are always compressed for size, as players download them. Upload that folder as it is to your host.
 
 When the game starts, it attaches the listed add-ons it finds in `addons` in the player's folder, where downloads go, and in `addons` beside the main pack, where a store installs DLC. To attach a pack later, call `flow.Packs.Attach(file)` from a flow.
 

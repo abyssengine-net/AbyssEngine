@@ -273,7 +273,7 @@ public sealed class DataAssetTests : IDisposable
         byte[] bytes = DataAssetFile.Read(kind, """{"abyssAsset": 1, "type": "Abyss.Core.Tests.TestItem", "fields": {"Name": "Shield", "Price": 55}}""", "shield.asset").Bytes;
 
         string pack = Path.Combine(_root, "game.abypack");
-        using (PackWriter writer = PackWriter.Create(pack, AssetGuid.Parse("00112233445566778899aabbccddeeff")))
+        using (PackWriter writer = PackWriter.Create(pack))
         {
             writer.Add(AssetGuid.None, 0, PackEntryKind.Settings, BuildSettings.PathName, Encoding.UTF8.GetBytes(new BuildSettings().ToJson()));
             writer.Add(AssetGuid.None, 2, PackEntryKind.Catalog, "catalog", Encoding.UTF8.GetBytes($$"""{"abyssCatalog": 1, "assets": [{"path": "items/shield.asset", "id": "{{id:N}}"}]}"""));

@@ -143,7 +143,7 @@ public sealed class BakingTests : IDisposable
     {
         string pack = Path.Combine(_root, Pack.Main);
         AssetGuid model = AssetGuid.Parse("b612f1ee9f5e49a0b04e2e28e9f37485");
-        using (PackWriter writer = PackWriter.Create(pack, AssetGuid.Parse("00112233445566778899aabbccddeeff")))
+        using (PackWriter writer = PackWriter.Create(pack))
         {
             writer.Add(model, 0, PackEntryKind.Mesh, Pyramid, File.ReadAllBytes(Artifact));
             writer.Add(model, 1, PackEntryKind.Baked, Pyramid + Pack.ModelBakedLabel + Counting, BakedModel.Write([("Mesh0/Primitive0", [9, 8, 7])]));

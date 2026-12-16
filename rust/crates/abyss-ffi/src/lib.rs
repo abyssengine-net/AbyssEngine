@@ -57,6 +57,7 @@ use core::slice;
 use std::cell::{Cell, RefCell};
 use std::panic;
 
+#[cfg(feature = "editor")]
 use abyss_core::asset::index::FileId;
 use abyss_core::layout::DeclaredField;
 use abyss_core::native::{self, NativeColumn, NativeContext};
@@ -230,8 +231,10 @@ pub struct AbyssPackHandle {
 }
 
 /// Opaque pack writer handle. Created by [`abyss_pack_writer_create`], made whole by
-/// [`abyss_pack_writer_finish`] and released by [`abyss_pack_writer_destroy`].
+/// [`abyss_pack_writer_finish`] and released by [`abyss_pack_writer_destroy`]. Only the editor
+/// writes a pack: a game's executable makes none, and holds nothing in it.
 pub struct AbyssPackWriterHandle {
+    #[cfg(feature = "editor")]
     writer: Option<abyss_core::pack::PackWriter>,
 }
 

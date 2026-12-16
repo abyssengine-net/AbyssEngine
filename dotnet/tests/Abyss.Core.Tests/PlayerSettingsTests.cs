@@ -566,7 +566,7 @@ public sealed class PlayerSettingsTests : IDisposable
     /// <summary>A pack holding a scene, the build's settings and, unless there is none, Player.</summary>
     private static void Packed(string path, BuildSettings settings, PlayerSettings? player)
     {
-        using PackWriter writer = PackWriter.Create(path, AssetGuid.Parse("00112233445566778899aabbccddeeff"));
+        using PackWriter writer = PackWriter.Create(path);
         writer.Add(Logo, 0, PackEntryKind.Scene, "scenes/level.scene", [1, 2, 3]);
         writer.Add(AssetGuid.None, 0, PackEntryKind.Settings, BuildSettings.PathName, Encoding.UTF8.GetBytes(settings.ToJson()));
         if (player is not null)

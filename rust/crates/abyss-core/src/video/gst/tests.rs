@@ -205,7 +205,7 @@ fn a_packed_video_decodes_from_where_it_is_in_its_pack() {
     let path = scratch.0.join("packed.mp4");
     write(&path);
     let packed = scratch.0.join("game.abypack");
-    let mut writer = PackWriter::create(&packed, [7; 16]).unwrap();
+    let mut writer = PackWriter::create(&packed, crate::pack::Codec::Lz4).unwrap();
     writer
         .add(FileId([1; 16]), 0, EntryKind::Scene, "scenes/first.scene", &[1, 2, 3], &[])
         .unwrap();

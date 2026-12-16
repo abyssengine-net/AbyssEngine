@@ -97,7 +97,7 @@ public sealed class PackTests : IDisposable
         SceneImage.Write(Ready(Path.Combine(_root, "writer")), Scene(), PrefabSource.None, image);
 
         string path = Path.Combine(_root, Pack.Main);
-        using PackWriter writer = PackWriter.Create(path, AssetGuid.Parse("00112233445566778899aabbccddeeff"));
+        using PackWriter writer = PackWriter.Create(path);
         writer.AddImage(Stone, 0, "textures/stone.png", Settings, File.ReadAllBytes(Path.Combine(cache, "stone.ktx2")));
         writer.Add(Shape, 0, PackEntryKind.Mesh, "models/pyramid.gltf", File.ReadAllBytes(Path.Combine(cache, "pyramid.abymesh")));
         writer.Add(Level, 0, PackEntryKind.Scene, "scenes/level.scene", image.ToArray(), [Stone, Shape]);
@@ -112,7 +112,7 @@ public sealed class PackTests : IDisposable
         string path = Path.Combine(_root, Pack.Main);
         byte[] bytes = [.. Enumerable.Range(0, 5000).Select(at => (byte)(at % 7))];
 
-        using (PackWriter writer = PackWriter.Create(path, Level))
+        using (PackWriter writer = PackWriter.Create(path))
         {
             writer.Add(Level, 0, PackEntryKind.Scene, "scenes/level.scene", bytes);
             PackWritten made = writer.Finish();
@@ -128,6 +128,30 @@ public sealed class PackTests : IDisposable
         Assert.Equal(bytes, await Task.Run(() => pack.Read("scenes/level.scene")));
     }
 
+    /// <summary>A pack written with each codec reads back the same, Zstd's the smallest and nothing compressed the largest.</summary>
+    [Fact]
+    public void EachCodecReadsBackTheSame()
+    {
+        byte[] bytes = [.. Enumerable.Range(0, 20_000).Select(at => (byte)(at * at % 251))];
+        var stored = new Dictionary<PackCodec, long>();
+        foreach (PackCodec codec in (ReadOnlySpan<PackCodec>)[PackCodec.None, PackCodec.Lz4, PackCodec.Zstd])
+        {
+            string path = Path.Combine(_root, $"{codec}.abypack");
+            using (PackWriter writer = PackWriter.Create(path, codec))
+            {
+                writer.Add(Level, 0, PackEntryKind.Scene, "scenes/level.scene", bytes);
+                stored[codec] = writer.Finish().Stored;
+            }
+
+            using Pack pack = Pack.Open(path);
+            Assert.Equal(bytes, pack.Read("scenes/level.scene"));
+        }
+
+        Assert.True(stored[PackCodec.Zstd] < stored[PackCodec.Lz4], $"Zstd {stored[PackCodec.Zstd]}, LZ4 {stored[PackCodec.Lz4]}");
+        Assert.True(stored[PackCodec.Lz4] < stored[PackCodec.None], $"LZ4 {stored[PackCodec.Lz4]}, none {stored[PackCodec.None]}");
+        Assert.Throws<AbyssException>(() => PackWriter.Create(Path.Combine(_root, "other.abypack"), (PackCodec)7));
+    }
+
     /// <summary>
     /// Of two packs mounted holding the same path, the one mounted last answers; what only the first
     /// holds is still found in it.
@@ -137,14 +161,14 @@ public sealed class PackTests : IDisposable
     {
         string first = Path.Combine(_root, "first.abypack");
         string second = Path.Combine(_root, "second.abypack");
-        using (PackWriter writer = PackWriter.Create(first, Stone))
+        using (PackWriter writer = PackWriter.Create(first))
         {
             writer.Add(Level, 0, PackEntryKind.Scene, "scenes/level.scene", [1, 2, 3]);
             writer.Add(Stone, 0, PackEntryKind.Scene, "scenes/stone.scene", [4]);
             writer.Finish();
         }
 
-        using (PackWriter writer = PackWriter.Create(second, Shape))
+        using (PackWriter writer = PackWriter.Create(second))
         {
             writer.Add(Level, 0, PackEntryKind.Scene, "scenes/level.scene", [5, 6]);
             writer.Finish();
@@ -231,7 +255,7 @@ public sealed class PackTests : IDisposable
         using var image = new MemoryStream();
         SceneImage.Write(Ready(Path.Combine(_root, "writer")), document, PrefabSource.None, image);
         string path = Path.Combine(_root, Pack.Main);
-        using (PackWriter writer = PackWriter.Create(path, Level))
+        using (PackWriter writer = PackWriter.Create(path))
         {
             writer.Add(Level, 0, PackEntryKind.Scene, "scenes/level.scene", image.ToArray());
             writer.Finish();

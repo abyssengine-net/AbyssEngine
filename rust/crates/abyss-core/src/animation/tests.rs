@@ -1384,7 +1384,7 @@ fn a_clip_is_read_out_of_a_pack() {
 
     let pack = root.join("game.abypack");
     let door = FileId([7; 16]);
-    let mut writer = PackWriter::create(&pack, [9; 16]).unwrap();
+    let mut writer = PackWriter::create(&pack, crate::pack::Codec::Lz4).unwrap();
     writer
         .add(door, 0, EntryKind::Mesh, "models/door.gltf", &std::fs::read(&artifact).unwrap(), &[])
         .unwrap();

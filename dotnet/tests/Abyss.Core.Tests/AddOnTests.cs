@@ -229,7 +229,7 @@ public sealed class AddOnTests : IDisposable
         database.SetAddress("bonus/gem.prefab", new AssetAddress("gem", null, "Bonus"));
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         using World packing = World.Create();
-        using PackWriter writer = PackWriter.Create(file, stamp?.Pack ?? new AssetGuid(Guid.NewGuid()));
+        using PackWriter writer = PackWriter.Create(file);
         if (gem)
         {
             using var image = new MemoryStream();

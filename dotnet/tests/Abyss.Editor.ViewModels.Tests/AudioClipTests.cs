@@ -457,8 +457,8 @@ public sealed class AudioClipTests : IDisposable
         using (Pack pack = Pack.Open(packed))
         {
             (PackEntryKind kind, long length) = pack.Find("audio/theme.wav");
-            Assert.Equal((PackEntryKind.Audio, 16 + new FileInfo(artifact).Length), (kind, length));
-            Assert.NotEqual(16 + new FileInfo(Path.Combine(Assets, "audio", "theme.wav")).Length, length);
+            Assert.Equal((PackEntryKind.Audio, 1 + new FileInfo(artifact).Length), (kind, length));
+            Assert.NotEqual(1 + new FileInfo(Path.Combine(Assets, "audio", "theme.wav")).Length, length);
         }
 
         string empty = Path.Combine(_game, "player", "assets");

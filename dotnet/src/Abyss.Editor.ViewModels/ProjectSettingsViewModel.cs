@@ -781,7 +781,7 @@ public sealed class ProjectSettingsViewModel
         set => _player.ThirdPartyNotices = value;
     }
 
-    /// <summary>What the built executable is compiled for; see <see cref="PlayerSettings.Optimize"/>.</summary>
+    /// <summary>What the built executable is compiled and its packs compressed for; see <see cref="PlayerSettings.Optimize"/>.</summary>
     public BuildOptimization Optimize
     {
         get => _player.Optimize;

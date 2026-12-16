@@ -407,7 +407,7 @@ public sealed class AudioTests : IDisposable
     public void AClipIsPlayedFromAPackOrStreamedFromItsFolder()
     {
         string pack = Path.Combine(_root, Pack.Main);
-        using (PackWriter writer = PackWriter.Create(pack, AssetGuid.Parse("3c1a5e7f9b2d4c6e8f0a1b2c3d4e5f60")))
+        using (PackWriter writer = PackWriter.Create(pack))
         {
             writer.AddAudio(
                 AssetGuid.Parse("0a1b2c3d4e5f60718293a4b5c6d7e8f9"),

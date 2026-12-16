@@ -825,7 +825,7 @@ public sealed class InputActionsTests : IDisposable
     /// <summary>A pack holding the build's settings and, unless there are none, input actions.</summary>
     private static void Packed(string path, string? actions)
     {
-        using PackWriter writer = PackWriter.Create(path, AssetGuid.Parse("00112233445566778899aabbccddeeff"));
+        using PackWriter writer = PackWriter.Create(path);
         writer.Add(AssetGuid.None, 0, PackEntryKind.Settings, BuildSettings.PathName, Encoding.UTF8.GetBytes(new BuildSettings().ToJson()));
         if (actions is not null)
         {

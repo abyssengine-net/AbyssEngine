@@ -431,7 +431,7 @@ fn a_clip_is_read_again_as_its_settings_change() {
 fn a_packed_clip_is_played_as_it_was_packed() {
     let root = project("packed");
     let pack = root.join("game.abypack");
-    let mut writer = crate::pack::PackWriter::create(&pack, [7; 16]).unwrap();
+    let mut writer = crate::pack::PackWriter::create(&pack, crate::pack::Codec::Lz4).unwrap();
     let silence = {
         let mut sound = wav(1.0);
         let head = 44;
@@ -447,7 +447,8 @@ fn a_packed_clip_is_played_as_it_was_packed() {
     {
         #[allow(clippy::cast_possible_truncation)]
         let id = crate::asset::index::FileId([at as u8 + 1; 16]);
-        let bytes = crate::pack::audio_entry(AudioSettings::with_load_type(load_type), &silence);
+        let bytes =
+            crate::pack::audio_entry(AudioSettings::with_load_type(load_type), &silence).unwrap();
         writer.add_stored(id, 0, crate::pack::EntryKind::Audio, name, &bytes, &[]).unwrap();
     }
     writer.finish().unwrap();

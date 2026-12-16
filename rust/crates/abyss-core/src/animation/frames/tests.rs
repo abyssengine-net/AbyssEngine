@@ -275,7 +275,7 @@ fn a_clip_file_is_read_out_of_a_pack() {
     let bytes = crate::animation::clip_file::pack(&file, &AssetIndex::default());
     std::fs::remove_file(root.join("sprites/spin.anim")).unwrap();
     let pack = root.join("game.abypack");
-    let mut writer = PackWriter::create(&pack, [9; 16]).unwrap();
+    let mut writer = PackWriter::create(&pack, crate::pack::Codec::Lz4).unwrap();
     writer
         .add(FileId([4; 16]), 0, EntryKind::AnimationClip, "sprites/spin.anim", &bytes, &[])
         .unwrap();

@@ -345,7 +345,7 @@ public sealed class PrefabRefTests : IDisposable
 
         string pack = Path.Combine(_root, "game.abypack");
         using (World packing = World.Create())
-        using (PackWriter writer = PackWriter.Create(pack, new AssetGuid(Guid.NewGuid())))
+        using (PackWriter writer = PackWriter.Create(pack))
         {
             packing.Transform();
             foreach ((string path, AssetGuid id) in new[] { (Lamp, lamp), (Post, post) })
@@ -379,7 +379,7 @@ public sealed class PrefabRefTests : IDisposable
     public void ACatalogThatCannotBeReadIsSaid()
     {
         string pack = Path.Combine(_root, "odd.abypack");
-        using (PackWriter writer = PackWriter.Create(pack, new AssetGuid(Guid.NewGuid())))
+        using (PackWriter writer = PackWriter.Create(pack))
         {
             writer.Add(AssetGuid.None, 2, PackEntryKind.Catalog, AssetCatalog.PathName, "{ \"abyssCatalog\": 9 }"u8);
             writer.Finish();

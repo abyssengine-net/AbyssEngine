@@ -1,5 +1,6 @@
 using Abyss.Core;
 using Abyss.Core.Scenes;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.ViewModels.Tests;
 
@@ -89,8 +90,8 @@ public sealed class AddOnPackTests : IDisposable
         string sha256 = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(bonus)));
         Assert.Equal(Path.Combine(addOns, $"bonus_{sha256[..16]}.abypack"), bonus);
         Assert.Equal(
-            [(Pack.Main, false), ("shop.abypack", false), (Path.GetFileName(bonus), true)],
-            built.Packs.Select(pack => (Path.GetFileName(pack.File), pack.AddOn)));
+            [(Pack.Main, false, PackCodec.Lz4), ("shop.abypack", false, PackCodec.Lz4), (Path.GetFileName(bonus), true, PackCodec.Zstd)],
+            built.Packs.Select(pack => (Path.GetFileName(pack.File), pack.AddOn, pack.Codec)));
         Assert.False(File.Exists(Path.Combine(folder, "bonus.abypack")));
         Assert.False(File.Exists(Path.Combine(addOns, "bonus.abypack")));
         Assert.Contains("shop/stall.prefab needs bonus/gem.prefab, which is in the add-on Bonus: a game playing from shop.abypack finds it only once Bonus is attached", built.Notes);

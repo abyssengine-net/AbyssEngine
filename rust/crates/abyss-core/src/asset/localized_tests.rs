@@ -323,13 +323,20 @@ fn a_localized_image_is_read_out_of_a_pack() {
         ..Default::default()
     };
     let pack = built.join("game.abypack");
-    let mut writer = PackWriter::create(&pack, [4; 16]).unwrap();
+    let mut writer = PackWriter::create(&pack, crate::pack::Codec::Lz4).unwrap();
     for (at, path) in [(1u8, "ui/flag.png"), (2, "ui/flag-ru.png")] {
         let artifact = built.join(format!("{at}.ktx2"));
         crate::texture::import(&built.join("assets").join(path), &settings, &artifact).unwrap();
         let ktx2 = std::fs::read(&artifact).unwrap();
         writer
-            .add(FileId([at; 16]), 0, EntryKind::Image, path, &image_entry(settings, &ktx2), &[])
+            .add(
+                FileId([at; 16]),
+                0,
+                EntryKind::Image,
+                path,
+                &image_entry(settings, &ktx2).unwrap(),
+                &[],
+            )
             .unwrap();
     }
     writer

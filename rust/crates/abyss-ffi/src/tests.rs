@@ -4821,7 +4821,7 @@ fn a_pack_is_written_and_read_across_the_abi() {
     // SAFETY: every pointer is to a live local of the size each call says.
     unsafe {
         let mut writer = ptr::null_mut();
-        assert_eq!(abyss_pack_writer_create(path.as_ptr(), id.as_ptr(), &mut writer), 0);
+        assert_eq!(abyss_pack_writer_create(path.as_ptr(), 2, &mut writer), 0);
         assert_eq!(
             abyss_pack_writer_add(
                 writer,

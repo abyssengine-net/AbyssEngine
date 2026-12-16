@@ -669,10 +669,10 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void abyss_pack_destroy(nint pack);
 
-    /// <summary>Starts a pack at a path, which it replaces, its identity sixteen bytes.</summary>
+    /// <summary>Starts a pack at a path, which it replaces, its entries compressed with a codec: 1 LZ4, 2 Zstd, 0 none.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_pack_writer_create(string path, byte* id, nint* outWriter);
+    public static partial int abyss_pack_writer_create(string path, uint codec, nint* outWriter);
 
     /// <summary>Adds an entry to a pack: its bytes, under an identity and a part, at a path, needing the identities given.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]

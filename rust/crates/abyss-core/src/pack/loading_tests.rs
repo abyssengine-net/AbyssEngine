@@ -104,7 +104,7 @@ fn packed(root: &Path) -> PathBuf {
     let layout = project.packed_shader_layout(shader).unwrap();
 
     let path = root.join(MAIN);
-    let mut writer = PackWriter::create(&path, [5; 16]).unwrap();
+    let mut writer = PackWriter::create(&path, crate::pack::Codec::Lz4).unwrap();
     let ktx2 = std::fs::read(root.join("cache/stone.ktx2")).unwrap();
     writer
         .add(
@@ -112,7 +112,7 @@ fn packed(root: &Path) -> PathBuf {
             0,
             EntryKind::Image,
             "textures/stone.png",
-            &image_entry(settings(), &ktx2),
+            &image_entry(settings(), &ktx2).unwrap(),
             &[],
         )
         .unwrap();
@@ -128,7 +128,7 @@ fn packed(root: &Path) -> PathBuf {
             1,
             EntryKind::Shader,
             "shaders/glow.wgsl#1",
-            &variant_entry(Target::Native, "VERTEX_UVS", &[3, 2, 35, 7, 0, 0, 1, 0]),
+            &variant_entry(Target::Native, "VERTEX_UVS", &[3, 2, 35, 7, 0, 0, 1, 0]).unwrap(),
             &[id(GLOW)],
         )
         .unwrap();
@@ -139,7 +139,7 @@ fn packed(root: &Path) -> PathBuf {
             2,
             EntryKind::Shader,
             "shaders/glow.wgsl#2",
-            &variant_entry(Target::WebGl2, "VERTEX_UVS WEBGL2", &[1, 2, 3, 4]),
+            &variant_entry(Target::WebGl2, "VERTEX_UVS WEBGL2", &[1, 2, 3, 4]).unwrap(),
             &[id(GLOW)],
         )
         .unwrap();
@@ -245,7 +245,7 @@ fn a_model_s_materials_are_read_from_its_pack() {
 
     let write = |name: &str, remapped: bool| {
         let path = root.join(name);
-        let mut writer = PackWriter::create(&path, [7; 16]).unwrap();
+        let mut writer = PackWriter::create(&path, crate::pack::Codec::Lz4).unwrap();
         writer
             .add(
                 id(SHAPE),
@@ -335,8 +335,8 @@ fn what_an_importer_made_is_known_by_its_own_identity() {
     let root = folder("importer-parts");
     std::fs::create_dir_all(root.join("assets")).unwrap();
     let path = root.join(MAIN);
-    let mut writer = PackWriter::create(&path, [7; 16]).unwrap();
-    let sound = crate::pack::audio_entry(crate::audio::AudioSettings::DEFAULT, b"RIFF");
+    let mut writer = PackWriter::create(&path, crate::pack::Codec::Lz4).unwrap();
+    let sound = crate::pack::audio_entry(crate::audio::AudioSettings::DEFAULT, b"RIFF").unwrap();
     writer
         .add_stored(FileId([1; 16]), 0, EntryKind::Audio, "sfx/ui.bleeps#High", &sound, &[])
         .unwrap();
@@ -372,7 +372,7 @@ fn a_catalog_is_no_asset() {
     let root = folder("catalog");
     std::fs::create_dir_all(root.join("assets")).unwrap();
     let path = root.join(MAIN);
-    let mut writer = PackWriter::create(&path, [6; 16]).unwrap();
+    let mut writer = PackWriter::create(&path, crate::pack::Codec::Lz4).unwrap();
     writer
         .add(FileId([0; 16]), 0, EntryKind::Catalog, "catalog", br#"{ "abyssCatalog": 1 }"#, &[])
         .unwrap();
@@ -449,11 +449,11 @@ fn a_world_reads_a_packages_files_from_its_pack() {
     let layout = project.packed_shader_layout(shader).unwrap();
 
     let path = root.join(MAIN);
-    let mut writer = PackWriter::create(&path, [6; 16]).unwrap();
+    let mut writer = PackWriter::create(&path, crate::pack::Codec::Lz4).unwrap();
     let ktx2 = std::fs::read(root.join("stone.ktx2")).unwrap();
     let stone = "acme.demo://textures/stone.png";
     writer
-        .add(id(STONE), 0, EntryKind::Image, stone, &image_entry(settings(), &ktx2), &[])
+        .add(id(STONE), 0, EntryKind::Image, stone, &image_entry(settings(), &ktx2).unwrap(), &[])
         .unwrap();
     writer
         .add(id(GLOW), 0, EntryKind::Shader, "acme.demo://shaders/glow.wgsl", &layout, &[])
@@ -464,7 +464,7 @@ fn a_world_reads_a_packages_files_from_its_pack() {
             1,
             EntryKind::Shader,
             "acme.demo://shaders/glow.wgsl#1",
-            &variant_entry(Target::Native, "VERTEX_UVS", &[3, 2, 35, 7, 0, 0, 1, 0]),
+            &variant_entry(Target::Native, "VERTEX_UVS", &[3, 2, 35, 7, 0, 0, 1, 0]).unwrap(),
             &[id(GLOW)],
         )
         .unwrap();
@@ -511,10 +511,17 @@ fn a_volume_is_read_from_its_pack() {
     let artifact = root.join("smoke.ktx2");
     crate::texture::import(&source, &volume, &artifact).unwrap();
     let path = root.join(MAIN);
-    let mut writer = PackWriter::create(&path, [6; 16]).unwrap();
+    let mut writer = PackWriter::create(&path, crate::pack::Codec::Lz4).unwrap();
     let ktx2 = std::fs::read(&artifact).unwrap();
     writer
-        .add(id(STONE), 0, EntryKind::Image, "volumes/smoke.png", &image_entry(volume, &ktx2), &[])
+        .add(
+            id(STONE),
+            0,
+            EntryKind::Image,
+            "volumes/smoke.png",
+            &image_entry(volume, &ktx2).unwrap(),
+            &[],
+        )
         .unwrap();
     writer.finish().unwrap();
 

@@ -130,9 +130,9 @@ public sealed class PackBuilderTests : IDisposable
         editor.Pack.Finish();
     }
 
-    /// <summary>An image entry's KTX2 file, after the sixty-four bytes of settings it starts with: its Vulkan format and its width.</summary>
+    /// <summary>An image entry's KTX2 file, after the five bytes of settings it starts with: its Vulkan format and its width.</summary>
     private static (uint Format, uint Width) Ktx2(byte[] entry) =>
-        (BitConverter.ToUInt32(entry, 64 + 12), BitConverter.ToUInt32(entry, 64 + 20));
+        (BitConverter.ToUInt32(entry, 5 + 12), BitConverter.ToUInt32(entry, 5 + 20));
 
     /// <summary>
     /// A texture's Android tab shown imports it for a phone in the background, once, and says what it
@@ -247,6 +247,42 @@ public sealed class PackBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// A game's packs are compressed with LZ4 for speed, its default, and with Zstd for size, for the web whatever
+    /// Optimize For says, and for every add-on: smaller, holding the same.
+    /// </summary>
+    [Fact]
+    public void APacksCodecFollowsOptimizeForAndTheWeb()
+    {
+        Assert.Equal(PackCodec.Lz4, PackBuilder.CodecFor(TexturePlatform.Desktop, BuildOptimization.Speed, addOn: false));
+        Assert.Equal(PackCodec.Lz4, PackBuilder.CodecFor(TexturePlatform.Android, BuildOptimization.Speed, addOn: false));
+        Assert.Equal(PackCodec.Zstd, PackBuilder.CodecFor(TexturePlatform.IOS, BuildOptimization.Size, addOn: false));
+        Assert.Equal(PackCodec.Zstd, PackBuilder.CodecFor(TexturePlatform.Web, BuildOptimization.Speed, addOn: false));
+        Assert.Equal(PackCodec.Zstd, PackBuilder.CodecFor(TexturePlatform.Desktop, BuildOptimization.Speed, addOn: true));
+
+        World world = Ready(Assets);
+        EditorViewModel editor = Editor(world, Assets);
+        editor.Show();
+        (PackCodec Codec, long Stored, byte[] Scene) Build(TexturePlatform platform)
+        {
+            editor.Pack.Start(Packed, textures: platform);
+            Built(editor);
+            PackMade made = editor.Pack.Last!.Packs[0];
+            using Pack pack = Pack.Open(Packed);
+            return (made.Codec, made.Written.Stored, pack.Read("scenes/level.scene")!);
+        }
+
+        (PackCodec Codec, long Stored, byte[] Scene) fast = Build(TexturePlatform.Desktop);
+        Assert.Equal(PackCodec.Lz4, fast.Codec);
+        Assert.Equal(PackCodec.Zstd, Build(TexturePlatform.Web).Codec);
+
+        new PlayerSettings { Product = "Level", Optimize = BuildOptimization.Size }.Write(_game);
+        (PackCodec Codec, long Stored, byte[] Scene) small = Build(TexturePlatform.Desktop);
+        Assert.Equal(PackCodec.Zstd, small.Codec);
+        Assert.True(small.Stored < fast.Stored, $"Zstd {small.Stored} bytes, LZ4 {fast.Stored}");
+        Assert.Equal(fast.Scene, small.Scene);
+    }
+
+    /// <summary>
     /// Building the packs waits for the project's imports, saying so, then writes every asset in the engine's
     /// own forms - an image as its import, a model's meshes and the image it carries, a material
     /// packed, a shader's layout and the variant drawn, a scene as its column image - and says what it
@@ -324,9 +360,9 @@ public sealed class PackBuilderTests : IDisposable
             Assert.Equal(["models/pyramid.gltf"], catalog.Labeled("rain"));
             Assert.Equal("scenes/level.scene", catalog.PathOf(database.IdOf("scenes/level.scene")));
 
-            // An image's entry starts with the settings it was imported with, its filter third.
+            // An image's entry starts with the settings it is read with, a byte each, its filter third.
             byte[] stone = Assert.IsType<byte[]>(pack.Read("textures/stone.png"));
-            Assert.Equal((uint)ImportFilter.Point, BitConverter.ToUInt32(stone, 2 * sizeof(uint)));
+            Assert.Equal((byte)ImportFilter.Point, stone[2]);
         }
 
         PackWritten written = Assert.IsType<PackWritten>(made.Written);

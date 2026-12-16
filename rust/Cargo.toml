@@ -155,9 +155,16 @@ wesl = { version = "0.6", features = ["naga-ext"] }
 # What a shader's compiled variants were made from, as one hash to tell when they must be made
 # again. The build already underneath `bevy_asset`.
 blake3 = { version = "1.8", default-features = false }
-# How small a compiled variant is once packed, which the editor shows beside its size; the
-# compression a built game's pack will use. MIT. See `abyss-core/src/shading/variants.rs`.
+# What a pack built for speed keeps its entries as, read at gigabytes a second, and how small a
+# compiled variant is once packed so, which the editor shows beside its size. MIT. See
+# `abyss-core/src/pack.rs` and `abyss-core/src/shading/variants.rs`.
 lz4_flex = { version = "0.11", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
+# What reads the entries of a pack built for size: the pure-Rust Zstd decoder `bevy_image`'s
+# `zstd_rust` already builds into every game, so a game carries no second one. MIT.
+ruzstd = { version = "0.9", default-features = false, features = ["std"] }
+# What writes them, the editor's alone: the reference C library, for level 19, which no pure-Rust
+# encoder reaches. BSD-3-Clause. See `abyss-core/src/pack/write.rs`.
+zstd = { version = "0.13", default-features = false }
 # `AlphaMode`, which `StandardMaterial` holds and `bevy_pbr` does not re-export.
 bevy_material = { version = "0.20", default-features = false }
 bevy_light = { version = "0.20", default-features = false }

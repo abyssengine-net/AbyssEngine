@@ -432,7 +432,7 @@
           "page": "abyss.core.buildoptimization",
           "title": "BuildOptimization",
           "kind": "Enum",
-          "summary": "What a built game's executable is compiled for: the engine's Rust, which most of it is; the game's C# is compiled as it is either way."
+          "summary": "What a built game is made for: its executable compiled - the engine's Rust, which most of it is; the game's C# is compiled as it is either way - and its packs compressed, LZ4 for speed and Zstd for size."
         },
         {
           "page": "abyss.core.buildprofile",
@@ -2472,7 +2472,7 @@
           "page": "abyss.core.pack",
           "title": "Pack",
           "kind": "Class",
-          "summary": "A game's assets as a built game reads them: game.abypack, every asset in the engine's own forms, each entry compressed with LZ4 where that makes it smaller, found by its path."
+          "summary": "A game's assets as a built game reads them: game.abypack, every asset in the engine's own forms, each entry compressed with LZ4 or Zstd where that makes it smaller, found by its path."
         },
         {
           "page": "abyss.core.packaccess",

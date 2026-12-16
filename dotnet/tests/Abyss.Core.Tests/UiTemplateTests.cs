@@ -331,7 +331,7 @@ public sealed class UiTemplateTests : IDisposable
         // Packed as the build packs a document: a prefab's image.
         string pack = Path.Combine(_root, Pack.Main);
         using (World packing = World.Create())
-        using (PackWriter writer = PackWriter.Create(pack, new AssetGuid(Guid.NewGuid())))
+        using (PackWriter writer = PackWriter.Create(pack))
         {
             packing.Transform();
             foreach ((string path, AssetGuid id) in new[] { (Layout, layoutId), (Template, templateId) })

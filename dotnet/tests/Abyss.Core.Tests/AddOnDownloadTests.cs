@@ -357,7 +357,7 @@ public sealed class AddOnDownloadTests : IDisposable
     private void Main(AddOnList list, AddOnSettings settings)
     {
         Directory.CreateDirectory(Built);
-        using PackWriter writer = PackWriter.Create(Path.Combine(Built, Pack.Main), new AssetGuid(Guid.NewGuid()));
+        using PackWriter writer = PackWriter.Create(Path.Combine(Built, Pack.Main));
         writer.Add(AssetGuid.None, 990, PackEntryKind.Settings, PackStamp.Name, new PackStamp(Game, new AssetGuid(Guid.NewGuid()), AssetAddress.DefaultGroup).ToBytes());
         writer.Add(AssetGuid.None, 991, PackEntryKind.Settings, AddOnList.PackedName, System.Text.Encoding.UTF8.GetBytes(list.ToJson()));
         writer.Add(AssetGuid.None, 992, PackEntryKind.Settings, AddOnSettings.PathName, System.Text.Encoding.UTF8.GetBytes(settings.ToJson()));
@@ -411,7 +411,7 @@ public sealed class AddOnDownloadTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         using World packing = World.Create();
         var id = new AssetGuid(Guid.NewGuid());
-        using PackWriter writer = PackWriter.Create(file, id);
+        using PackWriter writer = PackWriter.Create(file);
         using var image = new MemoryStream();
         SceneImage.Write(packing, SceneJson.Parse(File.ReadAllText(Path.Combine(Assets, prefab))), PrefabSource.None, image);
         writer.Add(database.IdOf(prefab), 0, PackEntryKind.Prefab, prefab, image.ToArray());

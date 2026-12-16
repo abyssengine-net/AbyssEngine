@@ -27,6 +27,9 @@ public sealed record PackMade(string File, string Group, PackWritten Written, in
 
     /// <summary>The identity its stamp gives it, new with each build (<see cref="PackStamp.Pack"/>).</summary>
     public AssetGuid Id { get; init; }
+
+    /// <summary>How its entries are compressed: as <see cref="PackBuilder.CodecFor(TexturePlatform, BuildOptimization, bool)"/> says.</summary>
+    public PackCodec Codec { get; init; } = PackCodec.Lz4;
 }
 
 /// <summary>What building the packs made: the main pack, every pack, and what could not go into them.</summary>
@@ -314,13 +317,13 @@ public sealed partial class PackBuilder
         Log.Write(
             LogSeverity.Info,
             Source,
-            $"built {built.File}: {written.Entries:N0} entries, {written.Stored / 1048576.0:F1} MB of {written.Length / 1048576.0:F1} MB");
+            $"built {built.File}: {written.Entries:N0} entries, {written.Stored / 1048576.0:F1} MB of {written.Length / 1048576.0:F1} MB{Compressed(built.Packs.FirstOrDefault())}");
         foreach (PackMade pack in built.Packs.Skip(1))
         {
             Log.Write(
                 LogSeverity.Info,
                 Source,
-                $"built {pack.File}, {pack.Group}'s{(pack.AddOn ? ", an add-on" : string.Empty)}: {pack.Written.Entries:N0} entries, {pack.Written.Stored / 1048576.0:F1} MB of {pack.Written.Length / 1048576.0:F1} MB");
+                $"built {pack.File}, {pack.Group}'s{(pack.AddOn ? ", an add-on" : string.Empty)}: {pack.Written.Entries:N0} entries, {pack.Written.Stored / 1048576.0:F1} MB of {pack.Written.Length / 1048576.0:F1} MB{Compressed(pack)}");
         }
 
         foreach (string note in built.Notes)
@@ -328,6 +331,29 @@ public sealed partial class PackBuilder
             Log.Write(LogSeverity.Warning, Source, note);
         }
     }
+
+    /// <summary>What a pack's entries were compressed with, as the log says it after its size.</summary>
+    private static string Compressed(PackMade? pack) => pack?.Codec switch
+    {
+        PackCodec.Lz4 => ", LZ4",
+        PackCodec.Zstd => ", Zstd",
+        _ => string.Empty,
+    };
+
+    /// <summary>
+    /// How a pack's entries are compressed: with Zstd, about half the size and read about a tenth as fast, where the pack
+    /// is downloaded - every add-on, and each pack of a game for the web - or the game is optimized for size; with LZ4
+    /// otherwise, which a phone reads at more than a gigabyte a second.
+    /// </summary>
+    /// <param name="platform">What the build is for, as its textures are imported.</param>
+    /// <param name="optimize">Player's Optimize For, as the build's profile makes it.</param>
+    /// <param name="addOn">Whether the pack is an add-on, which a game downloads.</param>
+    public static PackCodec CodecFor(TexturePlatform platform, BuildOptimization optimize, bool addOn) =>
+        addOn || platform == TexturePlatform.Web || optimize == BuildOptimization.Size ? PackCodec.Zstd : PackCodec.Lz4;
+
+    /// <summary>How a pack of <paramref name="plan"/>'s build is compressed; see <see cref="CodecFor(TexturePlatform, BuildOptimization, bool)"/>.</summary>
+    private static PackCodec CodecFor(Plan plan, bool addOn) =>
+        CodecFor(plan.Platform, plan.Player?.Optimize ?? BuildOptimization.Speed, addOn);
 
     /// <summary>
     /// The project's settings the game's and its packages' code declare, each a page of Project
@@ -1006,7 +1032,7 @@ public sealed partial class PackBuilder
                 }
 
                 string at = Path.Combine(addOn ? addOns : folder, pack.File);
-                PackMade one = await Write(at, pack, plan, layout, notes, AddOnList.Empty).ConfigureAwait(false) with { AddOn = addOn };
+                PackMade one = await Write(at, pack, plan, layout, notes, AddOnList.Empty, CodecFor(plan, addOn)).ConfigureAwait(false) with { AddOn = addOn };
                 made.Add(one);
                 held.UnionWith(one.Held);
                 if (addOn)
@@ -1021,7 +1047,7 @@ public sealed partial class PackBuilder
             {
                 Directory.CreateDirectory(addOns);
                 string at = Path.Combine(addOns, language.File);
-                PackMade one = await Write(at, language, plan, layout, notes, AddOnList.Empty).ConfigureAwait(false) with { AddOn = true };
+                PackMade one = await Write(at, language, plan, layout, notes, AddOnList.Empty, CodecFor(plan, addOn: true)).ConfigureAwait(false) with { AddOn = true };
                 made.Add(one);
                 held.UnionWith(one.Held);
                 var asked = new HashSet<string>(one.Held.Where(plan.Grouped.ContainsKey), StringComparer.OrdinalIgnoreCase);
@@ -1032,7 +1058,7 @@ public sealed partial class PackBuilder
             held.UnionWith(plan.Grouped.Keys.Where(path => path.EndsWith(StringTable.Extension, StringComparison.OrdinalIgnoreCase) && plan.Strings.Count > 0));
 
             var list = new AddOnList(plan.Game, listed) { Built = DateTimeOffset.UtcNow };
-            PackMade main = await Write(Path.GetFullPath(file), layout.Packs.Single(pack => pack.Main), plan, layout, notes, list).ConfigureAwait(false);
+            PackMade main = await Write(Path.GetFullPath(file), layout.Packs.Single(pack => pack.Main), plan, layout, notes, list, CodecFor(plan, addOn: false)).ConfigureAwait(false);
             made.Insert(0, main);
             held.UnionWith(main.Held);
             if (listed.Count > 0)
@@ -1780,7 +1806,7 @@ public sealed partial class PackBuilder
     }
 
     /// <summary>Writes one pack: what <paramref name="pack"/> holds, in the engine's forms, its catalog last; the main one the build's settings too.</summary>
-    private async Task<PackMade> Write(string file, PackLayout pack, Plan plan, Layout layout, List<string> notes, AddOnList addOns)
+    private async Task<PackMade> Write(string file, PackLayout pack, Plan plan, Layout layout, List<string> notes, AddOnList addOns, PackCodec codec)
     {
         string part = file + ".part";
         var held = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -1789,7 +1815,7 @@ public sealed partial class PackBuilder
 
         PackWritten written;
         var stamp = new AssetGuid(Guid.NewGuid());
-        PackWriter writer = PackWriter.Create(part, stamp);
+        PackWriter writer = PackWriter.Create(part, codec);
         try
         {
             using (writer)
@@ -2344,7 +2370,7 @@ public sealed partial class PackBuilder
         }
 
         File.Move(part, file, overwrite: true);
-        return new PackMade(Path.GetFullPath(file), pack.Group, written, held.Count, scenes) { Held = held, Modules = modules, Id = stamp };
+        return new PackMade(Path.GetFullPath(file), pack.Group, written, held.Count, scenes) { Held = held, Modules = modules, Id = stamp, Codec = codec };
     }
 
     /// <summary>One language's strings of an add-on group's string tables, packed as the engine reads them, and the tables they are of.</summary>

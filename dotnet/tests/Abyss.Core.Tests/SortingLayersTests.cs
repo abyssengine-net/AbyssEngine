@@ -218,7 +218,7 @@ public sealed class SortingLayersTests : IDisposable
     /// <summary>A pack holding the build's settings and, unless there are none, sorting layers.</summary>
     private static void Packed(string path, string? layers)
     {
-        using PackWriter writer = PackWriter.Create(path, AssetGuid.Parse("00112233445566778899aabbccddeeff"));
+        using PackWriter writer = PackWriter.Create(path);
         writer.Add(AssetGuid.None, 0, PackEntryKind.Settings, BuildSettings.PathName, Encoding.UTF8.GetBytes(new BuildSettings().ToJson()));
         if (layers is not null)
         {

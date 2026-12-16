@@ -204,7 +204,7 @@ public sealed class ProjectSettingsTests : IDisposable
         }
 
         string pack = Path.Combine(_root, "game.abypack");
-        using (PackWriter writer = PackWriter.Create(pack, AssetGuid.Parse("00112233445566778899aabbccddeeff")))
+        using (PackWriter writer = PackWriter.Create(pack))
         {
             writer.Add(AssetGuid.None, 0, PackEntryKind.Settings, BuildSettings.PathName, Encoding.UTF8.GetBytes(new BuildSettings().ToJson()));
             writer.Add(AssetGuid.None, 9, PackEntryKind.Settings, "settings/test-physics.json", Encoding.UTF8.GetBytes("""{"abyssSettings": 1, "fields": {"Iterations": 3}}"""));

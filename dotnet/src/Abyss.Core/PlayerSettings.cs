@@ -33,13 +33,17 @@ public enum ScreenOrientation
     Auto,
 }
 
-/// <summary>What a built game's executable is compiled for: the engine's Rust, which most of it is; the game's C# is compiled as it is either way.</summary>
+/// <summary>
+/// What a built game is made for: its executable compiled - the engine's Rust, which most of it is; the game's C# is
+/// compiled as it is either way - and its packs compressed, LZ4 for speed and Zstd for size. A game for the web is made
+/// for size whatever it says, and its add-ons always are.
+/// </summary>
 public enum BuildOptimization
 {
-    /// <summary>As fast as the engine runs.</summary>
+    /// <summary>As fast as the engine runs and loads.</summary>
     Speed,
 
-    /// <summary>As small as it can be, some of the engine's speed given for it.</summary>
+    /// <summary>As small as it can be, some of the engine's speed and its loading given for it.</summary>
     Size,
 }
 
@@ -267,7 +271,7 @@ public sealed class PlayerSettings
     /// </summary>
     public bool ThirdPartyNotices { get; set; } = true;
 
-    /// <summary>What its executable is compiled for; Speed unless a game says otherwise.</summary>
+    /// <summary>What its executable is compiled and its packs compressed for; Speed unless a game says otherwise.</summary>
     public BuildOptimization Optimize { get; set; } = BuildOptimization.Speed;
 
     /// <summary>

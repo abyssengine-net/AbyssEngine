@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A game's assets as a built game reads them: `game.abypack`, every asset in the engine's own forms, each entry compressed with LZ4 where that makes it smaller, found by its path.
+A game's assets as a built game reads them: `game.abypack`, every asset in the engine's own forms, each entry compressed with LZ4 or Zstd where that makes it smaller, found by its path.
 
 ```csharp
 public sealed class Pack : IDisposable

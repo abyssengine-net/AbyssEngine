@@ -108,6 +108,7 @@ Under the [Unicode License v3](https://www.unicode.org/license.txt), copyright U
 | `rtrb` | MIT OR Apache-2.0 |
 | `rubato` | MIT OR Apache-2.0 |
 | `rustc-hash` | Apache-2.0 OR MIT |
+| `ruzstd` | MIT |
 | `serde`, `serde_json` | MIT OR Apache-2.0 |
 | `symphonia` | MPL-2.0 |
 | `sys-locale` | MIT OR Apache-2.0 |
@@ -120,6 +121,7 @@ Under the [Unicode License v3](https://www.unicode.org/license.txt), copyright U
 | `windows`, `windows-sys` | MIT OR Apache-2.0 |
 | `winit` | Apache-2.0 |
 | `x25519-dalek`, with `curve25519-dalek` | BSD-3-Clause |
+| `zstd`, `zstd-safe` and `zstd-sys`, with Zstandard's C library | BSD-3-Clause; `zstd-sys` BSD-3-Clause AND BSD-2-Clause |
 
 `bevy_flair` brings Servo's `cssparser`, `cssparser-color`, `cssparser-macros`, `dtoa-short` and
 `selectors` (MPL-2.0, unchanged). Every crate's license, transitive ones included, is in a built game's

@@ -204,6 +204,36 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
             "abyss_profile_part_name",
             abyss_profile_part_name(nothing(), 1, 0, nothing(), 0, nothing()),
         );
+        check(
+            "abyss_pack_writer_create",
+            abyss_pack_writer_create(none(), 1, ptr::null_mut::<*mut c_void>()),
+        );
+        check(
+            "abyss_pack_writer_add",
+            abyss_pack_writer_add(nothing(), none(), 0, 5, none(), none(), 0, none(), 0),
+        );
+        check(
+            "abyss_pack_writer_add_file",
+            abyss_pack_writer_add_file(nothing(), none(), 0, 23, none(), none()),
+        );
+        check(
+            "abyss_pack_writer_add_image",
+            abyss_pack_writer_add_image(nothing(), none(), 0, none(), none(), none(), 0),
+        );
+        check(
+            "abyss_pack_writer_add_audio",
+            abyss_pack_writer_add_audio(nothing(), none(), none(), none(), none(), 0),
+        );
+        check(
+            "abyss_pack_writer_add_variant",
+            abyss_pack_writer_add_variant(nothing(), none(), 1, none(), 0, none(), none(), 0),
+        );
+        check(
+            "abyss_pack_writer_finish",
+            abyss_pack_writer_finish(nothing(), nothing(), nothing(), nothing()),
+        );
+        // No writer is ever made, so none is ever let go of but null.
+        abyss_pack_writer_destroy(ptr::null_mut());
     }
 }
 

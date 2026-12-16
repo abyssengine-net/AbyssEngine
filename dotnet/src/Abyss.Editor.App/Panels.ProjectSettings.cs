@@ -822,14 +822,14 @@ internal sealed partial class Panels
         SettingsPlaced(key);
     }
 
-    /// <summary>What Optimize For's two choices are, as resting on it says.</summary>
-    private const string OptimizeTip = "What the engine's Rust is compiled for, which is most of the executable; the game's C# is compiled the same either way. Speed: as fast as the engine runs. Size: about a third smaller — the sample's 90 MB is 63, 29 MB zipped 20 — and about 8% slower in the engine's own work: 20,000 cubes drawn in 3.61 ms a frame where Speed takes 3.35. Each is built in a folder of its own, so the engine is compiled once for each.";
+    /// <summary>What Optimize For decides, as resting on it says.</summary>
+    private const string OptimizeTip = "How the engine's code is compiled and the packs compressed. Web builds always use Size.";
 
     /// <summary>What Speed gives, beside it.</summary>
-    private const string OptimizeSpeed = "as fast as the engine runs";
+    private const string OptimizeSpeed = "as fast as the engine runs and loads";
 
     /// <summary>What Size gives, beside it.</summary>
-    private const string OptimizeSize = "about a third smaller, about 8% slower";
+    private const string OptimizeSize = "code about a third smaller, packs about half; slower to run and load";
 
     /// <summary>A section of a category: a header that folds it away, with a note on its right, kept as <c>section:</c> and its id.</summary>
     /// <returns>Whether it is open.</returns>

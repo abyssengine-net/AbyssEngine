@@ -97,7 +97,7 @@ The editor's page for it is Edit ▸ Project Settings… ▸ Player.
 - `product` is the window title and the executable's name. When it is empty, the folder's name is used. `version` is `major.minor.patch`.
 - `identifier` is a reversed domain followed by the game. macOS and Android builds refuse to start without one. Ask the user for it and never invent one: it names a domain they own, and Google Play never lets it change.
 - `icon` is an image under `assets/`, with its path relative to `assets/`.
-- The top-level keys `optimize: "size"` (the default is speed), `cultureData: true` and `thirdPartyNotices: false` are each written only when they differ from the default.
+- The top-level keys `optimize: "size"` (the default is speed), `cultureData: true` and `thirdPartyNotices: false` are each written only when they differ from the default. `optimize: "size"` makes the engine's code smaller and compresses the packs with Zstd, about half the size and slower to load. Web builds and add-ons always use Zstd.
 - `mac`: `bundleIdentifier`. `windows`: `overrideIcons`, `icons`.
 - `android`: `package`, `versionCode`, `orientation` (`landscape`, `portrait`, `auto`), `fullscreen`, `msaa` (`1`, `2`, `4`, `8`), `x64`, `releaseKey`, `keystore`, `keyAlias`. Passwords are never stored in the file.
 - `web`: `page` (`minimal`, `branded`, `framed`, `click`, `own`), `background` and `accent` (`#rrggbb`), `badge`.

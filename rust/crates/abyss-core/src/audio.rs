@@ -164,7 +164,8 @@ impl AudioLoadType {
 }
 
 /// What a clip's import settings say of it as it is played. `#[repr(C)]`, 16 bytes, mirrored in
-/// C# and written at the head of a clip's entry in a pack.
+/// C#; a pack keeps its load type alone, a byte at the head of a clip's entry
+/// ([`crate::pack::audio_of`]).
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct AudioSettings {

@@ -87,7 +87,7 @@ public enum PackEntryKind : uint
 
 /// <summary>
 /// A game's assets as a built game reads them: <c>game.abypack</c>, every asset in the engine's own
-/// forms, each entry compressed with LZ4 where that makes it smaller, found by its path.
+/// forms, each entry compressed with LZ4 or Zstd where that makes it smaller, found by its path.
 /// </summary>
 /// <remarks>
 /// <para>

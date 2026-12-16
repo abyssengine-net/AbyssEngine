@@ -223,7 +223,7 @@ public sealed class LocalizedAssetTests : IDisposable
     private string Pack(string name, LocalizedAsset asset, string file)
     {
         string at = Path.Combine(_root, name);
-        using PackWriter writer = PackWriter.Create(at, new AssetGuid(Guid.NewGuid()));
+        using PackWriter writer = PackWriter.Create(at);
         writer.Add(Localized, 0, PackEntryKind.Localized, "ui/flag.localized", System.Text.Encoding.UTF8.GetBytes(asset.ToJson(ids: false)));
         writer.Add(new AssetGuid(Guid.NewGuid()), 0, PackEntryKind.Image, file, [1, 2, 3]);
         writer.Add(AssetGuid.None, 2, PackEntryKind.Catalog, AssetCatalog.PathName, System.Text.Encoding.UTF8.GetBytes(

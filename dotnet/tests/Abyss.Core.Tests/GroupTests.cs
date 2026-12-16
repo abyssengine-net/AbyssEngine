@@ -241,7 +241,7 @@ public sealed class GroupTests : IDisposable
         Directory.CreateDirectory(folder);
         foreach (string name in new[] { Pack.Main, "zeta.abypack", "alpha.abypack" })
         {
-            using PackWriter writer = PackWriter.Create(Path.Combine(folder, name), new AssetGuid(Guid.NewGuid()));
+            using PackWriter writer = PackWriter.Create(Path.Combine(folder, name));
             writer.Finish();
         }
 
@@ -266,13 +266,13 @@ public sealed class GroupTests : IDisposable
 
         string folder = Path.Combine(_game, "build");
         Directory.CreateDirectory(Path.Combine(folder, "dlc"));
-        using (PackWriter writer = PackWriter.Create(Path.Combine(folder, Pack.Main), new AssetGuid(Guid.NewGuid())))
+        using (PackWriter writer = PackWriter.Create(Path.Combine(folder, Pack.Main)))
         {
             writer.Finish();
         }
 
         using (World packing = World.Create())
-        using (PackWriter writer = PackWriter.Create(Path.Combine(folder, "dlc", "bonus.abypack"), new AssetGuid(Guid.NewGuid())))
+        using (PackWriter writer = PackWriter.Create(Path.Combine(folder, "dlc", "bonus.abypack")))
         {
             using var image = new MemoryStream();
             SceneImage.Write(packing, SceneJson.Parse(File.ReadAllText(Path.Combine(Assets, "bonus", "gem.prefab"))), PrefabSource.None, image);

@@ -7,41 +7,78 @@
 //! meshes and its prefab's image, a packed material, a compiled shader variant, a scene's image.
 //! Its path is stored with it, so a game that asks for `textures/stone.png` finds it in a build as
 //! in the editor, and so are the ids of what it needs, so a loader can load those first. Each
-//! entry's bytes are compressed with LZ4 where that makes them smaller, stored as is where it does
-//! not or for a sound clip, and start on a 64-byte boundary.
+//! entry's bytes are compressed with the pack's codec where that makes them smaller, and stored as
+//! they are where it does not, and for a sound clip or a video, which are read in place.
+//!
+//! A pack has one codec ([`Codec`]): LZ4, which a phone reads at more than a gigabyte a second, or
+//! Zstd, which keeps about half what LZ4 keeps and reads about a tenth as fast. Which one a build
+//! writes is the build's choice (`PackBuilder` in the editor's C#).
 //!
 //! # Layout
 //!
-//! Every number little-endian.
+//! Every number little-endian; nothing is aligned, and nothing between the parts.
 //!
 //! | At | What |
 //! | :-- | :-- |
-//! | 0 | `ABYPACK\0`, this layout's version, how many entries, where the entry table starts, where the dependencies start and how many there are, how many names, where the names start, and the pack's identity; 64 bytes |
-//! | 64 | The entries' bytes, each on a 64-byte boundary |
-//! | | The entry table, sorted by identity and part, 96 bytes an entry: its identity, part, kind, codec and how many dependencies; where its bytes are, how many are stored and how many it holds; sixteen bytes of BLAKE3 of what it holds; its first dependency and its name |
-//! | | The dependencies, sixteen bytes each: an identity |
-//! | | The names: where each starts in their bytes and how long it is, then the bytes |
+//! | 0 | The header, 32 bytes |
+//! | 32 | The entries' bytes, one after another |
+//! | table | The entry table, sorted by identity and part, 76 bytes an entry |
+//! | | The dependencies, sixteen bytes each: an identity, each entry's one after another |
+//! | | The names, UTF-8, each entry's one after another |
 //!
-//! The table sorted by id finds an entry without reading the pack: a binary search of a few dozen
-//! bytes a step. One pack can be mounted over another, a later one's entry for an id winning,
-//! which is how a patch or a game's additions ship; see [`Packs`].
+//! The header:
+//!
+//! | At | Bytes | What |
+//! | :-- | :-- | :-- |
+//! | 0 | 8 | `ABYPACK\0` |
+//! | 8 | 4 | This layout's version, [`VERSION`] |
+//! | 12 | 4 | How many entries the table has |
+//! | 16 | 4 | How many dependencies there are |
+//! | 20 | 4 | How many bytes the names take |
+//! | 24 | 8 | Where the table starts |
+//!
+//! An entry in the table:
+//!
+//! | At | Bytes | What |
+//! | :-- | :-- | :-- |
+//! | 0 | 16 | Its asset's identity |
+//! | 16 | 4 | Its part |
+//! | 20 | 1 | Its kind, an [`EntryKind`] |
+//! | 21 | 1 | How its bytes are kept, a [`Codec`] |
+//! | 22 | 2 | How many bytes its name takes |
+//! | 24 | 4 | Where its name starts in the names |
+//! | 28 | 4 | Its first dependency, counted in the dependencies |
+//! | 32 | 4 | How many dependencies it has |
+//! | 36 | 8 | Where its bytes start in the pack |
+//! | 44 | 8 | How many bytes are kept |
+//! | 52 | 8 | How many bytes it holds, once read |
+//! | 60 | 16 | The first sixteen bytes of BLAKE3 of what it holds |
+//!
+//! Opening a pack reads its table, its dependencies and its names whole; an entry's bytes are read
+//! as it is asked for, found by a binary search of the table by identity and part, or by its name.
+//! One pack can be mounted over another, a later one's entry for an id winning, which is how a
+//! patch or a game's additions ship; see [`Packs`].
+//!
+//! An entry of a kind this build does not know is left out, and one kept by a codec it does not
+//! know is refused as it is read: a pack holding either still opens, with all else it holds.
 //!
 //! # What each kind holds
 //!
-//! - An image: the settings it was imported with, 64 bytes laid out as [`ImportSettings`] (its
-//!   color space and sampling, which its KTX2 does not say), then its KTX2.
+//! - An image: the settings it is read with, [`IMAGE_SETTINGS`] bytes, a byte each - its color
+//!   space, its Texture Type, its filter, its wrap and its anisotropy, numbered as
+//!   [`ImportSettings`] numbers them, which its KTX2 does not say - then its KTX2.
 //! - A model's meshes: its `.abymesh`, named by the model's path; an embedded texture is an image
 //!   of its own, named `models/x.gltf#Texture0`.
 //! - A material: its `.abymat`, named by its `.mat`'s path.
 //! - A game's shader: part 0 is its layout ([`layout_entry`]), named `shaders/x.wgsl`; every other
-//!   part a compiled variant, the GPU it was compiled for, its switches and then its SPIR-V
-//!   ([`variant_entry`]). No WGSL.
+//!   part a compiled variant: the GPU it was compiled for, a byte; how many bytes its switches
+//!   take, two; its switches, then its SPIR-V ([`variant_of`]). No WGSL.
 //! - A scene or a prefab: its column image, named by its file's path.
-//! - A sound clip: the settings it plays with, 16 bytes laid out as
-//!   [`crate::audio::AudioSettings`], then the file's own bytes (WAV, OGG Vorbis, MP3 or FLAC as
-//!   given), never compressed, so a streamed clip is read in place ([`audio_entry`]).
+//! - A sound clip: how it is loaded, a byte numbered as [`crate::audio::AudioLoadType`] numbers
+//!   it, then the file's own bytes (WAV, OGG Vorbis, MP3 or FLAC as given), never compressed, so a
+//!   streamed clip is read in place ([`audio_of`]).
 //! - A video: its MP4 as it is, never compressed, so its decoder reads it in place, never whole
-//!   ([`PackWriter::add_file`], [`Pack::video_window`]).
+//!   ([`Pack::video_window`]).
 //! - The build's settings: the game's name, its window, and its scenes, the first of which a built
 //!   game opens: `settings/build.json`, as the project keeps it.
 
@@ -53,8 +90,9 @@ use crate::shading::variants::Target;
 use crate::shading::{ShaderLayout, ShaderParam};
 
 use std::collections::HashMap;
+#[cfg(not(target_arch = "wasm32"))]
 use std::fs::File;
-use std::io::{BufWriter, Seek, SeekFrom, Write};
+use std::io::{Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use crate::asset::index::FileId;
@@ -210,15 +248,14 @@ pub const MAIN: &str = "game.abypack";
 /// What a model's description is named after its path in a pack: `models/door.gltf#Description`.
 pub const MODEL_DESCRIPTION: &str = "#Description";
 
-const HEADER: usize = 64;
-const ENTRY: usize = 96;
-const ALIGN: u64 = 64;
+/// How many bytes the header takes.
+const HEADER: usize = 32;
 
-/// How many bytes of a file [`PackWriter::add_file`] copies at a time.
-const COPY_PIECE: usize = 1 << 20;
+/// How many bytes an entry takes in the table.
+const ROW: usize = 76;
 
-/// What an entry holds.
-#[repr(u32)]
+/// What an entry holds, kept in its row as a byte.
+#[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EntryKind {
     /// An image, as its KTX2 import.
@@ -241,7 +278,7 @@ pub enum EntryKind {
     /// A model's skins and clips, as its `.abyanim` import; see [`crate::model::animation`].
     Animation = 9,
     /// A sound clip: its settings, then its file's bytes, never compressed, so a clip that is
-    /// streamed is read from where it is; see [`audio_entry`].
+    /// streamed is read from where it is; see [`audio_of`].
     Audio = 10,
     /// An animator controller, as [`crate::animation::controller::pack`] writes it.
     Controller = 11,
@@ -323,14 +360,39 @@ impl EntryKind {
     }
 }
 
-/// How an entry's bytes are kept.
-#[repr(u32)]
+/// How an entry's bytes are kept, and how a pack's are compressed as it is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Codec {
-    /// As they are.
-    Stored = 0,
-    /// LZ4's block format; the entry says how many bytes it holds.
-    Lz4 = 1,
+    /// As they are; 0.
+    Stored,
+    /// LZ4's block format, the entry saying how many bytes it holds; 1.
+    Lz4,
+    /// One Zstandard frame (RFC 8878); 2.
+    Zstd,
+    /// One this build does not read, by its number: its entry is refused as it is read.
+    Unknown(u8),
+}
+
+impl Codec {
+    /// The codec a row's byte names.
+    pub fn from_u8(number: u8) -> Self {
+        match number {
+            0 => Self::Stored,
+            1 => Self::Lz4,
+            2 => Self::Zstd,
+            other => Self::Unknown(other),
+        }
+    }
+
+    /// The byte a row keeps it as.
+    pub fn number(self) -> u8 {
+        match self {
+            Self::Stored => 0,
+            Self::Lz4 => 1,
+            Self::Zstd => 2,
+            Self::Unknown(number) => number,
+        }
+    }
 }
 
 /// One entry of a pack, as its table describes it.
@@ -359,276 +421,15 @@ pub struct Entry {
     pub dependencies: Vec<FileId>,
 }
 
-/// What writing a pack made.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PackWritten {
-    /// How many entries it holds.
-    pub entries: usize,
-    /// How many bytes the entries hold.
-    pub length: u64,
-    /// How many bytes the pack is.
-    pub stored: u64,
-}
-
-/// Writes a pack an entry at a time; nothing is a pack until [`PackWriter::finish`].
-pub struct PackWriter {
-    file: BufWriter<File>,
-    at: u64,
-    id: [u8; 16],
-    entries: Vec<Entry>,
-    length: u64,
-}
-
-impl PackWriter {
-    /// Starts a pack at `path`, which it replaces, with `id` as its identity.
-    ///
-    /// # Errors
-    ///
-    /// [`AbyssError::InvalidPack`] where the file cannot be made.
-    pub fn create(path: &Path, id: [u8; 16]) -> AbyssResult<Self> {
-        let mut file = BufWriter::new(File::create(path).map_err(|error| {
-            AbyssError::InvalidPack(format!("{} could not be made: {error}", path.display()))
-        })?);
-        file.write_all(&[0; HEADER]).map_err(Self::failed)?;
-
-        Ok(Self { file, at: HEADER as u64, id, entries: Vec::new(), length: 0 })
-    }
-
-    /// Adds an entry: `bytes` under `id` and `part`, compressed where that makes them smaller.
-    ///
-    /// # Errors
-    ///
-    /// [`AbyssError::InvalidPack`] for an identity and part added already, or where the bytes
-    /// cannot be written.
-    pub fn add(
-        &mut self,
-        id: FileId,
-        part: u32,
-        kind: EntryKind,
-        name: &str,
-        bytes: &[u8],
-        dependencies: &[FileId],
-    ) -> AbyssResult<()> {
-        self.put(id, part, kind, name, bytes, dependencies, true)
-    }
-
-    /// Adds an entry as [`add`](Self::add) does, but kept as it is, never compressed: what is read
-    /// from where it is, a clip that is streamed.
-    ///
-    /// # Errors
-    ///
-    /// As [`add`](Self::add).
-    pub fn add_stored(
-        &mut self,
-        id: FileId,
-        part: u32,
-        kind: EntryKind,
-        name: &str,
-        bytes: &[u8],
-        dependencies: &[FileId],
-    ) -> AbyssResult<()> {
-        self.put(id, part, kind, name, bytes, dependencies, false)
-    }
-
-    /// Adds the file at `path` as an entry kept as it is, as [`add_stored`](Self::add_stored)
-    /// does, copied a piece at a time, so a file of any size is never held whole: a video, which
-    /// its decoder reads from where it is.
-    ///
-    /// # Errors
-    ///
-    /// As [`add`](Self::add), and [`AbyssError::InvalidPack`] where the file cannot be read.
-    pub fn add_file(
-        &mut self,
-        id: FileId,
-        part: u32,
-        kind: EntryKind,
-        name: &str,
-        path: &Path,
-        dependencies: &[FileId],
-    ) -> AbyssResult<()> {
-        self.check_free(id, part, name)?;
-        let unread = |error: std::io::Error| {
-            AbyssError::InvalidPack(format!("{} could not be read: {error}", path.display()))
-        };
-        let mut source = File::open(path).map_err(unread)?;
-
-        self.pad()?;
-        let offset = self.at;
-        let mut hasher = blake3::Hasher::new();
-        let mut piece = vec![0; COPY_PIECE];
-        let mut length = 0u64;
-        loop {
-            let read = match std::io::Read::read(&mut source, &mut piece) {
-                Ok(0) => break,
-                Ok(read) => read,
-                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
-                Err(error) => return Err(unread(error)),
-            };
-            hasher.update(&piece[..read]);
-            self.file.write_all(&piece[..read]).map_err(Self::failed)?;
-            length += read as u64;
-        }
-        self.at += length;
-        self.length += length;
-
-        let mut hash = [0; 16];
-        hash.copy_from_slice(&hasher.finalize().as_bytes()[..16]);
-        self.entries.push(Entry {
-            id,
-            part,
-            kind,
-            codec: Codec::Stored,
-            offset,
-            stored: length,
-            length,
-            hash,
-            name: name.to_owned(),
-            dependencies: dependencies.to_vec(),
-        });
-        Ok(())
-    }
-
-    /// Refuses an identity and part added already.
-    fn check_free(&self, id: FileId, part: u32, name: &str) -> AbyssResult<()> {
-        if self.entries.iter().any(|entry| entry.id == id && entry.part == part) {
-            return Err(AbyssError::InvalidPack(format!(
-                "{name} is part {part} of an asset that has one already"
-            )));
-        }
-        Ok(())
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn put(
-        &mut self,
-        id: FileId,
-        part: u32,
-        kind: EntryKind,
-        name: &str,
-        bytes: &[u8],
-        dependencies: &[FileId],
-        compress: bool,
-    ) -> AbyssResult<()> {
-        self.check_free(id, part, name)?;
-
-        let compressed = if compress { lz4_flex::block::compress(bytes) } else { Vec::new() };
-        let (codec, kept): (Codec, &[u8]) = if compress && compressed.len() < bytes.len() {
-            (Codec::Lz4, &compressed)
-        } else {
-            (Codec::Stored, bytes)
-        };
-
-        self.pad()?;
-        let offset = self.at;
-        self.file.write_all(kept).map_err(Self::failed)?;
-        self.at += kept.len() as u64;
-        self.length += bytes.len() as u64;
-
-        let mut hash = [0; 16];
-        hash.copy_from_slice(&blake3::hash(bytes).as_bytes()[..16]);
-
-        self.entries.push(Entry {
-            id,
-            part,
-            kind,
-            codec,
-            offset,
-            stored: kept.len() as u64,
-            length: bytes.len() as u64,
-            hash,
-            name: name.to_owned(),
-            dependencies: dependencies.to_vec(),
-        });
-
-        Ok(())
-    }
-
-    /// Writes the table, the dependencies, the names and the header: the pack is whole.
-    ///
-    /// # Errors
-    ///
-    /// [`AbyssError::InvalidPack`] where it cannot be written.
-    pub fn finish(mut self) -> AbyssResult<PackWritten> {
-        self.entries.sort_by_key(|entry| (entry.id.0, entry.part));
-
-        self.pad()?;
-        let table = self.at;
-        let mut dependencies = 0u32;
-        for (at, entry) in self.entries.iter().enumerate() {
-            let mut row = [0u8; ENTRY];
-            row[0..16].copy_from_slice(&entry.id.0);
-            put32(&mut row, 16, entry.part);
-            put32(&mut row, 20, entry.kind as u32);
-            put32(&mut row, 24, entry.codec as u32);
-            put32(&mut row, 28, count(entry.dependencies.len())?);
-            put64(&mut row, 32, entry.offset);
-            put64(&mut row, 40, entry.stored);
-            put64(&mut row, 48, entry.length);
-            row[56..72].copy_from_slice(&entry.hash);
-            put32(&mut row, 72, dependencies);
-            put32(&mut row, 76, count(at)?);
-            self.file.write_all(&row).map_err(Self::failed)?;
-            dependencies += count(entry.dependencies.len())?;
-        }
-        self.at += (self.entries.len() * ENTRY) as u64;
-
-        let needed = self.at;
-        for entry in &self.entries {
-            for dependency in &entry.dependencies {
-                self.file.write_all(&dependency.0).map_err(Self::failed)?;
-            }
-        }
-        self.at += u64::from(dependencies) * 16;
-
-        let names = self.at;
-        let mut start = 0u32;
-        for entry in &self.entries {
-            let length = count(entry.name.len())?;
-            self.file.write_all(&start.to_le_bytes()).map_err(Self::failed)?;
-            self.file.write_all(&length.to_le_bytes()).map_err(Self::failed)?;
-            start += length;
-        }
-        for entry in &self.entries {
-            self.file.write_all(entry.name.as_bytes()).map_err(Self::failed)?;
-        }
-        self.at += (self.entries.len() * 8) as u64 + u64::from(start);
-
-        let mut header = [0u8; HEADER];
-        header[0..8].copy_from_slice(&MAGIC);
-        put32(&mut header, 8, VERSION);
-        put32(&mut header, 12, count(self.entries.len())?);
-        put64(&mut header, 16, table);
-        put64(&mut header, 24, needed);
-        put32(&mut header, 32, dependencies);
-        put32(&mut header, 36, count(self.entries.len())?);
-        put64(&mut header, 40, names);
-        header[48..64].copy_from_slice(&self.id);
-
-        self.file.seek(SeekFrom::Start(0)).map_err(Self::failed)?;
-        self.file.write_all(&header).map_err(Self::failed)?;
-        self.file.flush().map_err(Self::failed)?;
-
-        Ok(PackWritten { entries: self.entries.len(), length: self.length, stored: self.at })
-    }
-
-    /// Zeroes up to the next 64-byte boundary.
-    fn pad(&mut self) -> AbyssResult<()> {
-        let padding = (ALIGN - self.at % ALIGN) % ALIGN;
-        self.file.write_all(&[0; ALIGN as usize][..padding as usize]).map_err(Self::failed)?;
-        self.at += padding;
-        Ok(())
-    }
-
-    fn failed(error: std::io::Error) -> AbyssError {
-        AbyssError::InvalidPack(format!("the pack could not be written: {error}"))
-    }
-}
+#[cfg(feature = "editor")]
+mod write;
+#[cfg(feature = "editor")]
+pub use write::*;
 
 /// A pack, its table read, its entries read as they are asked for.
 pub struct Pack {
     file: PackFile,
     path: PathBuf,
-    id: [u8; 16],
     entries: Vec<Entry>,
     named: HashMap<String, usize>,
 }
@@ -673,84 +474,58 @@ impl Pack {
             ));
         }
 
-        let entries = get32(&header, 12) as usize;
-        let table = get64(&header, 16);
-        let needed_at = get64(&header, 24);
-        let needed = get32(&header, 32) as usize;
-        let names = get32(&header, 36) as usize;
-        let names_at = get64(&header, 40);
-        let mut id = [0; 16];
-        id.copy_from_slice(&header[48..64]);
+        let entries = get32(&header, 12);
+        let needed = get32(&header, 16);
+        let names_length = get32(&header, 20);
+        let table = get64(&header, 24);
 
-        if names != entries {
-            return Err(refused(path, "it names a different number of entries than it holds"));
-        }
+        // The table, the dependencies and the names, one after another to the end: read at once.
+        let rows_length = u64::from(entries) * ROW as u64;
+        let needed_length = u64::from(needed) * 16;
+        let tail = section(
+            &file,
+            path,
+            length,
+            table,
+            rows_length + needed_length + u64::from(names_length),
+        )?;
+        let (rows, rest) = tail.split_at(rows_length as usize);
+        let (identities, names) = rest.split_at(needed_length as usize);
 
-        let rows = section(&file, path, length, table, entries * ENTRY)?;
-        let identities = section(&file, path, length, needed_at, needed * 16)?;
-        let spans = section(&file, path, length, names_at, names * 8)?;
-        let heap_at = names_at + (names * 8) as u64;
-        let heap_length = (0..names).map(|at| get32(&spans, at * 8 + 4) as usize).sum::<usize>();
-        let heap = section(&file, path, length, heap_at, heap_length)?;
-
-        let mut read = Vec::with_capacity(entries);
-        for at in 0..entries {
-            let row = &rows[at * ENTRY..(at + 1) * ENTRY];
-            let mut identity = [0; 16];
-            identity.copy_from_slice(&row[0..16]);
-            let kind = EntryKind::from_u32(get32(row, 20)).ok_or_else(|| {
-                refused(
-                    path,
-                    &format!(
-                        "entry {at} is of kind {}, which this build does not know",
-                        get32(row, 20)
-                    ),
-                )
-            })?;
-            let codec = match get32(row, 24) {
-                0 => Codec::Stored,
-                1 => Codec::Lz4,
-                other => {
-                    return Err(refused(
-                        path,
-                        &format!("entry {at} is kept as {other}, which this build does not know"),
-                    ));
-                }
+        let mut read = Vec::with_capacity(entries as usize);
+        for (at, row) in rows.as_chunks::<ROW>().0.iter().enumerate() {
+            let Some(kind) = EntryKind::from_u32(u32::from(row[20])) else {
+                continue;
             };
+            let codec = Codec::from_u8(row[21]);
 
-            let offset = get64(row, 32);
-            let stored = get64(row, 40);
-            if offset.checked_add(stored).is_none_or(|end| end > length) {
+            let offset = get64(row, 36);
+            let stored = get64(row, 44);
+            if offset.checked_add(stored).is_none_or(|end| end > table) {
                 return Err(refused(path, &format!("entry {at}'s bytes are not inside it")));
             }
 
-            let first = get32(row, 72) as usize;
-            let dependencies = get32(row, 28) as usize;
-            if first + dependencies > needed {
+            let first = get32(row, 28);
+            let dependencies = get32(row, 32);
+            if first.checked_add(dependencies).is_none_or(|end| end > needed) {
                 return Err(refused(
                     path,
                     &format!("entry {at} needs dependencies it does not list"),
                 ));
             }
 
-            let name_at = get32(row, 76) as usize;
-            if name_at >= names {
-                return Err(refused(
-                    path,
-                    &format!("entry {at} is named by name {name_at} of {names}"),
-                ));
-            }
-            let start = get32(&spans, name_at * 8) as usize;
-            let span = get32(&spans, name_at * 8 + 4) as usize;
-            let name = heap
-                .get(start..start + span)
+            let start = get32(row, 24) as usize;
+            let name = names
+                .get(start..start + usize::from(get16(row, 22)))
                 .and_then(|bytes| std::str::from_utf8(bytes).ok())
                 .ok_or_else(|| {
                     refused(path, &format!("entry {at}'s name is not inside it, or not text"))
                 })?;
 
+            let mut identity = [0; 16];
+            identity.copy_from_slice(&row[0..16]);
             let mut hash = [0; 16];
-            hash.copy_from_slice(&row[56..72]);
+            hash.copy_from_slice(&row[60..76]);
 
             read.push(Entry {
                 id: FileId(identity),
@@ -759,15 +534,15 @@ impl Pack {
                 codec,
                 offset,
                 stored,
-                length: get64(row, 48),
+                length: get64(row, 52),
                 hash,
                 name: name.to_owned(),
-                dependencies: (first..first + dependencies)
-                    .map(|needed| {
-                        let mut dependency = [0; 16];
-                        dependency.copy_from_slice(&identities[needed * 16..needed * 16 + 16]);
-                        FileId(dependency)
-                    })
+                dependencies: identities
+                    [first as usize * 16..(first as usize + dependencies as usize) * 16]
+                    .as_chunks::<16>()
+                    .0
+                    .iter()
+                    .map(|dependency| FileId(*dependency))
                     .collect(),
             });
         }
@@ -778,7 +553,7 @@ impl Pack {
         }
 
         let named = read.iter().enumerate().map(|(at, entry)| (entry.name.clone(), at)).collect();
-        let mut pack = Self { file, path: path.to_owned(), id, entries: read, named };
+        let mut pack = Self { file, path: path.to_owned(), entries: read, named };
         pack.follow_aliases();
         Ok(pack)
     }
@@ -816,11 +591,6 @@ impl Pack {
         }
     }
 
-    /// The pack's identity.
-    pub fn id(&self) -> [u8; 16] {
-        self.id
-    }
-
     /// Where it was opened from.
     pub fn path(&self) -> &Path {
         &self.path
@@ -855,14 +625,33 @@ impl Pack {
             vec![0; usize::try_from(entry.stored).map_err(|_| self.broken(entry, "is too big"))?];
         read_at(&self.file, entry.offset, &mut kept).map_err(|error| self.broken(entry, &error))?;
 
+        let length = usize::try_from(entry.length).map_err(|_| self.broken(entry, "is too big"))?;
+        let whole = |error: &dyn std::fmt::Display| {
+            self.broken(entry, &format!("could not be made whole: {error}"))
+        };
         let bytes = match entry.codec {
             Codec::Stored => kept,
             Codec::Lz4 => {
-                let length =
-                    usize::try_from(entry.length).map_err(|_| self.broken(entry, "is too big"))?;
-                lz4_flex::block::decompress(&kept, length).map_err(|error| {
-                    self.broken(entry, &format!("could not be made whole: {error}"))
-                })?
+                lz4_flex::block::decompress(&kept, length).map_err(|error| whole(&error))?
+            }
+            Codec::Zstd => {
+                let decoder = ruzstd::decoding::StreamingDecoder::new(kept.as_slice())
+                    .map_err(|error| whole(&error))?;
+                // No more than a byte past what it says it holds: enough to tell it holds more, so
+                // a frame made to grow without end stops there.
+                let mut bytes = Vec::with_capacity(length);
+                std::io::Read::read_to_end(
+                    &mut std::io::Read::take(decoder, entry.length + 1),
+                    &mut bytes,
+                )
+                .map_err(|error| whole(&error))?;
+                bytes
+            }
+            Codec::Unknown(number) => {
+                return Err(self.broken(
+                    entry,
+                    &format!("is kept as codec {number}, which this build does not read"),
+                ));
             }
         };
 
@@ -1055,39 +844,12 @@ impl Packs {
     }
 }
 
-/// How many bytes an image entry's settings take.
-pub const IMAGE_SETTINGS: usize = 64;
+/// How many bytes an image entry's settings take: a byte each of its color space, its Texture
+/// Type, its filter, its wrap and its anisotropy, what reading its KTX2 needs that the KTX2 does
+/// not say.
+pub const IMAGE_SETTINGS: usize = 5;
 
-/// An image's entry: the settings it was imported with, then its KTX2.
-pub fn image_entry(settings: ImportSettings, ktx2: &[u8]) -> Vec<u8> {
-    let words = [
-        settings.axes,
-        settings.color,
-        settings.filter,
-        settings.wrap,
-        settings.mipmaps,
-        settings.mip_filter,
-        settings.max_size,
-        settings.aniso,
-        settings.texture_type,
-        settings.compression,
-        settings.scale,
-        settings.index_format,
-        settings.normals,
-        settings.smoothing_angle,
-        settings.tangents,
-        settings.preserve_hierarchy,
-    ];
-
-    let mut bytes = Vec::with_capacity(IMAGE_SETTINGS + ktx2.len());
-    for word in words {
-        bytes.extend_from_slice(&word.to_le_bytes());
-    }
-    bytes.extend_from_slice(ktx2);
-    bytes
-}
-
-/// An image's entry taken apart: the settings it was imported with, and its KTX2.
+/// An image's entry taken apart: the settings it is read with, and its KTX2.
 ///
 /// # Errors
 ///
@@ -1097,56 +859,26 @@ pub fn image_of<'a>(name: &str, bytes: &'a [u8]) -> AbyssResult<(ImportSettings,
         return Err(AbyssError::InvalidPack(format!("the image {name} in a pack is cut short")));
     }
 
-    let word = |at: usize| get32(bytes, at * 4);
     let settings = ImportSettings {
-        axes: word(0),
-        color: word(1),
-        filter: word(2),
-        wrap: word(3),
-        mipmaps: word(4),
-        mip_filter: word(5),
-        max_size: word(6),
-        aniso: word(7),
-        texture_type: word(8),
-        compression: word(9),
-        scale: word(10),
-        index_format: word(11),
-        normals: word(12),
-        smoothing_angle: word(13),
-        tangents: word(14),
-        preserve_hierarchy: word(15),
-        // A model's alone: an image's entry keeps the sixteen it had.
-        blend_shapes: 0,
-        blend_shape_normals: 0,
-        cast_shadows: 0,
-        receive_shadows: 0,
-        import_cameras: 0,
-        // A 3D texture is known by its KTX2, which is more than a slice deep (see
-        // `texture::is_volume`): its grid was the import's, and its texels are read as a flat
-        // texture's are.
-        shape: 0,
-        columns: 0,
-        rows: 0,
+        color: u32::from(bytes[0]),
+        texture_type: u32::from(bytes[1]),
+        filter: u32::from(bytes[2]),
+        wrap: u32::from(bytes[3]),
+        aniso: u32::from(bytes[4]),
+        // The rest shaped the KTX2 as it was imported - its size, its mipmaps, its format - and is
+        // in it now. A 3D texture is known by its KTX2 too, which is more than a slice deep (see
+        // `texture::is_volume`), its texels read as a flat texture's are.
+        ..ImportSettings::NOTHING_SAID
     };
 
     Ok((settings, &bytes[IMAGE_SETTINGS..]))
 }
 
-/// How many bytes a clip's entry starts with: its settings.
-pub const AUDIO_SETTINGS: usize = 16;
+/// How many bytes a clip's entry starts with: how it is loaded, an
+/// [`AudioLoadType`](crate::audio::AudioLoadType)'s number.
+pub const AUDIO_SETTINGS: usize = 1;
 
-/// A clip's entry: the settings it is played with, then its file's bytes.
-pub fn audio_entry(settings: crate::audio::AudioSettings, sound: &[u8]) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(AUDIO_SETTINGS + sound.len());
-    bytes.extend_from_slice(&settings.load_type.to_le_bytes());
-    for word in settings.reserved {
-        bytes.extend_from_slice(&word.to_le_bytes());
-    }
-    bytes.extend_from_slice(sound);
-    bytes
-}
-
-/// What [`audio_entry`] wrote: the settings, and the file's bytes after them.
+/// A clip's entry taken apart: the settings it is played with, and the file's bytes after them.
 ///
 /// # Errors
 ///
@@ -1155,33 +887,23 @@ pub fn audio_of<'a>(
     name: &str,
     bytes: &'a [u8],
 ) -> AbyssResult<(crate::audio::AudioSettings, &'a [u8])> {
-    if bytes.len() < AUDIO_SETTINGS {
+    let Some(&load_type) = bytes.first() else {
         return Err(AbyssError::InvalidPack(format!("the clip {name} in a pack is cut short")));
-    }
-    let word = |at: usize| get32(bytes, at * 4);
-    let settings =
-        crate::audio::AudioSettings { load_type: word(0), reserved: [word(1), word(2), word(3)] };
+    };
+    let settings = crate::audio::AudioSettings {
+        load_type: u32::from(load_type),
+        ..crate::audio::AudioSettings::DEFAULT
+    };
     Ok((settings, &bytes[AUDIO_SETTINGS..]))
 }
 
-/// A compiled variant's entry: the GPU it was compiled for, how long its switches are, its
-/// switches, then its SPIR-V.
+/// A compiled variant's entry taken apart: the GPU it was compiled for, its switches and its
+/// SPIR-V.
 ///
 /// The GPU is kept because a web game's pack holds the variants of WebGPU and of WebGL2, and a
 /// draw asks both for the same switches where its pipeline adds none of WebGL2's own, as a UI
 /// element's and a sprite's do: yet WebGL2's are compiled with the switches Bevy's renderer gives
 /// every shader there (`crate::shading::variants`), and each browser build reads its own.
-pub fn variant_entry(target: Target, switches: &str, spirv: &[u8]) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(8 + switches.len() + spirv.len());
-    bytes.extend_from_slice(&(target as u32).to_le_bytes());
-    bytes.extend_from_slice(&(switches.len() as u32).to_le_bytes());
-    bytes.extend_from_slice(switches.as_bytes());
-    bytes.extend_from_slice(spirv);
-    bytes
-}
-
-/// A compiled variant's entry taken apart: the GPU it was compiled for, its switches and its
-/// SPIR-V.
 ///
 /// # Errors
 ///
@@ -1190,15 +912,15 @@ pub fn variant_entry(target: Target, switches: &str, spirv: &[u8]) -> Vec<u8> {
 pub fn variant_of<'a>(name: &str, bytes: &'a [u8]) -> AbyssResult<(Target, &'a str, &'a [u8])> {
     let broken =
         || AbyssError::InvalidPack(format!("the shader variant {name} in a pack is not one"));
-    if bytes.len() < 8 {
+    if bytes.len() < 3 {
         return Err(broken());
     }
 
-    let target = Target::from_u32(get32(bytes, 0)).ok_or_else(broken)?;
-    let length = get32(bytes, 4) as usize;
-    let switches = bytes.get(8..8 + length).ok_or_else(broken)?;
+    let target = Target::from_u32(u32::from(bytes[0])).ok_or_else(broken)?;
+    let end = 3 + usize::from(get16(bytes, 1));
+    let switches = bytes.get(3..end).ok_or_else(broken)?;
     let switches = std::str::from_utf8(switches).map_err(|_| broken())?;
-    Ok((target, switches, &bytes[8 + length..]))
+    Ok((target, switches, &bytes[end..]))
 }
 
 /// A shader's layout as its pack entry holds it: what [`ShaderLayout::to_json`] says, and what
@@ -1292,17 +1014,13 @@ fn refused(path: &Path, why: &str) -> AbyssError {
     AbyssError::InvalidPack(format!("{} is not a pack this build reads: {why}", path.display()))
 }
 
-/// Reads `length` bytes at `at`, refusing a section that runs out of the file.
-fn section(
-    file: &PackFile,
-    path: &Path,
-    length: u64,
-    at: u64,
-    size: usize,
-) -> AbyssResult<Vec<u8>> {
-    if at.checked_add(size as u64).is_none_or(|end| end > length) {
-        return Err(refused(path, "a section of it runs past its end"));
-    }
+/// Reads `size` bytes at `at` of the `length` the pack has, refusing a section that runs out of it.
+fn section(file: &PackFile, path: &Path, length: u64, at: u64, size: u64) -> AbyssResult<Vec<u8>> {
+    let size = at
+        .checked_add(size)
+        .filter(|&end| end <= length)
+        .and_then(|_| usize::try_from(size).ok())
+        .ok_or_else(|| refused(path, "a section of it runs past its end"))?;
 
     let mut bytes = vec![0; size];
     read_at(file, at, &mut bytes).map_err(|error| refused(path, &error))?;
@@ -1324,17 +1042,8 @@ fn read_at(file: &PackFile, at: u64, buffer: &mut [u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn count(value: usize) -> AbyssResult<u32> {
-    u32::try_from(value)
-        .map_err(|_| AbyssError::InvalidPack(format!("{value} is more than a pack holds")))
-}
-
-fn put32(bytes: &mut [u8], at: usize, value: u32) {
-    bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
-}
-
-fn put64(bytes: &mut [u8], at: usize, value: u64) {
-    bytes[at..at + 8].copy_from_slice(&value.to_le_bytes());
+fn get16(bytes: &[u8], at: usize) -> u16 {
+    u16::from_le_bytes([bytes[at], bytes[at + 1]])
 }
 
 fn get32(bytes: &[u8], at: usize) -> u32 {

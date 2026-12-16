@@ -319,7 +319,7 @@ fn a_packed_sky_lights_the_scene() {
     let artifact = root.join("cache/day.ktx2");
     crate::texture::import(&root.join("assets").join(DAY), &cubemap(), &artifact).unwrap();
     let pack = root.join(crate::pack::MAIN);
-    let mut writer = crate::pack::PackWriter::create(&pack, [9; 16]).unwrap();
+    let mut writer = crate::pack::PackWriter::create(&pack, crate::pack::Codec::Lz4).unwrap();
     let [diffuse, specular] = crate::texture::light_maps_of(&artifact);
     let id = crate::asset::index::FileId([7; 16]);
     for (index, (name, file)) in [
@@ -330,7 +330,7 @@ fn a_packed_sky_lights_the_scene() {
     .into_iter()
     .enumerate()
     {
-        let entry = crate::pack::image_entry(cubemap(), &std::fs::read(file).unwrap());
+        let entry = crate::pack::image_entry(cubemap(), &std::fs::read(file).unwrap()).unwrap();
         writer.add(id, index as u32, crate::pack::EntryKind::Image, &name, &entry, &[]).unwrap();
     }
     writer.finish().unwrap();

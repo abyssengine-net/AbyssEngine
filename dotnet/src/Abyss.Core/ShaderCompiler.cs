@@ -7,7 +7,7 @@ namespace Abyss.Core;
 /// <summary>What one variant of a shader compiled to.</summary>
 /// <remarks>Laid out to match the engine's own <c>CompiledShader</c>, twelve bytes.</remarks>
 /// <param name="Bytes">How long its SPIR-V is.</param>
-/// <param name="Packed">How long it is packed with LZ4, as a built game's pack will hold it.</param>
+/// <param name="Packed">How long it is packed with LZ4, as a pack of a game built for speed holds it.</param>
 /// <param name="Milliseconds">How long composing, checking and writing it took.</param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct CompiledShader(uint Bytes, uint Packed, float Milliseconds);

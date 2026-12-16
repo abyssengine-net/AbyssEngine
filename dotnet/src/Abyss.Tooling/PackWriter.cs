@@ -9,6 +9,19 @@ namespace Abyss.Tooling;
 /// <param name="Stored">How many bytes the pack is, its entries compressed.</param>
 public sealed record PackWritten(int Entries, long Length, long Stored);
 
+/// <summary>How a pack's entries are compressed, each kept as it is where that is smaller.</summary>
+public enum PackCodec : uint
+{
+    /// <summary>Nothing compressed.</summary>
+    None = 0,
+
+    /// <summary>LZ4: read at more than a gigabyte a second, even on a phone.</summary>
+    Lz4 = 1,
+
+    /// <summary>Zstd at level 19: about half what LZ4 keeps, read about a tenth as fast.</summary>
+    Zstd = 2,
+}
+
 /// <summary>Writes a pack an entry at a time; nothing is a pack until <see cref="Finish"/>.</summary>
 /// <remarks>
 /// What goes in is the engine's own forms: an image's KTX2 import (<see cref="AddImage"/>), a
@@ -22,19 +35,14 @@ public sealed unsafe class PackWriter : IDisposable
 
     private PackWriter(nint handle) => _handle = handle;
 
-    /// <summary>Starts a pack at <paramref name="path"/>, which it replaces, with <paramref name="id"/> as its identity.</summary>
-    /// <exception cref="AbyssException">The file cannot be made.</exception>
-    public static PackWriter Create(string path, AssetGuid id)
+    /// <summary>Starts a pack at <paramref name="path"/>, which it replaces, its entries compressed with <paramref name="codec"/>.</summary>
+    /// <exception cref="AbyssException">The file cannot be made, or the codec is none a pack is written with.</exception>
+    public static PackWriter Create(string path, PackCodec codec = PackCodec.Lz4)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
 
-        byte[] identity = Pack.Bytes(id);
         nint handle;
-        fixed (byte* bytes = identity)
-        {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_writer_create(path, bytes, &handle));
-        }
-
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_writer_create(path, (uint)codec, &handle));
         return new PackWriter(handle);
     }
 

@@ -1600,7 +1600,7 @@ mod styles {
             &[("ui/menu.css", ".a { width: 2px; }"), ("ui/other.css", ".b { height: 3px; }")],
         );
         let pack = folder.join("game.abypack");
-        let mut writer = PackWriter::create(&pack, [3; 16]).unwrap();
+        let mut writer = PackWriter::create(&pack, crate::pack::Codec::Lz4).unwrap();
         let css = b".a { width: 9px; }";
         writer.add(FileId([5; 16]), 0, EntryKind::StyleSheet, "ui/menu.css", css, &[]).unwrap();
         // Bytes of another kind are no sheet's, though they read as one: the folder's is read.
@@ -1636,7 +1636,7 @@ mod styles {
                    .a { font-family: \"Pixel\"; }";
         let (mut world, folder) = project("packed-font", &[("ui/menu.css", css)]);
         let pack = folder.join("game.abypack");
-        let mut writer = PackWriter::create(&pack, [4; 16]).unwrap();
+        let mut writer = PackWriter::create(&pack, crate::pack::Codec::Lz4).unwrap();
         writer
             .add(
                 FileId([7; 16]),

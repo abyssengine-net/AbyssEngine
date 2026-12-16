@@ -560,25 +560,26 @@ pub unsafe extern "C" fn abyss_pack_destroy(pack: *mut AbyssPackHandle) {
     drop(unsafe { Box::from_raw(pack) });
 }
 
-/// Starts a pack at `path`, which it replaces, its identity the sixteen bytes at `id`, and writes a
-/// handle to its writer to `out_writer`. See `abyss_core::pack::PackWriter`.
+/// Starts a pack at `path`, which it replaces, its entries compressed with `codec` where that makes
+/// them smaller - `abyss_core::pack::Codec`'s numbers: 1 LZ4, 2 Zstd, 0 none - and writes a handle
+/// to its writer to `out_writer`. See `abyss_core::pack::PackWriter`.
 ///
 /// # Safety
 ///
-/// `path` must be a null-terminated UTF-8 string, `id` valid for reading sixteen bytes, and
-/// `out_writer` valid for writing a pointer.
+/// `path` must be a null-terminated UTF-8 string, and `out_writer` valid for writing a pointer.
+#[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_pack_writer_create(
     path: *const c_char,
-    id: *const u8,
+    codec: u32,
     out_writer: *mut *mut AbyssPackWriterHandle,
 ) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let path = unsafe { text_arg(path, "path") }?;
-        // SAFETY: as above.
-        let id = unsafe { identity_arg(id, "id") }?;
-        let writer = abyss_core::pack::PackWriter::create(std::path::Path::new(path), id.0)?;
+        let codec = u8::try_from(codec)
+            .map_or(abyss_core::pack::Codec::Unknown(u8::MAX), abyss_core::pack::Codec::from_u8);
+        let writer = abyss_core::pack::PackWriter::create(std::path::Path::new(path), codec)?;
         let boxed = Box::new(AbyssPackWriterHandle { writer: Some(writer) });
 
         // SAFETY: forwarded to the caller's obligation on `out_writer`.
@@ -594,6 +595,7 @@ pub unsafe extern "C" fn abyss_pack_writer_create(
 /// `writer` must be a live handle from [`abyss_pack_writer_create`] nothing else is using, `id`
 /// valid for reading sixteen bytes, `name` a null-terminated UTF-8 string, `bytes` valid for
 /// reading `length` bytes, and `needed` valid for reading `needed_count` times sixteen bytes.
+#[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_pack_writer_add(
     writer: *mut AbyssPackWriterHandle,
@@ -634,6 +636,7 @@ pub unsafe extern "C" fn abyss_pack_writer_add(
 ///
 /// `writer` must be a live handle from [`abyss_pack_writer_create`] nothing else is using, `id`
 /// valid for reading sixteen bytes, and `name` and `path` null-terminated UTF-8 strings.
+#[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_pack_writer_add_file(
     writer: *mut AbyssPackWriterHandle,
@@ -664,6 +667,7 @@ pub unsafe extern "C" fn abyss_pack_writer_add_file(
 /// # Safety
 ///
 /// As [`abyss_pack_writer_add`], and `settings` valid for reading an `ImportSettings`.
+#[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_pack_writer_add_image(
     writer: *mut AbyssPackWriterHandle,
@@ -686,7 +690,7 @@ pub unsafe extern "C" fn abyss_pack_writer_add_image(
         // SAFETY: as above.
         let ktx2 = unsafe { bytes_arg(ktx2, length, "ktx2") }?;
 
-        let bytes = abyss_core::pack::image_entry(settings, ktx2);
+        let bytes = abyss_core::pack::image_entry(settings, ktx2)?;
         writer.add(id, part, abyss_core::pack::EntryKind::Image, name, &bytes, &[])
     })
 }
@@ -698,6 +702,7 @@ pub unsafe extern "C" fn abyss_pack_writer_add_image(
 ///
 /// As [`abyss_pack_writer_add`], and `settings` valid for reading an
 /// `abyss_core::audio::AudioSettings`.
+#[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_pack_writer_add_audio(
     writer: *mut AbyssPackWriterHandle,
@@ -719,11 +724,10 @@ pub unsafe extern "C" fn abyss_pack_writer_add_audio(
         }
         // SAFETY: the caller guarantees `settings` is valid for reading one.
         let settings = unsafe { *settings };
-        settings.load_type()?;
         // SAFETY: as above.
         let sound = unsafe { bytes_arg(sound, length, "sound") }?;
 
-        let bytes = abyss_core::pack::audio_entry(settings, sound);
+        let bytes = abyss_core::pack::audio_entry(settings, sound)?;
         writer.add_stored(id, 0, abyss_core::pack::EntryKind::Audio, name, &bytes, &[])
     })
 }
@@ -736,6 +740,7 @@ pub unsafe extern "C" fn abyss_pack_writer_add_audio(
 /// # Safety
 ///
 /// As [`abyss_pack_writer_add`], and `switches` a null-terminated UTF-8 string.
+#[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_pack_writer_add_variant(
     writer: *mut AbyssPackWriterHandle,
@@ -765,7 +770,7 @@ pub unsafe extern "C" fn abyss_pack_writer_add_variant(
             ))
         })?;
 
-        let bytes = abyss_core::pack::variant_entry(target, switches, spirv);
+        let bytes = abyss_core::pack::variant_entry(target, switches, spirv)?;
         writer.add(id, part, abyss_core::pack::EntryKind::Shader, name, &bytes, &[id])
     })
 }
@@ -778,6 +783,7 @@ pub unsafe extern "C" fn abyss_pack_writer_add_variant(
 ///
 /// `writer` must be a live handle from [`abyss_pack_writer_create`] nothing else is using,
 /// `out_entries` valid for writing a `u32`, and `out_length` and `out_stored` each a `u64`.
+#[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_pack_writer_finish(
     writer: *mut AbyssPackWriterHandle,
@@ -882,6 +888,7 @@ pub unsafe extern "C" fn abyss_shader_packed_layout(
 /// # Safety
 ///
 /// `writer` must be null or a live handle from [`abyss_pack_writer_create`] nothing else is using.
+#[cfg(feature = "editor")]
 unsafe fn writer_arg<'a>(
     writer: *mut AbyssPackWriterHandle,
 ) -> AbyssResult<&'a mut abyss_core::pack::PackWriter> {
@@ -898,6 +905,7 @@ unsafe fn writer_arg<'a>(
 /// # Safety
 ///
 /// `id` must be null or valid for reading sixteen bytes.
+#[cfg(feature = "editor")]
 unsafe fn identity_arg(id: *const u8, name: &'static str) -> AbyssResult<FileId> {
     if id.is_null() {
         return Err(AbyssError::NullArgument(name));
