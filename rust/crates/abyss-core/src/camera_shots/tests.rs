@@ -412,6 +412,35 @@ fn a_3d_camera_alone_is_put_back_after_its_shake() {
     assert!(near(facing(&world, camera), turn * Vec3::NEG_Z));
 }
 
+/// Whether `entity` is drawn as what it says under `above`.
+fn drawn_under(world: &World, entity: Entity, above: Entity) -> bool {
+    let above = world.get::<GlobalTransform>(above).unwrap();
+    let local = *world.get::<Transform>(entity).unwrap();
+    let drawn = world.get::<GlobalTransform>(entity).unwrap();
+    drawn.affine().abs_diff_eq(above.mul_transform(local).affine(), 1e-4)
+}
+
+/// What is under a directed camera, a held gun and what is under that, is drawn with it the frame
+/// the camera moves and turns, though Bevy placed it under the camera where it was before.
+#[test]
+fn what_is_under_a_directed_camera_moves_with_it() {
+    let (mut world, camera, _) = world();
+    let gun =
+        world.spawn((ChildOf(camera), placed(Vec3::new(0.3, -0.2, -0.5), Quat::IDENTITY))).id();
+    let sight = world.spawn((ChildOf(gun), placed(Vec3::new(0.0, 0.1, 0.0), Quat::IDENTITY))).id();
+    let view = shot(&mut world, 10, Vec3::new(2.0, 1.0, 0.0), 0.0);
+    let turned = Quat::from_rotation_y(core::f32::consts::FRAC_PI_2);
+    world.entity_mut(view).insert(placed(Vec3::new(2.0, 1.0, 0.0), turned));
+
+    step(&mut world, 0.1);
+    assert!(near(camera_at(&world, camera), Vec3::new(2.0, 1.0, 0.0)));
+    assert!(drawn_under(&world, gun, camera), "the gun with the camera");
+    assert!(drawn_under(&world, sight, gun), "and what is under the gun with it");
+    let at = world.get::<GlobalTransform>(sight).unwrap().translation();
+    assert!(near(at, Vec3::new(1.5, 0.9, -0.3)), "{at}");
+    assert_eq!(world.get::<Transform>(gun).unwrap().translation, Vec3::new(0.3, -0.2, -0.5));
+}
+
 /// The Z of the wall [`wall`] puts across the world.
 const WALL: f32 = 7.0;
 
@@ -566,6 +595,74 @@ fn a_third_person_shot_catches_up_with_its_target() {
         step(&mut world, 0.1);
     }
     assert!(close(camera_at(&world, camera).x, 3.0));
+}
+
+/// Given another target, a Third Person view starts behind it rather than flying over from the
+/// last one, whether code or the Inspector changes it.
+#[test]
+fn a_third_person_view_starts_behind_a_new_target() {
+    let (mut world, camera, player) = world();
+    let view = behind(&mut world, 10, player);
+    world.get_mut::<ThirdPerson>(view).unwrap().follow_lag = 0.3;
+    step(&mut world, 0.1);
+    assert!(near(camera_at(&world, camera), Vec3::new(0.0, 1.5, 9.0)));
+
+    let other = world.spawn(placed(Vec3::new(20.0, 0.0, 5.0), Quat::IDENTITY)).id();
+    set_target(&mut world, view, Some(other)).unwrap();
+    step(&mut world, 0.1);
+    let at = camera_at(&world, camera);
+    assert!(near(at, Vec3::new(20.0, 1.5, 9.0)), "behind the new one at once: {at}");
+
+    world.get_mut::<ThirdPerson>(view).unwrap().target = player.to_bits();
+    step(&mut world, 0.1);
+    let at = camera_at(&world, camera);
+    assert!(near(at, Vec3::new(0.0, 1.5, 9.0)), "as the Inspector sets it: {at}");
+}
+
+/// Code gives a shot its target, as for a player spawned in play: a First Person's and a Third
+/// Person's alike, a Look At Target's on its own, and none again with nothing. The same target
+/// again writes nothing; a shot with no such target, or an entity that is gone, is refused.
+#[test]
+fn a_shot_is_given_its_target_from_code() {
+    let (mut world, camera, player) = world();
+    let eyes = shot(&mut world, 10, Vec3::ZERO, 0.0);
+    world.entity_mut(eyes).insert(FirstPerson::default());
+    set_target(&mut world, eyes, Some(player)).unwrap();
+    step(&mut world, 0.1);
+    assert!(near(camera_at(&world, camera), Vec3::new(0.0, 1.6, 5.0)), "at its eyes");
+
+    let written =
+        |world: &World| world.entity(eyes).get_ref::<FirstPerson>().unwrap().last_changed();
+    let before = written(&world);
+    world.increment_change_tick();
+    set_target(&mut world, eyes, Some(player)).unwrap();
+    assert_eq!(written(&world), before, "the same target is not written again");
+
+    let both = shot(&mut world, 0, Vec3::ZERO, 0.0);
+    world.entity_mut(both).insert((FirstPerson::default(), ThirdPerson::default()));
+    set_target(&mut world, both, Some(player)).unwrap();
+    assert_eq!(world.get::<FirstPerson>(both).unwrap().target, player.to_bits());
+    assert_eq!(world.get::<ThirdPerson>(both).unwrap().target, player.to_bits());
+    set_target(&mut world, both, None).unwrap();
+    assert_eq!(world.get::<ThirdPerson>(both).unwrap().target, 0, "nothing");
+
+    world.entity_mut(both).insert(LookAtTarget::default());
+    set_look_at_target(&mut world, both, Some(player)).unwrap();
+    assert_eq!(world.get::<LookAtTarget>(both).unwrap().target, player.to_bits());
+    assert_eq!(world.get::<FirstPerson>(both).unwrap().target, 0, "on its own");
+
+    let plain = shot(&mut world, 0, Vec3::ZERO, 0.0);
+    let refused = set_target(&mut world, plain, Some(player));
+    assert!(matches!(refused, Err(AbyssError::InvalidCameraEffect(_))), "{refused:?}");
+    let refused = set_look_at_target(&mut world, plain, Some(player));
+    assert!(matches!(refused, Err(AbyssError::InvalidCameraEffect(_))), "{refused:?}");
+    let gone = world.spawn_empty().id();
+    world.despawn(gone);
+    let refused = set_target(&mut world, eyes, Some(gone));
+    assert!(matches!(refused, Err(AbyssError::EntityNotFound(_))), "{refused:?}");
+    let refused = set_target(&mut world, gone, Some(player));
+    assert!(matches!(refused, Err(AbyssError::EntityNotFound(_))), "{refused:?}");
+    assert_eq!(world.get::<FirstPerson>(eyes).unwrap().target, player.to_bits(), "kept");
 }
 
 /// Not turned for Recenter After seconds, the view swings back behind its target; turned by code,
@@ -785,6 +882,58 @@ fn only_a_shot_is_looked_through_and_only_while_editing() {
     world.entity_mut(away).insert(Disabled);
     edit(&mut world);
     assert_eq!(*world.get::<GlobalTransform>(camera).unwrap(), GlobalTransform::IDENTITY);
+}
+
+/// A second camera under a directed one is drawn and culled from where the shot looked through
+/// puts it, none of it marked changed, and put back with it.
+#[test]
+fn what_is_under_a_camera_is_looked_through_with_it() {
+    let (mut world, camera, _) = world();
+    set_mode(&mut world, GameMode::Editing);
+    world.entity_mut(camera).insert(Frustum::default());
+    let local = Transform::from_xyz(0.0, 0.0, -1.0);
+    let projection = Projection::Perspective(PerspectiveProjection::default());
+    let second = world
+        .spawn((
+            ChildOf(camera),
+            local,
+            GlobalTransform::from(local),
+            projection.clone(),
+            Frustum::default(),
+        ))
+        .id();
+    edit(&mut world);
+    let ticks = |world: &World| {
+        let entity = world.entity(second);
+        [
+            entity.get_change_ticks::<GlobalTransform>().unwrap().changed,
+            entity.get_change_ticks::<Frustum>().unwrap().changed,
+        ]
+    };
+    let before = ticks(&world);
+
+    let away = shot(&mut world, 10, Vec3::new(3.0, 0.0, 0.0), 0.0);
+    look_through(&mut world, Some(away));
+    edit(&mut world);
+    let drawn = *world.get::<GlobalTransform>(second).unwrap();
+    assert!(near(drawn.translation(), Vec3::new(3.0, 0.0, -1.0)), "with the shot");
+    assert_eq!(
+        planes(world.get::<Frustum>(second).unwrap()),
+        planes(&projection.compute_frustum(&drawn)),
+        "culled from there"
+    );
+    assert_eq!(ticks(&world), before, "none of it marked changed");
+
+    look_through(&mut world, None);
+    edit(&mut world);
+    let drawn = *world.get::<GlobalTransform>(second).unwrap();
+    assert_eq!(drawn, GlobalTransform::from(local), "put back");
+    assert_eq!(
+        planes(world.get::<Frustum>(second).unwrap()),
+        planes(&projection.compute_frustum(&drawn))
+    );
+    let after = ticks(&world);
+    assert!(after[0] != before[0] && after[1] != before[1], "both marked changed");
 }
 
 /// A Third Person shot is looked through as play starts it: caught up with its target whatever its

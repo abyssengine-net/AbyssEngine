@@ -86,6 +86,18 @@ public static unsafe partial class AbyssFfi
     [SuppressGCTransition]
     public static partial int abyss_camera_set_look(nint world, ulong shot, float yaw, float pitch);
 
+    /// <summary>Has the shot <c>shot</c> follow <c>target</c>, or nothing for 0: the Target of its First Person and of its Third Person.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
+    public static partial int abyss_camera_set_target(nint world, ulong shot, ulong target);
+
+    /// <summary>Has the Look At Target on the shot <c>shot</c> turn toward <c>target</c>, or nothing for 0.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
+    public static partial int abyss_camera_set_look_at_target(nint world, ulong shot, ulong target);
+
     /// <summary>Has every camera with a Camera Director look through the shot <c>shot</c> while the game is edited, as it would as play starts, or none for 0.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

@@ -214,6 +214,46 @@ pub unsafe extern "C" fn abyss_camera_set_look(
     })
 }
 
+/// Has the shot `shot` follow `target`, or nothing for 0: the Target of its First Person and of its
+/// Third Person. See `abyss_core::camera_shots::set_target`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+#[leaf]
+pub unsafe extern "C" fn abyss_camera_set_target(
+    world: *mut AbyssWorldHandle,
+    shot: u64,
+    target: u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.set_camera_target(shot, target)
+    })
+}
+
+/// Has the Look At Target on the shot `shot` turn toward `target`, or nothing for 0. See
+/// `abyss_core::camera_shots::set_look_at_target`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+#[leaf]
+pub unsafe extern "C" fn abyss_camera_set_look_at_target(
+    world: *mut AbyssWorldHandle,
+    shot: u64,
+    target: u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.set_camera_look_at_target(shot, target)
+    })
+}
+
 /// Has every camera with a Camera Director look through the shot `shot` while the game is edited,
 /// as it would as play starts, from the next frame until another or 0 is named: what the editor
 /// does for the shot it has selected. See `abyss_core::camera_shots::look_through`.

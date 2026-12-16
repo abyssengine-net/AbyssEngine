@@ -25,12 +25,14 @@
 //!
 //! A shot with none of them is where it is placed, turned as it is. A First Person shot with no
 //! Look Control faces the way its target does. A shot with both a Third Person and a First Person
-//! is a Third Person one. Either with no target, or one that is gone, counts for nothing.
+//! is a Third Person one. Either with no target, or one that is gone, counts for nothing. A target
+//! spawned while the game plays is given with [`set_target`] and [`set_look_at_target`].
 //!
 //! # Third Person
 //!
 //! The view turns about its pivot, its target's position and its Pivot Offset along the world's
-//! axes, which catches up with the target over its Follow Lag. It is Distance behind the pivot,
+//! axes, which catches up with the target over its Follow Lag; another target starts it there at
+//! once. It is Distance behind the pivot,
 //! and Shoulder to its right, as its Look Control's Yaw and Pitch turn it; with no Look Control it
 //! is level, behind the way the target faces. Its Zoom Action, read as the Look Action is, brings
 //! it in and out between its Min and Max Distance, writing its Distance. Its Look Control's yaw
@@ -82,7 +84,7 @@ use bevy_camera::primitives::Frustum;
 use bevy_camera::visibility::VisibilitySystems;
 use bevy_camera::{CameraProjection, PerspectiveProjection, Projection};
 use bevy_ecs::entity::{EntityHashMap, EntityHashSet};
-use bevy_ecs::hierarchy::ChildOf;
+use bevy_ecs::hierarchy::{ChildOf, Children};
 use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::SystemSet;
 use bevy_light::SimulationLightSystems;
@@ -450,12 +452,15 @@ struct Shot {
     /// How much of its Third Person's shoulder and distance walls leave it this frame, each from 0
     /// to 1.
     reach: Vec2,
+    /// The bits of the target its pivot and reach were worked out for; 0 before any.
+    followed: u64,
 }
 
 impl Shot {
     /// One made active now, numbered `order`, at `pose`.
     fn new(order: u64, pose: Pose) -> Self {
-        Self { order, owed: Vec2::ZERO, idle: 0.0, pose, pivot: None, reach: Vec2::ONE }
+        let (pivot, reach, followed) = (None, Vec2::ONE, 0);
+        Self { order, owed: Vec2::ZERO, idle: 0.0, pose, pivot, reach, followed }
     }
 }
 
@@ -580,6 +585,76 @@ pub fn look_through(world: &mut World, shot: Option<Entity>) {
     if preview.shot != shot {
         preview.shot = shot;
     }
+}
+
+/// Has `shot` follow `target`, or nothing for none: the Target of its [`FirstPerson`] and of its
+/// [`ThirdPerson`], whichever it has, as for a player spawned while the game plays. A Third Person
+/// view starts behind a new target, rather than catching up with it from the last.
+///
+/// # Errors
+///
+/// [`AbyssError::EntityNotFound`] for a shot or a target that is gone, and
+/// [`AbyssError::InvalidCameraEffect`] for a shot with neither First Person nor Third Person.
+pub fn set_target(world: &mut World, shot: Entity, target: Option<Entity>) -> AbyssResult<()> {
+    let bits = target_bits(world, target)?;
+    let mut found =
+        world.get_entity_mut(shot).map_err(|_| AbyssError::EntityNotFound(shot.to_bits()))?;
+    let mut follows = false;
+    if let Some(mut first) = found.get_mut::<FirstPerson>() {
+        follows = true;
+        if first.target != bits {
+            first.target = bits;
+        }
+    }
+    if let Some(mut third) = found.get_mut::<ThirdPerson>() {
+        follows = true;
+        if third.target != bits {
+            third.target = bits;
+        }
+    }
+    if !follows {
+        return Err(AbyssError::InvalidCameraEffect(format!(
+            "entity {} has neither First Person nor Third Person, so it follows no target",
+            shot.to_bits()
+        )));
+    }
+    Ok(())
+}
+
+/// Has the [`LookAtTarget`] on `shot` turn toward `target`, or nothing for none: what a Third
+/// Person shot locks on to.
+///
+/// # Errors
+///
+/// [`AbyssError::EntityNotFound`] for a shot or a target that is gone, and
+/// [`AbyssError::InvalidCameraEffect`] for a shot with no Look At Target.
+pub fn set_look_at_target(
+    world: &mut World,
+    shot: Entity,
+    target: Option<Entity>,
+) -> AbyssResult<()> {
+    let bits = target_bits(world, target)?;
+    let mut found =
+        world.get_entity_mut(shot).map_err(|_| AbyssError::EntityNotFound(shot.to_bits()))?;
+    let Some(mut look_at) = found.get_mut::<LookAtTarget>() else {
+        return Err(AbyssError::InvalidCameraEffect(format!(
+            "entity {} has no Look At Target to turn toward one",
+            shot.to_bits()
+        )));
+    };
+    if look_at.target != bits {
+        look_at.target = bits;
+    }
+    Ok(())
+}
+
+/// `target`'s bits once it is found to be there, 0 for none.
+fn target_bits(world: &World, target: Option<Entity>) -> AbyssResult<u64> {
+    let Some(target) = target else {
+        return Ok(0);
+    };
+    world.get_entity(target).map_err(|_| AbyssError::EntityNotFound(target.to_bits()))?;
+    Ok(target.to_bits())
 }
 
 fn look_control(world: &World, shot: Entity) -> AbyssResult<LookControl> {
@@ -786,17 +861,17 @@ fn show_through(world: &mut World, camera: Entity, pose: Pose) {
     {
         *global.bypass_change_detection() = drawn;
     }
-    let Some(seen) = seen else {
-        return;
-    };
-    if matches!(seen, Projection::Perspective(_))
-        && let Some(mut drawing) = entity.get_mut::<bevy_camera::Camera>()
-    {
-        drawing.bypass_change_detection().computed.clip_from_view = seen.get_clip_from_view();
+    if let Some(seen) = seen {
+        if matches!(seen, Projection::Perspective(_))
+            && let Some(mut drawing) = entity.get_mut::<bevy_camera::Camera>()
+        {
+            drawing.bypass_change_detection().computed.clip_from_view = seen.get_clip_from_view();
+        }
+        if let Some(mut frustum) = entity.get_mut::<Frustum>() {
+            *frustum.bypass_change_detection() = seen.compute_frustum(&drawn);
+        }
     }
-    if let Some(mut frustum) = entity.get_mut::<Frustum>() {
-        *frustum.bypass_change_detection() = seen.compute_frustum(&drawn);
-    }
+    carry_down(world, camera, Carry::Shown);
 }
 
 /// Puts `camera` back where it says it is and as it says it sees, after [`show_through`], all of it
@@ -812,15 +887,15 @@ fn put_back(world: &mut World, camera: Entity) {
     if let Some(mut global) = entity.get_mut::<GlobalTransform>() {
         *global = placed;
     }
-    let Some(seen) = entity.get::<Projection>().cloned() else {
-        return;
-    };
-    if let Some(mut drawing) = entity.get_mut::<bevy_camera::Camera>() {
-        drawing.bypass_change_detection().computed.clip_from_view = seen.get_clip_from_view();
+    if let Some(seen) = entity.get::<Projection>().cloned() {
+        if let Some(mut drawing) = entity.get_mut::<bevy_camera::Camera>() {
+            drawing.bypass_change_detection().computed.clip_from_view = seen.get_clip_from_view();
+        }
+        if let Some(mut frustum) = entity.get_mut::<Frustum>() {
+            *frustum = seen.compute_frustum(&placed);
+        }
     }
-    if let Some(mut frustum) = entity.get_mut::<Frustum>() {
-        *frustum = seen.compute_frustum(&placed);
-    }
+    carry_down(world, camera, Carry::PutBack);
 }
 
 /// Where `camera` says it is, from its own `Transform` and its parent's place: where it is drawn
@@ -1119,6 +1194,13 @@ fn third_person(
     dt: f32,
     fov: f32,
 ) -> Worked {
+    // Another target, a player spawned again or another to follow, starts the view behind it, not
+    // flying over from the last one's; a smooth move to it is a second shot blended to.
+    if kept.followed != third.target {
+        kept.followed = third.target;
+        kept.pivot = None;
+        kept.reach = Vec2::ONE;
+    }
     let wanted = target_at + third.pivot_offset;
     let pivot = kept.pivot.map_or(wanted, |was| {
         was.lerp(wanted, crate::camera_follow::caught_up(dt, third.follow_lag))
@@ -1254,7 +1336,7 @@ fn wrapped(degrees: f32) -> f32 {
 }
 
 /// Puts `entity` at `at`, turned by `turn`, in the world, as big as it was: in what it says, under
-/// whatever it is under, and where it is drawn.
+/// whatever it is under, and where it is drawn, with everything under it.
 pub(crate) fn place(world: &mut World, entity: Entity, at: Vec3, turn: Quat) {
     let Some(global) = world.get::<GlobalTransform>(entity).copied() else {
         return;
@@ -1268,16 +1350,70 @@ pub(crate) fn place(world: &mut World, entity: Entity, at: Vec3, turn: Quat) {
     let local =
         parent.map_or_else(|| drawn.compute_transform(), |parent| drawn.reparented_to(&parent));
 
-    let mut entity = world.entity_mut(entity);
-    if let Some(mut transform) = entity.get_mut::<Transform>()
+    let mut placing = world.entity_mut(entity);
+    if let Some(mut transform) = placing.get_mut::<Transform>()
         && (transform.translation != local.translation || transform.rotation != local.rotation)
     {
         transform.translation = local.translation;
         transform.rotation = local.rotation;
     }
-    if let Some(mut global) = entity.get_mut::<GlobalTransform>()
+    if let Some(mut global) = placing.get_mut::<GlobalTransform>()
         && *global != drawn
     {
         *global = drawn;
+    }
+    carry_down(world, entity, Carry::Moved);
+}
+
+/// How [`carry_down`] writes what is under an entity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Carry {
+    /// Moved before Bevy works out frusta: marked changed, so it works out a camera's under it.
+    Moved,
+    /// Shown through a shot: marked changed for nothing, and a camera's frustum worked out here.
+    Shown,
+    /// Put back after Bevy worked out frusta: marked changed, and a camera's frustum worked out here.
+    PutBack,
+}
+
+/// Carries `entity`'s place down to everything under it, as Bevy's propagation does
+/// (bevy_transform 0.20.1, `src/systems.rs:451`), for an entity moved after that ran: a gun or a
+/// second camera held under a directed camera is drawn with it this frame, not where it was the
+/// frame before.
+pub(crate) fn carry_down(world: &mut World, entity: Entity, carry: Carry) {
+    let Some(above) = world.get::<GlobalTransform>(entity).copied() else {
+        return;
+    };
+    let mut index = 0;
+    while let Some(child) =
+        world.get::<Children>(entity).and_then(|children| children.get(index).copied())
+    {
+        index += 1;
+        let Some(local) = world.get::<Transform>(child).copied() else {
+            continue;
+        };
+        let drawn = above.mul_transform(local);
+        let Ok(mut under) = world.get_entity_mut(child) else {
+            continue;
+        };
+        if let Some(mut global) = under.get_mut::<GlobalTransform>() {
+            match carry {
+                Carry::Shown => *global.bypass_change_detection() = drawn,
+                Carry::Moved | Carry::PutBack => {
+                    global.set_if_neq(drawn);
+                }
+            }
+        }
+        if carry != Carry::Moved
+            && let Some(projection) = under.get::<Projection>().cloned()
+            && let Some(mut frustum) = under.get_mut::<Frustum>()
+        {
+            let worked = projection.compute_frustum(&drawn);
+            match carry {
+                Carry::Shown => *frustum.bypass_change_detection() = worked,
+                Carry::Moved | Carry::PutBack => *frustum = worked,
+            }
+        }
+        carry_down(world, child, carry);
     }
 }

@@ -377,6 +377,32 @@ impl AbyssWorld {
         crate::camera_shots::set_look(self.try_bevy_world_mut()?, shot, yaw, pitch)
     }
 
+    /// Has `shot` follow `target`, by their bits, or nothing for 0; see
+    /// [`crate::camera_shots::set_target`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
+    /// [`crate::camera_shots::set_target`] refuses.
+    pub fn set_camera_target(&mut self, shot: u64, target: u64) -> AbyssResult<()> {
+        let shot = entity_of(shot)?;
+        let target = if target == 0 { None } else { Some(entity_of(target)?) };
+        crate::camera_shots::set_target(self.try_bevy_world_mut()?, shot, target)
+    }
+
+    /// Has the Look At Target on `shot` turn toward `target`, by their bits, or nothing for 0; see
+    /// [`crate::camera_shots::set_look_at_target`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
+    /// [`crate::camera_shots::set_look_at_target`] refuses.
+    pub fn set_camera_look_at_target(&mut self, shot: u64, target: u64) -> AbyssResult<()> {
+        let shot = entity_of(shot)?;
+        let target = if target == 0 { None } else { Some(entity_of(target)?) };
+        crate::camera_shots::set_look_at_target(self.try_bevy_world_mut()?, shot, target)
+    }
+
     /// Has every directed camera look through the shot `shot`, by its bits, while the game is
     /// edited, or none for 0; see [`crate::camera_shots::look_through`].
     ///

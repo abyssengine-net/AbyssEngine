@@ -506,7 +506,7 @@ pub fn follow(world: &mut World) {
 }
 
 /// Puts `camera` at `at` across and up in the world, as far from the screen as it was: in what it
-/// says, under whatever it is under, and where it is drawn.
+/// says, under whatever it is under, and where it is drawn, with everything under it.
 fn place(world: &mut World, camera: Entity, at: Vec2) {
     let Some(global) = world.get::<GlobalTransform>(camera).copied() else {
         return;
@@ -530,4 +530,5 @@ fn place(world: &mut World, camera: Entity, at: Vec2) {
     if let Some(mut drawn) = entity.get_mut::<GlobalTransform>() {
         *drawn = GlobalTransform::from(affine);
     }
+    crate::camera_shots::carry_down(world, camera, crate::camera_shots::Carry::Moved);
 }

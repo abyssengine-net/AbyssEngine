@@ -5,7 +5,7 @@ A camera shot is a place a 3D camera can be, such as the player's eyes, a view o
 ## Make a first-person camera
 
 1. Choose **Entity ▸ Camera ▸ First Person Shot**. This makes a shot with **First Person** and **Look Control**, and its **Look Action** is the game's **Player/Look**. It also adds a Camera Director to each 3D camera in the scene that has none.
-2. Drag the player from the Hierarchy to the shot's First Person **Target**.
+2. Drag the player from the Hierarchy to the shot's First Person **Target**. A player spawned during Play is given to the shot from code instead (see [From code](#from-code)).
 3. Lock the cursor when Play starts, with `world.Cursor.Lock()` (see [The cursor](../input/devices.md#the-cursor)). The mouse turns the view only while the cursor is locked, so a menu's pointer doesn't. A stick always turns it.
 
 Move the player the way it looks with the shot's angles (see [From code](#from-code)).
@@ -13,7 +13,7 @@ Move the player the way it looks with the shot's angles (see [From code](#from-c
 ## Make a third-person camera
 
 1. Choose **Entity ▸ Camera ▸ Third Person Shot**. This makes a shot with **Third Person** and **Look Control**, and its **Look Action** is the game's **Player/Look**. It also adds a Camera Director to each 3D camera in the scene that has none.
-2. Drag the player from the Hierarchy to the shot's Third Person **Target**.
+2. Drag the player from the Hierarchy to the shot's Third Person **Target**, or give it from code as for a first-person camera.
 3. Lock the cursor when Play starts, as for a first-person camera.
 
 The view orbits the player as the mouse turns it, and comes in front of walls. To zoom with the wheel, add a **Vector2** action bound to the mouse's **Scroll**, such as **Player/Zoom**, and choose it as the shot's **Zoom Action**.
@@ -22,7 +22,7 @@ The view orbits the player as the mouse turns it, and comes in front of walls. T
 
 A **Camera Director** on a camera shows the live shot during Play. The live shot is the active Camera Shot with the highest **Priority**, and of those, the one made active last. Make a shot active, or make the live shot inactive, and the camera moves to the new live shot. With no shot to show, the camera stays where it is.
 
-The camera takes the shot's field of view. Out of Play, the camera stays where you placed it, and the Game view shows what it sees, or what the selected shot sees (see [See a shot while editing](#see-a-shot-while-editing)).
+The camera takes the shot's field of view. Whatever is under the camera in the Hierarchy, such as a held gun or a second camera, moves with it in the same frame. Out of Play, the camera stays where you placed it, and the Game view shows what it sees, or what the selected shot sees (see [See a shot while editing](#see-a-shot-while-editing)).
 
 ## See a shot while editing
 
@@ -53,6 +53,8 @@ A shot with nothing else on it stays where you place it, turned as you turn it. 
 | **Eye Offset** | Where the eyes are from the target, in units, turned as the target is turned. The default is 1.6 units up. |
 
 Without a Look Control, the view faces the way the target faces.
+
+A player moved by physics moves only in physics steps, so the view would jump with it. Set the player's Rigidbody 3D **Interpolate** to **Interpolate** (see [Bodies and colliders](../physics-3d/bodies.md#rigidbody-3d)), and the view moves smoothly at any frame rate.
 
 ## Third Person
 
@@ -133,6 +135,8 @@ world.Cameras.Shake(camera, strength: 2f, seconds: 0.4f);
 
 `world.Cameras.LiveShot(camera)` gives the shot a camera shows, or 0 when it shows none or outside Play. `world.Cameras.Look(shot)` gives its Look Control's angles as a `LookAngles`, and `world.Cameras.SetLook(shot, look)` turns it at once.
 
+A player spawned during Play, or an enemy picked to lock on to, is given to a shot from code. `world.Cameras.SetTarget(shot, player)` sets the Target of its First Person or Third Person, and `world.Cameras.SetLookAtTarget(shot, enemy)` sets its Look At Target's. Zero clears it. A Third Person view jumps behind a new target instead of flying over from the last one. To move to a new target smoothly, make a second shot follow it and blend to that shot.
+
 ```csharp
 // In your plugin's Build. _camera: the entity with the Camera Director. Player: your component.
 World world = schedule.World;
@@ -164,11 +168,11 @@ world.Cameras.SetLook(shot, now with { Pitch = now.Pitch + 2f });
 
 `Forward` and `Right` lie along the ground, a unit long. `SetLook` keeps the pitch inside the shot's limits and drops what its Smoothing still had to turn. `Look` and `SetLook` throw for an entity with no Look Control.
 
-To change shots, make them active or inactive with `world.SetActive`, or set their fields from C# with `World.LayoutOf` and its field views (see [How C# sees a Rust component](../concepts/rust.md#how-c-sees-a-rust-component)). In Rust the components are `abyss_ffi::CameraDirector`, `CameraShot`, `FirstPerson`, `ThirdPerson`, `LookControl` and `LookAtTarget`, and `abyss_ffi::live_shot`, `look_of` and `set_look` work as the C# calls do.
+To change shots, make them active or inactive with `world.SetActive`, or set their fields from C# with `World.LayoutOf` and its field views (see [How C# sees a Rust component](../concepts/rust.md#how-c-sees-a-rust-component)). In Rust the components are `abyss_ffi::CameraDirector`, `CameraShot`, `FirstPerson`, `ThirdPerson`, `LookControl` and `LookAtTarget`, and `abyss_ffi::live_shot`, `look_of`, `set_look`, `set_target` and `set_look_at_target` work as the C# calls do.
 
 ## In the Scripting API
 
-- [WorldCameras](../../api/abyss.core.worldcameras.md): `LiveShot`, `Look`, `SetLook`, `LookThrough` and `Shake`, through [World.Cameras](../../api/abyss.core.world.md#cameras).
+- [WorldCameras](../../api/abyss.core.worldcameras.md): `LiveShot`, `Look`, `SetLook`, `SetTarget`, `SetLookAtTarget`, `LookThrough` and `Shake`, through [World.Cameras](../../api/abyss.core.world.md#cameras).
 - [LookAngles](../../api/abyss.core.lookangles.md): which way a view looks.
 
 ## See also

@@ -276,6 +276,38 @@ fn a_camera_under_an_entity_is_placed_in_the_world() {
     assert_eq!(world.get::<Transform>(camera).unwrap().translation, Vec3::new(-4.0, 2.0, 5.0));
 }
 
+/// What is under a followed camera, and under that, is drawn with it the frame the camera moves,
+/// though Bevy placed it under the camera where it was before.
+#[test]
+fn what_is_under_a_followed_camera_moves_with_it() {
+    let (mut world, camera, target) = world();
+    world
+        .entity_mut(camera)
+        .insert(CameraFollow2D { target: target.to_bits(), ..Default::default() });
+    let held = world
+        .spawn((
+            ChildOf(camera),
+            Transform::from_xyz(1.0, -1.0, -5.0),
+            GlobalTransform::from_xyz(1.0, -1.0, 0.0),
+        ))
+        .id();
+    let under = world
+        .spawn((
+            ChildOf(held),
+            Transform::from_xyz(0.0, 0.5, 0.0),
+            GlobalTransform::from_xyz(1.0, -0.5, 0.0),
+        ))
+        .id();
+
+    step(&mut world, target, Vec2::new(3.0, 2.0), 0.0);
+    assert_eq!(camera_at(&world, camera), Vec2::new(3.0, 2.0));
+    assert_eq!(world.get::<GlobalTransform>(held).unwrap().translation(), Vec3::new(4.0, 1.0, 0.0));
+    assert_eq!(
+        world.get::<GlobalTransform>(under).unwrap().translation(),
+        Vec3::new(4.0, 1.5, 0.0)
+    );
+}
+
 /// A shake moves a camera about where it is, less as it fades, back where it was once it is over; a
 /// stronger one takes over and a weaker one does not; a Pixel Perfect Camera by whole art pixels;
 /// and what is no camera, no distance or no time is refused.

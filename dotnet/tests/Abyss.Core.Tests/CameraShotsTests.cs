@@ -9,7 +9,8 @@ namespace Abyss.Core.Tests;
 /// <summary>
 /// Camera shots from C#: a scene's camera with a director shows its first-person shot at the
 /// player's eyes, the live shot is asked for, a Look Control's angles are read and set, kept
-/// inside its limits, and refused of what has none, and the editor looks through a shot.
+/// inside its limits, and refused of what has none, a shot is given its target, and the editor
+/// looks through a shot.
 /// </summary>
 public sealed class CameraShotsTests : IDisposable
 {
@@ -101,6 +102,28 @@ public sealed class CameraShotsTests : IDisposable
         Assert.Equal(AbyssStatus.MalformedEntityId, Assert.Throws<AbyssException>(() => world.Cameras.LookThrough(1UL << 32)).Status);
     }
 
+    /// <summary>
+    /// Code gives the eyes shot another target, as for a player spawned in play, and the camera is at its eyes the next
+    /// frame; a shot with nothing to follow or turn toward is refused, and so are bits that pack no entity.
+    /// </summary>
+    [Fact]
+    public void ATargetIsGivenFromCode()
+    {
+        (World world, SceneLoad load) = Loaded();
+        ulong camera = load.Named["Main Camera"];
+        ulong eyes = load.Named["Eyes"];
+        world.RunBevyFrame();
+        world.Cameras.SetTarget(eyes, load.Named["Other"]);
+        world.RunBevyFrame();
+
+        GlobalTransform drawn = Drawn(world, camera);
+        Assert.Equal(new Vector3(-3f, 1.5f, 0f), new Vector3(drawn.TranslationX, drawn.TranslationY, drawn.TranslationZ));
+        world.Cameras.SetTarget(eyes, 0);
+        Assert.Equal(AbyssStatus.InvalidCameraEffect, Assert.Throws<AbyssException>(() => world.Cameras.SetTarget(load.Named["Wide"], camera)).Status);
+        Assert.Equal(AbyssStatus.InvalidCameraEffect, Assert.Throws<AbyssException>(() => world.Cameras.SetLookAtTarget(eyes, camera)).Status);
+        Assert.Equal(AbyssStatus.MalformedEntityId, Assert.Throws<AbyssException>(() => world.Cameras.SetTarget(eyes, 1UL << 32)).Status);
+    }
+
     /// <summary>Looking along -Z with a yaw of zero, a quarter turn to the left faces -X, and its right is -Z.</summary>
     [Fact]
     public void AnglesFaceTheWayTheySay()
@@ -111,7 +134,7 @@ public sealed class CameraShotsTests : IDisposable
         Assert.True(Vector3.Distance(-Vector3.UnitX, Vector3.Transform(-Vector3.UnitZ, left.Facing)) < 1e-5f);
     }
 
-    /// <summary>A player at x = 2, the camera directed, a shot at the player's eyes and a lower one elsewhere.</summary>
+    /// <summary>A player at x = 2, the camera directed, a shot at the player's eyes and a lower one elsewhere, and another entity at x = -3.</summary>
     private (World World, SceneLoad Load) Loaded()
     {
         World world = World.Create(new WorldSetup { Assets = new AssetSetup(_root), Rendering = new RenderSetup { Gpu = false } });
@@ -127,7 +150,8 @@ public sealed class CameraShotsTests : IDisposable
                   "CameraShot": { "priority": 20 },
                   "FirstPerson": { "target": { "entity": 1 }, "eye_offset.y": 1.5 },
                   "LookControl": { "yaw": 20.0, "pitch": 10.0, "pitch_max": 60.0 } } },
-                { "id": 4, "name": "Wide", "transform": { "translation.z": 9.0 }, "components": { "CameraShot": {} } }
+                { "id": 4, "name": "Wide", "transform": { "translation.z": 9.0 }, "components": { "CameraShot": {} } },
+                { "id": 5, "name": "Other", "transform": { "translation.x": -3.0 } }
               ]
             }
             """), world.CreateScene(), AssetDatabase.Open(_root), PrefabSource.None);

@@ -134,6 +134,39 @@ public readonly unsafe struct WorldCameras(World world)
     }
 
     /// <summary>
+    /// Has <paramref name="shot"/> follow <paramref name="target"/>: the Target of its First Person and of its Third
+    /// Person, whichever it has, as for a player spawned while the game plays. A Third Person view starts behind a new
+    /// target, rather than catching up with it from the last.
+    /// </summary>
+    /// <param name="shot">The shot's entity.</param>
+    /// <param name="target">The entity to follow, or zero for none.</param>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.MalformedEntityId"/> for bits that are not an entity,
+    /// <see cref="AbyssStatus.EntityNotFound"/> for a removed shot or target, and
+    /// <see cref="AbyssStatus.InvalidCameraEffect"/> for a shot with neither First Person nor Third Person.
+    /// </exception>
+    public void SetTarget(ulong shot, ulong target)
+    {
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_target(world.CheckedHandle, shot, target));
+    }
+
+    /// <summary>
+    /// Has the Look At Target on <paramref name="shot"/> turn toward <paramref name="target"/>: what a Third Person
+    /// shot locks on to, such as the enemy nearest the player.
+    /// </summary>
+    /// <param name="shot">The shot's entity.</param>
+    /// <param name="target">The entity to turn toward, or zero for none.</param>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.MalformedEntityId"/> for bits that are not an entity,
+    /// <see cref="AbyssStatus.EntityNotFound"/> for a removed shot or target, and
+    /// <see cref="AbyssStatus.InvalidCameraEffect"/> for a shot with no Look At Target.
+    /// </exception>
+    public void SetLookAtTarget(ulong shot, ulong target)
+    {
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_look_at_target(world.CheckedHandle, shot, target));
+    }
+
+    /// <summary>
     /// Has every camera with a Camera Director look through <paramref name="shot"/> while the game is edited, as it
     /// would as play starts, from the next frame until another shot or zero is named: what the editor does for the
     /// shot it has selected. Nothing a scene saves is written, and while the game plays it does nothing.

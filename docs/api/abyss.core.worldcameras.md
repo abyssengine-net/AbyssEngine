@@ -131,6 +131,40 @@ Turns the Look Control on `shot` to `look` at once, its pitch kept inside its li
 
 - `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, `AbyssStatus.EntityNotFound` for a removed entity, and `AbyssStatus.InvalidCameraEffect` for one with no Look Control, or an angle that is not a number.
 
+### SetTarget
+
+```csharp
+public void SetTarget(ulong shot, ulong target)
+```
+
+Has `shot` follow `target`: the Target of its First Person and of its Third Person, whichever it has, as for a player spawned while the game plays. A Third Person view starts behind a new target, rather than catching up with it from the last.
+
+**Parameters**
+
+- `shot`: The shot's entity.
+- `target`: The entity to follow, or zero for none.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, `AbyssStatus.EntityNotFound` for a removed shot or target, and `AbyssStatus.InvalidCameraEffect` for a shot with neither First Person nor Third Person.
+
+### SetLookAtTarget
+
+```csharp
+public void SetLookAtTarget(ulong shot, ulong target)
+```
+
+Has the Look At Target on `shot` turn toward `target`: what a Third Person shot locks on to, such as the enemy nearest the player.
+
+**Parameters**
+
+- `shot`: The shot's entity.
+- `target`: The entity to turn toward, or zero for none.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, `AbyssStatus.EntityNotFound` for a removed shot or target, and `AbyssStatus.InvalidCameraEffect` for a shot with no Look At Target.
+
 ### LookThrough
 
 ```csharp
