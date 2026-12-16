@@ -173,6 +173,30 @@ public sealed class PackageRegistryTests : IDisposable
         Assert.Equal(written.Hashes, PackageFiles.Of(copy).Hashes);
     }
 
+    /// <summary>
+    /// The same files make the same archive, byte for byte, however recently any of them was touched and
+    /// whenever it is written: no entry says when.
+    /// </summary>
+    [Fact]
+    public void TheSameFilesMakeTheSameArchive()
+    {
+        string folder = Package("acme.rock", "acme.rock", "1.2.0");
+        string first = Path.Combine(_root, "first.abypackage");
+        string second = Path.Combine(_root, "second.abypackage");
+
+        PackageArchive.Write(folder, first);
+        foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+        {
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddHours(3));
+        }
+
+        PackageArchive.Write(folder, second);
+
+        Assert.Equal(File.ReadAllBytes(first), File.ReadAllBytes(second));
+        using ZipArchive zip = ZipFile.OpenRead(second);
+        Assert.All(zip.Entries, entry => Assert.Equal(new DateTime(1980, 1, 1), entry.LastWriteTime.DateTime));
+    }
+
     /// <summary>An archive that is not one is refused, saying why: a file changed, one its hashes do not list, Rust among them, one listed it lacks, a path out of the package, no hashes, no zip.</summary>
     [Fact]
     public void AnArchiveThatIsNotOneIsRefusedSayingWhy()
@@ -331,9 +355,10 @@ public sealed class PackageRegistryTests : IDisposable
     }
 
     /// <summary>
-    /// A file added is copied in, checked, under its id and version; the same file again is where it is,
-    /// another of a version the registry has is refused, and what is not one is refused saying why. What
-    /// lies where its id and version do not say is left out of the list, and said.
+    /// A file added is copied in, checked, under its id and version; the same file again, or the same files
+    /// zipped again in other bytes, is where it is, another of a version the registry has is refused, one
+    /// kept that cannot be read is replaced, and what is not one is refused saying why. What lies where its
+    /// id and version do not say is left out of the list, and said.
     /// </summary>
     [Fact]
     public void AFileAddedIsCheckedAndKeptByItsVersion()
@@ -346,10 +371,35 @@ public sealed class PackageRegistryTests : IDisposable
         Assert.Equal(registry.ArchiveOf("acme.rock", "2.0.0"), added);
         Assert.Equal(added, registry.Add(archive));
 
+        // The same files zipped again by another tool, in other bytes: the same version.
+        byte[] kept = File.ReadAllBytes(added);
+        string rezipped = Path.Combine(_root, "sent", "rezipped.abypackage");
+        using (ZipArchive from = ZipFile.OpenRead(archive))
+        using (ZipArchive to = ZipFile.Open(rezipped, ZipArchiveMode.Create))
+        {
+            foreach (ZipArchiveEntry entry in from.Entries.Reverse())
+            {
+                ZipArchiveEntry copy = to.CreateEntry(entry.FullName, CompressionLevel.NoCompression);
+                copy.LastWriteTime = DateTimeOffset.Now;
+                using Stream read = entry.Open();
+                using Stream write = copy.Open();
+                read.CopyTo(write);
+            }
+        }
+
+        Assert.NotEqual(kept, File.ReadAllBytes(rezipped));
+        Assert.Equal(added, registry.Add(rezipped));
+        Assert.Equal(kept, File.ReadAllBytes(added));
+
         string other = Path.Combine(_root, "sent", "other.abypackage");
         PackageArchive.Write(Package("remade/acme.rock", "acme.rock", "2.0.0", """ "description": "another" """), other);
         Assert.Contains("another acme.rock 2.0.0", Assert.Throws<InvalidOperationException>(() => registry.Add(other)).Message, StringComparison.Ordinal);
         Assert.Throws<FormatException>(() => registry.Add(Write("sent/broken.abypackage", "no zip")));
+
+        // One kept that can no longer be read is replaced by a good one.
+        File.WriteAllText(added, "broken on the disk");
+        Assert.Equal(added, registry.Add(other));
+        Assert.Equal("another", PackageArchive.Read(added).Manifest.Description);
 
         File.Copy(archive, Path.Combine(registry.Folder, "acme.rock", "9.9.9.abypackage"));
         List<string> refused = [];

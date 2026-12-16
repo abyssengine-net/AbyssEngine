@@ -197,16 +197,32 @@ public static class PackageArchive
         {
             foreach (string path in files.Hashes.Keys)
             {
-                zip.CreateEntryFromFile(Path.Combine(folder, path), path, CompressionLevel.Optimal);
+                using Stream entry = Entry(zip, path).Open();
+                using FileStream file = File.OpenRead(Path.Combine(folder, path));
+                file.CopyTo(entry);
             }
 
-            ZipArchiveEntry hashes = zip.CreateEntry(PackageFiles.FileName, CompressionLevel.Optimal);
-            using var write = new StreamWriter(hashes.Open(), new UTF8Encoding(false));
+            using var write = new StreamWriter(Entry(zip, PackageFiles.FileName).Open(), new UTF8Encoding(false));
             write.Write(files.ToJson());
         }
 
         File.Move(writing, archive, overwrite: true);
         return files;
+    }
+
+    /// <summary>
+    /// When every file in an archive says it was written: zip's earliest time, the same for all, so that the
+    /// same files make the same archive whenever they were last touched. Extract gives each the time it is
+    /// written out.
+    /// </summary>
+    private static readonly DateTimeOffset Written = new(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>A file's entry in an archive being written, saying it was written at <see cref="Written"/>.</summary>
+    private static ZipArchiveEntry Entry(ZipArchive zip, string path)
+    {
+        ZipArchiveEntry entry = zip.CreateEntry(path, CompressionLevel.Optimal);
+        entry.LastWriteTime = Written;
+        return entry;
     }
 
     /// <summary>
@@ -385,20 +401,22 @@ public sealed partial class PackageRegistry
 
     /// <summary>
     /// Copies the archive <paramref name="archive"/> into the registry, having checked it is one and
-    /// its files are as its hashes say; where it is now. One the registry has already, the same file,
-    /// is where it was.
+    /// its files are as its hashes say; where it is now. One of a version the registry has already,
+    /// holding the same files, is where it was: an archive made again of the same files, elsewhere or
+    /// by another zip tool, is not the same bytes. One kept there that cannot be read is replaced.
     /// </summary>
     /// <exception cref="FormatException">It is not a package's archive, saying why.</exception>
-    /// <exception cref="InvalidOperationException">The registry has another file of that version.</exception>
+    /// <exception cref="InvalidOperationException">The registry has that version holding other files.</exception>
     public string Add(string archive)
     {
         ArgumentException.ThrowIfNullOrEmpty(archive);
 
-        PackageManifest manifest = PackageArchive.Read(archive).Manifest;
+        PackageInArchive added = PackageArchive.Read(archive);
+        PackageManifest manifest = added.Manifest;
         string to = ArchiveOf(manifest.Id, manifest.Version);
-        if (File.Exists(to))
+        if (File.Exists(to) && Kept(to) is { } kept)
         {
-            if (PackageFiles.HashOf(to) == PackageFiles.HashOf(archive))
+            if (Same(kept.Hashes, added.Files.Hashes))
             {
                 return to;
             }
@@ -408,9 +426,26 @@ public sealed partial class PackageRegistry
 
         Directory.CreateDirectory(Path.GetDirectoryName(to)!);
         File.Copy(archive, to + ".adding", overwrite: true);
-        File.Move(to + ".adding", to);
+        File.Move(to + ".adding", to, overwrite: true);
         return to;
     }
+
+    /// <summary>The files a version's archive in the registry holds, or null where it cannot be read, and is written over.</summary>
+    private static PackageFiles? Kept(string archive)
+    {
+        try
+        {
+            return PackageArchive.Read(archive).Files;
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Whether two lists of a package's files hold the same paths with the same hashes.</summary>
+    private static bool Same(IReadOnlyDictionary<string, string> kept, IReadOnlyDictionary<string, string> now) =>
+        kept.Count == now.Count && now.All(file => kept.TryGetValue(file.Key, out string? hash) && hash == file.Value);
 
     /// <summary>
     /// Puts the package in <paramref name="folder"/> into the registry at its manifest's version, as an
@@ -426,21 +461,9 @@ public sealed partial class PackageRegistry
 
         PackageManifest manifest = ReadManifest(folder);
         string to = ArchiveOf(manifest.Id, manifest.Version);
-        if (File.Exists(to))
+        if (File.Exists(to) && Kept(to) is { } kept && Same(kept.Hashes, PackageFiles.Of(folder).Hashes))
         {
-            try
-            {
-                IReadOnlyDictionary<string, string> kept = PackageArchive.Read(to).Files.Hashes;
-                IReadOnlyDictionary<string, string> now = PackageFiles.Of(folder).Hashes;
-                if (kept.Count == now.Count && now.All(file => kept.TryGetValue(file.Key, out string? hash) && hash == file.Value))
-                {
-                    return (to, false);
-                }
-            }
-            catch (FormatException)
-            {
-                // An archive that cannot be read is written over, as one of other files is.
-            }
+            return (to, false);
         }
 
         PackageArchive.Write(folder, to);

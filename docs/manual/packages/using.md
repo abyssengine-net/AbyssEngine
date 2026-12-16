@@ -98,7 +98,7 @@ The editor keeps `packages/.gitignore` up to date, so Git leaves out the engine 
 
 Your registry is a folder holding every version of every package, such as `acme.physics/1.2.0.abypackage`. Installing copies from it, and Export and the Store write into it.
 
-The default on Windows is `%LOCALAPPDATA%\AbyssEngine\Registry`. To use another folder, such as one your team shares, open **Edit ▸ Preferences... ▸ Packages** and click **Browse...**. **Add from File...** in the Package Manager copies an `.abypackage` file into your registry.
+The default on Windows is `%LOCALAPPDATA%\AbyssEngine\Registry`. To use another folder, such as one your team shares, open **Edit ▸ Preferences... ▸ Packages** and click **Browse...**. **Add from File...** in the Package Manager copies an `.abypackage` file into your registry. A version your registry already has is kept as it is if the file holds the same files, and refused if they differ.
 
 ## Packages in the Project panel
 

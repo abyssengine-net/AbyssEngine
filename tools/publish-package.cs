@@ -197,20 +197,32 @@ int Pack(string from, string to)
                 writer.WriteString(path, Convert.ToHexStringLower(SHA256.HashData(bytes)));
             }
 
-            zip.CreateEntryFromFile(full, path, CompressionLevel.Optimal);
+            using (Stream entry = Entry(zip, path).Open())
+            using (FileStream bytes = File.OpenRead(full))
+            {
+                bytes.CopyTo(entry);
+            }
         }
 
         writer.WriteEndObject();
         writer.WriteEndObject();
     }
 
-    ZipArchiveEntry hashes = zip.CreateEntry("package.files.json", CompressionLevel.Optimal);
-    using (var text = new StreamWriter(hashes.Open(), new UTF8Encoding(false)))
+    using (var text = new StreamWriter(Entry(zip, "package.files.json").Open(), new UTF8Encoding(false)))
     {
         text.Write(Encoding.UTF8.GetString(stream.ToArray()).ReplaceLineEndings("\n") + "\n");
     }
 
     return carried.Count;
+}
+
+// A file's entry, saying it was written at zip's earliest time, as PackageArchive's do: the same files make
+// the same archive whenever they were checked out.
+ZipArchiveEntry Entry(ZipArchive zip, string path)
+{
+    ZipArchiveEntry entry = zip.CreateEntry(path, CompressionLevel.Optimal);
+    entry.LastWriteTime = new DateTimeOffset(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    return entry;
 }
 
 // Waits for the malware scanner to be done with the version; why it cannot be published, if it cannot.
