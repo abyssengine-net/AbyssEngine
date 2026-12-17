@@ -747,7 +747,8 @@ public sealed class HierarchyEdits
 
     /// <summary>
     /// Why <paramref name="row"/> cannot be cut, or null when it can: nothing that cannot be moved -
-    /// the engine's own, and what a prefab put in an instance - since a paste moves what was cut.
+    /// the engine's own, the game's interface, and what a prefab put in an instance - since a paste
+    /// moves what was cut.
     /// </summary>
     public string? WhyNotCut(EntityViewModel row)
     {
@@ -756,6 +757,11 @@ public sealed class HierarchyEdits
         if (row.IsEngine)
         {
             return $"{row.Label} is the engine's own, which nobody arranges";
+        }
+
+        if (row.IsInterface)
+        {
+            return $"{row.Label} is part of the game's interface, which its document arranges";
         }
 
         return row.IsPrefabPart && InInstance(row) is { } instance

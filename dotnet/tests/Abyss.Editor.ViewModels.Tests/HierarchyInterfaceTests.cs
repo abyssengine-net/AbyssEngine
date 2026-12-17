@@ -75,7 +75,12 @@ public sealed class HierarchyInterfaceTests : IDisposable
         Assert.Contains("game's interface", hierarchy.Edits.WhyNotDragged(card), StringComparison.Ordinal);
         Assert.Contains("game's interface", hierarchy.Edits.WhyNotDeleted(card), StringComparison.Ordinal);
         Assert.Contains("game's interface", hierarchy.Edits.WhyNotMadeUnder(card), StringComparison.Ordinal);
+        Assert.Contains("game's interface", hierarchy.Edits.WhyNotDuplicated(card), StringComparison.Ordinal);
+        Assert.Contains("game's interface", hierarchy.Edits.WhyNotCopied(card), StringComparison.Ordinal);
+        Assert.Contains("game's interface", hierarchy.Edits.WhyNotCut(card), StringComparison.Ordinal);
+        Assert.False(hierarchy.Edits.Cut(card));
         Assert.Null(hierarchy.Edits.WhyNotDeleted(hierarchy.Entities.Single(row => row.Label == "Comet")));
+        Assert.Null(hierarchy.Edits.WhyNotCut(hierarchy.Entities.Single(row => row.Label == "Comet")));
     }
 
     /// <summary>
