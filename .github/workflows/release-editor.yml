@@ -4,10 +4,17 @@
 # publishes it; the Rust and the .NET SDK it names are those the repository pins, which the Build run was built
 # with.
 # The commit that Build run built is tagged v0.1.0, which the website reads that version's manual at.
+# The Windows editor's AbyssEditor.exe is signed first, with the company's code signing certificate, which SSL.com
+# keeps and signs with through eSigner.
 #
 # Secrets it needs:
 #
 #   ABYSS_RELEASES_TOKEN    an access token with the Releases scope, from the website's Access tokens page
+#   ES_USERNAME             the SSL.com account's user name
+#   ES_PASSWORD             its password
+#   ES_CREDENTIAL_ID        the code signing certificate's eSigner credential, under its order's signing credentials
+#   ES_TOTP_SECRET          the secret eSigner's one-time codes are made from, shown once with the QR code when the
+#                           certificate was enrolled
 
 name: Release editor
 
@@ -32,7 +39,48 @@ permissions:
   actions: read
 
 jobs:
+  # The one program of the company's in the Windows editor, signed on Windows, which checks the signature it made:
+  # each file signed is one of the certificate's yearly signings, so the .NET runtime's and the libraries others
+  # made are left as they are. Here rather than in Build, which also runs for builds that are never released.
+  sign:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/sign.ps1
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: editor-win-x64
+          path: editor
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+
+      # Java for SSL.com's CodeSignTool, which tools/sign.ps1 signs with.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Sign
+        shell: pwsh
+        env:
+          ES_USERNAME: ${{ secrets.ES_USERNAME }}
+          ES_PASSWORD: ${{ secrets.ES_PASSWORD }}
+          ES_CREDENTIAL_ID: ${{ secrets.ES_CREDENTIAL_ID }}
+          ES_TOTP_SECRET: ${{ secrets.ES_TOTP_SECRET }}
+        run: ./tools/sign.ps1 editor/AbyssEditor.exe
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: editor-win-x64-signed
+          path: editor/AbyssEditor.exe
+          retention-days: 7
+          if-no-files-found: error
+
   release:
+    needs: sign
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -47,6 +95,15 @@ jobs:
           path: editors/editor-win-x64
           run-id: ${{ inputs.run }}
           github-token: ${{ github.token }}
+
+      # This run's, from the sign job.
+      - uses: actions/download-artifact@v8
+        with:
+          name: editor-win-x64-signed
+          path: signed
+
+      - name: The Windows editor's program signed
+        run: cp signed/AbyssEditor.exe editors/editor-win-x64/AbyssEditor.exe
 
       - uses: actions/download-artifact@v8
         with:
