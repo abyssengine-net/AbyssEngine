@@ -864,8 +864,8 @@ impl Network {
                     crate::time::TimeSettings::default().fixed_step
                 };
                 while let Some(message) = client.receive_message(STEPS) {
-                    if let Some((server, measured, margin)) = clock_of(&message) {
-                        self.clock.told(server, measured, margin, round_trip, step);
+                    if let Some((server, measured, numbering, margin)) = clock_of(&message) {
+                        self.clock.told(server, measured, numbering, margin, round_trip, step);
                     }
                 }
                 let status = client.status();
@@ -985,10 +985,11 @@ impl Network {
                     if measured.is_none() && told.is_some_and(|told| now < *told + CLOCK_EVERY) {
                         continue;
                     }
-                    let (step, margin) = measured.unwrap_or_default();
-                    let mut said = Vec::with_capacity(20);
+                    let (step, numbering, margin) = measured.unwrap_or_default();
+                    let mut said = Vec::with_capacity(21);
                     said.extend_from_slice(&self.inputs.step().to_le_bytes());
                     said.extend_from_slice(&step.to_le_bytes());
+                    said.push(numbering);
                     let margin = margin.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
                     said.extend_from_slice(&margin.to_le_bytes());
                     server.send(player, STEPS, Bytes::from(said));
@@ -1079,7 +1080,7 @@ impl Network {
         self.inputs.commit(world, shared.unwrap_or(0), me, batch, named)?;
         if let (Role::Client { .. }, Some(shared)) = (&self.role, shared) {
             let lag = self.replication.shown().map(|shown| shared as f64 - shown);
-            self.inputs.keep(world, shared, lag, batch);
+            self.inputs.keep(world, shared, self.clock.numbering(), lag, batch);
             self.prediction.inputs(shared, step, batch);
         }
         Ok(())
@@ -1483,11 +1484,12 @@ fn cut_short() -> AbyssError {
 }
 
 /// What a server said of its clock ([`clock`]): its last step, the step it measured a margin of
-/// (0 for none), and the margin; none for what is not that.
-fn clock_of(said: &[u8]) -> Option<(u64, u64, i64)> {
+/// (0 for none), the numbering that step was of, and the margin; none for what is not that.
+fn clock_of(said: &[u8]) -> Option<(u64, u64, u8, i64)> {
     let mut reader = Reader(said);
-    let (server, measured, margin) = (reader.number()?, reader.number()?, reader.word()?);
-    Some((server, measured, i64::from(margin as i32)))
+    let (server, measured) = (reader.number()?, reader.number()?);
+    let (numbering, margin) = (reader.byte()?, reader.word()?);
+    Some((server, measured, numbering, i64::from(margin as i32)))
 }
 
 /// Runs a player's fixed clock as fast as its [`clock::Clock`] says - up to a twentieth faster or

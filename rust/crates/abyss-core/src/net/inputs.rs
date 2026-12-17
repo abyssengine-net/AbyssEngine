@@ -19,6 +19,12 @@
 //! for the steps it has not taken, and at its own step of the same number writes them into the
 //! entities that player owns; where a player's never came, late or lost, it takes its last again.
 //!
+//! Inputs cross under the numbering of the steps they were set in
+//! ([`Clock::numbering`](super::clock::Clock::numbering)). Steps numbered again, back, are numbers
+//! the player already sent other inputs for: a server that has a newer numbering's inputs lets go of
+//! the older one's from the first step the newer one sent on, and passes over what still comes of
+//! the older one, so it never takes inputs set before others it took.
+//!
 //! On a player's machine, an entity another player owns reads zero.
 //!
 //! Each step's inputs cross with how far behind it the player's screen showed the server as they
@@ -34,10 +40,10 @@
 //!
 //! A step's inputs are entries: each kind's key (`u64`), the value's length (`u16`) and its bytes,
 //! each field naming an entity crossing as that entity's `Networked` id, 0 for one not networked. A
-//! datagram of them is the newest step's number (`u64`), how many steps it carries (`u8`), and each
-//! step, newest first: how many steps before the newest it is (`u8`), how many steps before it the
-//! player's screen showed the server, in 256ths of a step (`u16`, [`UNSEEN`] for none), its length
-//! (`u16`) and its entries.
+//! datagram of them is the newest step's number (`u64`), the numbering of the steps (`u8`), how many
+//! steps it carries (`u8`), and each step, newest first: how many steps before the newest it is
+//! (`u8`), how many steps before it the player's screen showed the server, in 256ths of a step
+//! (`u16`, [`UNSEEN`] for none), its length (`u16`) and its entries.
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
@@ -104,6 +110,8 @@ pub struct Inputs {
     /// This player's steps' inputs as they cross, oldest first, each with its step and how far
     /// behind it the player's screen showed the server ([`lag_bits`]).
     kept: VecDeque<(u64, u16, Vec<u8>)>,
+    /// The numbering of the steps last kept, as they cross.
+    numbering: u8,
     /// Whether a step was kept that the server has not been sent.
     unsent: bool,
     /// What each player sent a server, by player.
@@ -137,14 +145,23 @@ struct Player {
     /// How far behind the step last taken the player's screen showed the server, as the inputs
     /// that came last said ([`lag_bits`]).
     lag: u16,
-    /// The least margin the player's inputs arrived with since the server last said, and the newest
-    /// step of those that arrived with it; see [`Inputs::margin`].
-    margin: Option<(u64, i64)>,
+    /// The least margin the player's inputs of its newest numbering arrived with since the server
+    /// last said, the newest step of those that arrived with it, and that numbering; see
+    /// [`Inputs::margin`].
+    margin: Option<(u64, u8, i64)>,
+    /// The newest numbering of the steps the player's inputs came in; none before the first.
+    numbering: Option<u8>,
 }
 
 impl Default for Player {
     fn default() -> Self {
-        Self { ahead: BTreeMap::new(), last: Vec::new(), lag: UNSEEN, margin: None }
+        Self {
+            ahead: BTreeMap::new(),
+            last: Vec::new(),
+            lag: UNSEEN,
+            margin: None,
+            numbering: None,
+        }
     }
 }
 
@@ -304,9 +321,16 @@ impl Inputs {
     /// Keeps a player's step `step`'s inputs, which `batch` holds as committed, as they cross, to
     /// send the server: each field naming an entity as that entity's `Networked` id; with how many
     /// steps before it the player's screen showed the server, `lag`, none where it showed none of
-    /// it yet. A step numbered again - its clock set back - takes the place of those numbered after
-    /// it.
-    pub fn keep(&mut self, world: &World, step: u64, lag: Option<f64>, batch: &[u8]) {
+    /// it yet; and the `numbering` of the steps it was set in. A step numbered again - its clock
+    /// set back - takes the place of those numbered after it.
+    pub fn keep(
+        &mut self,
+        world: &World,
+        step: u64,
+        numbering: u8,
+        lag: Option<f64>,
+        batch: &[u8],
+    ) {
         let mut crossed = Vec::new();
         for (component, value) in entries(batch).flatten() {
             let Some(kind) = self.kinds.iter().find(|kind| kind.id.index() == component as usize)
@@ -329,6 +353,7 @@ impl Inputs {
             self.kept.pop_back();
         }
         self.kept.push_back((step, lag_bits(lag), crossed));
+        self.numbering = numbering;
         while self.kept.len() > SENT_STEPS {
             self.kept.pop_front();
         }
@@ -344,6 +369,7 @@ impl Inputs {
         let &(newest, _, _) = self.kept.back()?;
         let mut datagram = Vec::with_capacity(MOST_SENT_BYTES);
         datagram.extend_from_slice(&newest.to_le_bytes());
+        datagram.push(self.numbering);
         datagram.push(0);
         let mut count = 0u8;
         for (step, lag, crossed) in self.kept.iter().rev() {
@@ -358,13 +384,15 @@ impl Inputs {
             datagram.extend_from_slice(crossed);
             count += 1;
         }
-        datagram[8] = count;
+        datagram[9] = count;
         Some(datagram)
     }
 
     /// Keeps what a datagram of `player`'s inputs carried, for the steps the server has not taken
-    /// and no more than [`MOST_AHEAD`] past them, and how early it arrived; what is no such datagram
-    /// is passed over.
+    /// and no more than [`MOST_AHEAD`] past them, and how early it arrived; what is no such datagram,
+    /// or one of a numbering older than one that came, is passed over. One of a newer numbering lets
+    /// go of what the older kept from the oldest step it carries on: the player numbered those
+    /// steps again.
     pub fn arrived(&mut self, player: ClientId, datagram: &[u8]) {
         let (Some((newest, rest)), most) = (datagram.split_first_chunk::<8>(), self.most_bytes())
         else {
@@ -372,43 +400,51 @@ impl Inputs {
         };
         let newest = u64::from_le_bytes(*newest);
         let next = self.step + 1;
-        let Some((&count, mut rest)) = rest.split_first() else {
+        let Some((&[numbering, count], rest)) = rest.split_first_chunk::<2>() else {
             return;
         };
+        let (mut whole, mut furthest) = (0, 0);
+        for (back, _, _) in carried(rest, count) {
+            whole += 1;
+            furthest = furthest.max(back);
+        }
+        if whole < count {
+            return;
+        }
+
         let arrived = self.players.entry(player).or_default();
-        for _ in 0..count {
-            let Some((&back, after)) = rest.split_first() else {
+        if let Some(last) = arrived.numbering
+            && numbering != last
+        {
+            // Counted as the player counts, wrapping: up to half the count behind the last is older.
+            if (numbering.wrapping_sub(last) as i8) < 0 {
                 return;
-            };
-            let Some((lag, after)) = after.split_first_chunk::<2>() else {
-                return;
-            };
-            let lag = u16::from_le_bytes(*lag);
-            let Some((length, after)) = after.split_first_chunk::<2>() else {
-                return;
-            };
-            let length = usize::from(u16::from_le_bytes(*length));
-            let Some(crossed) = after.get(..length) else {
-                return;
-            };
-            rest = &after[length..];
+            }
+            let oldest = newest.saturating_sub(u64::from(furthest));
+            arrived.ahead.retain(|&step, _| step < oldest);
+            arrived.margin = None;
+        }
+        arrived.numbering = Some(numbering);
+
+        for (back, lag, crossed) in carried(rest, count) {
             let Some(step) = newest.checked_sub(u64::from(back)) else {
                 continue;
             };
-            if (next..=next + MOST_AHEAD).contains(&step) && length <= most {
+            if (next..=next + MOST_AHEAD).contains(&step) && crossed.len() <= most {
                 arrived.ahead.entry(step).or_insert_with(|| (lag, crossed.to_vec()));
             }
         }
         let margin = newest as i64 - next as i64;
-        if arrived.margin.is_none_or(|(_, least)| margin < least) {
-            arrived.margin = Some((newest, margin));
+        if arrived.margin.is_none_or(|(_, _, least)| margin < least) {
+            arrived.margin = Some((newest, numbering, margin));
         }
     }
 
     /// How early `player`'s inputs arrived since this was last asked: the least margin, in steps,
     /// between the step a datagram's newest inputs were for and the next the server takes, below
-    /// 0 for late; and the step of the datagram it was. None where none arrived.
-    pub fn margin(&mut self, player: ClientId) -> Option<(u64, i64)> {
+    /// 0 for late; and the step of the datagram it was, and the numbering of its steps. None where
+    /// none arrived.
+    pub fn margin(&mut self, player: ClientId) -> Option<(u64, u8, i64)> {
         self.players.get_mut(&player)?.margin.take()
     }
 
@@ -451,6 +487,21 @@ fn value_in(crossed: &[u8], key: u64) -> Option<&[u8]> {
         }
         rest = &after[length..];
     }
+}
+
+/// The steps a datagram of inputs carries after its header, `count` at most: each how many steps
+/// before the newest it is, how far behind it the player's screen showed the server, and its inputs
+/// as they crossed; fewer where the datagram ends inside one.
+fn carried(mut rest: &[u8], count: u8) -> impl Iterator<Item = (u8, u16, &[u8])> {
+    (0..count).map_while(move |_| {
+        let (&back, after) = rest.split_first()?;
+        let (lag, after) = after.split_first_chunk::<2>()?;
+        let (length, after) = after.split_first_chunk::<2>()?;
+        let length = usize::from(u16::from_le_bytes(*length));
+        let crossed = after.get(..length)?;
+        rest = &after[length..];
+        Some((back, u16::from_le_bytes(*lag), crossed))
+    })
 }
 
 /// The entries in `batch`: each value's component number and bytes, and an error where it ends

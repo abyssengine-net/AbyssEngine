@@ -757,10 +757,11 @@ fn a_player_s_fixed_clock_runs_as_fast_as_its_clock_says() {
     for late in [true, false] {
         let mut network = Network::default();
         network.clock.step(1);
-        network.clock.told(10, 0, 0, 0.0, 1.0 / 60.0);
+        network.clock.told(10, 0, 0, 0, 0.0, 1.0 / 60.0);
         let first = network.clock.step(2).unwrap();
         for _ in 0..100 {
-            network.clock.told(10, first, if late { -3 } else { 12 }, 0.0, 1.0 / 60.0);
+            let numbering = network.clock.numbering();
+            network.clock.told(10, first, numbering, if late { -3 } else { 12 }, 0.0, 1.0 / 60.0);
         }
         let rate = network.clock().rate();
         assert_eq!(rate > 0.0, late, "{rate}");

@@ -126,11 +126,12 @@ fn an_input_is_small_and_a_value_its_size() {
 fn a_player_s_steps_cross_to_its_server() {
     let (player, steer, mut sent) = steering();
     for step in 1..=10 {
-        sent.keep(&player, step, None, &batch(steer, Steer { x: step as f32, y: 0.0 }));
+        sent.keep(&player, step, 1, None, &batch(steer, Steer { x: step as f32, y: 0.0 }));
     }
     let datagram = sent.steps_out().unwrap();
     assert_eq!(datagram[..8], 10u64.to_le_bytes(), "the newest step");
-    assert_eq!(datagram[8], SENT_STEPS as u8, "and the seven before it");
+    assert_eq!(datagram[8], 1, "of the first numbering");
+    assert_eq!(datagram[9], SENT_STEPS as u8, "and the seven before it");
     assert!(sent.steps_out().is_none(), "nothing new kept");
 
     let (mut server, _, mut taken) = steering();
@@ -155,7 +156,7 @@ fn a_step_whose_inputs_never_came_takes_the_last_again() {
     let read = |server: &World| server.get::<Steer>(theirs).unwrap().x;
 
     let (player, _, mut sent) = steering();
-    sent.keep(&player, 1, None, &batch(steer, Steer { x: 1.0, y: 0.0 }));
+    sent.keep(&player, 1, 1, None, &batch(steer, Steer { x: 1.0, y: 0.0 }));
     taken.arrived(3, &sent.steps_out().unwrap());
     taken.commit(&mut server, 1, 0, &[], none).unwrap();
     assert_eq!(read(&server), 1.0);
@@ -163,11 +164,11 @@ fn a_step_whose_inputs_never_came_takes_the_last_again() {
     assert_eq!(read(&server), 1.0, "the last again");
 
     let (player, _, mut late) = steering();
-    late.keep(&player, 2, None, &batch(steer, Steer { x: 2.0, y: 0.0 }));
-    late.keep(&player, 3, None, &batch(steer, Steer { x: 3.0, y: 0.0 }));
+    late.keep(&player, 2, 1, None, &batch(steer, Steer { x: 2.0, y: 0.0 }));
+    late.keep(&player, 3, 1, None, &batch(steer, Steer { x: 3.0, y: 0.0 }));
     taken.arrived(3, &late.steps_out().unwrap());
     let far = 3 + MOST_AHEAD + 1;
-    late.keep(&player, far, None, &batch(steer, Steer { x: 9.0, y: 0.0 }));
+    late.keep(&player, far, 1, None, &batch(steer, Steer { x: 9.0, y: 0.0 }));
     taken.arrived(3, &late.steps_out().unwrap());
     taken.arrived(3, &[1, 2, 3]);
     taken.commit(&mut server, 3, 0, &[], none).unwrap();
@@ -192,8 +193,8 @@ fn an_entity_named_crosses_as_its_networked_id() {
     let plain = player.spawn_empty().id();
     let aimed = |target: Entity| Aim { strength: 2, target: target.to_bits() };
     let bytes = |aim: Aim| [aim.strength.to_le_bytes(), aim.target.to_le_bytes()].concat();
-    sent.keep(&player, 1, None, &batch_of(aim, &bytes(aimed(target))));
-    sent.keep(&player, 2, None, &batch_of(aim, &bytes(aimed(plain))));
+    sent.keep(&player, 1, 1, None, &batch_of(aim, &bytes(aimed(target))));
+    sent.keep(&player, 2, 1, None, &batch_of(aim, &bytes(aimed(plain))));
     let datagram = sent.steps_out().unwrap();
 
     let mut server = World::new();
@@ -219,18 +220,18 @@ fn a_server_measures_how_early_inputs_came() {
     taken.commit(&mut server, 10, 0, &[], none).unwrap();
     assert_eq!(taken.margin(3), None);
 
-    sent.keep(&player, 15, None, &batch(steer, Steer::default()));
+    sent.keep(&player, 15, 1, None, &batch(steer, Steer::default()));
     taken.arrived(3, &sent.steps_out().unwrap());
-    sent.keep(&player, 13, None, &batch(steer, Steer::default()));
+    sent.keep(&player, 13, 1, None, &batch(steer, Steer::default()));
     taken.arrived(3, &sent.steps_out().unwrap());
-    sent.keep(&player, 14, None, &batch(steer, Steer::default()));
+    sent.keep(&player, 14, 1, None, &batch(steer, Steer::default()));
     taken.arrived(3, &sent.steps_out().unwrap());
-    assert_eq!(taken.margin(3), Some((13, 2)), "the least: step 13 came two steps early");
+    assert_eq!(taken.margin(3), Some((13, 1, 2)), "the least: step 13 came two steps early");
     assert_eq!(taken.margin(3), None, "said");
 
-    sent.keep(&player, 9, None, &batch(steer, Steer::default()));
+    sent.keep(&player, 9, 1, None, &batch(steer, Steer::default()));
     taken.arrived(3, &sent.steps_out().unwrap());
-    assert_eq!(taken.margin(3), Some((9, -2)), "late");
+    assert_eq!(taken.margin(3), Some((9, 1, -2)), "late");
 }
 
 /// A step numbered again, as a player's clock is set back, takes the place of those numbered after
@@ -239,11 +240,11 @@ fn a_server_measures_how_early_inputs_came() {
 fn a_step_numbered_again_and_a_datagram_s_worth() {
     let (player, steer, mut sent) = steering();
     for step in [5, 6, 7, 6] {
-        sent.keep(&player, step, None, &batch(steer, Steer { x: step as f32, y: 0.0 }));
+        sent.keep(&player, step, 1, None, &batch(steer, Steer { x: step as f32, y: 0.0 }));
     }
     let datagram = sent.steps_out().unwrap();
     assert_eq!(datagram[..8], 6u64.to_le_bytes());
-    assert_eq!(datagram[8], 2, "steps 6 and 5");
+    assert_eq!(datagram[9], 2, "steps 6 and 5");
 
     let mut world = World::new();
     let mut inputs = Inputs::default();
@@ -263,21 +264,56 @@ fn a_step_numbered_again_and_a_datagram_s_worth() {
         kinds.iter().flat_map(|&kind| batch_of(kind, &[1; 200])).collect()
     };
     for step in 1..=8 {
-        inputs.keep(&world, step, None, &set(&kinds[..3]));
+        inputs.keep(&world, step, 1, None, &set(&kinds[..3]));
     }
     let datagram = inputs.steps_out().unwrap();
     assert!(datagram.len() <= MOST_SENT_BYTES, "{}", datagram.len());
-    assert_eq!(datagram[8], 1, "one step of three inputs of 200 bytes fills it");
+    assert_eq!(datagram[9], 1, "one step of three inputs of 200 bytes fills it");
 
-    inputs.keep(&world, 9, None, &set(&kinds));
+    inputs.keep(&world, 9, 1, None, &set(&kinds));
     let datagram = inputs.steps_out().unwrap();
     assert!(datagram.len() > MOST_SENT_BYTES);
-    assert_eq!(datagram[8], 1, "the newest, however large");
+    assert_eq!(datagram[9], 1, "the newest, however large");
 
     let theirs = world.spawn((E([0; 200]), networked(3))).id();
     inputs.arrived(3, &datagram);
     inputs.commit(&mut world, 9, 0, &[], none).unwrap();
     assert_eq!(world.get::<E>(theirs).unwrap().0, [1; 200], "a server takes it");
+}
+
+/// Steps numbered back, as a first round trip measured too long sets a player's clock far ahead and
+/// the server's margin sets it back, are numbers the player sent other inputs for: the server takes
+/// the newer numbering's from the first step it sent on, passes over a datagram of the older one
+/// that comes after, and never takes inputs set before others it took.
+#[test]
+fn steps_numbered_back_never_take_inputs_set_before_others() {
+    let (player, steer, mut sent) = steering();
+    let (mut server, _, mut taken) = steering();
+    let theirs = server.spawn((Steer::default(), networked(3))).id();
+    taken.commit(&mut server, 2, 0, &[], none).unwrap();
+
+    let mut pressed = 0.0;
+    let mut stale = Vec::new();
+    for step in 30..=35 {
+        pressed += 1.0;
+        sent.keep(&player, step, 1, None, &batch(steer, Steer { x: pressed, y: 0.0 }));
+        stale = sent.steps_out().unwrap();
+        taken.arrived(3, &stale);
+    }
+
+    let mut read = Vec::new();
+    for step in 5..=40 {
+        pressed += 1.0;
+        sent.keep(&player, step, 2, None, &batch(steer, Steer { x: pressed, y: 0.0 }));
+        taken.arrived(3, &sent.steps_out().unwrap());
+        if step == 32 {
+            taken.arrived(3, &stale);
+        }
+        taken.commit(&mut server, step - 2, 0, &[], none).unwrap();
+        read.push(server.get::<Steer>(theirs).unwrap().x);
+    }
+    assert!(read.windows(2).all(|two| two[1] >= two[0]), "in order: {read:?}");
+    assert_eq!(read.last(), Some(&(pressed - 2.0)), "step 38's, as numbered again: {read:?}");
 }
 
 /// How far behind each step a player's screen showed the server crosses with the step's inputs, and
@@ -286,9 +322,9 @@ fn a_step_numbered_again_and_a_datagram_s_worth() {
 #[test]
 fn how_far_behind_a_player_saw_crosses_with_its_inputs() {
     let (player, steer, mut sent) = steering();
-    sent.keep(&player, 1, None, &batch(steer, Steer::default()));
-    sent.keep(&player, 2, Some(12.5), &batch(steer, Steer::default()));
-    sent.keep(&player, 3, Some(30.0), &batch(steer, Steer::default()));
+    sent.keep(&player, 1, 1, None, &batch(steer, Steer::default()));
+    sent.keep(&player, 2, 1, Some(12.5), &batch(steer, Steer::default()));
+    sent.keep(&player, 3, 1, Some(30.0), &batch(steer, Steer::default()));
     let (mut server, _, mut taken) = steering();
     taken.arrived(3, &sent.steps_out().unwrap());
     assert_eq!(taken.lag(3), None, "nothing taken yet");
