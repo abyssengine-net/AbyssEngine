@@ -548,6 +548,29 @@ public sealed class HierarchyViewModel
 
         KeepInView?.Invoke(_rows[last]);
     }
+    
+    /// <summary>
+    /// What Enter in the search box does: picks the first row the search matched, past the rows shown
+    /// only as the way to it, and brings it into view, leaving the search as it is, so the other matches
+    /// stay on show. With no search, or nothing matched, it does nothing.
+    /// </summary>
+    public void PickFirstMatch()
+    {
+        if (!Searching)
+        {
+            return;
+        }
+
+        foreach (EntityViewModel row in _rows)
+        {
+            if (_matches.Contains(row.Id))
+            {
+                Pick([row.Id], row.Id);
+                KeepInView?.Invoke(row);
+                return;
+            }
+        }
+    }
 
     /// <summary>
     /// Selects what a click in the Scene panel selects from <paramref name="under"/>, the entities

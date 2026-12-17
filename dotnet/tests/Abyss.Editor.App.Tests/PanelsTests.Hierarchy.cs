@@ -203,7 +203,32 @@ public sealed partial class PanelsTests
         Press(gui, panels, Key.ArrowDown);
         Assert.Equal([20UL], tree.PickedIds);
     }
+    
+    /// <summary>
+    /// Enter in the search box picks the first entity the search matched, not the root shown above it
+    /// as the way to it, and leaves the search as it was typed, with what it found still on show.
+    /// </summary>
+    [Fact]
+    public void EnterInTheSearchBoxPicksTheFirstMatch()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
 
+        EditorViewModel editor = Editor();
+        HierarchyViewModel tree = editor.Hierarchy;
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+
+        (Vector2 min, Vector2 max) = Assert.NotNull(panels.PlaceOfHierarchyItem("##search"));
+        Click(gui, panels, (min.X + max.X) / 2f, (min.Y + max.Y) / 2f);
+        Type(gui, panels, "Leaf 12");
+        Press(gui, panels, Key.Enter);
+
+        Assert.Equal([25UL], tree.PickedIds);
+        Assert.Equal("Leaf 12", tree.Search);
+        Assert.Equal([24UL, 25UL], tree.Entities.Select(row => row.Id));
+    }
+    
     /// <summary>
     /// Of thousands of rows, as a game playing makes, only those on show are drawn, each a line below
     /// the one before as all of them would be. The list is as long as all of them: End scrolls to the

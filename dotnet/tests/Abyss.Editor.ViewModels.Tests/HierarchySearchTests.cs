@@ -380,4 +380,34 @@ public sealed class HierarchySearchTests
         Assert.False(hierarchy.Reveal(9999));
         Assert.Equal(0ul, hierarchy.SelectedId);
     }
+    
+    /// <summary>
+    /// Enter in the search box picks the first row the search matched, not the row above it shown as
+    /// the way to it, and brings it into view, leaving the search and every match on show. With no
+    /// search, or nothing matched, it does nothing.
+    /// </summary>
+    [Fact]
+    public void EnterPicksTheFirstMatchAndKeepsTheSearch()
+    {
+        HierarchyViewModel hierarchy = Scene();
+        var kept = new List<ulong>();
+        hierarchy.KeepInView += row => kept.Add(row.Id);
+
+        hierarchy.PickFirstMatch();
+        hierarchy.Search = "nothing is called this";
+        hierarchy.PickFirstMatch();
+        Assert.Empty(hierarchy.PickedIds);
+        Assert.Empty(kept);
+
+        hierarchy.Search = "left";
+        hierarchy.PickFirstMatch();
+        Assert.Equal([3UL], hierarchy.PickedIds);
+        Assert.Equal([3UL], kept);
+        Assert.Equal("left", hierarchy.Search);
+        Assert.Equal(["Cube Grid", "Cube Left"], Labels(hierarchy));
+
+        hierarchy.Search = "cube";
+        hierarchy.PickFirstMatch();
+        Assert.Equal([2UL], hierarchy.PickedIds);
+    }
 }
