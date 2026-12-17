@@ -6,8 +6,9 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// What a person sets of the editor itself, whatever project it opens - Edit > Preferences - kept in
-/// a file of theirs, <see cref="DefaultFile"/>: where the package registry is, where screenshots and videos go,
-/// when the open scene is backed up, and what a new script holds.
+/// a file of theirs, <see cref="DefaultFile"/>: where the package registry is, whether a package nobody it trusts
+/// signed is added without asking, where screenshots and videos go, when the open scene is backed up, and what a
+/// new script holds.
 /// </summary>
 /// <remarks>Read as it is made, and written each time something is set; a file that cannot be read is as one that says nothing.</remarks>
 public sealed class EditorPreferences
@@ -25,6 +26,7 @@ public sealed class EditorPreferences
             {
                 using JsonDocument read = JsonDocument.Parse(System.IO.File.ReadAllBytes(File));
                 RegistryFolder = read.RootElement.TryGetProperty("registry", out JsonElement registry) && registry.ValueKind == JsonValueKind.String && registry.GetString() is { Length: > 0 } folder ? folder : null;
+                AllowUnsignedPackages = read.RootElement.TryGetProperty("allowUnsignedPackages", out JsonElement unsigned) && unsigned.ValueKind == JsonValueKind.True;
                 ScreenshotsFolder = read.RootElement.TryGetProperty("screenshots", out JsonElement screenshots) && screenshots.ValueKind == JsonValueKind.String && screenshots.GetString() is { Length: > 0 } shots ? shots : null;
                 VideosFolder = read.RootElement.TryGetProperty("videos", out JsonElement videos) && videos.ValueKind == JsonValueKind.String && videos.GetString() is { Length: > 0 } kept ? kept : null;
                 Backups = read.RootElement.TryGetProperty("sceneBackups", out JsonElement backups) && backups.ValueKind == JsonValueKind.String && BackupsNamed(backups.GetString()) is { } mode ? mode : DefaultBackups;
@@ -61,6 +63,20 @@ public sealed class EditorPreferences
     public void SetRegistryFolder(string? folder)
     {
         RegistryFolder = folder is { Length: > 0 } chosen ? Path.GetFullPath(chosen) : null;
+        Write();
+    }
+
+    /// <summary>
+    /// Whether a package's file no key the editor trusts signed is added to the registry without asking, and its
+    /// Signature in the Package Manager is no warning.
+    /// </summary>
+    public bool AllowUnsignedPackages { get; private set; }
+
+    /// <summary>Says whether a package's file no trusted key signed is added without asking from now on; written at once.</summary>
+    /// <exception cref="IOException">The preferences could not be written.</exception>
+    public void SetAllowUnsignedPackages(bool allow)
+    {
+        AllowUnsignedPackages = allow;
         Write();
     }
 
@@ -182,6 +198,11 @@ public sealed class EditorPreferences
         if (RegistryFolder is { } folder)
         {
             writer.WriteString("registry", folder);
+        }
+
+        if (AllowUnsignedPackages)
+        {
+            writer.WriteBoolean("allowUnsignedPackages", true);
         }
 
         if (ScreenshotsFolder is { } shots)

@@ -493,6 +493,7 @@ public sealed class EditorViewModel
         Video = new VideoViewModel(Project, Say, () => Preferences.Videos);
         Addressables = new AddressablesViewModel(() => Project.Database, () => Project.Home);
         Packages = new PackagesViewModel(() => new PackageRegistry(Preferences.Registry), Project, () => Account) { Profiles = () => BuildSettings.Profiles };
+        Packages.Preferences = () => Preferences;
         ProjectSettings = new ProjectSettingsViewModel(Project)
         {
             Declared = () => SettingsPages.Pages.Select(page => new DeclaredPage(page.Type.File, page.Title, page.Type.Parent, page.FieldNames)),

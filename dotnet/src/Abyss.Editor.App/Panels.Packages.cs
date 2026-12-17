@@ -45,6 +45,9 @@ internal sealed partial class Panels
     private bool _openNewPackage;
     private bool _openUnsigned;
 
+    /// <summary>Whether the open question for an unsigned package is ticked to allow every one from then on; unticked as it opens.</summary>
+    private bool _alwaysUnsigned;
+
     /// <summary>What a file dialog chose, on its own thread, for the next frame: the registry's folder, and a package's file to add.</summary>
     private string? _chosenRegistry;
     private string? _chosenArchive;
@@ -150,8 +153,9 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Edit > Preferences: where the package registry is, where the Game panel's screenshots and videos
-    /// go, each chosen with a folder dialog or set back to the person's own, and when scenes are backed up.
+    /// Edit > Preferences: where the package registry is and whether unsigned packages are added without
+    /// asking, where the Game panel's screenshots and videos go, each chosen with a folder dialog or set back
+    /// to the person's own, when scenes are backed up, and what a new script holds.
     /// </summary>
     private void DrawPreferences()
     {
@@ -178,6 +182,7 @@ internal sealed partial class Panels
         if (BeginOwnWindow(Icons.SlidersHorizontal, PreferencesTitle, new Vector2(36f, 19f), ref _preferencesOpen, ref _preferencesFocus))
         {
             EditorPreferences preferences = _editor.Preferences;
+            _preferencesPlaces.Clear();
             ImGui.SeparatorText("Packages");
 
             float width = Named("Registry", "Where the packages a game installs are kept, every version as its author made it: your own, or a folder a team shares");
@@ -208,6 +213,15 @@ internal sealed partial class Panels
 
             ImGui.EndDisabled();
             Tooltips.ForItem($"Your own: {PackageRegistry.DefaultFolder}");
+
+            Named("Allow Unsigned", "Add packages abyssengine.net did not sign without asking, and show no warning for them");
+            bool allowUnsigned = preferences.AllowUnsignedPackages;
+            if (ImGui.Checkbox("##allow-unsigned", ref allowUnsigned))
+            {
+                SetAllowUnsigned(allowUnsigned);
+            }
+
+            Placed(_preferencesPlaces, "allow-unsigned");
 
             // Where the Game panel's screenshots go, a folder for each game made in it.
             ImGui.SeparatorText("Screenshots");
@@ -271,7 +285,6 @@ internal sealed partial class Panels
 
             // When the open scene's unsaved changes are backed up into the project's cache.
             ImGui.SeparatorText("Scenes");
-            _preferencesPlaces.Clear();
             float backupsWidth = Named("Backups", "When the open scene's unsaved changes are backed up into the project's cache, to be restored after a crash or a game that hangs the editor");
             ImGui.SetNextItemWidth(backupsWidth);
             int backups = (int)preferences.Backups;
@@ -375,6 +388,20 @@ internal sealed partial class Panels
         try
         {
             _editor.Preferences.SetScreenshotsFolder(folder);
+            _preferencesProblem = null;
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            _preferencesProblem = $"The preferences could not be written to {_editor.Preferences.File}: {refused.Message}";
+        }
+    }
+
+    /// <summary>Sets whether unsigned packages are added without asking, saying where it could not be written.</summary>
+    private void SetAllowUnsigned(bool allow)
+    {
+        try
+        {
+            _editor.Preferences.SetAllowUnsignedPackages(allow);
             _preferencesProblem = null;
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
@@ -1374,12 +1401,16 @@ internal sealed partial class Panels
         ImGui.EndPopup();
     }
 
-    /// <summary>Add from File's question for a file no key the editor trusts signed: Add Anyway, or Cancel.</summary>
+    /// <summary>
+    /// Add from File's question for a file no key the editor trusts signed: Add Anyway, ticked to allow every one from
+    /// then on without asking, or Cancel.
+    /// </summary>
     private void DrawUnsignedPopup(PackagesViewModel packages)
     {
         if (_openUnsigned)
         {
             _openUnsigned = false;
+            _alwaysUnsigned = false;
             ImGui.OpenPopup(UnsignedPopup);
         }
 
@@ -1397,9 +1428,10 @@ internal sealed partial class Panels
 
         ImGui.TextUnformatted($"Add {Path.GetFileName(file)} to the registry?");
         Said(packages.UnsignedHasKey ? "It is signed with a key this editor does not trust." : "It is not signed by abyssengine.net.", WarningColor);
+        ImGui.Checkbox("Always allow unsigned packages", ref _alwaysUnsigned);
         if (Buttons.Text("Add Anyway"))
         {
-            packages.Add(file, anyway: true);
+            packages.AddUnsigned(_alwaysUnsigned);
             ImGui.CloseCurrentPopup();
         }
 

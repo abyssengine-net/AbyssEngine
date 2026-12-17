@@ -101,9 +101,9 @@ The editor keeps `packages/.gitignore` up to date, so Git leaves out the engine 
 
 Your registry is a folder holding every version of every package, such as `acme.physics/1.2.0.abypackage`. Installing copies from it, and Export and the Store write into it.
 
-The default on Windows is `%LOCALAPPDATA%\AbyssEngine\Registry`. To use another folder, such as one your team shares, open **Edit ▸ Preferences... ▸ Packages** and click **Browse...**. **Add from File...** in the Package Manager copies an `.abypackage` file into your registry. A file abyssengine.net didn't sign, such as one exported on another computer, asks before it is added. A version your registry already has stays as it is if the file holds the same files, or is replaced by the file if only the file is signed. A file of that version holding other files is refused.
+The default on Windows is `%LOCALAPPDATA%\AbyssEngine\Registry`. To use another folder, such as one your team shares, open **Edit ▸ Preferences... ▸ Packages** and click **Browse...**. **Add from File...** in the Package Manager copies an `.abypackage` file into your registry. A file abyssengine.net didn't sign, such as one exported on another computer, asks before it is added. Tick **Always allow unsigned packages** there, or **Allow Unsigned** in **Edit ▸ Preferences... ▸ Packages**, to add such files without being asked. A version your registry already has stays as it is if the file holds the same files, or is replaced by the file if only the file is signed. A file of that version holding other files is refused.
 
-A package's **Signature** in the Package Manager says who signed that version: abyssengine.net, **Comes with the editor** for the engine's own packages, or **None**. A file whose files changed after it was signed is refused everywhere.
+A package's **Signature** in the Package Manager says who signed that version: abyssengine.net, **Comes with the editor** for the engine's own packages, or **None**, shown as a warning unless **Allow Unsigned** is on. A file whose files changed after it was signed is refused everywhere, whatever the preferences say.
 
 ## Packages in the Project panel
 

@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using Abyss.Core;
 using Abyss.Editor.ViewModels;
 using Abyss.Tooling;
@@ -519,9 +520,11 @@ public sealed class PackagesViewModelTests : IDisposable
         Assert.Empty(window.Available);
         window.KeepOut();
         Assert.Null(window.Unsigned);
+        Assert.False(window.AddUnsigned(always: false));
         Assert.Null(Registry.Find("acme.rocks"));
 
-        Assert.True(window.Add(archive, anyway: true));
+        Assert.False(window.Add(archive));
+        Assert.True(window.AddUnsigned(always: false));
         Assert.Null(window.Unsigned);
         Assert.Equal(("Added acme.rocks 3.0.0 to the registry", "acme.rocks"), (window.Note, window.Picked));
         Assert.Equal(["acme.rocks"], window.Available.Select(row => row.Id));
@@ -542,6 +545,53 @@ public sealed class PackagesViewModelTests : IDisposable
         Assert.False(window.Add(Path.Combine(_root, "sent", "broken.abypackage")));
         Assert.True(window.Refused);
         Assert.StartsWith("broken.abypackage was not added to the registry: it cannot be read as an archive", window.Note, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Added anyway with always ticked, the preferences allow unsigned packages from then on: the next is added without
+    /// asking and its Signature is no warning, until they no longer allow it. One whose signature does not hold is
+    /// a warning still.
+    /// </summary>
+    [Fact]
+    public void AlwaysAllowingUnsignedPackages_AddsTheNextWithoutAsking()
+    {
+        Make("sent/acme.rocks/package.json", """{ "abyssPackage": 1, "id": "acme.rocks", "version": "3.0.0" }""");
+        Make("sent/acme.stones/package.json", """{ "abyssPackage": 1, "id": "acme.stones", "version": "1.0.0" }""");
+        string rocks = Path.Combine(_root, "sent", "acme.rocks-3.0.0.abypackage");
+        string stones = Path.Combine(_root, "sent", "acme.stones-1.0.0.abypackage");
+        PackageArchive.Write(Path.Combine(_root, "sent", "acme.rocks"), rocks);
+        PackageArchive.Write(Path.Combine(_root, "sent", "acme.stones"), stones);
+        var preferences = new EditorPreferences(Path.Combine(_root, "settings", "editor.json"));
+        PackagesViewModel window = Window(out _);
+        window.Preferences = () => preferences;
+
+        Assert.False(window.Add(rocks));
+        Assert.True(window.AddUnsigned(always: true));
+        Assert.True(new EditorPreferences(preferences.File).AllowUnsignedPackages);
+        Assert.Equal(("acme.rocks", ("None", false)), (window.Picked, window.PickedSignature));
+
+        Assert.True(window.Add(stones));
+        Assert.Null(window.Unsigned);
+        Assert.Equal(("acme.stones", ("None", false)), (window.Picked, window.PickedSignature));
+
+        // Edit > Preferences allowing it no longer, the row warns at once and the next waits again.
+        preferences.SetAllowUnsignedPackages(false);
+        Assert.Equal(("None", true), window.PickedSignature);
+        Assert.DoesNotContain("allowUnsignedPackages", File.ReadAllText(preferences.File), StringComparison.Ordinal);
+        Assert.False(window.Add(stones));
+        Assert.Equal(stones, window.Unsigned);
+        window.KeepOut();
+
+        // A signature that does not hold is never allowed away.
+        preferences.SetAllowUnsignedPackages(true);
+        using (ZipArchive zip = ZipFile.Open(Registry.ArchiveOf("acme.stones", "1.0.0"), ZipArchiveMode.Update))
+        using (var write = new StreamWriter(zip.CreateEntry(PackageSignature.FileName).Open()))
+        {
+            write.Write(TestSigning.Json(TestSigning.IdOf(TestSigning.Key), Convert.ToBase64String(new byte[64])));
+        }
+
+        window.Refresh();
+        Assert.Equal(("Does not hold", true), window.PickedSignature);
     }
 
     /// <summary>
@@ -594,10 +644,16 @@ public sealed class PackagesViewModelTests : IDisposable
         File.WriteAllText(file, "{ nope");
         Assert.Null(new EditorPreferences(file).RegistryFolder);
 
-        // The editor's window reads the registry its preferences name.
+        // The editor's window reads the registry its preferences name, and whether they allow unsigned packages.
         var editor = new EditorViewModel(new Immediately()) { Preferences = new EditorPreferences(file) };
         editor.Preferences.SetRegistryFolder(shared);
         Assert.Equal(shared, editor.Packages.RegistryFolder);
+        Assert.False(editor.Packages.AllowsUnsigned);
+        editor.Preferences.SetAllowUnsignedPackages(true);
+        Assert.True(editor.Packages.AllowsUnsigned);
+
+        File.WriteAllText(file, """{ "abyssEditor": 1, "allowUnsignedPackages": "yes" }""");
+        Assert.False(new EditorPreferences(file).AllowUnsignedPackages);
     }
 
     /// <summary>An engine thread that is this one, with no world: nothing here posts work to one.</summary>

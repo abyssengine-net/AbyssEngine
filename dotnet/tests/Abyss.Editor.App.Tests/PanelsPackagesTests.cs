@@ -36,6 +36,41 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// Preferences' Packages > Allow Unsigned is off to begin with; ticked, the preferences' file says so at once
+    /// and the Package Manager adds unsigned packages without asking, and unticked it asks again.
+    /// </summary>
+    [Fact]
+    public void PreferencesAllowUnsignedTicksAndUnticks()
+    {
+        string folder = Directory.CreateTempSubdirectory("abyss-panels-unsigned-").FullName;
+        try
+        {
+            using World world = Painting();
+            using GuiRuntime gui = Start(world);
+            EditorViewModel editor = Editor();
+            editor.Preferences = new EditorPreferences(Path.Combine(folder, "editor.json"));
+            var panels = new Panels(editor);
+
+            panels.OpenPreferences();
+            Settle(gui, panels);
+            Assert.False(editor.Packages.AllowsUnsigned);
+            Click(gui, panels, Middle(panels.PreferencesPlaces["allow-unsigned"]));
+            Settle(gui, panels);
+            Assert.True(new EditorPreferences(editor.Preferences.File).AllowUnsignedPackages);
+            Assert.True(editor.Packages.AllowsUnsigned);
+
+            Click(gui, panels, Middle(panels.PreferencesPlaces["allow-unsigned"]));
+            Settle(gui, panels);
+            Assert.False(new EditorPreferences(editor.Preferences.File).AllowUnsignedPackages);
+            Assert.False(editor.Packages.AllowsUnsigned);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>
     /// Window > Package Manager lists what the registry has under My Assets; a package picked shows
     /// Install, which installs it into the game, listed then In Project, where it shows Export and
     /// Remove in Install's place; Remove asks, and answered takes it out of the game into the trash.
