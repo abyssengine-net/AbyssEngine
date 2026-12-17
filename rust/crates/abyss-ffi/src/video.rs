@@ -174,15 +174,117 @@ pub unsafe extern "C" fn abyss_video_status(
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        let said = handle.world.video_status(entity)?;
+        let status = status_of(handle.world.video_status(entity)?);
+        // SAFETY: forwarded to the caller's obligation on `out`.
+        unsafe { write_out(out, status, "out") }
+    })
+}
+
+/// [`abyss_video_preview_control`]'s `control`: play on from where it is held, one at its end from
+/// its start.
+pub const ABYSS_VIDEO_PREVIEW_PLAY: u32 = 0;
+/// [`abyss_video_preview_control`]'s `control`: hold it where it is.
+pub const ABYSS_VIDEO_PREVIEW_PAUSE: u32 = 1;
+/// [`abyss_video_preview_control`]'s `control`: go to `seconds` from its start.
+pub const ABYSS_VIDEO_PREVIEW_SEEK: u32 = 2;
+/// [`abyss_video_preview_control`]'s `control`: stop it, its last picture still shown.
+pub const ABYSS_VIDEO_PREVIEW_CLOSE: u32 = 3;
+
+/// The status C# is given of what a world says of a video.
+#[cfg(feature = "video")]
+fn status_of(said: abyss_core::world::VideoStatus) -> AbyssVideoStatus {
+    AbyssVideoStatus {
+        state: said.state,
+        width: said.width,
+        height: said.height,
+        tracks: said.tracks,
+        time: said.time,
+        length: said.length,
+    }
+}
+
+/// Plays the video in the file at `path`, a whole path anywhere, in paint texture `id` from its
+/// start, in place of what played there: one of the editor's own videos, as the Package Manager
+/// plays a store page's. Writes what the file holds to `out`: its size and length, waiting for its
+/// first picture. See `abyss_core::video::VideoPreviews`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `path` must be a null-terminated UTF-8 string, and `out` valid for
+/// writing an [`AbyssVideoStatus`].
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_video_preview_open(
+    world: *mut AbyssWorldHandle,
+    id: u32,
+    path: *const c_char,
+    out: *mut AbyssVideoStatus,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let path = unsafe { text_arg(path, "path") }?;
+        let opened = handle.world.video_preview_open(id, std::path::Path::new(path))?;
         let status = AbyssVideoStatus {
-            state: said.state,
-            width: said.width,
-            height: said.height,
-            tracks: said.tracks,
-            time: said.time,
-            length: said.length,
+            state: 1,
+            width: opened.width,
+            height: opened.height,
+            tracks: 0,
+            time: 0.0,
+            length: opened.length,
         };
+        // SAFETY: forwarded to the caller's obligation on `out`.
+        unsafe { write_out(out, status, "out") }
+    })
+}
+
+/// Asks the editor's video in paint texture `id` to play on, be held, go to `seconds` from its
+/// start, or stop, as `control` says (`ABYSS_VIDEO_PREVIEW_PLAY` and on); stopping one that is not
+/// there is nothing.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_video_preview_control(
+    world: *mut AbyssWorldHandle,
+    id: u32,
+    control: u32,
+    seconds: f64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let asked = match control {
+            ABYSS_VIDEO_PREVIEW_PLAY => abyss_core::video::PreviewControl::Play,
+            ABYSS_VIDEO_PREVIEW_PAUSE => abyss_core::video::PreviewControl::Pause,
+            ABYSS_VIDEO_PREVIEW_SEEK => abyss_core::video::PreviewControl::Seek(seconds),
+            ABYSS_VIDEO_PREVIEW_CLOSE => return handle.world.video_preview_close(id).map(|_| ()),
+            _ => return Err(AbyssError::Video(format!("{control} is nothing a video is asked"))),
+        };
+        handle.world.video_preview_control(id, asked)
+    })
+}
+
+/// Writes where the editor's video in paint texture `id` is to `out`: state 0 where none plays
+/// there, 1 until its first picture comes. Fails saying why, for one that could not be played on.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out` must be valid for writing an [`AbyssVideoStatus`].
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_video_preview_status(
+    world: *mut AbyssWorldHandle,
+    id: u32,
+    out: *mut AbyssVideoStatus,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let status = status_of(handle.world.video_preview_status(id)?);
         // SAFETY: forwarded to the caller's obligation on `out`.
         unsafe { write_out(out, status, "out") }
     })

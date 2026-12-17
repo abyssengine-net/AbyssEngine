@@ -524,13 +524,27 @@ internal sealed partial class Panels
             ImGui.SameLine();
             if (ImGui.BeginChild("##package-details", new Vector2(0f, -footer)))
             {
+                _packagePlaces["details"] = (ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
                 if (packages.View == PackageView.Store || packages.PickedOnline is not null)
                 {
                     DrawStoreDetails(packages.Store);
+                    if (packages.Store.Item is { } item)
+                    {
+                        DrawStoreMedia(packages, item);
+                    }
                 }
                 else
                 {
                     DrawPackageDetails(packages);
+
+                    // What the package says of itself, under what can be done with it.
+                    if (packages.PickedReadme is { } readme && !packages.PickedMissing)
+                    {
+                        ImGui.Spacing();
+                        ImGui.Separator();
+                        ImGui.Spacing();
+                        DrawReadme(readme, packages.Store.Pictures, packages.Visit);
+                    }
                 }
             }
 
@@ -929,7 +943,7 @@ internal sealed partial class Panels
         ImGui.SameLine();
         if (Buttons.Text("Open on Website"))
         {
-            store.Account.OpenPage($"/packages/{Uri.EscapeDataString(item.Id)}");
+            store.OpenPage();
         }
 
         Placed(_packagePlaces, "store-page");
@@ -1377,14 +1391,15 @@ internal sealed partial class Panels
             }
         }
 
-        if (packages.ExportProblem is { } problem)
+        // Wrapped, so a long one does not widen a window sized to what it holds. What the store would refuse does not
+        // stop Export, which is the registry's.
+        ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28f);
+        foreach (string problem in packages.ExportProblem is { } stops ? [stops, .. packages.ExportStoreProblems] : packages.ExportStoreProblems)
         {
-            // Wrapped, so a long one does not widen a window sized to what it holds.
-            ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28f);
             Said(problem, WarningColor);
-            ImGui.PopTextWrapPos();
         }
 
+        ImGui.PopTextWrapPos();
         ImGui.BeginDisabled(packages.ExportProblem is not null);
         if (Buttons.Text("Export") && packages.Export())
         {
@@ -1755,7 +1770,7 @@ internal sealed partial class Panels
         }
     }
 
-    /// <summary>New Package's question: its id and its name, made in the game's packages with its three folders.</summary>
+    /// <summary>New Package's question: its id, its name, its description and its store category, made in the game's packages with a README and its three folders.</summary>
     private void DrawNewPackagePopup(PackagesViewModel packages)
     {
         if (_openNewPackage)
@@ -1792,6 +1807,43 @@ internal sealed partial class Panels
         {
             packages.NewName = name;
         }
+
+        string description = packages.NewDescription;
+        Said("Description, one line");
+        ImGui.SetNextItemWidth(width);
+        if (ImGui.InputText("##new-description", ref description, 1024))
+        {
+            packages.NewDescription = description;
+        }
+
+        Said("Category in the store");
+        ImGui.SetNextItemWidth(width);
+        if (ImGui.BeginCombo("##new-category", packages.NewCategory is { } category ? StoreCategories.NameOf(category) : "None"))
+        {
+            if (Buttons.Selectable("None", packages.NewCategory is null))
+            {
+                packages.NewCategory = null;
+            }
+
+            foreach (StoreCategory group in StoreCategories.PackageGroups)
+            {
+                ImGui.SeparatorText(group.Name);
+                ImGui.PushID(group.Id);
+                foreach (StoreCategory each in group.Children)
+                {
+                    if (Buttons.Selectable(each.Name, packages.NewCategory == each.Id))
+                    {
+                        packages.NewCategory = each.Id;
+                    }
+                }
+
+                ImGui.PopID();
+            }
+
+            ImGui.EndCombo();
+        }
+
+        Placed(_packagePlaces, "new:category");
 
         if (packages.NewId.Length > 0 && packages.NewProblem is { } problem)
         {

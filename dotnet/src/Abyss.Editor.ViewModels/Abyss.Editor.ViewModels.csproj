@@ -40,6 +40,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- A package's README, read as the website's store reads it: CommonMark with GitHub's tables, strikethrough, task lists and links (ReadmeDocument). -->
+    <PackageReference Include="Markdig" Version="1.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!--
       The standard texts of the licenses a crate may ship none of, for a game's third-party notices:
       by their SPDX names, as the crates of the same license ship them (see CREDITS.md).

@@ -1568,19 +1568,36 @@ fn a_preview_needs_a_renderer_and_takes_a_model_and_an_orbit() {
         let mut world = ptr::null_mut();
         assert_eq!(abyss_world_create(core::ptr::null(), &mut world), ABYSS_OK);
 
-        assert_eq!(abyss_preview_show(world, 15, 64, 32, 1.0), AbyssError::NoRenderer.code());
-        assert_eq!(abyss_preview_hide(world), ABYSS_OK, "nothing to hide is no mistake");
-        assert_eq!(abyss_preview_adopt(world, 0), ABYSS_OK, "no model");
-        assert_eq!(
-            abyss_preview_adopt(world, u64::MAX),
-            AbyssError::EntityNotFound(u64::MAX).code(),
-            "no such entity"
-        );
-        assert_eq!(abyss_preview_orbit(world, 30.0, 15.0, 1.0), ABYSS_OK);
-        assert_ne!(abyss_preview_orbit(world, 30.0, 15.0, 0.0), ABYSS_OK, "no zoom at all");
-        assert_eq!(abyss_preview_light(world, 0), ABYSS_OK, "its light off");
-        assert_eq!(abyss_preview_light(world, 1), ABYSS_OK, "and on");
-        assert_eq!(abyss_preview_reframe(world), ABYSS_OK, "framed afresh");
+        for stage in [0, 1] {
+            assert_eq!(
+                abyss_preview_show(world, stage, 15, 64, 32, 1.0),
+                AbyssError::NoRenderer.code()
+            );
+            assert_eq!(abyss_preview_hide(world, stage), ABYSS_OK, "nothing to hide is no mistake");
+            assert_eq!(abyss_preview_adopt(world, stage, 0), ABYSS_OK, "no model");
+            assert_eq!(
+                abyss_preview_adopt(world, stage, u64::MAX),
+                AbyssError::EntityNotFound(u64::MAX).code(),
+                "no such entity"
+            );
+            assert_eq!(abyss_preview_orbit(world, stage, 30.0, 15.0, 1.0), ABYSS_OK);
+            assert_ne!(
+                abyss_preview_orbit(world, stage, 30.0, 15.0, 0.0),
+                ABYSS_OK,
+                "no zoom at all"
+            );
+            assert_eq!(abyss_preview_light(world, stage, 0), ABYSS_OK, "its light off");
+            assert_eq!(abyss_preview_light(world, stage, 1), ABYSS_OK, "and on");
+            assert_eq!(abyss_preview_reframe(world, stage), ABYSS_OK, "framed afresh");
+        }
+
+        // Two previews, and no third.
+        let none = AbyssError::InvalidPaintFrame(String::new()).code();
+        assert_eq!(abyss_preview_hide(world, 2), none);
+        assert_eq!(abyss_preview_adopt(world, 2, 0), none);
+        assert_eq!(abyss_preview_orbit(world, 2, 30.0, 15.0, 1.0), none);
+        assert_eq!(abyss_preview_light(world, 2, 1), none);
+        assert_eq!(abyss_preview_reframe(world, 2), none);
         assert_ne!(abyss_animator_pose(world, 1, 1, 0.5), ABYSS_OK, "no such clip");
 
         abyss_world_destroy(world);

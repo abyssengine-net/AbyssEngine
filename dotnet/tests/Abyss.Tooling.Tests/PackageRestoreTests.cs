@@ -96,16 +96,18 @@ public sealed class PackageRestoreTests : IDisposable
     }
 
     /// <summary>
-    /// The tool that publishes the engine's packages packs every folder a package carries, as Export does: it writes
-    /// the archive again rather than build anything of the engine, so a folder added to a package is added there too.
+    /// The tool that publishes the engine's packages packs every folder a package carries, its docs too, as Export
+    /// does: it writes the archive again rather than build anything of the engine, so a folder added to a package is
+    /// added there too.
     /// </summary>
     [Fact]
     public void ThePublishToolPacksEveryFolderAPackageCarries()
     {
-        string tool = File.ReadAllText(Path.Combine(Repository(), "tools", "publish-package.cs"));
-        string line = tool.ReplaceLineEndings("\n").Split('\n').Single(each => each.StartsWith("string[] folders = [", StringComparison.Ordinal));
+        string[] lines = File.ReadAllText(Path.Combine(Repository(), "tools", "publish-package.cs")).ReplaceLineEndings("\n").Split('\n');
+        string line = lines.Single(each => each.StartsWith("string[] folders = [", StringComparison.Ordinal));
         string[] folders = [.. line["string[] folders = [".Length..line.LastIndexOf(']')].Split(',').Select(folder => folder.Trim().Trim('"'))];
         Assert.Equal(PackagePath.Folders, folders);
+        Assert.Contains($"string docs = \"{PackagePath.Docs}\";", lines);
     }
 
     /// <summary>A member of a file, from its first line to the brace that closes it at its indent.</summary>
@@ -186,6 +188,31 @@ public sealed class PackageRestoreTests : IDisposable
         AbyssPackageRestore.Outcome outcome = Restore();
         Assert.Empty(outcome.Errors);
         Assert.All(PackagePath.Folders, folder => Assert.Equal(folder, File.ReadAllText(Path.Combine(Game, "packages", "acme.everything", folder, "inner", folder + ".txt"))));
+    }
+
+    /// <summary>
+    /// A package's docs, the pictures its README shows, stay in its archive: it is put back without them, its hashes
+    /// beside it those of what was put back, so the copy is as installed, as the editor's install leaves it.
+    /// </summary>
+    [Fact]
+    public void APackagesDocsAreNotPutBack()
+    {
+        string made = Path.Combine(_root, "made", "pictured");
+        Write(made, "package.json", """{ "abyssPackage": 1, "id": "acme.pictured", "version": "0.0.1" }""");
+        Write(made, "README.md", "![Overview](docs/overview.png)");
+        Write(made, "docs/overview.png", "a picture");
+        Write(made, "scripts/Pictured.cs", "namespace Acme.Pictured;");
+        Registry.Export(made, "1.0.0");
+        List("acme.pictured", "1.0.0");
+
+        AbyssPackageRestore.Outcome outcome = Restore();
+        Assert.Empty(outcome.Errors);
+        string copy = Path.Combine(Game, "packages", "acme.pictured");
+        Assert.True(File.Exists(Path.Combine(copy, "README.md")));
+        Assert.False(Directory.Exists(Path.Combine(copy, "docs")));
+        Assert.Equal(["README.md", "package.json", "scripts/Pictured.cs"], PackageFiles.Read(copy)!.Hashes.Keys);
+        Assert.False(PackageFiles.ChangesOf(copy)!.Any);
+        Assert.Empty(Restore().Done);
     }
 
     /// <summary>An engine package nobody changed, at another version than listed, is moved to the version listed in place: a file the version has not deleted, one it adds written.</summary>

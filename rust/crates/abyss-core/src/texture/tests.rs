@@ -12,7 +12,7 @@ use bevy_render::render_resource::{TextureDimension, TextureFormat, TextureUsage
 use super::resample::{Edges, Filter, Linear};
 use super::{
     ImportedFormat, PreviewChannel, fit, import, import_bytes, import_for, mip_count, pixels_of,
-    preview, read,
+    preview, read, source,
 };
 use crate::asset::{AssetState, MaterialSpec};
 use crate::error::AbyssError;
@@ -1135,6 +1135,22 @@ fn a_jpeg_a_bmp_a_tga_and_a_webp_are_imported_as_a_png_is() {
         assert!(near(at(4, 8), [255, 0, 0, alpha], within), "{name}: left {:?}", at(4, 8));
         assert!(near(at(59, 8), [0, 0, 255, alpha], within), "{name}: right {:?}", at(59, 8));
     }
+}
+
+/// A GIF, which a package's README may show, is read as its first frame: an animated one's later
+/// frames are not drawn.
+#[test]
+fn a_gif_is_read_as_its_first_frame() {
+    let root = folder("gif");
+    let path = root.join("blink.gif");
+    let frame = |color| image::Frame::new(image::RgbaImage::from_pixel(32, 8, image::Rgba(color)));
+    let mut encoder = image::codecs::gif::GifEncoder::new(std::fs::File::create(&path).unwrap());
+    encoder.encode_frames([frame([255, 0, 0, 255]), frame([0, 0, 255, 255])]).unwrap();
+    drop(encoder);
+
+    let read = source(&path, 64).unwrap();
+    assert_eq!((read.width, read.height, read.source_width, read.source_height), (32, 8, 32, 8));
+    assert!(near(&read.pixels[..4], [255, 0, 0, 255], 8), "{:?}", &read.pixels[..4]);
 }
 
 /// A lossy WebP, as image tools and the web export one, is imported: its size, and its texels within

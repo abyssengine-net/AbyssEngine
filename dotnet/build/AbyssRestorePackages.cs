@@ -112,6 +112,9 @@ public static class AbyssPackageRestore
 
     private const string SignatureName = "package.signature.json";
 
+    // Abyss.Core's PackagePath.Docs: the pictures a README shows, which an archive carries and a game's copy leaves out.
+    private const string Docs = "docs";
+
     // Abyss.Tooling's PackageSigner.Site, the public halves of abyssengine.net's keys, which this task cannot
     // reference: TheBuildTrustsTheEditorsKeys holds them equal.
     public static readonly string[] SiteKeys = { "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHYEkO80/dQITRdPQRg5M/ODjGHfJlR51EZqvxBknagbJISGG9gBu0YZVw2lCg0Maw/bRcNskss33hrpPEWFJcg==" };
@@ -908,6 +911,12 @@ public static class AbyssPackageRestore
                         throw new InvalidDataException("it holds " + entry.FullName + ", which no package carries");
                     }
 
+                    // A game's copy leaves its docs out, as PackageArchive.Extract does.
+                    if (IsDocs(entry.FullName))
+                    {
+                        continue;
+                    }
+
                     string to = Path.Combine(staging, entry.FullName.Replace('/', Path.DirectorySeparatorChar));
                     Directory.CreateDirectory(Path.GetDirectoryName(to)!);
                     using (Stream from = entry.Open())
@@ -927,6 +936,13 @@ public static class AbyssPackageRestore
             // Checked against what was written out, so an entry the archive holds twice is checked as it was left.
             SignedBy(File.ReadAllBytes(files), signature, keys, out _);
             Dictionary<string, string> hashes = HashesIn(File.ReadAllText(files));
+
+            // Its hashes as a game's copy keeps them, without its docs', as PackageFiles.ForGame gives them.
+            if (hashes.Keys.Any(IsDocs))
+            {
+                hashes = hashes.Where(file => !IsDocs(file.Key)).ToDictionary(file => file.Key, file => file.Value, StringComparer.Ordinal);
+                File.WriteAllText(files, FilesJson(hashes), new UTF8Encoding(false));
+            }
             List<string> carried = Carried(staging);
             if (carried.Count != hashes.Count || carried.Any(path => !hashes.TryGetValue(path, out string? hash) || hash != HashOf(Path.Combine(staging, path))))
             {
@@ -1030,7 +1046,7 @@ public static class AbyssPackageRestore
             }
         }
 
-        foreach (string top in Folders.Where(top => Directory.Exists(Path.Combine(folder, top))))
+        foreach (string top in Folders.Concat(new[] { Docs }).Where(top => Directory.Exists(Path.Combine(folder, top))))
         {
             Walk(Path.Combine(folder, top), top, carried);
         }
@@ -1063,7 +1079,30 @@ public static class AbyssPackageRestore
 
         return parts.Length == 1
             ? parts[0] == "package.json" || Notes.Any(note => parts[0].StartsWith(note, StringComparison.OrdinalIgnoreCase))
-            : Folders.Contains(parts[0], StringComparer.Ordinal);
+            : parts[0] == Docs || Folders.Contains(parts[0], StringComparer.Ordinal);
+    }
+
+    /// <summary>Whether a path in a package is in its docs, as PackagePath.IsDocs says.</summary>
+    private static bool IsDocs(string path) => path.StartsWith(Docs + "/", StringComparison.Ordinal);
+
+    /// <summary>Hashes by path as a package.files.json gives them, written as PackageFiles.ToJson writes them.</summary>
+    private static string FilesJson(Dictionary<string, string> hashes)
+    {
+        var text = new StringBuilder("{\n  \"abyssPackageFiles\": 1,\n  \"files\": {");
+        string comma = "\n";
+        foreach (KeyValuePair<string, string> file in hashes.OrderBy(file => file.Key, StringComparer.Ordinal))
+        {
+            text.Append(comma).Append("    \"");
+            foreach (char c in file.Key)
+            {
+                text.Append(c == '"' || c == '\\' ? "\\" + c : c < ' ' ? "\\u" + ((int)c).ToString("x4") : c.ToString());
+            }
+
+            text.Append("\": \"").Append(file.Value).Append('"');
+            comma = ",\n";
+        }
+
+        return text.Append("\n  }\n}\n").ToString();
     }
 
     /// <summary>The SHA-256 of a file's bytes, in lowercase hexadecimal.</summary>

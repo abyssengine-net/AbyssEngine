@@ -182,6 +182,31 @@ fn a_sound_plays_once_its_clip_lands_and_stops_when_asked() {
     until(&mut world, |world| output(world).playing() == 0);
 }
 
+/// A sound in a file outside the project, as the editor fetches one, is streamed from it and
+/// plays; each load is its own id; and one that is not there fails, said in the log.
+#[test]
+fn a_sound_from_a_file_anywhere_is_streamed_from_it() {
+    let root = project("anywhere");
+    let elsewhere = std::env::temp_dir().join("abyss-audio-anywhere-elsewhere");
+    let _ = std::fs::remove_dir_all(&elsewhere);
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    let file = elsewhere.join("fetched.wav");
+    std::fs::write(&file, wav(3.0)).unwrap();
+    let mut world = world(&root);
+
+    let clip = world.load_audio_file(&file).unwrap();
+    assert_ne!(world.load_audio_file(&file).unwrap(), clip);
+    until(&mut world, |world| world.asset_state(clip).unwrap() != AssetState::Loading);
+    assert_eq!(world.asset_state(clip).unwrap(), AssetState::Loaded);
+    assert_eq!(kept(&mut world, clip), Some(AudioLoadType::Streaming));
+    let sound = world.play_audio(clip, Place::Nowhere, PlayOptions::default()).unwrap();
+    until(&mut world, |world| world.sound_state(sound) == SoundState::Playing);
+
+    let gone = world.load_audio_file(&elsewhere.join("gone.wav")).unwrap();
+    until(&mut world, |world| world.asset_state(gone).unwrap() != AssetState::Loading);
+    assert_eq!(world.asset_state(gone).unwrap(), AssetState::Failed);
+}
+
 /// A sound that does not loop is over at its clip's end; one that does plays on past it.
 #[test]
 fn a_sound_ends_with_its_clip_unless_it_loops() {

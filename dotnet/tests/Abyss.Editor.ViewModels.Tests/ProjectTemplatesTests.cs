@@ -90,7 +90,6 @@ public sealed class ProjectTemplatesTests
     [MemberData(nameof(Templates))]
     public void ATemplate_IsAGameOfThisEngine_ItsManifestAsTheWebsiteReadsIt(string folder, string id, bool twoD)
     {
-        _ = twoD;
         string template = Path.Combine(Repository(), "templates", folder);
         using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(template, "template.json")));
         JsonElement root = manifest.RootElement;
@@ -101,6 +100,13 @@ public sealed class ProjectTemplatesTests
         {
             Assert.False(string.IsNullOrWhiteSpace(root.GetProperty(said).GetString()), said);
         }
+
+        // A category of the store's Templates, and the keyword the Hub tells a 2D template by.
+        string category = root.GetProperty("category").GetString()!;
+        Assert.NotNull(StoreCategories.Of(category));
+        Assert.StartsWith(StoreCategories.TemplatesGroup + "/", category, StringComparison.Ordinal);
+        string[] keywords = [.. root.GetProperty("keywords").EnumerateArray().Select(keyword => keyword.GetString()!)];
+        Assert.Equal(twoD, keywords.Contains("2d"));
 
         // Its project, by the name the Hub replaces, made with the engine of this version.
         string name = root.GetProperty("projectName").GetString()!;

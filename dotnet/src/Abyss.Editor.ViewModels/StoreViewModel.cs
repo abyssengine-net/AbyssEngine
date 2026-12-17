@@ -99,6 +99,18 @@ public sealed class StoreViewModel
     /// <summary>The folder files are downloaded into before the registry takes them.</summary>
     internal string Downloads { get; set; }
 
+    /// <summary>The files of store pages' media, downloaded as they are shown or played, kept in <c>media</c> in <see cref="Downloads"/>.</summary>
+    public StoreMediaFiles MediaFiles => _mediaFiles ??= new StoreMediaFiles(
+        Path.Combine(Downloads, "media"),
+        (url, file, most, cancellationToken) => Account.Site.MediaAsync(url, file, most, cancellationToken));
+
+    private StoreMediaFiles? _mediaFiles;
+
+    /// <summary>The pictures of packages' READMEs and store pages, read as they are shown; those of the web in <see cref="MediaFiles"/>.</summary>
+    public MediaPictures Pictures => _pictures ??= new MediaPictures(MediaFiles);
+
+    private MediaPictures? _pictures;
+
     /// <summary>What is typed to search the store for: its packages' names, ids, descriptions and keywords.</summary>
     public string Search
     {
@@ -217,7 +229,18 @@ public sealed class StoreViewModel
     public bool EngineFits => Item?.EngineRange is not { } range || (PackageVersion.Parse(EngineVersion.Current) is { } current && current.Satisfies(range));
 
     /// <summary>The website's page of the package picked.</summary>
-    public Uri? Page => Item is { } item ? Account.Site.Page($"/packages/{Uri.EscapeDataString(item.Id)}") : null;
+    public Uri? Page => Item is { } item ? Account.Site.Page(PagePathOf(item.Id)) : null;
+
+    /// <summary>Opens the website's page of the package picked in the browser.</summary>
+    public void OpenPage()
+    {
+        if (Item is { } item)
+        {
+            Account.OpenPage(PagePathOf(item.Id));
+        }
+    }
+
+    private static string PagePathOf(string id) => $"/store/packages/{Uri.EscapeDataString(id)}";
 
     /// <summary>Lists the store from its first page, as it is opened, and again where a search failed.</summary>
     public void Open()

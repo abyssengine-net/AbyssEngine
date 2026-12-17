@@ -7,9 +7,10 @@ A package carries assets, code and shaders from one game to others. To install a
 1. Open **Window ▸ Package Manager** and click **New Package** at the bottom.
 2. Type its **Id**, such as `acme.demo`. That's your name as the maker, a dot, and the package's name, in lowercase letters, digits and hyphens, with each part starting with a letter.
 3. Type its **Name** as people read it, such as *Acme Demo*.
-4. Click **Create**.
+4. If you like, type a **Description** of one line and pick its **Category** in the store.
+5. Click **Create**.
 
-The editor creates `packages/acme.demo` with empty folders and a `package.json`. Pick the package in the Project panel's switch to work in its folders. An id can't start with `abyss.`, which the engine's own packages use.
+The editor creates `packages/acme.demo` with empty folders, a `package.json` and a `README.md`. Pick the package in the Project panel's switch to work in its folders. An id can't start with `abyss.`, which the engine's own packages use.
 
 ## The package folder
 
@@ -21,6 +22,7 @@ The editor creates `packages/acme.demo` with empty folders and a `package.json`.
 | `android/` | Its Java code for Android, if it has any. See [Android code](#android-code). |
 | `ios/` | Its Swift code for iOS, and what it adds to the app's Info.plist, entitlements and privacy manifest, if anything. See [iOS code](#ios-code). |
 | `README`, `CHANGELOG`, `LICENSE` | Any file at the top whose name starts with one of these |
+| `docs/` | The pictures `README.md` shows. Exported, but not installed into games. See [Its store page](#its-store-page). |
 
 Nothing else in the folder is exported or installed. Your game names a package's files by its id, so `acme.demo://models/rock.glb` is `packages/acme.demo/assets/models/rock.glb`. The package's `shaders/noise.wesl` is `package::noise` to its own shaders and `acme_demo::noise` to your game's.
 
@@ -43,7 +45,9 @@ Nothing else in the folder is exported or installed. Your game names a package's
 | `exclusive` | A kind of package a build takes only one of, such as `purchases-store`. A build that would take two of one kind stops and asks you to pick (see [Which builds a package goes into](using.md#which-builds-a-package-goes-into)). |
 | `license` | An SPDX name such as `MIT` or `Apache-2.0`, or `Proprietary`. |
 | `author`, `copyright` | A name, or an object with `name`, `url` and `email`, and whose it is. |
-| `description`, `category`, `keywords`, `documentation` | What it is, its kind such as `Art`, the words search finds it by, and where it's documented. |
+| `description` | What it is, in one plain line of 200 characters at most. `README.md` says the rest. |
+| `category` | Its place in the store, such as `tools/physics`. See [Categories](#categories). |
+| `keywords`, `documentation` | The words search finds it by, and where it's documented. |
 
 If the editor can't read a `package.json`, it leaves the package out, and the **Logs** panel says why.
 
@@ -581,7 +585,7 @@ Export writes a package into your registry as a version for other games to insta
 3. Type a version, or raise it with **Patch**, **Minor** or **Major**.
 4. Click **Export**.
 
-The package goes into your registry as `acme.demo/1.2.0.abypackage`. A version your registry already has can't be written again.
+The package goes into your registry as `acme.demo/1.2.0.abypackage`. A version your registry already has can't be written again. The **Export** window also lists what abyssengine.net's store would refuse, such as a description of two lines. You can still export it into your registry.
 
 ## Share a package
 
@@ -615,6 +619,29 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json
 ```
 
 Making a package Public, or publishing a version of a Public package, waits until the website's malware scan finds it clean.
+
+### Its store page
+
+The package's page is at `https://abyssengine.net/store/packages/acme.demo`. It shows:
+
+- **Its description**, the one line under its name in lists and on the page.
+- **Its README.md**, from the version shown, as the rest of the page. It's Markdown without HTML, 64 KB at most, in UTF-8.
+- **The pictures of its `docs` folder**, where `README.md` links them by relative path, such as `![The grid](docs/grid.png)`. They're PNG, JPEG, WebP or GIF, 5 MB in all. The folder holds nothing else.
+- **Its gallery**: pictures, videos, 3D models and sounds. To add them, open the package's page signed in as one of its publisher's members, and click the **Store page** tab.
+
+### Categories
+
+A package's `category` is one of these, or none:
+
+| Group | Categories |
+| --- | --- |
+| 3D | `3d/characters`, `3d/environments`, `3d/props`, `3d/vehicles`, `3d/vegetation`, `3d/animations` |
+| 2D | `2d/characters`, `2d/environments`, `2d/tilesets`, `2d/interface`, `2d/fonts`, `2d/icons` |
+| Audio | `audio/music`, `audio/sound-effects`, `audio/ambience`, `audio/voices` |
+| Effects | `effects/particles`, `effects/shaders`, `effects/camera-effects` |
+| Tools | `tools/physics`, `tools/ai-and-navigation`, `tools/animation`, `tools/camera`, `tools/input`, `tools/networking`, `tools/interface`, `tools/monetization`, `tools/editor`, `tools/utilities` |
+
+The store refuses an upload with any other category.
 
 ## In the Scripting API
 

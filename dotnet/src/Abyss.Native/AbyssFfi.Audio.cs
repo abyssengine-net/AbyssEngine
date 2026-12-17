@@ -40,6 +40,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_audio_load(nint world, string path, ulong* outClip);
 
+    /// <summary>Starts loading the sound in a file anywhere, for the editor alone, and returns a new id for it.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_audio_load_file(nint world, string path, ulong* outClip);
+
     /// <summary>Says what the project's clip at <c>path</c> is played with: an <c>Abyss.Core.AudioSettings</c>.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

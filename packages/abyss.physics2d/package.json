@@ -9,7 +9,7 @@
   "copyright": "© Null Software LLC, 2026",
   "license": "MIT OR Apache-2.0",
   "engine": "^0.19.0",
-  "category": "Physics",
+  "category": "tools/physics",
   "keywords": ["physics", "2d", "box2d"],
   "native": [
     {

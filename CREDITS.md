@@ -74,6 +74,8 @@ Under the [Unicode License v3](https://www.unicode.org/license.txt), copyright U
 - **[NativeFileDialogNET](https://github.com/byte-0x74/NativeFiledialogNET)** (zlib), with
   **[nativefiledialog-extended](https://github.com/btzy/nativefiledialog-extended)** (zlib) in it. Its package
   ships no license texts, so the editor carries them, as published, in the same folder.
+- **[Markdig](https://github.com/xoofx/markdig)** (BSD-2-Clause), which reads a package's README. Its package
+  ships no license text, so the editor carries it, as published, in the same folder.
 
 ## Rust dependencies
 
@@ -134,3 +136,4 @@ notices.
 | `NativeFileDialogNET`, with [nativefiledialog-extended](https://github.com/btzy/nativefiledialog-extended) | zlib |
 | `Microsoft.CodeAnalysis.CSharp.Workspaces` (Roslyn), with `System.Composition` and `Humanizer.Core` | MIT |
 | `System.CommandLine` | MIT |
+| `Markdig` | BSD-2-Clause |

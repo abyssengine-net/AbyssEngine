@@ -461,7 +461,11 @@ public sealed class PackagesViewModelTests : IDisposable
         Assert.True(window.UpdateAsks, "it cannot be done");
     }
 
-    /// <summary>A new package is made in the game's packages, its manifest at 0.1.0 and its folders empty, and picked; an id that is none, or one the game has, is refused.</summary>
+    /// <summary>
+    /// A new package is made in the game's packages, its manifest at 0.1.0 with its description and store category, a
+    /// README.md and its folders empty, and picked; an id that is none, one the game has, a description the store
+    /// would refuse and a category not a package's are refused. Export says what the store would refuse of a package.
+    /// </summary>
     [Fact]
     public void ANewPackageIsMadeInTheGamesPackages()
     {
@@ -480,12 +484,20 @@ public sealed class PackagesViewModelTests : IDisposable
 
         window.NewId = "acme.trees";
         window.NewName = "Acme \"Trees\"";
+        window.NewDescription = new string('a', 201);
+        Assert.Equal("Its description is 201 characters, and the store takes 200 at most: README.md says the rest", window.NewProblem);
+        window.NewDescription = "  Trees, bushes and grass.  ";
+        window.NewCategory = "templates/starter";
+        Assert.Equal("Its category, templates/starter, is a template's: a package's is any but those of Templates, such as tools/physics", window.NewProblem);
+        window.NewCategory = "3d/vegetation";
         Assert.Null(window.NewProblem);
         Assert.True(window.CreatePackage());
         Assert.Equal(1, changed);
 
         PackageManifest made = Assert.Single(project.Packages, package => package.Manifest.Id == "acme.trees").Manifest;
         Assert.Equal(("Acme \"Trees\"", "0.1.0", "Acme.Trees"), (made.DisplayName, made.Version, made.Namespace));
+        Assert.Equal(("Trees, bushes and grass.", "3d/vegetation"), (made.Description, made.Category));
+        Assert.Equal("# Acme \"Trees\"\n\nTrees, bushes and grass.\n", File.ReadAllText(Path.Combine(Game, "packages", "acme.trees", "README.md")));
         Assert.StartsWith("^", made.Engine, StringComparison.Ordinal);
         foreach (string top in PackagePath.Folders.Where(top => top is not (PackagePath.Rust or PackagePath.Native or PackagePath.Web or PackagePath.Android or PackagePath.IOS)))
         {
@@ -499,7 +511,38 @@ public sealed class PackagesViewModelTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(Game, "packages", "acme.trees", PackagePath.IOS)));
 
         Assert.Equal(("acme.trees", "Made acme.trees in packages/acme.trees", "", ""), (window.Picked, window.Note, window.NewId, window.NewName));
+        Assert.Equal(("", null), (window.NewDescription, window.NewCategory));
         Assert.Contains(window.Installed, row => row.Id == "acme.trees");
+        window.BeginExport();
+        Assert.Empty(window.ExportStoreProblems);
+
+        // What the store refuses at upload is said when Export opens, which still exports it into the registry.
+        string folder = Path.Combine(Game, "packages", "acme.trees");
+        File.WriteAllText(Path.Combine(folder, "package.json"), """{ "abyssPackage": 1, "id": "acme.trees", "version": "0.1.0", "description": "Trees.\nAnd grass.", "category": "Nature" }""");
+        File.WriteAllText(Path.Combine(folder, "README.md"), new string('a', 64_001));
+        Directory.CreateDirectory(Path.Combine(folder, "docs", "shots"));
+        File.WriteAllBytes(Path.Combine(folder, "docs", "shots", "grove.png"), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0]);
+        File.WriteAllText(Path.Combine(folder, "docs", "notes.txt"), "Not a picture.");
+        File.WriteAllText(Path.Combine(folder, "docs", "fake.png"), "Not a picture either.");
+        File.WriteAllBytes(Path.Combine(folder, "docs", "large.jpg"), [0xFF, 0xD8, 0xFF, .. new byte[5_000_000]]);
+        project.Rescan();
+        window.Refresh();
+        window.BeginExport();
+        Assert.Equal(
+            [
+                "Its description is more than one line: the store shows one, and README.md says the rest",
+                "Its category, Nature, is none of the store's, such as tools/physics or 3d/props",
+                "Its README.md is 65 KB, and the store takes 64 KB at most",
+                "docs/fake.png is not a PNG, JPEG, WebP or GIF picture: the docs folder holds the pictures README.md shows, and nothing else",
+                "docs/notes.txt is not a PNG, JPEG, WebP or GIF picture: the docs folder holds the pictures README.md shows, and nothing else",
+                "The pictures in its docs folder are 5.1 MB, and the store takes 5 MB at most",
+            ],
+            window.ExportStoreProblems);
+        Assert.Null(window.ExportProblem);
+
+        File.WriteAllBytes(Path.Combine(folder, "README.md"), [(byte)'#', 0xC3, 0x28]);
+        window.BeginExport();
+        Assert.Contains("Its README.md is not UTF-8 text, the only text the store reads", window.ExportStoreProblems);
     }
 
     /// <summary>

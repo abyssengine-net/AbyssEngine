@@ -9,6 +9,13 @@ impl AbyssWorld {
         self.with_registry(|world, registry| registry.load_audio(world, path))
     }
 
+    /// Starts loading the sound in `file`, a whole path anywhere, and gives a new id for it. See
+    /// [`crate::asset::AssetRegistry::load_audio_file`].
+    #[cfg(feature = "editor")]
+    pub fn load_audio_file(&mut self, file: &std::path::Path) -> AbyssResult<u64> {
+        self.with_registry(|world, registry| registry.load_audio_file(world, file))
+    }
+
     /// Says what the project's clip at `path` is played with; see
     /// [`crate::asset::AssetRegistry::use_audio_settings`].
     pub fn use_audio_settings(

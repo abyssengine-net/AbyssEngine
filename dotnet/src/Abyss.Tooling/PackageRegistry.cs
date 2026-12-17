@@ -16,8 +16,8 @@ namespace Abyss.Tooling;
 /// <remarks>
 /// <b>What a package carries</b> is its manifest, its notes - a README, a CHANGELOG, a LICENSE - and
 /// its <c>assets</c>, <c>shaders</c>, <c>scripts</c>, <c>rust</c> and <c>native</c>, every file in
-/// them with its sidecar; not a file or folder whose name starts with a dot, nor anything else
-/// beside them.
+/// them with its sidecar, and the pictures its README shows in <c>docs</c>; not a file or folder whose
+/// name starts with a dot, nor anything else beside them. A game's copy leaves its docs out.
 /// </remarks>
 public sealed partial class PackageFiles
 {
@@ -37,6 +37,10 @@ public sealed partial class PackageFiles
     /// <summary>Each file's path in the package and its SHA-256, in order of their paths.</summary>
     public IReadOnlyDictionary<string, string> Hashes { get; }
 
+    /// <summary>The files a game's copy of the package keeps: all but its docs, which stay in its archive.</summary>
+    public PackageFiles ForGame() =>
+        new(Hashes.Where(file => !PackagePath.IsDocs(file.Key)).ToDictionary(file => file.Key, file => file.Value, StringComparer.Ordinal));
+
     /// <summary>Every file the package in <paramref name="folder"/> carries, by its path in it, with forward slashes.</summary>
     public static IReadOnlyList<string> CarriedBy(string folder)
     {
@@ -52,7 +56,7 @@ public sealed partial class PackageFiles
             }
         }
 
-        foreach (string top in PackagePath.Folders.Where(top => Directory.Exists(Path.Combine(folder, top))))
+        foreach (string top in PackagePath.Folders.Append(PackagePath.Docs).Where(top => Directory.Exists(Path.Combine(folder, top))))
         {
             Walk(Path.Combine(folder, top), top);
         }
@@ -296,9 +300,10 @@ public static class PackageArchive
     }
 
     /// <summary>
-    /// Writes what the archive holds into <paramref name="folder"/>, its hashes beside it as
-    /// <see cref="PackageFiles.FileName"/>, having checked them; what it held. Its signature stays in
-    /// the archive: a game's copy is its own to change.
+    /// Writes what the archive holds into <paramref name="folder"/> as a game's copy of the package,
+    /// having checked it, and the hashes of what it wrote beside it as <see cref="PackageFiles.FileName"/>;
+    /// what it held, its files those it wrote. Its docs and its signature stay in the archive: nothing in
+    /// a game uses the pictures its README shows, and a game's copy is its own to change.
     /// </summary>
     /// <param name="archive">The archive.</param>
     /// <param name="folder">Where its files go.</param>
@@ -309,7 +314,7 @@ public static class PackageArchive
         PackageInArchive read = Read(archive, signers);
         Directory.CreateDirectory(folder);
         using ZipArchive zip = ZipFile.OpenRead(archive);
-        foreach (ZipArchiveEntry entry in zip.Entries.Where(entry => entry.FullName != PackageSignature.FileName && !entry.FullName.EndsWith('/')))
+        foreach (ZipArchiveEntry entry in zip.Entries.Where(entry => entry.FullName is not (PackageSignature.FileName or PackageFiles.FileName) && !entry.FullName.EndsWith('/') && !PackagePath.IsDocs(entry.FullName)))
         {
             string to = Path.Combine(folder, entry.FullName.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
@@ -320,7 +325,9 @@ public static class PackageArchive
             File.SetLastWriteTimeUtc(to, DateTime.UtcNow);
         }
 
-        return read;
+        PackageFiles written = read.Files.ForGame();
+        File.WriteAllText(Path.Combine(folder, PackageFiles.FileName), written.ToJson(), new UTF8Encoding(false));
+        return read with { Files = written };
     }
 
 }

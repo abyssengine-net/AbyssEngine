@@ -36,6 +36,14 @@ The Store lists the packages on abyssengine.net, most downloaded first.
 
 If a package needs a paid package, **Get** stops and names it. You need to be signed in for anything but the engine's own packages (see [Sign in](../getting-started/install.md#sign-in)).
 
+Under a package, the Store shows its gallery and its README, as its page on abyssengine.net does. Pick a tile under the gallery to show it larger:
+
+- Click a video to play it.
+- Click a 3D model to load it, then drag to turn it and scroll to zoom.
+- Click a sound's button to play it, or its waveform to play it from there.
+
+Each file is downloaded the first time you play or load it.
+
 abyssengine.net signs every package file it keeps. The Store, and every build, keeps a download only if that signature checks out, so a file changed after it was uploaded is refused.
 
 ## Update or go back

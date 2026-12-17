@@ -208,6 +208,83 @@ impl AbyssWorld {
         })
     }
 
+    /// Plays the video in `file`, a whole path anywhere, in paint texture `id` from its start, in
+    /// place of what played there: one of the editor's own videos, shown wherever the texture is
+    /// painted. Says what the file holds. See [`crate::video::VideoPreviews`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::Video`] for a file that cannot be read or holds no picture, and as
+    /// [`crate::paint::show_image`] for the texture.
+    #[cfg(feature = "editor")]
+    pub fn video_preview_open(
+        &mut self,
+        id: u32,
+        file: &std::path::Path,
+    ) -> AbyssResult<crate::video::PreviewOpened> {
+        let (picture, opened) =
+            crate::video::VideoPreviews::open(self.try_bevy_world_mut()?, id, file)?;
+        let shown =
+            self.with_paint(|world, paint| crate::paint::show_image(world, paint, id, picture));
+        self.invalidate();
+        shown.map(|()| opened)
+    }
+
+    /// Asks the editor's video in paint texture `id` to play, be held or go elsewhere.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::Video`] where none plays there.
+    #[cfg(feature = "editor")]
+    pub fn video_preview_control(
+        &mut self,
+        id: u32,
+        control: crate::video::PreviewControl,
+    ) -> AbyssResult<()> {
+        crate::video::VideoPreviews::control(self.try_bevy_world_mut()?, id, control)
+    }
+
+    /// Stops the editor's video in paint texture `id`, its last picture still shown there; says
+    /// whether one played there.
+    ///
+    /// # Errors
+    ///
+    /// None but a world with no Bevy world.
+    #[cfg(feature = "editor")]
+    pub fn video_preview_close(&mut self, id: u32) -> AbyssResult<bool> {
+        Ok(crate::video::VideoPreviews::close(self.try_bevy_world_mut()?, id))
+    }
+
+    /// Where the editor's video in paint texture `id` is, as a player's status says it: stopped
+    /// where none plays there, waiting until its first picture comes.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::Video`] saying why, for one that could not be played on.
+    #[cfg(feature = "editor")]
+    pub fn video_preview_status(&mut self, id: u32) -> AbyssResult<VideoStatus> {
+        let Some(found) = crate::video::VideoPreviews::status(self.try_bevy_world_mut()?, id)
+        else {
+            return Ok(VideoStatus::default());
+        };
+        if let Some(why) = found.failed {
+            return Err(AbyssError::Video(why));
+        }
+        Ok(VideoStatus {
+            state: match found.state {
+                VideoState::Playing if !found.shown => 1,
+                VideoState::Playing => 2,
+                VideoState::Paused => 3,
+                VideoState::Ended => 4,
+            },
+            time: found.time,
+            length: found.opened.length,
+            width: found.opened.width,
+            height: found.opened.height,
+            tracks: 0,
+        })
+    }
+
     /// The sound track at `track` of the video of the Video Player on `entity`, in the file's order;
     /// none until its video is found. A track of the video `of`, where one is given, as a key
     /// carries it.

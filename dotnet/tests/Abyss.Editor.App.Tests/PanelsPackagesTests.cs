@@ -1,3 +1,4 @@
+using System.Numerics;
 using Abyss.Core;
 using Abyss.Editor.Gui;
 using Abyss.Editor.Gui.Tests;
@@ -524,6 +525,141 @@ public sealed partial class PanelsTests
         Assert.Equal([Panels.StoreIconTextures], uploaded.Distinct());
     }
 
+    /// <summary>
+    /// A Store package's gallery and README are drawn under what it is: its pictures each in a texture of their own, a
+    /// tile picking what the stage shows, its video and playlist played, its model downloaded and imported to be shown,
+    /// and a link of its README opened in the browser.
+    /// </summary>
+    [Fact]
+    public void AStorePackagesGalleryAndReadmeAreShown_ItsLinkOpenedInTheBrowser()
+    {
+        using var folder = new Folders("textures/wall.png");
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (EditorViewModel editor, Panels panels) = Browsing(gui, folder, []);
+        editor.Account = new AccountViewModel(new AbyssSite(new Uri("https://abyss.test"), new StoreFront(media: true)), new KeptSecrets(), "ADA-PC");
+        editor.Account.Begin();
+        editor.Packages.Store.Downloads = Path.Combine(folder.Home, "..", Path.GetFileName(folder.Home) + "-downloads");
+        var uploaded = new List<uint>();
+        panels.UploadTexture = (texture, width, height, pixels) =>
+        {
+            uploaded.Add(texture);
+            world.SetPaintTexture(texture, width, height, pixels);
+        };
+        var opened = new List<Uri>();
+        editor.Packages.Browse += opened.Add;
+
+        try
+        {
+            Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Window"))));
+            Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Window/" + Panels.PackagesTitle))));
+            Click(gui, panels, Center(panels.PackagePlaces["source:store"]));
+            StoreViewModel store = editor.Packages.Store;
+            Pumped(gui, panels, store, () => store.Rows.Count == 1);
+            Click(gui, panels, Center(panels.PackagePlaces["store:acme.demo"]));
+            Pumped(gui, panels, store, () => store.Item?.Readme is not null);
+
+            // The gallery's first picture on the stage, a tile for each entry under it, and the README under that.
+            Pumped(gui, panels, store, () => uploaded.Contains(Panels.MediaTextures));
+            Assert.True(panels.PackagePlaces.ContainsKey("gallery-stage"));
+            Assert.True(panels.PackagePlaces.ContainsKey("readme"));
+
+            // A tile shows its entry on the stage: the video's poster.
+            Click(gui, panels, Center(RevealPackageItem(gui, panels, "gallery:1")));
+            Pumped(gui, panels, store, () => uploaded.Distinct().Count(texture => texture >= Panels.MediaTextures) >= 2);
+
+            // Its picture clicked plays it: downloaded, once, to be played in the texture the stage draws.
+            StoreVideo video = editor.StoreVideo;
+            Assert.Equal("v1", video.Shown?.Id);
+            Assert.True(panels.PackagePlaces.ContainsKey("video-play"));
+            Assert.True(panels.PackagePlaces.ContainsKey("video-seek"));
+            Click(gui, panels, Center(RevealPackageItem(gui, panels, "video-screen")));
+            Assert.True(video.Playing);
+            Pumped(gui, panels, store, () => !video.Fetching);
+            Assert.True(File.Exists(store.MediaFiles.FileOf("video:v1", ".mp4")));
+
+            // The playlist: a sound's button downloads it and plays it, a click on its waveform plays it from there, and
+            // another entry picked stops it.
+            Click(gui, panels, Center(RevealPackageItem(gui, panels, "gallery:2")));
+            Assert.Null(video.Shown);
+
+            // The stage is one size whatever it shows, and the tiles stay under it where they were under the captioned
+            // picture.
+            (Vector2 stageMin, Vector2 stageMax) = panels.PackagePlaces["gallery-stage"];
+            float below = panels.PackagePlaces["gallery:0"].Min.Y - stageMin.Y;
+            Click(gui, panels, Center(RevealPackageItem(gui, panels, "gallery:0")));
+            Assert.Equal(stageMax - stageMin, panels.PackagePlaces["gallery-stage"].Max - panels.PackagePlaces["gallery-stage"].Min);
+            Assert.Equal(below, panels.PackagePlaces["gallery:0"].Min.Y - panels.PackagePlaces["gallery-stage"].Min.Y);
+            Click(gui, panels, Center(RevealPackageItem(gui, panels, "gallery:2")));
+            Click(gui, panels, Center(RevealPackageItem(gui, panels, "sound:0")));
+            StoreSounds sounds = editor.StoreSounds;
+            Assert.Equal("s1", sounds.Current?.Id);
+            Assert.True(sounds.Playing);
+            Pumped(gui, panels, store, () => !sounds.Fetching);
+            Assert.True(File.Exists(store.MediaFiles.FileOf("sound:s1", ".ogg")));
+            Click(gui, panels, Center(RevealPackageItem(gui, panels, "sound-wave:0")));
+            Assert.InRange(sounds.Position, 25.0, 36.0);
+
+            // The model: its poster clicked downloads it and imports it, to be shown in the Package Manager's own preview,
+            // with its light and its view's reset under it; another entry picked lets go of it.
+            Click(gui, panels, Center(RevealPackageItem(gui, panels, "gallery:3")));
+            Assert.Null(sounds.Current);
+            StoreModel model = editor.StoreModel;
+            Assert.Equal("m1", model.Shown?.Id);
+            Assert.True(panels.PackagePlaces.ContainsKey("model-light"));
+            Assert.True(panels.PackagePlaces.ContainsKey("model-reset"));
+            // The editor here is Nowhere's, which runs no engine work: the model is downloaded and imported, and
+            // StoreModelTests sees it placed.
+            Click(gui, panels, Center(RevealPackageItem(gui, panels, "model-screen")));
+            Pumped(gui, panels, store, () => !model.Fetching && !model.Importing);
+            Assert.Null(model.Problem);
+            Assert.True(File.Exists(store.MediaFiles.FileOf("model:m1", ".glb")));
+            Click(gui, panels, Center(RevealPackageItem(gui, panels, "gallery:0")));
+            Assert.Null(model.Shown);
+
+            // The README's link opens in the browser, and nothing else does.
+            Pumped(gui, panels, store, () => panels.PackagePlaces.ContainsKey("readme-link:https://acme.example/guide"));
+            Click(gui, panels, Center(RevealPackageItem(gui, panels, "readme-link:https://acme.example/guide")));
+            Assert.Equal([new Uri("https://acme.example/guide")], opened);
+            Click(gui, panels, Center(RevealPackageItem(gui, panels, "readme")));
+            Assert.Single(opened);
+        }
+        finally
+        {
+            Scrap(editor.Packages.Store.Downloads);
+        }
+    }
+
+    /// <summary>
+    /// Turns the wheel over the Package Manager's details until the item <paramref name="key"/> is in sight, as a person
+    /// scrolls to it: down while it is not drawn, as a part scrolled out of sight is not.
+    /// </summary>
+    private static (System.Numerics.Vector2 Min, System.Numerics.Vector2 Max) RevealPackageItem(GuiRuntime gui, Panels panels, string key)
+    {
+        for (int turn = 0; turn < 60; turn++)
+        {
+            (System.Numerics.Vector2 Min, System.Numerics.Vector2 Max) details = panels.PackagePlaces["details"];
+            float lines = -1f;
+            if (panels.PackagePlaces.TryGetValue(key, out (System.Numerics.Vector2 Min, System.Numerics.Vector2 Max) item))
+            {
+                float middle = (item.Min.Y + item.Max.Y) / 2f;
+                lines = middle < details.Min.Y + 8f ? 1f : middle > details.Max.Y - 8f ? -1f : 0f;
+                if (lines == 0f)
+                {
+                    return item;
+                }
+            }
+
+            InputState over = GuiInputProbe.At(details.Min.X + 8f, (details.Min.Y + details.Max.Y) / 2f);
+            gui.BeginFrame(1f / 60f, Width, Height, GuiInputProbe.Scrolled(over, lines));
+            panels.Draw(false);
+            gui.EndFrame();
+            Settle(gui, panels);
+        }
+
+        throw new InvalidOperationException($"{key} never came into sight");
+    }
+
     /// <summary>Frames drawn, what the website said taken in, until something holds.</summary>
     private static void Pumped(GuiRuntime gui, Panels panels, StoreViewModel store, Func<bool> done)
     {
@@ -539,16 +675,35 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>The website's store, one package in it with its icon, for the window to list.</summary>
-    private sealed class StoreFront : HttpMessageHandler
+    private sealed class StoreFront(bool media = false) : HttpMessageHandler
     {
+        /// <summary>What the package's details say of its README and gallery, with them.</summary>
+        private const string Media = """
+            "readme":{"version":"1.3.0","text":"# Acme Demo\n\nRead [the guide](https://acme.example/guide).\n\n![Grid](docs/grid.png)\n\nThe end.","pictures":{"docs/grid.png":"https://media.test/grid.png"}},
+            "media":{"icon":null,"gallery":[
+              {"kind":"Picture","media":{"id":"p1","kind":"Picture","url":"https://media.test/shot.png","caption":"A shot","width":16,"height":16,"size":100}},
+              {"kind":"Video","media":{"id":"v1","kind":"Video","url":"https://media.test/clip.mp4","poster":"https://media.test/poster.png","width":16,"height":16,"duration":3,"size":100}},
+              {"kind":"Sounds","media":null,"sounds":[{"id":"s1","kind":"Sound","url":"https://media.test/wind.ogg","caption":"Wind","duration":61,"size":100}]},
+              {"kind":"Model","media":{"id":"m1","kind":"Model","url":"https://media.test/cube.glb","poster":"https://media.test/cube.png","size":100}}]}
+            """;
+
         private static string Logo([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
             Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "..", "assets", "icons", "logo", "abyss_16.png"));
+
+        /// <summary>A model of the samples', which the store's .glb files are.</summary>
+        private static string Cube([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
+            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "samples", "Abyss.Orbit", "assets", "models", "morph-cube", "morph-cube.glb"));
 
         private const string Demo = """{"id":"acme.demo","displayName":"Acme Demo","description":"A demo.","publisher":{"name":"acme","displayName":"Acme","isEngine":false},"visibility":"Public","latestVersion":"1.3.0","engineRange":null,"category":null,"keywords":[],"price":null,"currency":null,"owned":false,"downloadCount":12,"updatedAt":"2026-10-24T00:00:00+00:00","blocked":null,"icon":null""";
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (request.RequestUri!.AbsolutePath == "/api/v1/packages/acme.demo/icon")
+            if (request.RequestUri!.Host == "media.test" && request.RequestUri.AbsolutePath.EndsWith(".glb", StringComparison.Ordinal))
+            {
+                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(File.ReadAllBytes(Cube())) });
+            }
+
+            if (request.RequestUri!.Host == "media.test" || request.RequestUri!.AbsolutePath == "/api/v1/packages/acme.demo/icon")
             {
                 string logo = Path.Combine(AppContext.BaseDirectory, "assets", "icons", "logo", "abyss_16.png");
                 return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(File.ReadAllBytes(File.Exists(logo) ? logo : Logo())) });
@@ -557,7 +712,7 @@ public sealed partial class PanelsTests
             string json = request.RequestUri!.AbsolutePath switch
             {
                 "/api/v1/packages" => """{"items":[""" + Demo + """}],"page":1,"pageSize":50,"totalCount":1,"totalPages":1}""",
-                "/api/v1/packages/acme.demo" => Demo + ""","previews":[],"versions":[{"version":"1.3.0","state":"Published","publishedAt":"2026-10-24T00:00:00+00:00","engineRange":null,"sizeBytes":100,"scanState":"Clean","blocked":null}],"dependencies":[]}""",
+                "/api/v1/packages/acme.demo" => Demo + "," + (media ? Media : """ "readme":null,"media":{"icon":null,"gallery":[]} """) + ""","versions":[{"version":"1.3.0","state":"Published","publishedAt":"2026-10-24T00:00:00+00:00","engineRange":null,"sizeBytes":100,"scanState":"Clean","blocked":null}],"dependencies":[]}""",
                 _ => string.Empty,
             };
             return Task.FromResult(json.Length == 0

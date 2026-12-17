@@ -3,8 +3,9 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The engine's one preview, which a model's Inspector and a material's share: which of them last had
-/// it show what it built, and whether its light is on.
+/// One of the engine's previews (<see cref="EditorPreview"/>): the Inspector's, which a model's
+/// Inspector and a material's share, or the Package Manager's. Which of those sharing it last had it
+/// show what it built, and whether its light is on.
 /// </summary>
 /// <remarks>
 /// <b>Who holds it</b> is kept by work posted to the engine, in the order it was posted: a preview
@@ -15,7 +16,14 @@ public sealed class PreviewStage
 {
     private readonly IEngineGateway _engine;
 
-    internal PreviewStage(IEngineGateway engine) => _engine = engine;
+    internal PreviewStage(IEngineGateway engine, EditorPreview preview)
+    {
+        _engine = engine;
+        Preview = preview;
+    }
+
+    /// <summary>Which of the engine's previews it is.</summary>
+    public EditorPreview Preview { get; }
 
     /// <summary>The preview that last had the engine's preview show what it built; null for none. Engine thread only.</summary>
     internal object? Holder { get; set; }
@@ -28,6 +36,6 @@ public sealed class PreviewStage
     {
         Lit = !Lit;
         bool on = Lit;
-        _engine.Post(world => world.LightPreview(on));
+        _engine.Post(world => world.LightPreview(Preview, on));
     }
 }

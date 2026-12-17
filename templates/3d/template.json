@@ -6,6 +6,6 @@
   "engine": "^0.1",
   "displayName": "3D Game",
   "description": "A game in 3D: its first scene with a Main Camera and a Directional Light, to build on.",
-  "category": "3D",
+  "category": "templates/starter",
   "keywords": ["3d", "starter"]
 }

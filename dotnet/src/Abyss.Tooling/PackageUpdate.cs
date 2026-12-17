@@ -87,7 +87,7 @@ public sealed partial class PackageRegistry
         (string folder, PackageManifest has, PackageInArchive theirs) = Updating(id, version, home);
         IReadOnlyDictionary<string, string> original = PackageFiles.Read(folder)?.Hashes ?? new Dictionary<string, string>();
         IReadOnlyDictionary<string, string> now = PackageFiles.Now(folder).Hashes;
-        IReadOnlyDictionary<string, string> next = theirs.Files.Hashes;
+        IReadOnlyDictionary<string, string> next = theirs.Files.ForGame().Hashes;
 
         List<UpdateFile> files = [];
         List<string> kept = [];

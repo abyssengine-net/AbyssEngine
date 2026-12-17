@@ -113,6 +113,7 @@ editor = [
     "image/bmp",
     "image/tga",
     "image/webp",
+    "image/gif",
     "image/hdr",
     "image/exr",
     "bevy_image/jpeg",

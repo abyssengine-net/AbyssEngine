@@ -9,6 +9,6 @@
   "copyright": "© Null Software LLC, 2026",
   "license": "MIT OR Apache-2.0",
   "engine": "^0.19.0",
-  "category": "UI",
+  "category": "2d/fonts",
   "keywords": ["font", "bitmap font", "bmfont", "fnt", "text", "importer"]
 }

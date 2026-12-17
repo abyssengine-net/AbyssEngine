@@ -10,35 +10,35 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_localized_use(nint world, string path, string? file);
 
-    /// <summary>Has the preview's camera draw into a paint texture of a size: an editor's picture of one model.</summary>
+    /// <summary>Has preview <c>stage</c>'s camera draw into a paint texture of a size: an editor's picture of one model.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_preview_show(nint world, uint texture, uint width, uint height, float scale);
+    public static partial int abyss_preview_show(nint world, uint stage, uint texture, uint width, uint height, float scale);
 
-    /// <summary>Stops the preview's camera drawing.</summary>
+    /// <summary>Stops preview <c>stage</c>'s camera drawing.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_preview_hide(nint world);
+    public static partial int abyss_preview_hide(nint world, uint stage);
 
-    /// <summary>Makes an entity and everything under it the model the preview shows, or none for 0.</summary>
+    /// <summary>Makes an entity and everything under it the model preview <c>stage</c> shows, or none for 0.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_preview_adopt(nint world, ulong root);
+    public static partial int abyss_preview_adopt(nint world, uint stage, ulong root);
 
-    /// <summary>Turns the preview's camera round its model.</summary>
+    /// <summary>Turns preview <c>stage</c>'s camera round its model.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_preview_orbit(nint world, float yaw, float pitch, float zoom);
+    public static partial int abyss_preview_orbit(nint world, uint stage, float yaw, float pitch, float zoom);
 
-    /// <summary>Switches the preview's light on, for a nonzero <c>on</c>, or off, which leaves its studio alone lighting what it shows.</summary>
+    /// <summary>Switches preview <c>stage</c>'s light on, for a nonzero <c>on</c>, or off, which leaves its studio alone lighting what it shows.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_preview_light(nint world, uint on);
+    public static partial int abyss_preview_light(nint world, uint stage, uint on);
 
-    /// <summary>Frames the preview's model afresh, from its meshes' bounds as they are now.</summary>
+    /// <summary>Frames preview <c>stage</c>'s model afresh, from its meshes' bounds as they are now.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_preview_reframe(nint world);
+    public static partial int abyss_preview_reframe(nint world, uint stage);
 
     /// <summary>
     /// Asks for the picture of entity <c>root</c>, and what is under it, to be drawn and written to

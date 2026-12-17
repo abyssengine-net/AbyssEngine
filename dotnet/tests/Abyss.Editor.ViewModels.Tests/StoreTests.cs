@@ -111,7 +111,7 @@ public sealed class StoreTests : IDisposable
         Assert.Equal(["1.10.0", "1.2.0", "1.0.0"], store.Item!.Versions);
         Assert.Equal([new PackageNeedOnline("acme.math", "^1.0.0")], store.Item.Needs);
         Assert.Equal(("Get", null), (store.Action, store.WhyNot));
-        Assert.Equal(new Uri("https://abyss.test/packages/acme.physics"), store.Page);
+        Assert.Equal(new Uri("https://abyss.test/store/packages/acme.physics"), store.Page);
     }
 
     [Fact]
@@ -448,6 +448,68 @@ public sealed class StoreTests : IDisposable
         Assert.Equal(1, _website.IconsAsked.Count(id => id == "acme.plain"));
     }
 
+    /// <summary>
+    /// A package's README and gallery are read with it, each picture named by the version or the file it is of; a
+    /// picture is downloaded from its signed address once, the first time it is shown, and one larger than the store
+    /// keeps, or no picture, is said in words.
+    /// </summary>
+    [Fact]
+    public void ThePackagePicked_HasItsReadmeAndGallery_ItsPicturesReadAsTheyAreShown()
+    {
+        byte[] logo = File.ReadAllBytes(Logo(16));
+        _website.MediaFiles["/grid.png"] = logo;
+        _website.MediaFiles["/poster.png"] = logo;
+        _website.MediaFiles["/huge.png"] = new byte[16_000_001];
+        _website.MediaFiles["/text.png"] = Encoding.UTF8.GetBytes("Not a picture.");
+        _website.Listed = [Item("acme.trees", "Acme Trees")];
+        _website.StorePages["acme.trees"] = """
+            "readme":{"version":"1.2.0","text":"# Trees\n\n![Grid](docs/grid.png)\n\n![Huge](docs/huge.png)","pictures":{"docs/grid.png":"https://media.test/grid.png","docs/huge.png":"https://media.test/huge.png"}},
+            "media":{"icon":null,"gallery":[
+              {"kind":"Video","media":{"id":"8c1d","kind":"Video","url":"https://media.test/clip.mp4","poster":"https://media.test/poster.png","caption":"Growing","width":1920,"height":1080,"duration":12.5,"size":4000000}},
+              {"kind":"Sounds","media":null,"sounds":[
+                {"id":"a1","kind":"Sound","url":"https://media.test/wind.ogg","caption":"Wind","duration":61,"waveform":[0,128,300],"size":20000},
+                {"id":"a2","kind":"Sound","url":"https://media.test/rain.ogg","caption":"Rain","duration":30,"size":10000}]},
+              {"kind":"Picture","media":{"id":"9f00","kind":"Picture","url":"https://media.test/text.png","caption":null,"width":16,"height":16,"size":14}},
+              {"kind":"Hologram","media":{"id":"77","kind":"Hologram","url":"https://media.test/what","size":1}}]}
+            """;
+        StoreViewModel store = Window().Store;
+        Pick(store, "acme.trees");
+
+        ShownReadme readme = store.Item!.Readme!;
+        Assert.Equal(["docs/grid.png", "docs/huge.png"], readme.Document.Pictures);
+        Assert.Equal(new PictureSource("acme.trees@1.2.0/docs/grid.png", Url: new Uri("https://media.test/grid.png")), readme.Pictures["docs/grid.png"]);
+
+        IReadOnlyList<StoreGalleryEntry> gallery = store.Item.Gallery!;
+        Assert.Equal(3, gallery.Count);
+        Assert.Equal(
+            new StoreMedia("8c1d", StoreMediaKind.Video, new Uri("https://media.test/clip.mp4"), new Uri("https://media.test/poster.png"), "Growing", 1920, 1080, 12.5, [], 4_000_000),
+            gallery[0].Media! with { Waveform = [] });
+        Assert.Null(gallery[1].Media);
+        Assert.Equal(["Wind", "Rain"], gallery[1].Sounds.Select(sound => sound.Caption));
+        Assert.Equal([0, 128, 255], gallery[1].Sounds[0].Waveform);
+        Assert.Equal((StoreMediaKind.Picture, (string?)null), (gallery[2].Media!.Kind, gallery[2].Media!.Caption));
+
+        // Read as it is first shown, and downloaded once.
+        PictureSource grid = readme.Pictures["docs/grid.png"];
+        Assert.Null(store.Pictures.Of(grid));
+        Until(store, () => store.Pictures.Of(grid) is not null);
+        ShownPicture read = store.Pictures.Of(grid)!;
+        Assert.Equal((16, 16, 16 * 16 * 4, null), (read.Width, read.Height, read.Pixels!.Length, read.Problem));
+        Assert.Equal(1, _website.MediaAsked.Count(path => path == "/grid.png"));
+        Assert.DoesNotContain(_website.MediaAsked, path => path == "/huge.png");
+
+        // Larger than the store keeps, or no picture: said why, and nothing of it is kept.
+        PictureSource huge = readme.Pictures["docs/huge.png"];
+        Until(store, () => store.Pictures.Of(huge) is not null);
+        Assert.Equal((null, "huge.png is larger than the store keeps."), (store.Pictures.Of(huge)!.Pixels, store.Pictures.Of(huge)!.Problem));
+        var text = new PictureSource("media:9f00", Url: gallery[2].Media!.Url);
+        Until(store, () => store.Pictures.Of(text) is not null);
+        Assert.NotNull(store.Pictures.Of(text)!.Problem);
+        Assert.Null(store.Pictures.Of(text)!.Pixels);
+        Assert.DoesNotContain(Directory.EnumerateFiles(Path.Combine(_root, "downloads", "media")), file => file.EndsWith(".part", StringComparison.Ordinal));
+        Assert.Equal(2, Directory.EnumerateFiles(Path.Combine(_root, "downloads", "media")).Count());
+    }
+
     private static string Logo(int size, [System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "..", "assets", "icons", "logo", $"abyss_{size}.png"));
 
@@ -564,6 +626,14 @@ public sealed class StoreTests : IDisposable
 
         public ConcurrentBag<string> IconsAsked { get; } = [];
 
+        /// <summary>The files of store pages, by their paths at <c>media.test</c>.</summary>
+        public ConcurrentDictionary<string, byte[]> MediaFiles { get; } = new();
+
+        public ConcurrentBag<string> MediaAsked { get; } = [];
+
+        /// <summary>What a package's details say of its README and gallery, by id: their JSON's properties.</summary>
+        public ConcurrentDictionary<string, string> StorePages { get; } = new();
+
         public int Pages { get; set; } = 1;
 
         public bool Offline { get; set; }
@@ -597,6 +667,14 @@ public sealed class StoreTests : IDisposable
                 }
 
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
+            }
+
+            if (uri.Host == "media.test")
+            {
+                MediaAsked.Add(uri.AbsolutePath);
+                return MediaFiles.TryGetValue(uri.AbsolutePath, out byte[]? file)
+                    ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(file) }
+                    : new HttpResponseMessage(HttpStatusCode.NotFound);
             }
 
             if (uri.AbsolutePath.EndsWith("/icon", StringComparison.Ordinal))
@@ -672,7 +750,8 @@ public sealed class StoreTests : IDisposable
                 .Concat(unlisted.Select(v => Version(v, "Unlisted", false)))
                 .Concat(blocked.Select(v => Version(v, "Published", true)));
             string summary = Summary(item);
-            return summary[..^1] + $$""","previews":[],"versions":[{{string.Join(',', versions)}}],"dependencies":[{{string.Join(',', needs.Select(need => $$"""{"id":"{{need.Id}}","range":"{{need.Range}}"}"""))}}]}""";
+            string page = StorePages.TryGetValue(item.Id, out string? told2) ? told2 : """ "readme":null,"media":{"icon":null,"gallery":[]} """;
+            return summary[..^1] + $$""",{{page}},"versions":[{{string.Join(',', versions)}}],"dependencies":[{{string.Join(',', needs.Select(need => $$"""{"id":"{{need.Id}}","range":"{{need.Range}}"}"""))}}]}""";
 
             static string Version(string version, string state, bool blocked) =>
                 $$"""{"version":"{{version}}","state":"{{state}}","publishedAt":"2026-10-24T00:00:00+00:00","engineRange":null,"sizeBytes":100,"scanState":"Clean","blocked":{{(blocked ? """{"reason":"Malware"}""" : "null")}}}""";

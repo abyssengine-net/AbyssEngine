@@ -119,8 +119,8 @@ public sealed class PackageRegistryTests : IDisposable
 
     /// <summary>
     /// A package carries its manifest, its notes and its folders, its Rust a crate as source, its
-    /// Android code and its iOS code, each file with its sidecar, hashed by its bytes; not a file or
-    /// folder whose name starts with a dot, nor anything else beside them.
+    /// Android code and its iOS code, each file with its sidecar, and its docs, hashed by its bytes;
+    /// not a file or folder whose name starts with a dot, nor anything else beside them.
     /// </summary>
     [Fact]
     public void APackageCarriesItsManifestNotesAndFolders()
@@ -137,9 +137,10 @@ public sealed class PackageRegistryTests : IDisposable
         Write("acme.rock/android/java/acme/rock/Rock.java", "package acme.rock;");
         Write("acme.rock/android/libs/stone.aar", "aar");
         Write("acme.rock/ios/swift/Rock.swift", "enum Rock {}");
+        Write("acme.rock/docs/overview.png", "a picture");
 
         Assert.Equal(
-            ["LICENSE", "README.md", "android/java/acme/rock/Rock.java", "android/libs/stone.aar", "assets/models/rock.glb", "assets/models/rock.glb.abyss", "ios/swift/Rock.swift", "package.json", "rust/Cargo.toml", "rust/src/lib.rs", "scripts/Rock.cs", "shaders/noise.wgsl"],
+            ["LICENSE", "README.md", "android/java/acme/rock/Rock.java", "android/libs/stone.aar", "assets/models/rock.glb", "assets/models/rock.glb.abyss", "docs/overview.png", "ios/swift/Rock.swift", "package.json", "rust/Cargo.toml", "rust/src/lib.rs", "scripts/Rock.cs", "shaders/noise.wgsl"],
             PackageFiles.CarriedBy(folder));
 
         PackageFiles files = PackageFiles.Of(folder);
@@ -171,6 +172,34 @@ public sealed class PackageRegistryTests : IDisposable
         Assert.Equal("rock of acme.rock", File.ReadAllText(Path.Combine(copy, "assets", "models", "rock.glb")));
         Assert.Equal(written.Hashes, PackageFiles.Read(copy)!.Hashes);
         Assert.Equal(written.Hashes, PackageFiles.Of(copy).Hashes);
+    }
+
+    /// <summary>
+    /// A package's docs, the pictures its README shows, are carried by its archive and checked as the rest are, but a
+    /// game's copy leaves them out: installed without them, its hashes those of what was installed, and an update
+    /// takes none of a later version's.
+    /// </summary>
+    [Fact]
+    public void APackagesDocsStayInItsArchive()
+    {
+        string folder = Package("acme.rock", "acme.rock");
+        Write("acme.rock/docs/overview.png", "a picture");
+        var registry = new PackageRegistry(Path.Combine(_root, "registry"));
+        registry.Export(folder, "1.0.0");
+        Assert.Contains("docs/overview.png", PackageArchive.Read(registry.ArchiveOf("acme.rock", "1.0.0")).Files.Hashes.Keys);
+
+        string game = Path.Combine(_root, "game");
+        registry.Install("acme.rock", "1.0.0", game);
+        string copy = Path.Combine(game, "packages", "acme.rock");
+        Assert.False(Directory.Exists(Path.Combine(copy, "docs")));
+        Assert.DoesNotContain("docs/overview.png", PackageFiles.Read(copy)!.Hashes.Keys);
+        Assert.False(PackageFiles.ChangesOf(copy)!.Any);
+
+        Write("acme.rock/docs/detail.png", "another picture");
+        registry.Export(folder, "1.1.0");
+        PackageUpdate plan = registry.PlanUpdate("acme.rock", "1.1.0", game);
+        Assert.NotEmpty(plan.Files);
+        Assert.DoesNotContain(plan.Files, file => PackagePath.IsDocs(file.Path));
     }
 
     /// <summary>

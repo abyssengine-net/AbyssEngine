@@ -125,6 +125,10 @@ public sealed partial class ManualTests
     /// <summary>A page's text with its code blocks blanked, so what they hold is not taken for links or headings.</summary>
     private static string Prose(string text) => Regex.Replace(text, @"^```.*?^```", match => new string('\n', match.Value.Count(each => each == '\n')), RegexOptions.Multiline | RegexOptions.Singleline);
 
+    /// <summary>A page's prose with its inline code blanked too, so a link or picture written as an example is not taken for one.</summary>
+    /// <remarks>Headings keep their inline code: the website's anchors are made from it.</remarks>
+    private static string Shown(string text) => Regex.Replace(Prose(text), "`[^`\n]+`", match => new string(' ', match.Length));
+
     [Fact]
     public void EveryPageOfTheTreeIsThereTitledAsTheTreeTitlesIt()
     {
@@ -165,7 +169,7 @@ public sealed partial class ManualTests
         foreach (Page page in AllPages())
         {
             string file = FileOf(page);
-            string prose = Prose(File.ReadAllText(file));
+            string prose = Shown(File.ReadAllText(file));
             foreach (Match link in Link().Matches(prose))
             {
                 string target = link.Groups[1].Value;
@@ -195,7 +199,7 @@ public sealed partial class ManualTests
         foreach (Page page in AllPages())
         {
             string file = FileOf(page);
-            foreach (Match image in Image().Matches(Prose(File.ReadAllText(file))))
+            foreach (Match image in Image().Matches(Shown(File.ReadAllText(file))))
             {
                 string source = image.Groups[1].Value;
                 Assert.False(source.StartsWith("http", StringComparison.Ordinal), $"{page.Section}/{page.Path}.md shows {source} from elsewhere: put it beside the page");

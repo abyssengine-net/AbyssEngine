@@ -326,6 +326,14 @@ public WorldTrails Trails { get; }
 
 Trails, as a game drives them from its code; see [`WorldTrails`](abyss.core.worldtrails.md).
 
+### VideoPreviews
+
+```csharp
+public WorldVideoPreviews VideoPreviews { get; }
+```
+
+The editor's own videos: see [`WorldVideoPreviews`](abyss.core.worldvideopreviews.md).
+
 ### Videos
 
 ```csharp
@@ -1655,6 +1663,24 @@ Starts loading the sound clip at `path` and returns the id it will be known by: 
 - `AbyssException`: Assets are not enabled, or the path leaves the asset root.
 
 The same path again is the same id, held once more; each load is let go of with [`World.Release`](abyss.core.world.md#release-4). [`World.StateOf`](abyss.core.world.md#stateof-5) says whether it has landed, and failed for a file that is not there or is no sound, which the log says.
+
+### LoadAudioFile
+
+```csharp
+public AudioClipId LoadAudioFile(string file)
+```
+
+Starts loading the sound in `file`, a file anywhere and no asset of the game's, and returns a new id for it: a sound the editor plays, as one of a store's it fetched.
+
+**Parameters**
+
+- `file`: The file's whole path: a WAV, OGG Vorbis, MP3 or FLAC.
+
+**Exceptions**
+
+- `AbyssException`: Assets are not enabled, or in a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
+
+It is streamed from the file as it plays, so the file must stay until the clip is let go of with [`World.Release`](abyss.core.world.md#release-4). Each call is a load of its own. [`World.StateOf`](abyss.core.world.md#stateof-5) says failed for a file that is not there or is no sound, which the log says.
 
 ### LoadAudioClip
 
@@ -7361,13 +7387,14 @@ Its path is the one [`World.StartRecording`](abyss.core.world.md#startrecording)
 ### ShowPreviewIn
 
 ```csharp
-public void ShowPreviewIn(uint texture, uint width, uint height, float scale)
+public void ShowPreviewIn(EditorPreview preview, uint texture, uint width, uint height, float scale)
 ```
 
-Has the preview's camera draw into paint texture `texture`: an editor's picture of one model, with a camera and a light of its own on a render layer nothing else is on, made the first time. See [`World.AdoptPreview`](abyss.core.world.md#adoptpreview).
+Has the camera of `preview` draw into paint texture `texture`: an editor's picture of one model, with a camera and a light of its own on a render layer nothing else is on, made the first time. See [`World.AdoptPreview`](abyss.core.world.md#adoptpreview).
 
 **Parameters**
 
+- `preview`: Which preview: the Inspector's, or the Package Manager's.
 - `texture`: The paint texture id to draw into, as [`SetPaintTexture`](abyss.core.world.md#setpainttexture) names one.
 - `width`: Its width in physical pixels.
 - `height`: Its height in physical pixels.
@@ -7383,10 +7410,14 @@ Saying the same size again changes nothing, so a caller can say it at every fram
 ### HidePreview
 
 ```csharp
-public void HidePreview()
+public void HidePreview(EditorPreview preview)
 ```
 
-Stops the preview's camera drawing, while nothing shows it. Nothing, if it was never shown.
+Stops the camera of `preview` drawing, while nothing shows it. Nothing, if it was never shown.
+
+**Parameters**
+
+- `preview`: Which preview: the Inspector's, or the Package Manager's.
 
 **Exceptions**
 
@@ -7395,13 +7426,14 @@ Stops the preview's camera drawing, while nothing shows it. Nothing, if it was n
 ### AdoptPreview
 
 ```csharp
-public void AdoptPreview(ulong root)
+public void AdoptPreview(EditorPreview preview, ulong root)
 ```
 
-Makes `root` and everything under it the model the preview shows, or none for zero. It becomes the engine's (not listed in the hierarchy, not kept by Play's snapshot, left alone by the Game view) and goes on the preview's render layer, so only the preview's camera draws it and the Scene view does not pick it. The camera frames it once its meshes are there.
+Makes `root` and everything under it the model `preview` shows, or none for zero. It becomes the engine's (not listed in the hierarchy, not kept by Play's snapshot, left alone by the Game view) and goes on that preview's render layer, so only its camera draws it and the Scene view does not pick it. The camera frames it once its meshes are there.
 
 **Parameters**
 
+- `preview`: Which preview: the Inspector's, or the Package Manager's.
 - `root`: The model's root: an instance of its prefab in no scene; zero for none.
 
 **Exceptions**
@@ -7412,13 +7444,14 @@ Makes `root` and everything under it the model the preview shows, or none for ze
 ### OrbitPreview
 
 ```csharp
-public void OrbitPreview(float yaw, float pitch, float zoom)
+public void OrbitPreview(EditorPreview preview, float yaw, float pitch, float zoom)
 ```
 
-Turns the preview's camera round its model: `yaw` degrees round from in front, `pitch` degrees above it, and `zoom` times as far as it takes to see all of it.
+Turns the camera of `preview` round its model: `yaw` degrees round from in front, `pitch` degrees above it, and `zoom` times as far as it takes to see all of it.
 
 **Parameters**
 
+- `preview`: Which preview: the Inspector's, or the Package Manager's.
 - `yaw`: Degrees round, from in front, towards its right.
 - `pitch`: Degrees above it; from -89 to 89.
 - `zoom`: How far, from 0.2 to 5 times as far as it takes to see it all.
@@ -7431,13 +7464,14 @@ Turns the preview's camera round its model: `yaw` degrees round from in front, `
 ### LightPreview
 
 ```csharp
-public void LightPreview(bool on)
+public void LightPreview(EditorPreview preview, bool on)
 ```
 
-Switches the preview's light on or off. The preview stands in a studio, a gray room with soft lights that a metal reflects; with its light off, the studio alone lights what it shows.
+Switches the light of `preview` on or off. A preview stands in a studio, a gray room with soft lights that a metal reflects; with its light off, the studio alone lights what it shows.
 
 **Parameters**
 
+- `preview`: Which preview: the Inspector's, or the Package Manager's.
 - `on`: Whether the light is on, as it starts.
 
 **Exceptions**
@@ -7447,10 +7481,14 @@ Switches the preview's light on or off. The preview stands in a studio, a gray r
 ### ReframePreview
 
 ```csharp
-public void ReframePreview()
+public void ReframePreview(EditorPreview preview)
 ```
 
-Frames the preview's model afresh, from its meshes' bounds as they are now, as it is framed when it is first shown: after it has changed size under the camera, say.
+Frames the model of `preview` afresh, from its meshes' bounds as they are now, as it is framed when it is first shown: after it has changed size under the camera, say.
+
+**Parameters**
+
+- `preview`: Which preview: the Inspector's, or the Package Manager's.
 
 **Exceptions**
 

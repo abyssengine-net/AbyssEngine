@@ -563,6 +563,31 @@ public sealed unsafe partial class World
         return new AudioClipId(id);
     }
 
+    /// <summary>
+    /// Starts loading the sound in <paramref name="file"/>, a file anywhere and no asset of the game's,
+    /// and returns a new id for it: a sound the editor plays, as one of a store's it fetched.
+    /// </summary>
+    /// <remarks>
+    /// It is streamed from the file as it plays, so the file must stay until the clip is let go of with
+    /// <see cref="Release(AudioClipId)"/>. Each call is a load of its own. <see cref="StateOf(AudioClipId)"/>
+    /// says failed for a file that is not there or is no sound, which the log says.
+    /// </remarks>
+    /// <param name="file">The file's whole path: a WAV, OGG Vorbis, MP3 or FLAC.</param>
+    /// <exception cref="AbyssException">Assets are not enabled, or in a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
+    public AudioClipId LoadAudioFile(string file)
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrEmpty(file);
+
+        ulong id;
+        lock (_assets)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_audio_load_file(_handle, Path.GetFullPath(file), &id));
+        }
+
+        return new AudioClipId(id);
+    }
+
     /// <summary>Starts loading a sound clip by its key - <c>Addresses.Audio.Hit</c> - found by its identity wherever it is, then by its address.</summary>
     /// <param name="clip">The key the build wrote for an addressable sound.</param>
     public AudioClipId LoadAudioClip(AudioAddress clip) => LoadAudioClip(PathOf(clip));

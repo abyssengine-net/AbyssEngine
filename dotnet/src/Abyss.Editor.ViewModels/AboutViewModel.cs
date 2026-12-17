@@ -88,6 +88,7 @@ public sealed class AboutViewModel
         new(".NET", "MIT", new Uri("https://github.com/dotnet/runtime")),
         new("Roslyn", "MIT", new Uri("https://github.com/dotnet/roslyn")),
         new("System.CommandLine", "MIT", new Uri("https://github.com/dotnet/command-line-api")),
+        new("Markdig", "BSD-2-Clause", new Uri("https://github.com/xoofx/markdig")),
         new("Kira", "MIT or Apache-2.0", new Uri("https://github.com/tesselode/kira")),
         new("Symphonia", "MPL-2.0", new Uri("https://github.com/pdeljanov/Symphonia")),
         new("Box2D", "MIT", new Uri("https://box2d.org")),

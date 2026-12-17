@@ -915,6 +915,12 @@
           "summary": "Marks a plugin that belongs to the editor alone: built and run by the editor, never by the game on its own."
         },
         {
+          "page": "abyss.core.editorpreview",
+          "title": "EditorPreview",
+          "kind": "Enum",
+          "summary": "Which of the editor's previews a model is shown in: each has a camera, a light and a render layer of its own, so both show their models at once and neither sees the other's."
+        },
+        {
           "page": "abyss.core.editorselection",
           "title": "EditorSelection",
           "kind": "Class",
@@ -3801,6 +3807,12 @@
           "summary": "Video files: an MP4, which a Video Player plays into a render texture."
         },
         {
+          "page": "abyss.core.videopreviewstatus",
+          "title": "VideoPreviewStatus",
+          "kind": "Record struct",
+          "summary": "Where one of the editor's own videos is, and what its file holds."
+        },
+        {
           "page": "abyss.core.videosound",
           "title": "VideoSound",
           "kind": "Record struct",
@@ -3961,6 +3973,12 @@
           "title": "WorldTrails",
           "kind": "Struct",
           "summary": "Trails as a game controls them from code: an entity's Trail enabled and disabled, cleared, given points, and read."
+        },
+        {
+          "page": "abyss.core.worldvideopreviews",
+          "title": "WorldVideoPreviews",
+          "kind": "Struct",
+          "summary": "The editor's own videos: a video file anywhere, no asset of the game's, played into a paint texture the editor's panels draw, as the Package Manager plays a store page's video."
         },
         {
           "page": "abyss.core.worldvideos",

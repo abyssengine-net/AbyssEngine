@@ -132,6 +132,32 @@ pub unsafe extern "C" fn abyss_audio_load(
     })
 }
 
+/// Starts loading the sound in the file at `path`, a whole path anywhere, and writes a new id for
+/// it to `out_clip`: a sound the editor plays that is no file of the project's, streamed from its
+/// file. Released and asked after as [`abyss_audio_load`]'s. See
+/// `abyss_core::asset::AssetRegistry::load_audio_file`.
+///
+/// # Safety
+///
+/// As [`abyss_audio_load`].
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_audio_load_file(
+    world: *mut AbyssWorldHandle,
+    path: *const c_char,
+    out_clip: *mut u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let path = unsafe { text_arg(path, "path") }?;
+        let id = handle.world.load_audio_file(std::path::Path::new(path))?;
+        // SAFETY: forwarded to the caller's obligation on `out_clip`.
+        unsafe { write_out(out_clip, id, "out_clip") }
+    })
+}
+
 /// Says what the project's clip at `path` is played with, as its import settings say: a clip
 /// loaded already is read again with them. See
 /// `abyss_core::asset::AssetRegistry::use_audio_settings`.

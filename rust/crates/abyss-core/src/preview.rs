@@ -1,13 +1,21 @@
 //! An editor's image of one model, apart from the world it is in: the preview's own camera and
 //! light, on a render layer nothing else is on, drawing into a paint texture the Inspector shows
-//! under a model's import settings.
+//! under a model's import settings, or the Package Manager under a store package's pictures.
+//!
+//! # Two stages
+//!
+//! The Inspector's preview and the Package Manager's are two [`Stage`]s, each with its own
+//! cameras, light, model and orbit on a render layer of its own ([`Stage::layer`]): both windows
+//! can be on screen, and each shows its model while the other does, its camera seeing nothing of
+//! the other's and its model lit by its own light alone. A stage's cameras and light are made the
+//! first time it is wanted.
 //!
 //! # Apart, in the same world
 //!
 //! The model is an instance of its prefab, spawned into no scene and then [`adopt`]ed: it and
 //! everything under it is marked [`crate::engine::EngineOwned`], which keeps it out of the
-//! hierarchy, out of Play's snapshot and away from the Game view's cameras, and put on
-//! [`PREVIEW_RENDER_LAYER`]. Only the preview's camera sees that layer, and the Scene and Game
+//! hierarchy, out of Play's snapshot and away from the Game view's cameras, and put on its
+//! stage's layer. Only that stage's camera sees that layer, and the Scene and Game
 //! views' cameras see only the first, so neither draws the other's meshes; the editor's picking,
 //! rectangle selection and outline use the Scene camera's layers, so the model is not picked
 //! either.
@@ -82,9 +90,48 @@ use bevy_transform::components::{GlobalTransform, Transform};
 
 use crate::error::{AbyssError, AbyssResult};
 
-/// The render layer the preview's camera, light and model are on, and nothing else is; see
-/// [`crate::render_layers::PREVIEW`].
-pub const PREVIEW_RENDER_LAYER: usize = crate::render_layers::PREVIEW;
+/// Which of the editor's previews; see the module's notes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Stage {
+    /// The Inspector's, of a model or a material picked in the project.
+    Inspector,
+    /// The Package Manager's, of a model a store package shows.
+    Packages,
+}
+
+impl Stage {
+    /// The stage numbered `number`, as the editor names them: 0 the Inspector's, 1 the Package
+    /// Manager's.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidPaintFrame`] for any other number.
+    pub fn numbered(number: u32) -> AbyssResult<Self> {
+        match number {
+            0 => Ok(Self::Inspector),
+            1 => Ok(Self::Packages),
+            _ => Err(AbyssError::InvalidPaintFrame(format!(
+                "there is no preview numbered {number}: the Inspector's is 0 and the Package Manager's 1"
+            ))),
+        }
+    }
+
+    /// The render layer its cameras, light and model are on, and nothing else is.
+    pub fn layer(self) -> usize {
+        match self {
+            Self::Inspector => crate::render_layers::PREVIEW,
+            Self::Packages => crate::render_layers::PACKAGE_PREVIEW,
+        }
+    }
+
+    /// What its cameras and its light are named by, before which each is.
+    fn named(self) -> &'static str {
+        match self {
+            Self::Inspector => "Preview",
+            Self::Packages => "Package Preview",
+        }
+    }
+}
 
 /// The color behind the model: the editor's darker panel gray, sRGB `#1b1e26`.
 const BACKGROUND: Color = Color::srgb(0.106, 0.118, 0.149);
@@ -108,8 +155,32 @@ const SETTLE_FRAMES: u8 = 3;
 /// How bright the flat ambient light is where there is no studio, in cd/m^2.
 pub(crate) const AMBIENT_BRIGHTNESS: f32 = 250.0;
 
-/// The preview's camera, its light, and the model it shows; see the module's notes.
-#[derive(Resource, Debug)]
+/// The editor's previews, each made the first time it is wanted; see the module's notes.
+#[derive(Resource, Debug, Default)]
+pub struct Previews {
+    inspector: Option<Preview>,
+    packages: Option<Preview>,
+}
+
+impl Previews {
+    /// The stage's preview, once it has been made.
+    pub fn get(&self, stage: Stage) -> Option<&Preview> {
+        match stage {
+            Stage::Inspector => self.inspector.as_ref(),
+            Stage::Packages => self.packages.as_ref(),
+        }
+    }
+
+    fn slot(&mut self, stage: Stage) -> &mut Option<Preview> {
+        match stage {
+            Stage::Inspector => &mut self.inspector,
+            Stage::Packages => &mut self.packages,
+        }
+    }
+}
+
+/// A stage's camera, its light, and the model it shows; see the module's notes.
+#[derive(Debug)]
 pub struct Preview {
     camera: Entity,
     /// The 2D camera, which draws a sprite shown; see the module's notes.
@@ -228,13 +299,18 @@ pub fn install(app: &mut bevy_app::App) {
 #[derive(Resource, Default)]
 struct Installed;
 
-/// Has the preview's camera draw into `image`, at `scale` physical pixels to a logical one, making
+/// Has the stage's camera draw into `image`, at `scale` physical pixels to a logical one, making
 /// the camera and its light the first time.
 ///
 /// # Errors
 ///
 /// [`AbyssError::InvalidPaintFrame`] for a scale that is not a positive number.
-pub fn show_in(world: &mut World, image: Handle<Image>, scale: f32) -> AbyssResult<()> {
+pub fn show_in(
+    world: &mut World,
+    stage: Stage,
+    image: Handle<Image>,
+    scale: f32,
+) -> AbyssResult<()> {
     use bevy_ecs::change_detection::DetectChangesMut;
 
     if !(scale.is_finite() && scale > 0.0) {
@@ -244,7 +320,7 @@ pub fn show_in(world: &mut World, image: Handle<Image>, scale: f32) -> AbyssResu
     }
 
     let (camera, sprites) = {
-        let preview = preview(world);
+        let preview = preview(world, stage);
         (preview.camera, preview.sprites)
     };
     for drawing in [camera, sprites] {
@@ -270,14 +346,15 @@ pub fn show_in(world: &mut World, image: Handle<Image>, scale: f32) -> AbyssResu
     {
         camera.is_active = true;
     }
-    draw_sprites(world);
+    draw_sprites(world, stage);
     Ok(())
 }
 
-/// Has the preview's 2D camera draw while the preview does and what it shows is a sprite, and not
+/// Has the stage's 2D camera draw while the stage does and what it shows is a sprite, and not
 /// otherwise; see the module's notes.
-fn draw_sprites(world: &mut World) {
-    let Some(preview) = world.get_resource::<Preview>() else {
+fn draw_sprites(world: &mut World, stage: Stage) {
+    let Some(preview) = world.get_resource::<Previews>().and_then(|previews| previews.get(stage))
+    else {
         return;
     };
     let (camera, sprites, root) = (preview.camera, preview.sprites, preview.root);
@@ -290,10 +367,14 @@ fn draw_sprites(world: &mut World) {
     }
 }
 
-/// Stops the preview's camera drawing, while nothing shows what it draws. Nothing, if it was never
+/// Stops the stage's camera drawing, while nothing shows what it draws. Nothing, if it was never
 /// shown.
-pub fn hide(world: &mut World) {
-    let Some(camera) = world.get_resource::<Preview>().map(|preview| preview.camera) else {
+pub fn hide(world: &mut World, stage: Stage) {
+    let Some(camera) = world
+        .get_resource::<Previews>()
+        .and_then(|previews| previews.get(stage))
+        .map(|preview| preview.camera)
+    else {
         return;
     };
     if let Some(mut camera) = world.get_mut::<Camera>(camera)
@@ -301,16 +382,16 @@ pub fn hide(world: &mut World) {
     {
         camera.is_active = false;
     }
-    draw_sprites(world);
+    draw_sprites(world, stage);
 }
 
-/// Makes `root`, and everything under it, the model the preview shows - the engine's, and on the
-/// preview's layer - or, for none, shows none. The camera frames it afresh.
+/// Makes `root`, and everything under it, the model the stage shows - the engine's, and on the
+/// stage's layer - or, for none, shows none. The camera frames it afresh.
 ///
 /// # Errors
 ///
 /// [`AbyssError::EntityNotFound`] for a root that is not there.
-pub fn adopt(world: &mut World, root: Option<Entity>) -> AbyssResult<()> {
+pub fn adopt(world: &mut World, stage: Stage, root: Option<Entity>) -> AbyssResult<()> {
     if let Some(root) = root {
         if world.get_entity(root).is_err() {
             return Err(AbyssError::EntityNotFound(root.to_bits()));
@@ -324,12 +405,12 @@ pub fn adopt(world: &mut World, root: Option<Entity>) -> AbyssResult<()> {
             }
             world
                 .entity_mut(entity)
-                .insert((crate::engine::EngineOwned, RenderLayers::layer(PREVIEW_RENDER_LAYER)));
+                .insert((crate::engine::EngineOwned, RenderLayers::layer(stage.layer())));
         }
     }
 
     let (camera, zoom) = {
-        let mut preview = preview(world);
+        let mut preview = preview(world, stage);
         preview.root = root;
         preview.framed = None;
         preview.settling = SETTLE_FRAMES;
@@ -338,7 +419,7 @@ pub fn adopt(world: &mut World, root: Option<Entity>) -> AbyssResult<()> {
     if let Some(root) = root {
         frame_element(world, root, camera, ELEMENT_SIDE / zoom);
     }
-    draw_sprites(world);
+    draw_sprites(world, stage);
     Ok(())
 }
 
@@ -381,8 +462,8 @@ pub(crate) fn frame_element(world: &mut World, element: Entity, camera: Entity, 
 
 /// Frames the model afresh, from its meshes' bounds as they are now: what a camera reset asks once
 /// the model has changed under it.
-pub fn reframe(world: &mut World) {
-    let mut preview = preview(world);
+pub fn reframe(world: &mut World, stage: Stage) {
+    let mut preview = preview(world, stage);
     preview.framed = None;
     preview.settling = SETTLE_FRAMES;
 }
@@ -392,10 +473,10 @@ pub fn reframe(world: &mut World) {
 /// # Errors
 ///
 /// As [`Orbit::checked`].
-pub fn orbit(world: &mut World, orbit: Orbit) -> AbyssResult<()> {
+pub fn orbit(world: &mut World, stage: Stage, orbit: Orbit) -> AbyssResult<()> {
     let orbit = orbit.checked()?;
     let (camera, sprites, root) = {
-        let mut preview = preview(world);
+        let mut preview = preview(world, stage);
         preview.orbit = orbit;
         (preview.camera, preview.sprites, preview.root)
     };
@@ -415,9 +496,9 @@ pub fn orbit(world: &mut World, orbit: Orbit) -> AbyssResult<()> {
     Ok(())
 }
 
-/// Switches the preview's light on or off; off, the studio alone lights what is shown.
-pub fn light(world: &mut World, on: bool) {
-    let light = preview(world).light;
+/// Switches the stage's light on or off; off, the studio alone lights what is shown.
+pub fn light(world: &mut World, stage: Stage, on: bool) {
+    let light = preview(world, stage).light;
     let lux = if on { LIGHT_LUX } else { 0.0 };
     if let Some(mut held) = world.get_mut::<DirectionalLight>(light)
         && held.illuminance != lux
@@ -426,18 +507,20 @@ pub fn light(world: &mut World, on: bool) {
     }
 }
 
-/// Whether the preview's light is on.
-pub fn lit(world: &World) -> bool {
+/// Whether the stage's light is on.
+pub fn lit(world: &World, stage: Stage) -> bool {
     world
-        .get_resource::<Preview>()
+        .get_resource::<Previews>()
+        .and_then(|previews| previews.get(stage))
         .and_then(|preview| world.get::<DirectionalLight>(preview.light))
         .is_none_or(|light| light.illuminance > 0.0)
 }
 
-/// The preview's camera and light, made the first time they are wanted.
-fn preview(world: &mut World) -> bevy_ecs::world::Mut<'_, Preview> {
-    if !world.contains_resource::<Preview>() {
-        let layer = RenderLayers::layer(PREVIEW_RENDER_LAYER);
+/// The stage's camera and light, made the first time they are wanted.
+fn preview(world: &mut World, stage: Stage) -> bevy_ecs::world::Mut<'_, Preview> {
+    let made = world.get_resource::<Previews>().and_then(|previews| previews.get(stage)).is_some();
+    if !made {
+        let layer = RenderLayers::layer(stage.layer());
         let studio = studio(world);
         let camera = world
             .spawn((
@@ -460,7 +543,7 @@ fn preview(world: &mut World) -> bevy_ecs::world::Mut<'_, Preview> {
                 Transform::default(),
                 layer.clone(),
                 crate::engine::EngineOwned,
-                bevy_ecs::name::Name::new("Preview Camera"),
+                bevy_ecs::name::Name::new(format!("{} Camera", stage.named())),
             ))
             .id();
         if let Some(studio) = studio {
@@ -486,7 +569,7 @@ fn preview(world: &mut World) -> bevy_ecs::world::Mut<'_, Preview> {
                 Transform::default(),
                 layer.clone(),
                 crate::engine::EngineOwned,
-                bevy_ecs::name::Name::new("Preview Camera 2D"),
+                bevy_ecs::name::Name::new(format!("{} Camera 2D", stage.named())),
             ))
             .id();
         let light = world
@@ -495,10 +578,10 @@ fn preview(world: &mut World) -> bevy_ecs::world::Mut<'_, Preview> {
                 Transform::default(),
                 layer,
                 crate::engine::EngineOwned,
-                bevy_ecs::name::Name::new("Preview Light"),
+                bevy_ecs::name::Name::new(format!("{} Light", stage.named())),
             ))
             .id();
-        world.insert_resource(Preview {
+        *world.get_resource_or_init::<Previews>().slot(stage) = Some(Preview {
             camera,
             sprites,
             light,
@@ -508,7 +591,9 @@ fn preview(world: &mut World) -> bevy_ecs::world::Mut<'_, Preview> {
             settling: 0,
         });
     }
-    world.resource_mut::<Preview>()
+    world
+        .resource_mut::<Previews>()
+        .map_unchanged(|previews| previews.slot(stage).as_mut().expect("made above"))
 }
 
 /// The studio's light for a camera that stands in it - the preview's, and the thumbnails'
@@ -538,20 +623,34 @@ pub(crate) fn studio(world: &mut World) -> Option<bevy_light::EnvironmentMapLigh
 #[derive(Resource)]
 struct Studio(Option<bevy_light::EnvironmentMapLight>);
 
-/// Frames the model once its meshes are there, and puts the camera and the light where the orbit
-/// says; see the module's notes.
+/// Frames each stage's model once its meshes are there, and puts its camera and its light where
+/// its orbit says; see the module's notes.
 pub(crate) fn place(
-    preview: Option<ResMut<Preview>>,
+    previews: Option<ResMut<Previews>>,
     children: Query<&Children>,
     meshes: Query<(&Aabb, &GlobalTransform), With<Mesh3d>>,
     reread: Query<(), (With<Mesh3d>, bevy_asset::asset_changed::AssetChanged<Mesh3d>)>,
     mut placed: Query<(&mut Transform, Option<&mut Projection>)>,
     mut studios: Query<&mut bevy_light::EnvironmentMapLight>,
 ) {
-    let Some(mut preview) = preview else {
+    let Some(mut previews) = previews else {
         return;
     };
+    let Previews { inspector, packages } = &mut *previews;
+    for preview in [inspector, packages].into_iter().flatten() {
+        place_stage(preview, &children, &meshes, &reread, &mut placed, &mut studios);
+    }
+}
 
+/// [`place`], for one stage.
+fn place_stage(
+    preview: &mut Preview,
+    children: &Query<&Children>,
+    meshes: &Query<(&Aabb, &GlobalTransform), With<Mesh3d>>,
+    reread: &Query<(), (With<Mesh3d>, bevy_asset::asset_changed::AssetChanged<Mesh3d>)>,
+    placed: &mut Query<(&mut Transform, Option<&mut Projection>)>,
+    studios: &mut Query<&mut bevy_light::EnvironmentMapLight>,
+) {
     // A mesh of the model read again - an import of another scale lands its meshes in place after
     // the model was framed with what they were - is framed afresh, as a model just adopted is,
     // until its bounds and transforms have caught up.

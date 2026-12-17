@@ -261,7 +261,8 @@ serde_json = { version = "1", default-features = false, features = ["std"] }
 # lossless) — and `ktx2` writes the file the cache holds, the header, level index and data format
 # descriptor its reader parses. Both are the builds already underneath `bevy_image`, the same formats
 # enabled, so nothing is compiled twice; see `abyss-core/src/texture.rs`. Only the editor imports, so
-# `abyss-core`'s `editor` feature is what adds JPEG, BMP, TGA and WebP, as it does to `bevy_image`.
+# `abyss-core`'s `editor` feature is what adds JPEG, BMP, TGA and WebP, as it does to `bevy_image`,
+# and GIF, which no texture is but a package's README may show: the store takes GIF pictures.
 image = { version = "0.25", default-features = false, features = ["png"] }
 ktx2 = { version = "0.5", default-features = false, features = ["std"] }
 # A texture compressed as the GPU reads it: `intel_tex_2` (MIT/Apache-2.0) binds Intel's ISPC

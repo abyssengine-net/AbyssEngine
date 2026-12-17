@@ -9,7 +9,7 @@
   "copyright": "© Null Software LLC, 2026",
   "license": "MIT OR Apache-2.0",
   "engine": "^0.19.0",
-  "category": "Monetization",
+  "category": "tools/monetization",
   "platforms": ["ios"],
   "exclusive": "purchases-store",
   "keywords": ["purchases", "in-app purchases", "iap", "app store", "storekit", "ios"],

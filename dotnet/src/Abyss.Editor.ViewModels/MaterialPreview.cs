@@ -122,7 +122,7 @@ public sealed class MaterialPreview
     {
         (Yaw, Pitch, Zoom) = (DefaultYaw, DefaultPitch, 1f);
         Send();
-        _engine.Post(world => world.ReframePreview());
+        _engine.Post(world => world.ReframePreview(Stage.Preview));
     }
 
     /// <summary>Shows every material on <paramref name="shape"/> from now on, remembered in the person's preferences.</summary>
@@ -241,7 +241,7 @@ public sealed class MaterialPreview
     private void Send()
     {
         (float yaw, float pitch, float zoom) = (Yaw, Pitch, Zoom);
-        _engine.Post(world => world.OrbitPreview(yaw, pitch, zoom));
+        _engine.Post(world => world.OrbitPreview(Stage.Preview, yaw, pitch, zoom));
     }
 
     /// <summary>The engine's mesh a shape is drawn with, by the name a scene gives it.</summary>
@@ -373,10 +373,10 @@ public sealed class MaterialPreview
                 world.Apply(painted);
             }
 
-            world.AdoptPreview(_entity);
+            world.AdoptPreview(Stage.Preview, _entity);
             Stage.Holder = this;
-            world.OrbitPreview(yaw, pitch, zoom);
-            world.LightPreview(lit);
+            world.OrbitPreview(Stage.Preview, yaw, pitch, zoom);
+            world.LightPreview(Stage.Preview, lit);
         });
     }
 
@@ -400,7 +400,7 @@ public sealed class MaterialPreview
 
             if (Stage.Holder == this)
             {
-                world.AdoptPreview(0);
+                world.AdoptPreview(Stage.Preview, 0);
                 Stage.Holder = null;
             }
         });

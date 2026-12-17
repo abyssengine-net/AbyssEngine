@@ -495,6 +495,13 @@ internal sealed partial class Panels
     /// <summary>Whether a sound clip's inspector was drawn this frame, which its sound follows; see <see cref="DrawSound"/>.</summary>
     private bool _soundFollowed;
 
+    /// <summary>Whether a store page's playlist was drawn this frame; see <see cref="DrawGallerySounds"/>.</summary>
+    private bool _storeSoundsFollowed;
+
+    /// <summary>Whether a store page's video was drawn this frame; see <see cref="DrawGalleryVideo"/>.</summary>
+    private bool _storeVideoFollowed;
+    private bool _storeModelFollowed;
+
     /// <summary>Where the Add Component list's lines were, by the component's name; see <see cref="PlaceOfAddable"/>.</summary>
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _addablePlaces = new(StringComparer.Ordinal);
 
@@ -1208,6 +1215,15 @@ internal sealed partial class Panels
     public (float Width, float Height)? PreviewView { get; private set; }
 
     /// <summary>
+    /// The size a store page's model was drawn at this frame on its gallery's stage, in logical pixels, or null where
+    /// none was: what the Package Manager preview's camera draws into, and whether it draws.
+    /// </summary>
+    public (float Width, float Height)? StoreModelView { get; private set; }
+
+    /// <summary>Whether the texture a store page's model is painted from exists yet, which the engine says; as <see cref="PreviewShown"/>.</summary>
+    public bool StoreModelShown { get; set; }
+
+    /// <summary>
     /// The size the canvas of the UI document open on its own was drawn at this frame, in logical
     /// pixels, and the screen it is laid out as, in pixels; null while none is open, or the Scene
     /// panel is closed. What the canvas's camera draws into, and whether it draws.
@@ -1412,10 +1428,14 @@ internal sealed partial class Panels
 
         _wasHovering = hovering;
         PreviewView = null;
+        StoreModelView = null;
         RenderTextureView = null;
         _previewFollowed = false;
         _materialPreviewFollowed = false;
         _soundFollowed = false;
+        _storeSoundsFollowed = false;
+        _storeVideoFollowed = false;
+        _storeModelFollowed = false;
         DropShown = false;
         DeleteShown = false;
         SaveShown = false;
@@ -1556,6 +1576,24 @@ internal sealed partial class Panels
         Guarded("Addressables", DrawAddressables);
         Guarded("Preferences", DrawPreferences);
         Guarded("Package Manager", DrawPackages);
+
+        // A store page's playlist or video not drawn this frame - another entry or package picked, the window closed -
+        // stops, and its model is let go of.
+        if (!_storeSoundsFollowed)
+        {
+            _editor.StoreSounds.Release();
+        }
+
+        if (!_storeVideoFollowed)
+        {
+            _editor.StoreVideo.Follow(null, StoreVideoTexture);
+        }
+
+        if (!_storeModelFollowed)
+        {
+            _editor.StoreModel.Follow(null);
+        }
+
         Guarded("plugins' windows", DrawPluginWindows);
         Guarded("status line", Status);
 

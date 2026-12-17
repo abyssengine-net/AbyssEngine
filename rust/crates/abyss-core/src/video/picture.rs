@@ -38,7 +38,7 @@ use bevy_render::texture::GpuImage;
 use bevy_render::{Extract, ExtractSchedule, Render, RenderApp, RenderStartup, RenderSystems};
 use bevy_shader::Shader;
 
-use super::player::{Drawn, DrawnPicture};
+use super::player::{Drawn, DrawnPicture, PictureOf};
 
 /// The shader that turns a picture's NV12 into colors as it draws it.
 const PICTURE_SHADER: Handle<Shader> =
@@ -109,10 +109,10 @@ struct Uploaded {
     draw: Option<(CachedRenderPipelineId, TextureView)>,
 }
 
-/// Each player's picture on the GPU, by its entity.
+/// Each picture on the GPU, by what draws it: a player, or one of the editor's own videos.
 #[derive(Resource, Default)]
 struct Uploads {
-    players: HashMap<Entity, Uploaded>,
+    players: HashMap<PictureOf, Uploaded>,
     /// The render textures said in the log as not to be drawn into, each once.
     passed_over: HashSet<AssetId<Image>>,
 }
@@ -215,7 +215,7 @@ fn upload(
     let Some(pipeline) = pipeline else {
         return;
     };
-    let drawing: HashSet<Entity> = extracted.0.iter().map(|drawn| drawn.player).collect();
+    let drawing: HashSet<PictureOf> = extracted.0.iter().map(|drawn| drawn.of).collect();
     let uploads = &mut *uploads;
     uploads.players.retain(|player, _| drawing.contains(player));
 
@@ -225,12 +225,12 @@ fn upload(
         if size.0 == 0 || size.1 == 0 {
             continue;
         }
-        let uploaded = match uploads.players.get_mut(&drawn.player) {
+        let uploaded = match uploads.players.get_mut(&drawn.of) {
             Some(uploaded) if uploaded.size == size => uploaded,
             _ => {
                 let made = made(&device, &pipeline, &cache, size);
-                uploads.players.insert(drawn.player, made);
-                uploads.players.get_mut(&drawn.player).expect("just put")
+                uploads.players.insert(drawn.of, made);
+                uploads.players.get_mut(&drawn.of).expect("just put")
             }
         };
         if uploaded.number != drawn.number {

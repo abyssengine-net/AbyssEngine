@@ -70,12 +70,26 @@ public static class PackagePath
     private const string Shaders = "shaders";
 
     /// <summary>
-    /// The folders of a package that it carries whole: its Rust a crate in <see cref="Rust"/>, as
-    /// source, its native libraries built for each platform in <see cref="Native"/>, its scripts
-    /// for a web game's page in <see cref="Web"/>, its Java for Android in <see cref="Android"/>,
-    /// and its Swift for iOS in <see cref="IOS"/>.
+    /// The folders of a package that it carries whole, into a game's copy too: its Rust a crate in
+    /// <see cref="Rust"/>, as source, its native libraries built for each platform in <see cref="Native"/>,
+    /// its scripts for a web game's page in <see cref="Web"/>, its Java for Android in <see cref="Android"/>,
+    /// and its Swift for iOS in <see cref="IOS"/>. Its <see cref="Docs"/> are carried by its archive alone.
     /// </summary>
     public static readonly IReadOnlyList<string> Folders = ["assets", "shaders", "scripts", Rust, Native, Web, Android, IOS];
+
+    /// <summary>
+    /// The folder of the pictures a package's README shows, by paths relative to it (<c>docs/overview.png</c>):
+    /// its archive carries it, and the Package Manager and the website show it, but a game's copy of the
+    /// package leaves it out, as nothing in a game uses it.
+    /// </summary>
+    public const string Docs = "docs";
+
+    /// <summary>Whether <paramref name="path"/>, a path in a package with forward slashes, is in its <see cref="Docs"/>.</summary>
+    public static bool IsDocs(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return path.StartsWith(Docs + "/", StringComparison.Ordinal);
+    }
 
     /// <summary>
     /// The folder of a package's iOS code - its Swift in <c>swift/</c> - which a build for iOS
@@ -108,7 +122,7 @@ public static class PackagePath
     /// </summary>
     public const string Native = "native";
 
-    /// <summary>Whether a path is one a package keeps a file at: its manifest or a note at its top, or inside one of its folders, with nothing that leaves it.</summary>
+    /// <summary>Whether a path is one a package keeps a file at: its manifest or a note at its top, or inside one of its folders or its docs, with nothing that leaves it.</summary>
     internal static bool IsCarried(string path)
     {
         string[] parts = path.Split('/');
@@ -119,7 +133,7 @@ public static class PackagePath
 
         return parts.Length == 1
             ? parts[0] == PackageManifest.FileName || new[] { "README", "CHANGELOG", "LICENSE", "LICENCE" }.Any(note => parts[0].StartsWith(note, StringComparison.OrdinalIgnoreCase))
-            : Folders.Contains(parts[0], StringComparer.Ordinal);
+            : parts[0] == Docs || Folders.Contains(parts[0], StringComparer.Ordinal);
     }
 }
 
@@ -148,6 +162,9 @@ public sealed class PackageManifest
     /// <summary>The file's name, at the top of a package's folder.</summary>
     public const string FileName = "package.json";
 
+    /// <summary>The characters the store takes a <see cref="Description"/> of at most, on one line.</summary>
+    public const int DescriptionMaxLength = 200;
+
     /// <summary>The package's id, which names its folder and its files' paths; see <see cref="PackagePath.IsId"/>.</summary>
     public required string Id { get; init; }
 
@@ -169,7 +186,10 @@ public sealed class PackageManifest
     /// <summary>Its version, as <c>major.minor.patch</c>, with a pre-release after <c>-</c> if it is one.</summary>
     public required string Version { get; init; }
 
-    /// <summary>A line on what it is.</summary>
+    /// <summary>
+    /// One plain line on what it is: what lists, the store's cards and its search show, which take
+    /// <see cref="DescriptionMaxLength"/> characters at most. Its README.md says the rest.
+    /// </summary>
     public string? Description { get; init; }
 
     /// <summary>Who made it.</summary>
@@ -200,7 +220,10 @@ public sealed class PackageManifest
     /// </summary>
     public IReadOnlyList<PackageNativeSource> Native { get; init; } = [];
 
-    /// <summary>What kind of package it is: <c>Physics</c>, <c>Art</c>, <c>Tools</c>.</summary>
+    /// <summary>
+    /// The store's category it is listed in, by its id: <c>tools/physics</c>, <c>3d/props</c>, <c>2d/fonts</c>.
+    /// The store keeps the list, and refuses a package naming one not in it.
+    /// </summary>
     public string? Category { get; init; }
 
     /// <summary>Words it is found by.</summary>

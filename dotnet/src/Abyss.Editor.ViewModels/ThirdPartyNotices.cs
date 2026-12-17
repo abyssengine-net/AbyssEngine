@@ -427,6 +427,10 @@ public static class ThirdPartyNotices
                 notices.Add(package with { License = "Zlib", Texts = [EditorText("NativeFileDialogNET-LICENSE.txt")] });
                 notices.Add(new("nativefiledialog-extended, in NativeFileDialogNET", string.Empty, "Zlib", "https://github.com/btzy/nativefiledialog-extended", [EditorText("nativefiledialog-extended-LICENSE.txt")]));
             }
+            else if (package.Name == "Markdig")
+            {
+                notices.Add(package with { Texts = [EditorText("Markdig-LICENSE.txt")] });
+            }
             else
             {
                 notices.Add(package);

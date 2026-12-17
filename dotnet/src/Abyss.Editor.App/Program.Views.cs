@@ -165,7 +165,7 @@ internal static partial class Program
         {
             if (panels.PreviewShown)
             {
-                world.HidePreview();
+                world.HidePreview(EditorPreview.Inspector);
                 panels.PreviewShown = false;
             }
 
@@ -175,8 +175,32 @@ internal static partial class Program
         uint wide = (uint)MathF.Max(MathF.Round(size.Width * scale), 1f);
         uint tall = (uint)MathF.Max(MathF.Round(size.Height * scale), 1f);
 
-        world.ShowPreviewIn(Panels.ModelTexture, wide, tall, scale);
+        world.ShowPreviewIn(EditorPreview.Inspector, Panels.ModelTexture, wide, tall, scale);
         panels.PreviewShown = true;
+    }
+
+    /// <summary>
+    /// Has the Package Manager preview's camera draw a store page's model at the size its gallery's stage drew it this
+    /// frame, or stop drawing where none was; as <see cref="ShowPreview"/> does for a model's inspector.
+    /// </summary>
+    private static void ShowStoreModel(World world, Panels panels, float scale)
+    {
+        if (panels.StoreModelView is not { } size)
+        {
+            if (panels.StoreModelShown)
+            {
+                world.HidePreview(EditorPreview.PackageManager);
+                panels.StoreModelShown = false;
+            }
+
+            return;
+        }
+
+        uint wide = (uint)MathF.Max(MathF.Round(size.Width * scale), 1f);
+        uint tall = (uint)MathF.Max(MathF.Round(size.Height * scale), 1f);
+
+        world.ShowPreviewIn(EditorPreview.PackageManager, Panels.StoreModelTexture, wide, tall, scale);
+        panels.StoreModelShown = true;
     }
 
     /// <summary>

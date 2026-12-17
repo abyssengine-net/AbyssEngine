@@ -1720,6 +1720,7 @@ internal static partial class Program
                 TakeScreenshots(world, editor);
                 RecordVideos(world, editor, panels, scale);
                 ShowPreview(world, panels, scale);
+                ShowStoreModel(world, panels, scale);
                 ShowRenderTexture(world, panels);
                 ShowCanvas(world, editor, panels, scale);
 
@@ -1921,6 +1922,7 @@ internal static partial class Program
         editor.Manual.Browse += address => OpenInBrowser(notice, address);
         editor.Services.Browse += address => OpenInBrowser(notice, address);
         editor.LargeFiles.Browse += address => OpenInBrowser(notice, address);
+        editor.Packages.Browse += address => OpenInBrowser(notice, address);
         editor.Manual.Declared = name => scripts.Documented.TryGetValue(name, out (string Type, string? Page) declared) ? declared : null;
 
         // A stylesheet's rules edited in the Style Sheets panel, read and written by the engine; a

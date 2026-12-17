@@ -86,6 +86,34 @@ impl AssetRegistry {
         Ok(id)
     }
 
+    /// Starts loading the sound in `file`, a whole path anywhere, and gives a new id for it: a
+    /// sound the editor plays that is no file of the project's, as one of a store's it fetched.
+    /// Streamed from its file as it plays, as a long one may be; each call is a load of its own,
+    /// let go of as any clip is.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AssetsNotEnabled`] with no sound to keep it in.
+    #[cfg(feature = "editor")]
+    pub fn load_audio_file(
+        &mut self,
+        world: &mut World,
+        file: &std::path::Path,
+    ) -> AbyssResult<u64> {
+        let handle = world
+            .get_resource::<Assets<AudioClip>>()
+            .ok_or(AbyssError::AssetsNotEnabled)?
+            .reserve_handle();
+        let id = self.audio.insert(handle);
+        let name = file
+            .file_name()
+            .map_or_else(|| file.display().to_string(), |name| name.to_string_lossy().into_owned());
+        let file = file.to_owned();
+        let settings = AudioSettings::with_load_type(crate::audio::AudioLoadType::Streaming);
+        self.start_reading_audio(world, id, move || read_file(&name, file, settings));
+        Ok(id)
+    }
+
     /// The handle a clip id names.
     ///
     /// # Errors
@@ -182,11 +210,20 @@ impl AssetRegistry {
         let settings = self.audio_settings.get(path).copied().unwrap_or_default();
         let name = path.to_owned();
 
-        let read = move || match packed {
+        self.start_reading_audio(world, id, move || match packed {
             Some((pack, entry)) => read_packed(&name, &pack, &entry),
             None => read_file(&name, file, settings),
-        };
+        });
+    }
 
+    /// Sets off `read` of the clip `id` names: on Bevy's IO threads where there are some, and at
+    /// once where there are none.
+    fn start_reading_audio(
+        &mut self,
+        world: &mut World,
+        id: u64,
+        read: impl FnOnce() -> AbyssResult<AudioClip> + Send + 'static,
+    ) {
         self.failed_audio.remove(&id);
         match bevy_tasks::IoTaskPool::try_get() {
             Some(pool) => {

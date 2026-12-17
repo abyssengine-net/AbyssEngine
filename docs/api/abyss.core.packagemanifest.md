@@ -52,7 +52,7 @@ Its version, as `major.minor.patch`, with a pre-release after `-` if it is one.
 public string? Description { get; init; }
 ```
 
-A line on what it is.
+One plain line on what it is: what lists, the store's cards and its search show, which take [`PackageManifest.DescriptionMaxLength`](abyss.core.packagemanifest.md#descriptionmaxlength) characters at most. Its README.md says the rest.
 
 ### Author
 
@@ -116,7 +116,7 @@ What the libraries in its native folder ([`PackagePath.Native`](abyss.core.packa
 public string? Category { get; init; }
 ```
 
-What kind of package it is: `Physics`, `Art`, `Tools`.
+The store's category it is listed in, by its id: `tools/physics`, `3d/props`, `2d/fonts`. The store keeps the list, and refuses a package naming one not in it.
 
 ### Keywords
 
@@ -294,3 +294,11 @@ public const string FileName = "package.json"
 ```
 
 The file's name, at the top of a package's folder.
+
+### DescriptionMaxLength
+
+```csharp
+public const int DescriptionMaxLength = 200
+```
+
+The characters the store takes a [`PackageManifest.Description`](abyss.core.packagemanifest.md#description) of at most, on one line.

@@ -741,9 +741,10 @@ pub unsafe extern "C" fn abyss_render_show_game(
     })
 }
 
-/// Has the preview's camera draw into paint texture `texture`, `width` by `height` physical pixels
-/// at `scale`: an editor's picture of one model, its camera and light made the first time. Saying
-/// the same again changes nothing. See `abyss_core::preview`.
+/// Has preview `stage`'s camera draw into paint texture `texture`, `width` by `height` physical
+/// pixels at `scale`: an editor's picture of one model, its camera and light made the first time.
+/// Saying the same again changes nothing. See `abyss_core::preview`; `stage` is the preview: 0 the Inspector's, 1 the Package Manager's; see
+/// `abyss_core::preview::Stage`.
 ///
 /// # Safety
 ///
@@ -752,6 +753,7 @@ pub unsafe extern "C" fn abyss_render_show_game(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_preview_show(
     world: *mut AbyssWorldHandle,
+    stage: u32,
     texture: u32,
     width: u32,
     height: u32,
@@ -760,44 +762,54 @@ pub unsafe extern "C" fn abyss_preview_show(
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        handle.world.show_preview_in(texture, width, height, scale)
+        let stage = abyss_core::preview::Stage::numbered(stage)?;
+        handle.world.show_preview_in(stage, texture, width, height, scale)
     })
 }
 
-/// Stops the preview's camera drawing, while nothing shows it. See `abyss_core::preview::hide`.
+/// Stops preview `stage`'s camera drawing, while nothing shows it. See
+/// `abyss_core::preview::hide`; `stage` is the preview: 0 the Inspector's, 1 the Package Manager's; see
+/// `abyss_core::preview::Stage`.
 ///
 /// # Safety
 ///
 /// See [`abyss_world_create`].
 #[editor_only]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn abyss_preview_hide(world: *mut AbyssWorldHandle) -> i32 {
+pub unsafe extern "C" fn abyss_preview_hide(world: *mut AbyssWorldHandle, stage: u32) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        handle.world.hide_preview()
+        handle.world.hide_preview(abyss_core::preview::Stage::numbered(stage)?)
     })
 }
 
-/// Makes the entity `root`, and everything under it, the model the preview shows - the engine's,
-/// and on the preview's layer, so nothing else lists, keeps or draws it - or none for `0`. See
-/// `abyss_core::preview::adopt`.
+/// Makes the entity `root`, and everything under it, the model preview `stage` shows - the
+/// engine's, and on the stage's layer, so nothing else lists, keeps or draws it - or none for `0`.
+/// See `abyss_core::preview::adopt`; `stage` is the preview: 0 the Inspector's, 1 the Package Manager's; see
+/// `abyss_core::preview::Stage`.
 ///
 /// # Safety
 ///
 /// See [`abyss_world_create`].
 #[editor_only]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn abyss_preview_adopt(world: *mut AbyssWorldHandle, root: u64) -> i32 {
+pub unsafe extern "C" fn abyss_preview_adopt(
+    world: *mut AbyssWorldHandle,
+    stage: u32,
+    root: u64,
+) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        handle.world.adopt_preview(root)
+        handle.world.adopt_preview(abyss_core::preview::Stage::numbered(stage)?, root)
     })
 }
 
-/// Turns the preview's camera `yaw` degrees round its model from in front, `pitch` degrees above
-/// it, and `zoom` times as far as it takes to see all of it. See `abyss_core::preview::Orbit`.
+/// Turns preview `stage`'s camera `yaw` degrees round its model from in front, `pitch` degrees
+/// above it, and `zoom` times as far as it takes to see all of it. See
+/// `abyss_core::preview::Orbit`; `stage` is the preview: 0 the Inspector's, 1 the Package Manager's; see
+/// `abyss_core::preview::Stage`.
 ///
 /// # Safety
 ///
@@ -806,6 +818,7 @@ pub unsafe extern "C" fn abyss_preview_adopt(world: *mut AbyssWorldHandle, root:
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_preview_orbit(
     world: *mut AbyssWorldHandle,
+    stage: u32,
     yaw: f32,
     pitch: f32,
     zoom: f32,
@@ -813,39 +826,45 @@ pub unsafe extern "C" fn abyss_preview_orbit(
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        handle.world.orbit_preview(yaw, pitch, zoom)
+        handle.world.orbit_preview(abyss_core::preview::Stage::numbered(stage)?, yaw, pitch, zoom)
     })
 }
 
-/// Switches the preview's light on, for a nonzero `on`, or off, which leaves its studio alone
-/// lighting what it shows. See `abyss_core::preview::light`.
+/// Switches preview `stage`'s light on, for a nonzero `on`, or off, which leaves its studio alone
+/// lighting what it shows. See `abyss_core::preview::light`; `stage` is the preview: 0 the Inspector's, 1 the Package Manager's; see
+/// `abyss_core::preview::Stage`.
 ///
 /// # Safety
 ///
 /// See [`abyss_world_create`].
 #[editor_only]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn abyss_preview_light(world: *mut AbyssWorldHandle, on: u32) -> i32 {
+pub unsafe extern "C" fn abyss_preview_light(
+    world: *mut AbyssWorldHandle,
+    stage: u32,
+    on: u32,
+) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        handle.world.light_preview(on != 0)
+        handle.world.light_preview(abyss_core::preview::Stage::numbered(stage)?, on != 0)
     })
 }
 
-/// Frames the preview's model afresh, from its meshes' bounds as they are now: a camera reset.
-/// See `abyss_core::preview::reframe`.
+/// Frames preview `stage`'s model afresh, from its meshes' bounds as they are now: a camera
+/// reset. See `abyss_core::preview::reframe`; `stage` is the preview: 0 the Inspector's, 1 the Package Manager's; see
+/// `abyss_core::preview::Stage`.
 ///
 /// # Safety
 ///
 /// See [`abyss_world_create`].
 #[editor_only]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn abyss_preview_reframe(world: *mut AbyssWorldHandle) -> i32 {
+pub unsafe extern "C" fn abyss_preview_reframe(world: *mut AbyssWorldHandle, stage: u32) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        handle.world.reframe_preview()
+        handle.world.reframe_preview(abyss_core::preview::Stage::numbered(stage)?)
     })
 }
 

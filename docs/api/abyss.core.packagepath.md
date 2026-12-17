@@ -71,6 +71,18 @@ The path in its `shaders` folder of the shader `name` names beside the assets - 
 
 - `name`
 
+### IsDocs
+
+```csharp
+public static bool IsDocs(string path)
+```
+
+Whether `path`, a path in a package with forward slashes, is in its [`PackagePath.Docs`](abyss.core.packagepath.md#docs).
+
+**Parameters**
+
+- `path`
+
 ## Fields
 
 ### Folders
@@ -79,7 +91,7 @@ The path in its `shaders` folder of the shader `name` names beside the assets - 
 public static readonly IReadOnlyList<string> Folders
 ```
 
-The folders of a package that it carries whole: its Rust a crate in [`PackagePath.Rust`](abyss.core.packagepath.md#rust), as source, its native libraries built for each platform in [`PackagePath.Native`](abyss.core.packagepath.md#native), its scripts for a web game's page in [`PackagePath.Web`](abyss.core.packagepath.md#web), its Java for Android in [`PackagePath.Android`](abyss.core.packagepath.md#android), and its Swift for iOS in [`PackagePath.IOS`](abyss.core.packagepath.md#ios).
+The folders of a package that it carries whole, into a game's copy too: its Rust a crate in [`PackagePath.Rust`](abyss.core.packagepath.md#rust), as source, its native libraries built for each platform in [`PackagePath.Native`](abyss.core.packagepath.md#native), its scripts for a web game's page in [`PackagePath.Web`](abyss.core.packagepath.md#web), its Java for Android in [`PackagePath.Android`](abyss.core.packagepath.md#android), and its Swift for iOS in [`PackagePath.IOS`](abyss.core.packagepath.md#ios). Its [`PackagePath.Docs`](abyss.core.packagepath.md#docs) are carried by its archive alone.
 
 ## Constants
 
@@ -90,6 +102,14 @@ public const string Separator = "://"
 ```
 
 What comes between a package's id and the path in it.
+
+### Docs
+
+```csharp
+public const string Docs = "docs"
+```
+
+The folder of the pictures a package's README shows, by paths relative to it (`docs/overview.png`): its archive carries it, and the Package Manager and the website show it, but a game's copy of the package leaves it out, as nothing in a game uses it.
 
 ### IOS
 

@@ -138,7 +138,6 @@ struct Heard {
 }
 
 /// What a player's sound is played as: its volume, its speed, where it is heard from and on what.
-#[cfg(feature = "audio")]
 fn options_of(settings: &VideoPlayer) -> crate::audio::PlayOptions {
     crate::audio::PlayOptions {
         volume: if settings.mute { 0.0 } else { settings.volume },
@@ -173,6 +172,25 @@ fn rings_for(
             None => (None, None),
         })
         .unzip()
+}
+
+/// Where a video's sound is heard, where the engine plays sound: the requests it is played through,
+/// where it is played from, and as what.
+#[derive(Clone, Copy)]
+#[cfg_attr(not(feature = "audio"), allow(dead_code, reason = "what a video's sound is heard as"))]
+pub(crate) struct Hearing<'a> {
+    pub(crate) requests: &'a crate::audio::AudioRequests,
+    pub(crate) place: crate::audio::Place,
+    pub(crate) options: crate::audio::PlayOptions,
+}
+
+/// What a picture drawn into a render texture is drawn by: a Video Player, by its entity, or one
+/// of the editor's own videos, by the paint texture it is shown in (`super::preview`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum PictureOf {
+    Player(Entity),
+    #[cfg_attr(not(feature = "editor"), allow(dead_code, reason = "the editor's own videos"))]
+    Preview(u32),
 }
 
 /// A video playing, or held, on a player.
@@ -210,7 +228,7 @@ pub(crate) struct Playback {
 }
 
 impl Playback {
-    fn start(file: VideoFile, looping: bool, speed: f32, mix: &[TrackMix]) -> Self {
+    pub(crate) fn start(file: VideoFile, looping: bool, speed: f32, mix: &[TrackMix]) -> Self {
         let channels = file.channels();
         let rings = channels.iter().map(|_| None).collect();
         let feed = Feed::start(file.source.clone(), channels, rings, None, looping);
@@ -302,16 +320,11 @@ impl Playback {
     }
 
     /// Starts hearing its sound once it knows its tracks, where the engine plays sound: a ring for
-    /// each decoded track, given to its decoder from where it is now, and its sound played from the
-    /// player as `settings` say.
+    /// each decoded track, given to its decoder from where it is now, and its sound played as
+    /// `hearing` says.
     #[cfg(feature = "audio")]
-    fn hear(
-        &mut self,
-        requests: &crate::audio::AudioRequests,
-        player: Entity,
-        settings: &VideoPlayer,
-        tracks: &[Option<SoundTrack>],
-    ) {
+    fn hear(&mut self, hearing: Hearing<'_>, tracks: &[Option<SoundTrack>]) {
+        let requests = hearing.requests;
         let Some(clock) = tracks.iter().position(Option::is_some) else {
             return;
         };
@@ -326,8 +339,7 @@ impl Playback {
         let silent = (0..tracks.len()).map(|_| None).collect();
         let (data, mut handle) = super::sound::VideoSoundData::new(silent, &self.volumes);
         handle.swap(self.seek, reading);
-        let sound =
-            requests.play_video(data, crate::audio::Place::On(player), options_of(settings));
+        let sound = requests.play_video(data, hearing.place, hearing.options);
         if self.state == VideoState::Paused {
             requests.control(sound, crate::audio::Control::Pause(0.0));
         }
@@ -384,17 +396,13 @@ impl Playback {
 
     /// Moves it on by `seconds` of the game's time: what it was told, the pictures that came, its
     /// clock, and the picture it shows.
-    fn advance(
-        &mut self,
-        seconds: f64,
-        hearing: Option<(&crate::audio::AudioRequests, Entity, &VideoPlayer)>,
-    ) {
+    pub(crate) fn advance(&mut self, seconds: f64, hearing: Option<Hearing<'_>>) {
         while let Some(told) = self.feed.next_told() {
             match told {
                 Told::Opened { tracks, .. } => {
                     #[cfg(feature = "audio")]
-                    if let Some((requests, player, settings)) = hearing {
-                        self.hear(requests, player, settings, &tracks);
+                    if let Some(hearing) = hearing {
+                        self.hear(hearing, &tracks);
                     }
                     self.tracks = Some(tracks);
                 }
@@ -475,7 +483,7 @@ impl Playback {
         {
             self.state = VideoState::Ended;
             self.time = self.length();
-            self.stop_sound(hearing.map(|(requests, ..)| requests));
+            self.stop_sound(hearing.map(|hearing| hearing.requests));
         }
     }
 
@@ -666,7 +674,7 @@ pub(crate) struct Drawn {
 /// A picture drawn into a render texture.
 #[derive(Clone)]
 pub(crate) struct DrawnPicture {
-    pub(crate) player: Entity,
+    pub(crate) of: PictureOf,
     pub(crate) target: bevy_asset::AssetId<Image>,
     pub(crate) picture: Arc<Picture>,
     pub(crate) number: u64,
@@ -752,7 +760,11 @@ pub(crate) fn play_videos(
                 playback.control(requests, crate::audio::Control::Pitch(options.pitch, 0.0));
             }
         }
-        let hearing = requests.map(|requests| (requests, *player, &*settings));
+        let hearing = requests.map(|requests| Hearing {
+            requests,
+            place: crate::audio::Place::On(*player),
+            options: options_of(&settings),
+        });
         playback.advance(if mode == GameMode::Playing { seconds } else { 0.0 }, hearing);
     }
 
@@ -772,7 +784,7 @@ pub(crate) fn play_videos(
             continue;
         };
         drawn.pictures.push(DrawnPicture {
-            player,
+            of: PictureOf::Player(player),
             target: target.id(),
             picture: picture.clone(),
             number: playback.shown_number,

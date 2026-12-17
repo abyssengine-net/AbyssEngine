@@ -60,7 +60,7 @@ public sealed class ModelPreview
         _engine = engine;
         _models = models;
         _database = database;
-        Stage = new PreviewStage(engine);
+        Stage = new PreviewStage(engine, EditorPreview.Inspector);
     }
 
     /// <summary>The engine's preview, which a material's Inspector shares; its own unless the editor gives it the shared one.</summary>
@@ -95,7 +95,7 @@ public sealed class ModelPreview
     {
         (Yaw, Pitch, Zoom) = (DefaultYaw, DefaultPitch, 1f);
         Send();
-        _engine.Post(world => world.ReframePreview());
+        _engine.Post(world => world.ReframePreview(Stage.Preview));
     }
 
     /// <summary>
@@ -199,7 +199,7 @@ public sealed class ModelPreview
     private void Send()
     {
         (float yaw, float pitch, float zoom) = (Yaw, Pitch, Zoom);
-        _engine.Post(world => world.OrbitPreview(yaw, pitch, zoom));
+        _engine.Post(world => world.OrbitPreview(Stage.Preview, yaw, pitch, zoom));
     }
 
     /// <summary>Builds the model's instance afresh, letting go of the one before.</summary>
@@ -240,10 +240,10 @@ public sealed class ModelPreview
 
             _root = load.Entities[0];
             _parts = load.Named;
-            world.AdoptPreview(_root);
+            world.AdoptPreview(Stage.Preview, _root);
             Stage.Holder = this;
-            world.OrbitPreview(yaw, pitch, zoom);
-            world.LightPreview(lit);
+            world.OrbitPreview(Stage.Preview, yaw, pitch, zoom);
+            world.LightPreview(Stage.Preview, lit);
         });
     }
 
@@ -263,7 +263,7 @@ public sealed class ModelPreview
             // A material's picked meanwhile shows its own, which this one leaves where it is.
             if (Stage.Holder == this)
             {
-                world.AdoptPreview(0);
+                world.AdoptPreview(Stage.Preview, 0);
                 Stage.Holder = null;
             }
 

@@ -79,6 +79,13 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
         );
         check("abyss_audio_import", abyss_audio_import(none(), none(), none(), nothing()));
         check("abyss_audio_peaks", abyss_audio_peaks(none(), 1, nothing(), 0, nothing()));
+        check("abyss_audio_load_file", abyss_audio_load_file(nothing(), none(), nothing()));
+        check(
+            "abyss_video_preview_open",
+            abyss_video_preview_open(nothing(), 1, none(), nothing()),
+        );
+        check("abyss_video_preview_control", abyss_video_preview_control(nothing(), 1, 0, 0.0));
+        check("abyss_video_preview_status", abyss_video_preview_status(nothing(), 1, nothing()));
         check("abyss_trash_put", abyss_trash_put(none(), 0));
         check("abyss_icon_png", abyss_icon_png(none(), 16, nothing(), 0, nothing()));
         check("abyss_icon_pixels", abyss_icon_pixels(none(), 16, nothing(), 0));
@@ -104,12 +111,12 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
             "abyss_icon_android_pixels",
             abyss_icon_android_pixels(none(), 0, 0, none(), 16, nothing(), 0),
         );
-        check("abyss_preview_show", abyss_preview_show(nothing(), 1, 1, 1, 1.0));
-        check("abyss_preview_hide", abyss_preview_hide(nothing()));
-        check("abyss_preview_adopt", abyss_preview_adopt(nothing(), 0));
-        check("abyss_preview_orbit", abyss_preview_orbit(nothing(), 0.0, 0.0, 1.0));
-        check("abyss_preview_light", abyss_preview_light(nothing(), 1));
-        check("abyss_preview_reframe", abyss_preview_reframe(nothing()));
+        check("abyss_preview_show", abyss_preview_show(nothing(), 0, 1, 1, 1, 1.0));
+        check("abyss_preview_hide", abyss_preview_hide(nothing(), 0));
+        check("abyss_preview_adopt", abyss_preview_adopt(nothing(), 0, 0));
+        check("abyss_preview_orbit", abyss_preview_orbit(nothing(), 0, 0.0, 0.0, 1.0));
+        check("abyss_preview_light", abyss_preview_light(nothing(), 0, 1));
+        check("abyss_preview_reframe", abyss_preview_reframe(nothing(), 0));
         check("abyss_thumbnail_take", abyss_thumbnail_take(nothing(), 0, none()));
         check(
             "abyss_thumbnail_finished",

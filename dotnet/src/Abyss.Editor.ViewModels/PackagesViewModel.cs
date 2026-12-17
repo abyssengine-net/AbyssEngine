@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using Abyss.Core;
 using Abyss.Tooling;
 
@@ -218,6 +219,7 @@ public sealed class PackagesViewModel
             _picked = value;
             PickedChanges = ChangesOf(value);
             _pickedSignature = SignatureOf(value);
+            PickedReadme = ReadmeOf(value);
             if (value is not null)
             {
                 PickedOnline = null;
@@ -230,6 +232,19 @@ public sealed class PackagesViewModel
     /// the Store shows it; null where none is.
     /// </summary>
     public string? PickedOnline { get; private set; }
+
+    /// <summary>Raised with a page a package's README links to, to open in the browser.</summary>
+    public event Action<Uri>? Browse;
+
+    /// <summary>Opens a page a package's README links to in the browser: a web or mail address, and nothing else.</summary>
+    public void Visit(Uri page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        if (page.Scheme is "http" or "https" or "mailto")
+        {
+            Browse?.Invoke(page);
+        }
+    }
 
     /// <summary>Picks one of My Assets the registry has none of yet: shown, and got, as the Store shows and gets it.</summary>
     public void PickOnline(string id)
@@ -275,6 +290,12 @@ public sealed class PackagesViewModel
 
     /// <summary>The new package's name, as typed; its id where it is left empty.</summary>
     public string NewName { get; set; } = string.Empty;
+
+    /// <summary>The new package's description, one line as typed; none where it is left empty.</summary>
+    public string NewDescription { get; set; } = string.Empty;
+
+    /// <summary>The new package's store category, one of <see cref="StoreCategories"/>'; null for none.</summary>
+    public string? NewCategory { get; set; }
 
     /// <summary>Reads the game's packages and the registry's again.</summary>
     public void Refresh()
@@ -322,6 +343,7 @@ public sealed class PackagesViewModel
 
         PickedChanges = ChangesOf(Picked);
         _pickedSignature = SignatureOf(Picked);
+        PickedReadme = ReadmeOf(Picked);
     }
 
     /// <summary>
@@ -409,6 +431,88 @@ public sealed class PackagesViewModel
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// The picked package's README, with its pictures: the game's copy's, its pictures from its docs folder or, as an
+    /// installed copy has none, from the registry's archive of its version; or the registry's newest's. Null where it
+    /// has none. Read as it is picked, and again with <see cref="Refresh"/>.
+    /// </summary>
+    public ShownReadme? PickedReadme { get; private set; }
+
+    /// <summary>The most bytes of a README the window reads; the store takes far fewer (<see cref="StoreRules.ReadmeMaxBytes"/>).</summary>
+    private const long ReadmeMostBytes = 1_000_000;
+
+    /// <summary>The README of the package <paramref name="id"/>; see <see cref="PickedReadme"/>.</summary>
+    private ShownReadme? ReadmeOf(string? id)
+    {
+        if (id is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            if (_project.Packages.FirstOrDefault(package => package.Manifest.Id == id) is { } package)
+            {
+                if (StoreRules.ReadmeIn(package.Folder) is not { } readme || new FileInfo(readme).Length > ReadmeMostBytes)
+                {
+                    return null;
+                }
+
+                string docs = Path.Combine(package.Folder, PackagePath.Docs);
+                string archive = _registry().ArchiveOf(id, package.Manifest.Version);
+                IReadOnlyDictionary<string, PictureSource> pictures = Directory.Exists(docs) ? PicturesIn(package.Folder)
+                    : File.Exists(archive) ? PicturesInArchive(archive)
+                    : new Dictionary<string, PictureSource>();
+                return new ShownReadme(ReadmeDocument.Read(File.ReadAllText(readme)), pictures);
+            }
+
+            if (_registered.FirstOrDefault(package => package.Id == id) is { } registered && File.Exists(registered.Newest.Archive))
+            {
+                string archive = registered.Newest.Archive;
+                using ZipArchive zip = ZipFile.OpenRead(archive);
+                if (zip.Entries.FirstOrDefault(entry => string.Equals(entry.FullName, StoreRules.ReadmeName, StringComparison.OrdinalIgnoreCase)) is not { Length: <= ReadmeMostBytes } entry)
+                {
+                    return null;
+                }
+
+                using var reader = new StreamReader(entry.Open());
+                return new ShownReadme(ReadmeDocument.Read(reader.ReadToEnd()), PicturesInArchive(archive));
+            }
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Log.Write(LogSeverity.Info, Source, $"{id}'s README is not shown: {unread.Message}");
+        }
+
+        return null;
+    }
+
+    /// <summary>The pictures of a package's docs folder, by their paths in it: each named by when it was written, so one written again is read again.</summary>
+    private static Dictionary<string, PictureSource> PicturesIn(string folder)
+    {
+        Dictionary<string, PictureSource> pictures = new(StringComparer.Ordinal);
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(folder, PackagePath.Docs), "*", SearchOption.AllDirectories))
+        {
+            string path = Path.GetRelativePath(folder, file).Replace('\\', '/');
+            pictures[path] = new PictureSource($"file:{file}:{File.GetLastWriteTimeUtc(file).Ticks}", File: file);
+        }
+
+        return pictures;
+    }
+
+    /// <summary>The pictures of a package's docs folder in its archive, by their paths in it: an archive, once made, never changes.</summary>
+    private static Dictionary<string, PictureSource> PicturesInArchive(string archive)
+    {
+        using ZipArchive zip = ZipFile.OpenRead(archive);
+        Dictionary<string, PictureSource> pictures = new(StringComparer.Ordinal);
+        foreach (ZipArchiveEntry entry in zip.Entries.Where(entry => PackagePath.IsDocs(entry.FullName) && !entry.FullName.EndsWith('/')))
+        {
+            pictures[entry.FullName] = new PictureSource($"zip:{archive}:{entry.FullName}", File: archive, Entry: entry.FullName);
+        }
+
+        return pictures;
     }
 
     /// <summary>What the game's copy of the package <paramref name="id"/> has changed; null where it is not the game's, or keeps no original.</summary>
@@ -564,6 +668,16 @@ public sealed class PackagesViewModel
 
         bool registered = _registered.Any(package => package.Id == manifest.Id && package.Versions.Any(version => version.Version == manifest.Version));
         ExportVersion = registered && PackageVersion.Parse(manifest.Version) is { } current ? current.Next(PackageBump.Patch).ToString() : manifest.Version;
+        try
+        {
+            ExportStoreProblems = _project.Packages.FirstOrDefault(package => package.Manifest.Id == manifest.Id) is { } package
+                ? StoreRules.ProblemsOf(package.Folder, manifest)
+                : [];
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            ExportStoreProblems = [$"Its files could not all be read to check them for the store: {unread.Message}"];
+        }
     }
 
     /// <summary>Sets <see cref="ExportVersion"/> to the picked package's version raised as <paramref name="bump"/> says.</summary>
@@ -583,6 +697,12 @@ public sealed class PackagesViewModel
         : !PackageManifest.IsVersion(ExportVersion) ? "A version is three numbers, major.minor.patch: 1.2.0"
         : _registered.Any(package => package.Id == manifest.Id && package.Versions.Any(version => version.Version == ExportVersion)) ? $"The registry has {manifest.Id} {ExportVersion} already; a version, once made, stays as it was made"
         : null;
+
+    /// <summary>
+    /// What the website's store would refuse of the picked package as Export writes it, a line each, which Export does
+    /// not stop at: it is the registry's. Read from its files by <see cref="BeginExport"/>.
+    /// </summary>
+    public IReadOnlyList<string> ExportStoreProblems { get; private set; } = [];
 
     /// <summary>Writes the picked package into the registry as <see cref="ExportVersion"/>; said in <see cref="Note"/>.</summary>
     public bool Export()
@@ -624,11 +744,13 @@ public sealed class PackagesViewModel
         : NewId.StartsWith(PackageList.EnginePrefix, StringComparison.Ordinal)
             ? $"{PackageList.EnginePrefix} names the engine's own packages, which git may leave out as every build puts them back: name it yours, yourname.{NewId[PackageList.EnginePrefix.Length..]}"
         : Directory.Exists(Path.Combine(_project.Home, GamePackages.FolderName, NewId)) ? $"The game has a folder {GamePackages.FolderName}/{NewId} already"
-        : null;
+        : StoreRules.DescriptionProblemOf(NewDescription.Trim() is { Length: > 0 } description ? description : null)
+            ?? StoreRules.CategoryProblemOf(NewCategory);
 
     /// <summary>
-    /// Makes a package in the game's <c>packages</c>, <see cref="NewId"/>, its manifest at 0.1.0 and
-    /// its three folders empty, and picks it; said in <see cref="Note"/>.
+    /// Makes a package in the game's <c>packages</c>, <see cref="NewId"/>: its manifest at 0.1.0 with its
+    /// description and category, a README.md with its name and description, which the store shows, and its three
+    /// folders empty; and picks it. Said in <see cref="Note"/>.
     /// </summary>
     public bool CreatePackage()
     {
@@ -652,22 +774,37 @@ public sealed class PackagesViewModel
                 Directory.CreateDirectory(Path.Combine(folder, top));
             }
 
-            // Its name as a JSON string, and the engine it is made for: this editor's, to its minor.
-            string name = System.Text.Json.JsonEncodedText.Encode(NewName.Trim().Length > 0 ? NewName.Trim() : id, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping).ToString();
+            // Made for this editor's engine, to its minor.
+            string name = NewName.Trim().Length > 0 ? NewName.Trim() : id;
+            string? description = NewDescription.Trim() is { Length: > 0 } typed ? typed : null;
             string engine = PackageVersion.Parse(EngineVersion.Current) is { } current ? $"^{current.Major}.{current.Minor}" : "^0.1";
-            File.WriteAllText(
-                Path.Combine(folder, PackageManifest.FileName),
-                $$"""
+            using (var manifest = new MemoryStream())
+            {
+                using (var write = new System.Text.Json.Utf8JsonWriter(manifest, new System.Text.Json.JsonWriterOptions { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
                 {
-                  "abyssPackage": {{PackageManifest.CurrentVersion}},
-                  "id": "{{id}}",
-                  "displayName": "{{name}}",
-                  "version": "0.1.0",
-                  "engine": "{{engine}}"
+                    write.WriteStartObject();
+                    write.WriteNumber("abyssPackage", PackageManifest.CurrentVersion);
+                    write.WriteString("id", id);
+                    write.WriteString("displayName", name);
+                    write.WriteString("version", "0.1.0");
+                    if (description is not null)
+                    {
+                        write.WriteString("description", description);
+                    }
+
+                    if (NewCategory is { } category)
+                    {
+                        write.WriteString("category", category);
+                    }
+
+                    write.WriteString("engine", engine);
+                    write.WriteEndObject();
                 }
 
-                """.ReplaceLineEndings("\n"),
-                new System.Text.UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(folder, PackageManifest.FileName), System.Text.Encoding.UTF8.GetString(manifest.ToArray()).ReplaceLineEndings("\n") + "\n", new System.Text.UTF8Encoding(false));
+            }
+
+            File.WriteAllText(Path.Combine(folder, "README.md"), description is null ? $"# {name}\n" : $"# {name}\n\n{description}\n", new System.Text.UTF8Encoding(false));
             PackageList.Note(_project.Home, id, "0.1.0", PackageSource.Project);
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException or FormatException)
@@ -679,6 +816,8 @@ public sealed class PackagesViewModel
         Say($"Made {id} in {GamePackages.FolderName}/{id}", refused: false);
         NewId = string.Empty;
         NewName = string.Empty;
+        NewDescription = string.Empty;
+        NewCategory = null;
         _project.Rescan();
         Picked = id;
         Refresh();

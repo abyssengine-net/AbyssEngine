@@ -831,89 +831,96 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Has the preview's camera draw into paint texture <paramref name="texture"/>: an editor's
-    /// picture of one model, with a camera and a light of its own on a render layer nothing else is
-    /// on, made the first time. See <see cref="AdoptPreview"/>.
+    /// Has the camera of <paramref name="preview"/> draw into paint texture <paramref name="texture"/>:
+    /// an editor's picture of one model, with a camera and a light of its own on a render layer
+    /// nothing else is on, made the first time. See <see cref="AdoptPreview"/>.
     /// </summary>
     /// <remarks>Saying the same size again changes nothing, so a caller can say it at every frame.</remarks>
+    /// <param name="preview">Which preview: the Inspector's, or the Package Manager's.</param>
     /// <param name="texture">The paint texture id to draw into, as <see cref="SetPaintTexture(uint, uint, uint, ReadOnlySpan{byte})"/> names one.</param>
     /// <param name="width">Its width in physical pixels.</param>
     /// <param name="height">Its height in physical pixels.</param>
     /// <param name="scale">Physical pixels to a logical one, as the window it is shown in has it.</param>
     /// <exception cref="AbyssException">Rendering is not enabled, or the size or scale is nothing.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void ShowPreviewIn(uint texture, uint width, uint height, float scale)
+    public void ShowPreviewIn(EditorPreview preview, uint texture, uint width, uint height, float scale)
     {
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_preview_show(_handle, texture, width, height, scale));
+            AbyssFfi.abyss_preview_show(_handle, (uint)preview, texture, width, height, scale));
 
         RefreshVersion();
     }
 
-    /// <summary>Stops the preview's camera drawing, while nothing shows it. Nothing, if it was never shown.</summary>
+    /// <summary>Stops the camera of <paramref name="preview"/> drawing, while nothing shows it. Nothing, if it was never shown.</summary>
+    /// <param name="preview">Which preview: the Inspector's, or the Package Manager's.</param>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void HidePreview()
+    public void HidePreview(EditorPreview preview)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_hide(_handle));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_hide(_handle, (uint)preview));
     }
 
     /// <summary>
-    /// Makes <paramref name="root"/> and everything under it the model the preview shows, or none for zero.
-    /// It becomes the engine's (not listed in the hierarchy, not kept by Play's snapshot, left alone by the
-    /// Game view) and goes on the preview's render layer, so only the preview's camera draws it and the
-    /// Scene view does not pick it. The camera frames it once its meshes are there.
+    /// Makes <paramref name="root"/> and everything under it the model <paramref name="preview"/> shows, or
+    /// none for zero. It becomes the engine's (not listed in the hierarchy, not kept by Play's snapshot,
+    /// left alone by the Game view) and goes on that preview's render layer, so only its camera draws it
+    /// and the Scene view does not pick it. The camera frames it once its meshes are there.
     /// </summary>
+    /// <param name="preview">Which preview: the Inspector's, or the Package Manager's.</param>
     /// <param name="root">The model's root: an instance of its prefab in no scene; zero for none.</param>
     /// <exception cref="AbyssException">The entity is not there.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void AdoptPreview(ulong root)
+    public void AdoptPreview(EditorPreview preview, ulong root)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_adopt(_handle, root));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_adopt(_handle, (uint)preview, root));
         RefreshVersion();
     }
 
     /// <summary>
-    /// Turns the preview's camera round its model: <paramref name="yaw"/> degrees round from in
-    /// front, <paramref name="pitch"/> degrees above it, and <paramref name="zoom"/> times as far as
-    /// it takes to see all of it.
+    /// Turns the camera of <paramref name="preview"/> round its model: <paramref name="yaw"/> degrees
+    /// round from in front, <paramref name="pitch"/> degrees above it, and <paramref name="zoom"/>
+    /// times as far as it takes to see all of it.
     /// </summary>
+    /// <param name="preview">Which preview: the Inspector's, or the Package Manager's.</param>
     /// <param name="yaw">Degrees round, from in front, towards its right.</param>
     /// <param name="pitch">Degrees above it; from -89 to 89.</param>
     /// <param name="zoom">How far, from 0.2 to 5 times as far as it takes to see it all.</param>
     /// <exception cref="AbyssException">A number outside those.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void OrbitPreview(float yaw, float pitch, float zoom)
+    public void OrbitPreview(EditorPreview preview, float yaw, float pitch, float zoom)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_orbit(_handle, yaw, pitch, zoom));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_orbit(_handle, (uint)preview, yaw, pitch, zoom));
     }
 
     /// <summary>
-    /// Switches the preview's light on or off. The preview stands in a studio, a gray room with soft
-    /// lights that a metal reflects; with its light off, the studio alone lights what it shows.
+    /// Switches the light of <paramref name="preview"/> on or off. A preview stands in a studio, a gray
+    /// room with soft lights that a metal reflects; with its light off, the studio alone lights what
+    /// it shows.
     /// </summary>
+    /// <param name="preview">Which preview: the Inspector's, or the Package Manager's.</param>
     /// <param name="on">Whether the light is on, as it starts.</param>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void LightPreview(bool on)
+    public void LightPreview(EditorPreview preview, bool on)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_light(_handle, on ? 1u : 0u));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_light(_handle, (uint)preview, on ? 1u : 0u));
         RefreshVersion();
     }
 
     /// <summary>
-    /// Frames the preview's model afresh, from its meshes' bounds as they are now, as it is framed
-    /// when it is first shown: after it has changed size under the camera, say.
+    /// Frames the model of <paramref name="preview"/> afresh, from its meshes' bounds as they are now,
+    /// as it is framed when it is first shown: after it has changed size under the camera, say.
     /// </summary>
+    /// <param name="preview">Which preview: the Inspector's, or the Package Manager's.</param>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void ReframePreview()
+    public void ReframePreview(EditorPreview preview)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_reframe(_handle));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_reframe(_handle, (uint)preview));
         RefreshVersion();
     }
 

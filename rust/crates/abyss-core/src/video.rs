@@ -12,6 +12,11 @@
 //! [`mp4`] reads a file's tracks itself, so they are the same on every platform and known before
 //! anything is decoded.
 //!
+//! # The editor's own videos
+//!
+//! The editor plays a video file of anywhere into a picture its panels show, as the Package
+//! Manager plays a store page's, decoded and drawn as a player's video is; see `preview`.
+//!
 //! # Decoding
 //!
 //! Each platform's own decoders, never one the engine ships: Media Foundation on Windows (`mf`),
@@ -60,6 +65,8 @@ mod none;
 mod picture;
 #[cfg(feature = "video")]
 mod player;
+#[cfg(all(feature = "video", feature = "editor"))]
+mod preview;
 #[cfg(all(feature = "video", feature = "audio"))]
 mod sound;
 #[cfg(all(test, any(windows, target_os = "macos"), feature = "editor"))]
@@ -91,6 +98,8 @@ use mf::Decoder;
 use none::Decoder;
 #[cfg(feature = "video")]
 pub use player::{VideoFile, VideoFiles, VideoState, Videos};
+#[cfg(all(feature = "video", feature = "editor"))]
+pub use preview::{PreviewControl, PreviewOpened, PreviewStatus, VideoPreviews};
 #[cfg(all(feature = "video", feature = "audio"))]
 pub(crate) use sound::{VideoControl, VideoSoundCell, VideoSoundData};
 #[cfg(all(target_arch = "wasm32", feature = "video"))]
@@ -178,6 +187,8 @@ pub(crate) fn install(app: &mut App) {
     app.register_type::<VideoPlayer>();
     #[cfg(feature = "video")]
     player::install(app);
+    #[cfg(all(feature = "video", feature = "editor"))]
+    preview::install(app);
 }
 
 /// Gives a world with a renderer what draws a video's picture into its render texture.

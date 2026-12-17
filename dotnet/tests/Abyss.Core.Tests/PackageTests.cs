@@ -72,7 +72,7 @@ public sealed class PackageTests : IDisposable
                 { "name": "Box2D", "version": "3.1.1", "license": "MIT", "url": "https://box2d.org", "licenseFile": "native/LICENSE-Box2D.txt" },
                 { "name": "zlib", "version": "1.3.1", "license": "Zlib" }
               ],
-              "category": "Physics",
+              "category": "tools/physics",
               "keywords": ["physics", "3d", 7],
               "platforms": ["android", "ios", "android"],
               "exclusive": "physics-engine",
@@ -90,7 +90,7 @@ public sealed class PackageTests : IDisposable
         Assert.Equal("2.0.0-beta.1+build.7", manifest.NuGet["Acme.Native"]);
         Assert.Equal([new PackageNativeSource("Box2D", "3.1.1", "MIT", "https://box2d.org", "native/LICENSE-Box2D.txt"), new PackageNativeSource("zlib", "1.3.1", "Zlib", null, null)], manifest.Native);
         // An icon it names is left unread: a package's icon is the store's, uploaded apart from any version.
-        Assert.Equal(("Physics", "https://acme.example/physics"), (manifest.Category, manifest.Documentation));
+        Assert.Equal(("tools/physics", "https://acme.example/physics"), (manifest.Category, manifest.Documentation));
         Assert.Equal(["physics", "3d"], manifest.Keywords);
         Assert.Equal("Acme.Physics3D", manifest.Namespace);
         Assert.Equal(["android", "ios"], manifest.Platforms);

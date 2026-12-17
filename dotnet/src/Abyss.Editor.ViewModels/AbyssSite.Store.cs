@@ -36,7 +36,7 @@ public sealed partial class AbyssSite
             root.GetProperty("totalCount").GetInt32()));
     }
 
-    /// <summary>One of the store's packages, with the versions it lists and what its newest needs.</summary>
+    /// <summary>One of the store's packages, with the versions it lists, what its newest needs, its README and its gallery.</summary>
     /// <exception cref="SiteException">The website refused it - none of that id is to be seen - or could not be reached.</exception>
     public async Task<StoreItem> PackageAsync(string id, string? token, CancellationToken cancellationToken)
     {
@@ -51,7 +51,7 @@ public sealed partial class AbyssSite
                 .Select(version => Text(version, "version"))
                 .OrderByDescending(version => PackageVersionOf(version))];
             PackageNeedOnline[] needs = [.. root.GetProperty("dependencies").EnumerateArray().Select(need => new PackageNeedOnline(Text(need, "id"), Text(need, "range")))];
-            return item with { Versions = versions, Needs = needs };
+            return item with { Versions = versions, Needs = needs, Readme = ReadmeOf(item.Id, root), Gallery = GalleryOf(root) };
         });
     }
 
@@ -209,6 +209,145 @@ public sealed partial class AbyssSite
         }
     }
 
+    /// <summary>
+    /// Downloads a file of a store page - a README's picture, or a gallery's picture, video, model or sound - to
+    /// <paramref name="file"/>, from the address the website signed: straight from where the files are kept. One larger
+    /// than <paramref name="most"/> bytes, the store's limit for its kind, is refused, and nothing is left of it.
+    /// </summary>
+    /// <exception cref="SiteException">It could not be downloaded, or is larger than it can be.</exception>
+    public async Task MediaAsync(Uri url, string file, long most, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        ArgumentException.ThrowIfNullOrEmpty(file);
+        // Written beside it first, so a download cut short never stands as the file.
+        string part = file + ".part";
+        string named = Uri.UnescapeDataString(url.Segments[^1]);
+        try
+        {
+            using HttpResponseMessage response = await Downloads.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new SiteException($"{named} could not be downloaded: {(int)response.StatusCode} {response.ReasonPhrase}.");
+            }
+
+            if (response.Content.Headers.ContentLength > most)
+            {
+                throw new SiteException($"{named} is larger than the store keeps.");
+            }
+
+            await using (Stream from = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
+            await using (var to = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                byte[] buffer = new byte[81920];
+                long written = 0;
+                int read;
+                while ((read = await from.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+                {
+                    written += read;
+                    if (written > most)
+                    {
+                        throw new SiteException($"{named} is larger than the store keeps.");
+                    }
+
+                    await to.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            File.Move(part, file, overwrite: true);
+        }
+        catch (Exception lost) when (lost is HttpRequestException or IOException or SiteException)
+        {
+            File.Delete(part);
+            throw lost as SiteException ?? new SiteException($"{named} could not be downloaded: {lost.Message}", lost);
+        }
+    }
+
+    /// <summary>A package's README as its details have it, each picture named by the version it is of; null for none.</summary>
+    private static ShownReadme? ReadmeOf(string id, JsonElement root)
+    {
+        if (!root.TryGetProperty("readme", out JsonElement readme) || readme.ValueKind != JsonValueKind.Object || Optional(readme, "text") is not { } text)
+        {
+            return null;
+        }
+
+        string version = Optional(readme, "version") ?? string.Empty;
+        Dictionary<string, PictureSource> pictures = new(StringComparer.Ordinal);
+        if (readme.TryGetProperty("pictures", out JsonElement each) && each.ValueKind == JsonValueKind.Object)
+        {
+            foreach (JsonProperty picture in each.EnumerateObject())
+            {
+                if (picture.Value.ValueKind == JsonValueKind.String && Uri.TryCreate(picture.Value.GetString(), UriKind.Absolute, out Uri? url))
+                {
+                    // A version, once published, never changes: its pictures are named by it.
+                    pictures[picture.Name] = new PictureSource($"{id}@{version}/{picture.Name}", Url: url);
+                }
+            }
+        }
+
+        return new ShownReadme(ReadmeDocument.Read(text), pictures);
+    }
+
+    /// <summary>A store page's gallery as its details have it, its entries in their order; empty for none.</summary>
+    private static StoreGalleryEntry[] GalleryOf(JsonElement root)
+    {
+        if (!root.TryGetProperty("media", out JsonElement media) || media.ValueKind != JsonValueKind.Object
+            || !media.TryGetProperty("gallery", out JsonElement gallery) || gallery.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        List<StoreGalleryEntry> entries = [];
+        foreach (JsonElement entry in gallery.EnumerateArray())
+        {
+            if (Optional(entry, "kind") == "Sounds")
+            {
+                StoreMedia[] sounds = entry.TryGetProperty("sounds", out JsonElement list) && list.ValueKind == JsonValueKind.Array
+                    ? [.. list.EnumerateArray().Select(MediaOf).OfType<StoreMedia>()]
+                    : [];
+                if (sounds.Length > 0)
+                {
+                    entries.Add(new StoreGalleryEntry(null, sounds));
+                }
+            }
+            else if (entry.TryGetProperty("media", out JsonElement one) && MediaOf(one) is { Kind: not StoreMediaKind.Sound } shown)
+            {
+                entries.Add(new StoreGalleryEntry(shown, []));
+            }
+        }
+
+        return [.. entries];
+    }
+
+    /// <summary>A piece of a gallery; null for one of a kind this editor does not know, or with no file to show.</summary>
+    private static StoreMedia? MediaOf(JsonElement media)
+    {
+        if (media.ValueKind != JsonValueKind.Object
+            || Optional(media, "id") is not { } id
+            || !Enum.TryParse(Optional(media, "kind"), out StoreMediaKind kind) || !Enum.IsDefined(kind)
+            || !Uri.TryCreate(Optional(media, "url"), UriKind.Absolute, out Uri? url))
+        {
+            return null;
+        }
+
+        static int? Whole(JsonElement media, string name) =>
+            media.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int whole) ? whole : null;
+
+        byte[] waveform = media.TryGetProperty("waveform", out JsonElement peaks) && peaks.ValueKind == JsonValueKind.Array
+            ? [.. peaks.EnumerateArray().Where(peak => peak.ValueKind == JsonValueKind.Number).Select(peak => (byte)Math.Clamp(peak.GetInt32(), 0, 255))]
+            : [];
+        return new StoreMedia(
+            id,
+            kind,
+            url,
+            Uri.TryCreate(Optional(media, "poster"), UriKind.Absolute, out Uri? poster) ? poster : null,
+            Optional(media, "caption"),
+            Whole(media, "width"),
+            Whole(media, "height"),
+            media.TryGetProperty("duration", out JsonElement duration) && duration.ValueKind == JsonValueKind.Number ? duration.GetDouble() : null,
+            waveform,
+            media.TryGetProperty("size", out JsonElement size) && size.ValueKind == JsonValueKind.Number ? size.GetInt64() : 0);
+    }
+
     /// <summary>A request to the website, signed in with <paramref name="token"/> where there is one.</summary>
     private static HttpRequestMessage Asking(HttpMethod method, string path, string? token)
     {
@@ -280,6 +419,8 @@ public sealed record StoreListing(IReadOnlyList<StoreItem> Items, int Page, int 
 /// <param name="Blocked">Whether downloads are blocked, for malware, abuse or a legal reason.</param>
 /// <param name="Versions">Its listed versions, newest first; only read for a single package.</param>
 /// <param name="Needs">The newest version's dependencies; only read for a single package.</param>
+/// <param name="Readme">The newest version's README; only read for a single package, null for none.</param>
+/// <param name="Gallery">Its store page's gallery; only read for a single package.</param>
 public sealed record StoreItem(
     string Id,
     string Name,
@@ -294,7 +435,9 @@ public sealed record StoreItem(
     long Downloads,
     bool Blocked,
     IReadOnlyList<string> Versions,
-    IReadOnlyList<PackageNeedOnline> Needs);
+    IReadOnlyList<PackageNeedOnline> Needs,
+    ShownReadme? Readme = null,
+    IReadOnlyList<StoreGalleryEntry>? Gallery = null);
 
 /// <summary>A package a store's package needs, by the versions that will do.</summary>
 public sealed record PackageNeedOnline(string Id, string Range);

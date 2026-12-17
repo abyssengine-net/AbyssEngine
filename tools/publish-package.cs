@@ -8,13 +8,13 @@
 //
 // The package is packed as the editor's Export packs it (Abyss.Tooling's PackageFiles and PackageArchive,
 // written again here so nothing of the engine is built for it): its manifest and notes, and every file
-// of its assets, shaders, scripts, rust, native, web, android and ios folders but those whose names
-// start with a dot, each listed with its SHA-256 in package.files.json; the registry checks every one
-// as it takes it. A package that declares native libraries is published only with them built for every
-// runtime the engine runs on. Its version goes up as a draft and is published; the first time, the
-// package is then made Public, which waits for the malware scanner, and later versions of a Public
-// package wait for it before they are published. A version the registry has published already is left
-// as it is.
+// of its assets, shaders, scripts, rust, native, web, android and ios folders and of the docs its README
+// shows but those whose names start with a dot, each listed with its SHA-256 in package.files.json; the
+// registry checks every one as it takes it. A package that declares native libraries is published only
+// with them built for every runtime the engine runs on. Its version goes up as a draft and is published;
+// the first time, the package is then made Public, which waits for the malware scanner, and later
+// versions of a Public package wait for it before they are published. A version the registry has
+// published already is left as it is.
 
 using System.IO.Compression;
 using System.Net;
@@ -26,6 +26,7 @@ using System.Text.Json;
 
 string[] runtimes = ["win-x64", "linux-x64", "osx-arm64"];
 string[] folders = ["assets", "shaders", "scripts", "rust", "native", "web", "android", "ios"];
+string docs = "docs";
 string[] notes = ["README", "CHANGELOG", "LICENSE", "LICENCE"];
 
 if (args.Length != 1)
@@ -147,7 +148,7 @@ if (!isPublic)
     Console.WriteLine("Public.");
 }
 
-Console.WriteLine($"{id} {version} is on the registry: {registry}/packages/{id}");
+Console.WriteLine($"{id} {version} is on the registry: {registry}/store/packages/{id}");
 return 0;
 
 // Writes the package as an archive, as PackageArchive.Write does; how many files it carries.
@@ -163,7 +164,7 @@ int Pack(string from, string to)
         }
     }
 
-    foreach (string top in folders.Where(top => Directory.Exists(Path.Combine(from, top))))
+    foreach (string top in folders.Append(docs).Where(top => Directory.Exists(Path.Combine(from, top))))
     {
         Walk(Path.Combine(from, top), top);
     }

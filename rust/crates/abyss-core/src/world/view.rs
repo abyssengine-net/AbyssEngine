@@ -193,7 +193,7 @@ impl AbyssWorld {
         Ok(crate::record::next_finished(self.try_bevy_world()?))
     }
 
-    /// Has the preview's camera draw into paint texture `texture`, `width` by `height` pixels at
+    /// Has `stage`'s camera draw into paint texture `texture`, `width` by `height` pixels at
     /// `scale` physical pixels to a logical one, for an editor to show a model in; see
     /// [`crate::preview`]. Asking again at the same size changes nothing.
     ///
@@ -203,6 +203,7 @@ impl AbyssWorld {
     #[cfg(feature = "editor")]
     pub fn show_preview_in(
         &mut self,
+        stage: crate::preview::Stage,
         texture: u32,
         width: u32,
         height: u32,
@@ -214,64 +215,71 @@ impl AbyssWorld {
 
         let result = self.with_paint(|world, paint| {
             let image = crate::paint::set_view_texture(world, paint, texture, width, height)?;
-            crate::preview::show_in(world, image, scale)
+            crate::preview::show_in(world, stage, image, scale)
         });
 
         self.invalidate();
         result
     }
 
-    /// Stops the preview's camera drawing; see [`crate::preview::hide`].
+    /// Stops `stage`'s camera drawing; see [`crate::preview::hide`].
     ///
     /// # Errors
     ///
     /// [`AbyssError::Poisoned`] for a world a panic left.
     #[cfg(feature = "editor")]
-    pub fn hide_preview(&mut self) -> AbyssResult<()> {
-        crate::preview::hide(self.try_bevy_world_mut()?);
+    pub fn hide_preview(&mut self, stage: crate::preview::Stage) -> AbyssResult<()> {
+        crate::preview::hide(self.try_bevy_world_mut()?, stage);
         Ok(())
     }
 
-    /// Makes the entity `root`, and what is under it, the model the preview shows, or none for
-    /// `0`; see [`crate::preview::adopt`].
+    /// Makes the entity `root`, and what is under it, the model `stage` shows, or none for `0`;
+    /// see [`crate::preview::adopt`].
     ///
     /// # Errors
     ///
     /// [`AbyssError::MalformedEntityId`] or [`AbyssError::EntityNotFound`] for a root that is not
     /// there.
     #[cfg(feature = "editor")]
-    pub fn adopt_preview(&mut self, root: u64) -> AbyssResult<()> {
+    pub fn adopt_preview(&mut self, stage: crate::preview::Stage, root: u64) -> AbyssResult<()> {
         let root = match root {
             0 => None,
             bits => Some(entity_of(bits)?),
         };
-        crate::preview::adopt(self.try_bevy_world_mut()?, root)?;
+        crate::preview::adopt(self.try_bevy_world_mut()?, stage, root)?;
         // Marking it puts every entity of it in another table.
         self.invalidate();
         Ok(())
     }
 
-    /// Turns the preview's camera round its model; see [`crate::preview::Orbit`].
+    /// Turns `stage`'s camera round its model; see [`crate::preview::Orbit`].
     ///
     /// # Errors
     ///
     /// As [`crate::preview::Orbit::checked`].
     #[cfg(feature = "editor")]
-    pub fn orbit_preview(&mut self, yaw: f32, pitch: f32, zoom: f32) -> AbyssResult<()> {
+    pub fn orbit_preview(
+        &mut self,
+        stage: crate::preview::Stage,
+        yaw: f32,
+        pitch: f32,
+        zoom: f32,
+    ) -> AbyssResult<()> {
         crate::preview::orbit(
             self.try_bevy_world_mut()?,
+            stage,
             crate::preview::Orbit { yaw, pitch, zoom },
         )
     }
 
-    /// Switches the preview's light on or off; see [`crate::preview::light`].
+    /// Switches `stage`'s light on or off; see [`crate::preview::light`].
     ///
     /// # Errors
     ///
     /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut), for a world no longer reachable.
     #[cfg(feature = "editor")]
-    pub fn light_preview(&mut self, on: bool) -> AbyssResult<()> {
-        crate::preview::light(self.try_bevy_world_mut()?, on);
+    pub fn light_preview(&mut self, stage: crate::preview::Stage, on: bool) -> AbyssResult<()> {
+        crate::preview::light(self.try_bevy_world_mut()?, stage, on);
         Ok(())
     }
 
@@ -306,14 +314,14 @@ impl AbyssWorld {
         Ok(crate::thumbnail::take_finished(self.try_bevy_world_mut()?))
     }
 
-    /// Frames the preview's model afresh; see [`crate::preview::reframe`].
+    /// Frames `stage`'s model afresh; see [`crate::preview::reframe`].
     ///
     /// # Errors
     ///
     /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut), for a world no longer reachable.
     #[cfg(feature = "editor")]
-    pub fn reframe_preview(&mut self) -> AbyssResult<()> {
-        crate::preview::reframe(self.try_bevy_world_mut()?);
+    pub fn reframe_preview(&mut self, stage: crate::preview::Stage) -> AbyssResult<()> {
+        crate::preview::reframe(self.try_bevy_world_mut()?, stage);
         Ok(())
     }
 

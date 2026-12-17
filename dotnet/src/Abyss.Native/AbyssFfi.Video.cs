@@ -49,6 +49,33 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_video_status(nint world, ulong entity, void* outStatus);
 
+    /// <summary><see cref="abyss_video_preview_control"/>: plays on from where it is held; one at its end from its start.</summary>
+    public const uint VideoPreviewPlay = 0;
+
+    /// <summary><see cref="abyss_video_preview_control"/>: holds it where it is.</summary>
+    public const uint VideoPreviewPause = 1;
+
+    /// <summary><see cref="abyss_video_preview_control"/>: goes to <c>seconds</c> from its start.</summary>
+    public const uint VideoPreviewSeek = 2;
+
+    /// <summary><see cref="abyss_video_preview_control"/>: stops it, its last picture still shown.</summary>
+    public const uint VideoPreviewClose = 3;
+
+    /// <summary>Plays the video in a file anywhere in the paint texture <c>id</c>, for the editor alone, and writes what it holds: 32 bytes, laid out as <c>AbyssVideoStatus</c>.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_video_preview_open(nint world, uint id, string path, void* outStatus);
+
+    /// <summary>Asks the editor's video in the paint texture <c>id</c> to play, be held, go to <c>seconds</c> or stop, as <c>control</c> says (<see cref="VideoPreviewPlay"/> and on).</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_video_preview_control(nint world, uint id, uint control, double seconds);
+
+    /// <summary>Writes where the editor's video in the paint texture <c>id</c> is: 32 bytes, laid out as <c>AbyssVideoStatus</c>; fails saying why, for one that could not be played on.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_video_preview_status(nint world, uint id, void* outStatus);
+
     /// <summary>
     /// Writes one sound track of the video of the Video Player on <c>entity</c>: 20 bytes, laid out as <c>AbyssVideoTrack</c>, and whether its video is
     /// found yet. A track of the video <c>videoLow</c> and <c>videoHigh</c> name, where they are not both zero: refused on a player that names another.

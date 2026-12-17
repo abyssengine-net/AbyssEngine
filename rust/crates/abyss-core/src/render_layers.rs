@@ -56,6 +56,10 @@ pub const SCENE_LIGHT: usize = 9;
 /// `crate::thumbnail`.
 pub const THUMBNAIL: usize = 10;
 
+/// The Package Manager's preview of a store package's model: its camera, its light and what it
+/// shows, apart from the Inspector's; see `crate::preview`.
+pub const PACKAGE_PREVIEW: usize = 11;
+
 /// The first torn-off window's interface; each window takes the lowest free layer from here up to
 /// [`FIRST_PROJECT`].
 pub const FIRST_WINDOW: usize = 16;
@@ -64,8 +68,18 @@ pub const FIRST_WINDOW: usize = 16;
 pub const FIRST_PROJECT: usize = 64;
 
 /// Every one of the engine's own layers, below the windows'.
-pub const ENGINE: [usize; 9] =
-    [PAINT, PREVIEW, SCENE_GRID, CANVAS, PANEL, PREPARE, PIXEL, SCENE_LIGHT, THUMBNAIL];
+pub const ENGINE: [usize; 10] = [
+    PAINT,
+    PREVIEW,
+    SCENE_GRID,
+    CANVAS,
+    PANEL,
+    PREPARE,
+    PIXEL,
+    SCENE_LIGHT,
+    THUMBNAIL,
+    PACKAGE_PREVIEW,
+];
 
 const _: () = {
     let mut at = 0;

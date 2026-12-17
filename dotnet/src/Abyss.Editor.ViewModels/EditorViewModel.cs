@@ -453,7 +453,7 @@ public sealed class EditorViewModel
             }
         };
         SpriteEditor.Applied += _ => Project.SlicesChanged();
-        var stage = new PreviewStage(engine);
+        var stage = new PreviewStage(engine, EditorPreview.Inspector);
         Preview = new ModelPreview(engine, Models, () => Project.Database) { Stage = stage };
         MaterialPreview = new MaterialPreview(engine, stage, () => Preferences, () => Project.Database, Project.ShaderKindOf);
 
@@ -494,6 +494,9 @@ public sealed class EditorViewModel
         Addressables = new AddressablesViewModel(() => Project.Database, () => Project.Home);
         Packages = new PackagesViewModel(() => new PackageRegistry(Preferences.Registry), Project, () => Account) { Profiles = () => BuildSettings.Profiles };
         Packages.Preferences = () => Preferences;
+        StoreSounds = new StoreSounds(engine, () => Packages.Store.MediaFiles);
+        StoreVideo = new StoreVideo(engine, () => Packages.Store.MediaFiles);
+        StoreModel = new StoreModel(engine, () => Packages.Store.MediaFiles);
         ProjectSettings = new ProjectSettingsViewModel(Project)
         {
             Declared = () => SettingsPages.Pages.Select(page => new DeclaredPage(page.Type.File, page.Title, page.Type.Parent, page.FieldNames)),
@@ -650,6 +653,15 @@ public sealed class EditorViewModel
 
     /// <summary>The sound clip a clip's inspector lets be heard; see <see cref="SoundPreview"/>.</summary>
     public SoundPreview Sounds { get; }
+
+    /// <summary>The sounds of the store page the Package Manager shows, played as its gallery's playlist; see <see cref="StoreSounds"/>.</summary>
+    public StoreSounds StoreSounds { get; }
+
+    /// <summary>The video of the store page the Package Manager shows, played on its gallery's stage; see <see cref="StoreVideo"/>.</summary>
+    public StoreVideo StoreVideo { get; }
+
+    /// <summary>The model of the store page the Package Manager shows, turned on its gallery's stage; see <see cref="StoreModel"/>.</summary>
+    public StoreModel StoreModel { get; }
 
     /// <summary>The particles the Scene panel plays of what is picked while the game is edited; see <see cref="ParticlePreview"/>.</summary>
     public ParticlePreview Particles { get; }
