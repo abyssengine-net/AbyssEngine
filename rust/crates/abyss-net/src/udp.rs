@@ -195,6 +195,9 @@ pub struct UdpServer {
     buffer: Vec<u8>,
     held: Held,
     outlets: Outlets,
+    /// Whether the system picked its socket's port and nothing has crossed it yet: a socket that may
+    /// still be swapped for another the system picks, as no player has seen it.
+    fresh: bool,
 }
 
 /// Where a server's datagrams go out: its UDP socket, its WebSockets, its relay.
@@ -260,20 +263,36 @@ impl UdpServer {
                 websockets: None,
                 relay: None,
             },
+            fresh: address.port() == 0,
         })
     }
 
-    /// Listens for WebSockets too, on the TCP port of the UDP socket's number, or one the system
-    /// picks where that is taken: where a browser's players join, a page having no UDP. Where it
-    /// listens.
+    /// Listens for WebSockets too, on the TCP port of the UDP socket's number: where a browser's
+    /// players join, a page having no UDP. A port the system picked is picked again until the TCP
+    /// port of its number is free too, so a browser's players find the game where its other players
+    /// do; a port named whose TCP port is taken, or one no pick freed, listens on a TCP port the
+    /// system picks. Where it listens.
     ///
     /// # Errors
     ///
-    /// The system's, where it gives no TCP port at all.
+    /// The system's, where it gives no TCP port at all, or no UDP socket for another pick.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn listen_websockets(&mut self) -> io::Result<SocketAddr> {
+        // Enough that ports taken by chance, as by other programs' connections, never outlast them.
+        const PICKS: usize = 16;
         let mut address = self.outlets.socket.local_addr()?;
-        let websockets = WebSockets::bind(address).or_else(|_| {
+        let mut websockets = WebSockets::bind(address);
+        for _ in 1..PICKS {
+            if websockets.is_ok() || !self.fresh {
+                break;
+            }
+            let socket = UdpSocket::bind(SocketAddr::new(address.ip(), 0))?;
+            socket.set_nonblocking(true)?;
+            address = socket.local_addr()?;
+            self.outlets.socket = socket;
+            websockets = WebSockets::bind(address);
+        }
+        let websockets = websockets.or_else(|_| {
             address.set_port(0);
             WebSockets::bind(address)
         })?;
@@ -302,6 +321,7 @@ impl UdpServer {
 
     /// Tells its relay it leaves, ending its game there; nothing where it hosts through none.
     pub fn leave_relay(&mut self) {
+        self.fresh = false;
         let Outlets { socket, refusals, relay, .. } = &mut self.outlets;
         if let Some((at, hosting)) = relay.take()
             && let Some(bye) = hosting.bye()
@@ -313,6 +333,7 @@ impl UdpServer {
     /// Makes its sending `conditions`: a worse network, or with the default, the network as it is,
     /// what is held sent at once.
     pub fn simulate(&mut self, conditions: Conditions) {
+        self.fresh = false;
         let outlets = &mut self.outlets;
         self.held.make(conditions, |to, datagram| outlets.send(to, datagram));
         outlets.flush();
@@ -339,6 +360,7 @@ impl UdpServer {
     ///
     /// The system's, where the socket can no longer be read.
     pub fn read(&mut self, now: Duration) -> io::Result<()> {
+        self.fresh = false;
         self.server.advance(now);
         let Self { server, buffer, outlets, .. } = self;
         #[cfg(not(target_arch = "wasm32"))]
@@ -367,6 +389,7 @@ impl UdpServer {
     /// asked: what a frame does last. A datagram the system will not send is said in the log and
     /// dropped, as a lost one.
     pub fn write(&mut self, now: Duration) {
+        self.fresh = false;
         self.server.update(now);
         let Self { server, held, outlets, .. } = self;
         if let Some((relay, hosting)) = &mut outlets.relay
@@ -647,5 +670,36 @@ mod tests {
         pump(&mut server, &mut client);
         pump(&mut server, &mut client);
         assert_eq!(server.server().client_count(), 0);
+    }
+
+    /// A port the system picked whose TCP port of the same number is taken is picked again, so its
+    /// WebSockets listen on its number; a port named, or one datagrams have crossed, keeps its
+    /// number, its WebSockets listening on another.
+    #[test]
+    fn websockets_listen_on_the_number_of_a_picked_port() {
+        let server = || Server::new(LinkSetup::default(), 4, None, &[1; 32], Duration::ZERO);
+
+        let mut picked = UdpServer::bind((Ipv4Addr::LOCALHOST, 0).into(), server()).unwrap();
+        let first = picked.local_addr().unwrap();
+        // Taken here, or already by another socket of this machine's, as happens by chance.
+        let taken = std::net::TcpListener::bind(first).ok();
+        let listening = picked.listen_websockets().unwrap();
+        let now = picked.local_addr().unwrap();
+        assert_ne!(now, first, "picked again");
+        assert_eq!(listening.port(), now.port());
+
+        // The socket it gave up is closed, so the number can be named.
+        let mut named = UdpServer::bind(first, server()).unwrap();
+        let elsewhere = named.listen_websockets().unwrap();
+        assert_eq!(named.local_addr().unwrap(), first);
+        assert_ne!(elsewhere.port(), first.port());
+
+        let mut used = UdpServer::bind((Ipv4Addr::LOCALHOST, 0).into(), server()).unwrap();
+        used.pump(Duration::ZERO).unwrap();
+        let kept = used.local_addr().unwrap();
+        let _also_taken = std::net::TcpListener::bind(kept).ok();
+        assert_ne!(used.listen_websockets().unwrap().port(), kept.port());
+        assert_eq!(used.local_addr().unwrap(), kept);
+        drop(taken);
     }
 }
