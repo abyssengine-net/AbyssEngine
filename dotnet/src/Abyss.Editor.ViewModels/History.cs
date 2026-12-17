@@ -543,6 +543,12 @@ public sealed class History
                 return edit;
             }
 
+            // A list's count, which the move kept, as it carried every item.
+            if (edit.Offset == ComponentSnapshot.ListCountOffset)
+            {
+                return move.Lists ? edit with { Component = move.To } : null;
+            }
+
             return move.Find(edit.Offset) is { } found
                 ? edit with { Component = move.To, Offset = found.Offset, Kind = found.Kind }
                 : null;

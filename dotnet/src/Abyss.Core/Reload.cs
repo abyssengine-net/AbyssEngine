@@ -31,7 +31,11 @@ public sealed record MissingField(string Name, int Count)
 /// </remarks>
 public sealed class ComponentMove
 {
+    /// <summary>Offsets into one item, for two lists; into the whole value otherwise.</summary>
     private readonly Dictionary<int, (int Offset, FieldKind Kind)> _offsets;
+
+    /// <summary>How big an item of each is, in bytes, when both are lists; null otherwise.</summary>
+    private readonly (int From, int To)? _items;
 
     internal ComponentMove(
         ComponentId from,
@@ -42,7 +46,8 @@ public sealed class ComponentMove
         Dictionary<int, (int Offset, FieldKind Kind)> offsets,
         IReadOnlyList<string> dropped,
         IReadOnlyList<string> converted,
-        IReadOnlyList<(string Was, string Now)> renamed)
+        IReadOnlyList<(string Was, string Now)> renamed,
+        (int From, int To)? items)
     {
         From = from;
         To = to;
@@ -53,6 +58,7 @@ public sealed class ComponentMove
         Dropped = dropped;
         Converted = converted;
         Renamed = renamed;
+        _items = items;
     }
 
     /// <summary>The component the values were on.</summary>
@@ -85,10 +91,30 @@ public sealed class ComponentMove
     /// </summary>
     public IReadOnlyList<(string Was, string Now)> Renamed { get; }
 
+    /// <summary>Whether both are lists, every item of which the move carried, in order.</summary>
+    public bool Lists => _items is not null;
+
     /// <summary>Where the value at an offset in the first component went in the second, and what kind it is there.</summary>
+    /// <remarks>
+    /// Between two lists an offset is into the items, as <see cref="World.WriteList"/> takes it, and
+    /// finds the same field of the same item.
+    /// </remarks>
     /// <returns>Null for an offset no value moved from: a field that was dropped, or no field's start.</returns>
-    public (int Offset, FieldKind Kind)? Find(int offset) =>
-        _offsets.TryGetValue(offset, out (int Offset, FieldKind Kind) found) ? found : null;
+    public (int Offset, FieldKind Kind)? Find(int offset)
+    {
+        if (_items is not (int from, int to))
+        {
+            return _offsets.TryGetValue(offset, out (int Offset, FieldKind Kind) found) ? found : null;
+        }
+
+        // No item has no size: a list's registration refuses one.
+        if (offset < 0 || !_offsets.TryGetValue(offset % from, out (int Offset, FieldKind Kind) inItem))
+        {
+            return null;
+        }
+
+        return ((offset / from * to) + inItem.Offset, inItem.Kind);
+    }
 }
 
 // Reloading a game's scripts. A C# component has no Rust type, so registering it again (loading a
@@ -134,6 +160,7 @@ public sealed unsafe partial class World
         string? renamed = RenamesBetween(from, to);
         string fromName = NameOf(from);
         string toName = NameOf(to);
+        (int, int)? items = (ListLayoutOf(from), ListLayoutOf(to)) is (ListLayout was, ListLayout now) ? (was.ItemSize, now.ItemSize) : null;
 
         string mapping = CallForText(
             (output, capacity, written) =>
@@ -167,7 +194,8 @@ public sealed unsafe partial class World
             offsets,
             Names(root.GetProperty("dropped")),
             Names(root.GetProperty("converted")),
-            [.. root.GetProperty("renamed").EnumerateArray().Select(pair => (pair[0].GetString() ?? string.Empty, pair[1].GetString() ?? string.Empty))]);
+            [.. root.GetProperty("renamed").EnumerateArray().Select(pair => (pair[0].GetString() ?? string.Empty, pair[1].GetString() ?? string.Empty))],
+            items);
 
         static string[] Names(JsonElement names) => [.. names.EnumerateArray().Select(name => name.GetString() ?? string.Empty)];
     }

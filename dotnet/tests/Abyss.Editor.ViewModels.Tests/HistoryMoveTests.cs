@@ -173,6 +173,38 @@ public sealed class HistoryMoveTests
         Assert.Same(fence, Assert.Single(replayed));
     }
 
+    /// <summary>
+    /// An edit of a list's item is moved to the same field of the same item, past the first too,
+    /// and an edit of its count to the list it is now.
+    /// </summary>
+    [Fact]
+    public void AnEditOfAListIsMovedItemByItem()
+    {
+        using World world = World.Create();
+        ComponentId before = world.RegisterList<Before>(
+            [new("Height", 0, FieldKind.F32, 1), new("Speed", 4, FieldKind.F32, 1), new("Phase", 8, FieldKind.F32, 1)], [], "Bobs", default).Id;
+        ComponentId after = world.RegisterList<After>(
+            [new("Speed", 0, FieldKind.I32, 1), new("Height", 4, FieldKind.F32, 1), new("Bobs", 8, FieldKind.U64, 1)], [], "Bobs", default).Id;
+        ComponentMove move = world.MoveComponent(before, after);
+
+        const int Count = ComponentSnapshot.ListCountOffset;
+        var history = new History();
+        history.Record(new FieldChange(new FieldEdit(Entity, before, Count, FieldKind.I32, 2), new FieldEdit(Entity, before, Count, FieldKind.I32, 3), "Items.Count"));
+        history.Record(Edit(before, 2 * Marshal.SizeOf<Before>(), 1, 2, "Items[2].Height"));
+
+        Assert.Equal(0, history.Move([move], []));
+
+        List<Change> replayed = [];
+        history.Replay += (change, _) => replayed.Add(change);
+        history.Undo.Execute();
+        history.Undo.Execute();
+
+        FieldChange height = Assert.IsType<FieldChange>(replayed[0]);
+        Assert.Equal(new FieldEdit(Entity, after, (2 * Marshal.SizeOf<After>()) + 4, FieldKind.F32, 1), height.Before);
+        FieldChange count = Assert.IsType<FieldChange>(replayed[1]);
+        Assert.Equal(new FieldEdit(Entity, after, Count, FieldKind.I32, 2), count.Before);
+    }
+
     private static FieldChange Edit(ComponentId component, int offset, double before, double after, string name) =>
         new(new FieldEdit(Entity, component, offset, FieldKind.F32, before), new FieldEdit(Entity, component, offset, FieldKind.F32, after), name);
 

@@ -78,6 +78,14 @@ public IReadOnlyList<(string Was, string Now)> Renamed { get; }
 
 The fields the second has under another name, by what they were called and what they are now: what the move found by a [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).
 
+### Lists
+
+```csharp
+public bool Lists { get; }
+```
+
+Whether both are lists, every item of which the move carried, in order.
+
 ## Methods
 
 ### Find
@@ -93,3 +101,5 @@ Where the value at an offset in the first component went in the second, and what
 - `offset`
 
 **Returns** Null for an offset no value moved from: a field that was dropped, or no field's start.
+
+Between two lists an offset is into the items, as [`WriteList`](abyss.core.world.md#writelist) takes it, and finds the same field of the same item.

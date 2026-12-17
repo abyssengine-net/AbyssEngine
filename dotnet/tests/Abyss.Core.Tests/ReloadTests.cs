@@ -105,9 +105,42 @@ public sealed class ReloadTests
         ComponentMove move = world.MoveComponent(before.Id, after.Id);
 
         Assert.Equal(0, move.Entities);
+        Assert.False(move.Lists);
         Assert.Equal((4, FieldKind.F32), move.Find(0));
         Assert.Equal((0, FieldKind.I32), move.Find(4));
         Assert.Null(move.Find(8));
+    }
+
+    /// <summary>
+    /// Between two lists an offset into the items finds the same field of the same item, past the
+    /// first too, where the move put its value.
+    /// </summary>
+    [Fact]
+    public void BetweenTwoListsEachValueIsFoundInItsItem()
+    {
+        using World world = World.Create();
+        ListType<BobBefore> before = world.RegisterList<BobBefore>(
+            [new("Height", 0, FieldKind.F32, 1), new("Speed", 4, FieldKind.F32, 1), new("Phase", 8, FieldKind.F32, 1)], [], "Bobs", default);
+        CommandBuffer commands = world.CreateCommandBuffer();
+        ulong entity = commands.Spawn(world.CreateArchetype(before.Id), 1).Entities[0];
+        world.Apply(commands);
+        world.SetList(entity, before, [new BobBefore { Height = 1f }, new BobBefore { Height = 2f }, new BobBefore { Height = 3f, Speed = 4.5f }]);
+        ListType<BobAfter> after = world.RegisterList<BobAfter>(
+            [new("Speed", 0, FieldKind.I32, 1), new("Height", 4, FieldKind.F32, 1), new("Bobs", 8, FieldKind.U64, 1)], [], "Bobs", default);
+
+        ComponentMove move = world.MoveComponent(before.Id, after.Id);
+
+        Assert.True(move.Lists);
+        int was = Marshal.SizeOf<BobBefore>();
+        int now = Marshal.SizeOf<BobAfter>();
+        Assert.Equal(((2 * now) + 4, FieldKind.F32), move.Find(2 * was));
+        Assert.Equal(((2 * now) + 0, FieldKind.I32), move.Find((2 * was) + 4));
+        Assert.Null(move.Find((2 * was) + 8));
+        Assert.Null(move.Find(-1));
+
+        byte[] items = world.ReadList(entity, after.Id);
+        Assert.Equal(3f, BitConverter.ToSingle(items, (2 * now) + 4));
+        Assert.Equal(4, BitConverter.ToInt32(items, 2 * now));
     }
 
     /// <summary>An entity switched off moves too, which a query would have passed over.</summary>
