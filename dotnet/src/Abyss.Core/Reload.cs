@@ -206,18 +206,20 @@ public sealed unsafe partial class World
     /// </summary>
     /// <remarks>
     /// Every field of the old component, whether or not the new one still has its name: which comes
-    /// first is the engine's to decide, with both tables in front of it.
+    /// first is the engine's to decide, with both tables in front of it. A list's fields are its
+    /// item's, which its hints name too.
     /// </remarks>
     private string? RenamesBetween(ComponentId from, ComponentId to)
     {
         IReadOnlyList<FieldHint> hints = HintsOf(to);
-        if (!hints.Any(hint => hint.FormerNames.Count > 0) || LayoutOf(from) is not { } layout)
+        if (!hints.Any(hint => hint.FormerNames.Count > 0)
+            || (ListLayoutOf(from)?.Fields ?? LayoutOf(from)?.Fields) is not { } fields)
         {
             return null;
         }
 
         var lines = new System.Text.StringBuilder();
-        foreach (ComponentField field in layout.Fields)
+        foreach (ComponentField field in fields)
         {
             if (FieldHint.Renamed(hints, field.Name) is string now)
             {

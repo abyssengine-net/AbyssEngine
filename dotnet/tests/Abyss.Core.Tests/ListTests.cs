@@ -274,6 +274,30 @@ public sealed partial class ListTests
         }
     }
 
+    /// <summary>
+    /// Built again with an item's field renamed, the name it had finds it, as a scene's does: its
+    /// values are carried onto it rather than dropped.
+    /// </summary>
+    [Fact]
+    public void AListBuiltAgainFindsAnItemsFieldByTheNameItHad()
+    {
+        (World world, ListType<TestWaypoint> path, ulong entity) = Pathed();
+        using (world)
+        {
+            world.SetList(entity, path, [Point(1f, wait: 2f), Point(3f, wait: 4f)]);
+            ListType<RebuiltWaypoint> again = world.RegisterList<RebuiltWaypoint>(
+                [new("Label", 0, FieldKind.I32, 1), new("Pause", 4, FieldKind.F32, 1)],
+                [new FieldHint("Pause") { FormerNames = ["Wait"] }],
+                "TestWaypoint",
+                new RebuiltWaypoint { Label = 7, Wait = 0f });
+
+            ComponentMove move = world.MoveComponent(path.Id, again.Id);
+
+            Assert.Equal([("Wait", "Pause")], move.Renamed);
+            Assert.Equal([2f, 4f], world.ListOf<RebuiltWaypoint>(entity).ToArray().Select(item => item.Wait));
+        }
+    }
+
     /// <summary>Whether reaching a query's first chunk as <paramref name="reach"/> does is refused.</summary>
     private static bool Refused(World world, QueryTerm term, ChunkAction reach)
     {
