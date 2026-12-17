@@ -153,6 +153,13 @@ internal sealed partial class Panels
             _hierarchyLater += tree.FromSearch;
         }
 
+        // Enter ends the typing, as in every one-line box of Dear ImGui's, so it is read on the frame
+        // the box lets go; see HierarchyViewModel.PickFirstMatch.
+        if (ImGui.IsItemDeactivated() && (ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false)))
+        {
+            _hierarchyLater += tree.PickFirstMatch;
+        }
+
         Placed(_hierarchyItems, "##search");
 
         // Not while typing: the box is where the pointer rests, and a tooltip would cover the rows

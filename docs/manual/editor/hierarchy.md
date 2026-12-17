@@ -96,6 +96,8 @@ Type in the search box to list only the entities that match. Every word must mat
 | `t:spin` | Entities with a component that has "spin" in its name. |
 | `t=Transform` | Entities with exactly that component. |
 
+Press **Enter** to select the first entity that matches. The search stays, so the other matches stay listed.
+
 Click **Clear** to show the whole tree again.
 
 ## A prefab open on its own
