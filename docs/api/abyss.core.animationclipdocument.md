@@ -66,13 +66,21 @@ public List<ClipMarker> Markers { get; }
 
 Its sync markers, in the order of their times.
 
+### Root
+
+```csharp
+public ClipRootMotion? Root { get; set; }
+```
+
+The root motion of the model's clip it was copied from; null for any other.
+
 ### Length
 
 ```csharp
 public float Length { get; }
 ```
 
-How long it is, in seconds, as the engine plays it: as far as what is on it reaches - its last frame and a sample, its curves' and orientations' last keys, its events and its markers - and a sample at least.
+How long it is, in seconds, as the engine plays it: as far as what is on it reaches - its last frame and a sample, its curves' and orientations' last keys, its events, its markers and its root motion's last key - and a sample at least.
 
 ## Methods
 
@@ -154,4 +162,4 @@ Puts its frames, events and markers in the order of their times, keeping the ord
 public string Text()
 ```
 
-The file's text: two spaces in, its keys in one order, a list with nothing in it left out.
+The file's text: two spaces in, its keys in one order, a list with nothing in it left out, and root motion only where it has some.

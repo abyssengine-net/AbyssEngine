@@ -102,6 +102,7 @@ public sealed class AnimationWindowViewModel
     private readonly HashSet<SheetMark> _marks = [];
     private readonly HashSet<string> _rows = new(StringComparer.Ordinal);
     private readonly HashSet<string> _flipped = new(StringComparer.Ordinal);
+    private (AnimationClipDocument? Of, Dictionary<string, (SheetRow Row, IReadOnlyList<SheetDiamond> Diamonds)> Rows) _diamonds = (null, new(StringComparer.Ordinal));
     private SheetClipboard? _clipboard;
     private bool _syncing;
     private bool _pending;
@@ -547,7 +548,34 @@ public sealed class AnimationWindowViewModel
     public IReadOnlyList<SheetMark> MarksOf(SheetRow row) => Document is { } document ? AnimationSheet.MarksOf(document, row) : [];
 
     /// <summary>The times a row has a diamond at, in order.</summary>
-    public IReadOnlyList<float> TimesOf(SheetRow row) => Document is { } document ? AnimationSheet.TimesOf(document, row) : [];
+    public IReadOnlyList<float> TimesOf(SheetRow row) => [.. DiamondsOf(row).Select(diamond => diamond.Time)];
+
+    /// <summary>A row's diamonds, as <see cref="AnimationSheet.DiamondsOf"/> gathers them, kept until the clip changes.</summary>
+    /// <remarks>The dopesheet draws every row's every frame: a motion capture's copy has tens of thousands of keys.</remarks>
+    public IReadOnlyList<SheetDiamond> DiamondsOf(SheetRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (Document is not { } document)
+        {
+            return [];
+        }
+
+        // An edit or a read makes a new document; the one read is never changed where it is.
+        if (!ReferenceEquals(_diamonds.Of, document))
+        {
+            _diamonds.Rows.Clear();
+            _diamonds.Of = document;
+        }
+
+        if (_diamonds.Rows.TryGetValue(row.Key, out (SheetRow Row, IReadOnlyList<SheetDiamond> Diamonds) kept) && kept.Row.Equals(row))
+        {
+            return kept.Diamonds;
+        }
+
+        IReadOnlyList<SheetDiamond> diamonds = AnimationSheet.DiamondsOf(document, row);
+        _diamonds.Rows[row.Key] = (row, diamonds);
+        return diamonds;
+    }
 
     /// <summary>What of a row is on the sample <paramref name="time"/> is nearest: what its diamond there is.</summary>
     public IReadOnlyList<SheetMark> At(SheetRow row, float time) => Document is { } document ? AnimationSheet.At(document, row, time) : [];

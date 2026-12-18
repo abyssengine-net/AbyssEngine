@@ -360,6 +360,16 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.Equal(["summary", "sprite-lane", "events-lane", "markers-lane", "el:", "curve:0"], rows.Select(row => row.Key));
         (SheetRow summary, SheetRow sprite, SheetRow plant) = (rows[0], rows[1], rows[5]);
 
+        // A row's diamonds, kept while the clip is as it is, and gathered again once an edit changes it.
+        IReadOnlyList<SheetDiamond> diamonds = window.DiamondsOf(plant);
+        Assert.Same(diamonds, window.DiamondsOf(window.Rows[5]));
+        Assert.Equal([0f, 2f / 12f], diamonds.Select(diamond => diamond.Time));
+        window.SeekFrame(1f / 12f);
+        Assert.True(window.SetValues([(0, 1.5f)]));
+        Assert.Equal([0f, 1f / 12f, 2f / 12f], window.DiamondsOf(plant).Select(diamond => diamond.Time));
+        editor.History.Undo.Execute();
+        Assert.Equal(diamonds, window.DiamondsOf(plant));
+
         // Every key's diamond at the start: the first frame and the curve's first key, which is
         // nothing alone to show under the rows; Ctrl takes the frame out, leaving the key, which is.
         window.PickMarks(window.At(summary, 0f));
@@ -682,6 +692,7 @@ public sealed class AnimationWindowTests : IDisposable
         string controller = Path.Combine(Assets, "sprites", "coins.controller");
 
         window.PickFrame(5);
+        Assert.Equal(6, window.DiamondsOf(window.Rows[1]).Count);
         DateTime written = File.GetLastWriteTimeUtc(clip);
         AnimationClipDocument document = AnimationClipDocument.Parse(File.ReadAllText(clip));
         document.Samples = 6f;
@@ -690,6 +701,7 @@ public sealed class AnimationWindowTests : IDisposable
         File.SetLastWriteTimeUtc(clip, written);
         editor.AnimationClipSaved("sprites/coins.anim");
         Assert.Equal((6f, 3), (window.Samples, window.Frames.Count));
+        Assert.Equal([0, 1], window.DiamondsOf(window.Rows[1]).Select(diamond => diamond.Sample));
         Assert.Equal(0, window.PickedCount);
 
         written = File.GetLastWriteTimeUtc(controller);

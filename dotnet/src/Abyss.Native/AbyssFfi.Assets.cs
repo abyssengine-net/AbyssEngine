@@ -570,6 +570,14 @@ public static unsafe partial class AbyssFfi
     public static partial int abyss_model_contents(string artifact, byte* outText, uint capacity, uint* outWritten);
 
     /// <summary>
+    /// Writes a clip of an imported model as a clip file's JSON, its own copy to save beside the model;
+    /// ask with a null buffer for the size. Takes no world; the editor's alone.
+    /// </summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_clip_file_of_model(string artifact, string clip, byte* outText, uint capacity, uint* outWritten);
+
+    /// <summary>
     /// Copies the corners and triangles of one mesh of an imported model, by its label, as
     /// <see cref="abyss_mesh_geometry"/> does a loaded mesh's; ask with null buffers for the counts.
     /// Takes no world.

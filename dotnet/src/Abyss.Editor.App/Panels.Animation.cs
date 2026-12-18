@@ -754,9 +754,14 @@ internal sealed partial class Panels
             draw.AddRectFilled(new Vector2(lanesX, y0 + 1f), new Vector2(lanesX + width, y1 - 1f), ImGui.GetColorU32(ImGuiCol.FrameBg, shade), 2f);
             _animationPlaces[row.Key] = (new Vector2(lanesX, y0), new Vector2(lanesX + width, y1));
             rowMenu |= DrawSheetName(window, row, origin.X, column, y0, y1, faint);
-            draw.PushClipRect(new Vector2(lanesX, y0), new Vector2(lanesX + width, y1), true);
-            pressed |= DrawSheetLane(window, rows, r, lanesX, width, (y0, y1), axis, drag, replaced, faint);
-            draw.PopClipRect();
+            // A lane scrolled out of sight draws nothing, but while a drag goes on, whose keys must stay
+            // with ImGui to be let go of.
+            if (_dopeDrag is not null || ImGui.IsRectVisible(new Vector2(lanesX, y0), new Vector2(lanesX + width, y1)))
+            {
+                draw.PushClipRect(new Vector2(lanesX, y0), new Vector2(lanesX + width, y1), true);
+                pressed |= DrawSheetLane(window, rows, r, lanesX, width, (y0, y1), axis, drag, replaced, faint);
+                draw.PopClipRect();
+            }
             ImGui.PopID();
         }
 
@@ -1477,8 +1482,15 @@ internal sealed partial class Panels
         Tooltips.ForItem("Its value at the playhead: dragged or typed, it is keyed there");
     }
 
-    /// <summary>One thing a lane draws: where the tests find it, its time, what it picks, and its place in its list.</summary>
-    private readonly record struct SheetItem(string Place, float Time, IReadOnlyList<SheetMark> Marks, int Index);
+    /// <summary>
+    /// One thing a lane draws: what it is and its number among them, its time, what it picks, its place in
+    /// its list, and whether it is keys that hold their values.
+    /// </summary>
+    private readonly record struct SheetItem(string Of, int Number, float Time, IReadOnlyList<SheetMark> Marks, int Index, bool Held = false)
+    {
+        /// <summary>Where the tests find it, <c>frame:2</c>, <c>mark:curve:3:12</c>: made only for what is drawn.</summary>
+        public string Place => $"{Of}:{Number}";
+    }
 
     /// <summary>
     /// What a row's lane has: a diamond for each time its keys are at - every key's, an element's, a
@@ -1500,13 +1512,13 @@ internal sealed partial class Panels
         float middle = (span.Top + span.Bottom) / 2f;
         float size = SheetMarkSize(row, height);
         float? picture = row.Kind == SheetRowKind.Sprite ? SheetPicture(height, perSample) : null;
+        string keys = $"mark:{row.Key}";
         List<SheetItem> items = row.Kind switch
         {
-            SheetRowKind.Sprite => [.. frames.Select((frame, at) => new SheetItem($"frame:{at}", frame.Time, [new SheetMark(MarkKind.Frame, -1, frame.Time)], at))],
-            SheetRowKind.Events => [.. (document?.Events ?? []).Select((placed, at) => new SheetItem($"event:{at}", placed.Time, [new SheetMark(MarkKind.Event, -1, placed.Time)], at))],
-            SheetRowKind.Sync => [.. (document?.Markers ?? []).Select((marker, at) => new SheetItem($"marker:{at}", marker.Time, [new SheetMark(MarkKind.Marker, -1, marker.Time)], at))],
-            _ => [.. window.MarksOf(row).GroupBy(mark => AnimationSheet.Sample(mark.Time, samples)).OrderBy(group => group.Key)
-                .Select(group => new SheetItem($"mark:{row.Key}:{group.Key}", group.First().Time, [.. group], -1))],
+            SheetRowKind.Sprite => [.. frames.Select((frame, at) => new SheetItem("frame", at, frame.Time, [new SheetMark(MarkKind.Frame, -1, frame.Time)], at))],
+            SheetRowKind.Events => [.. (document?.Events ?? []).Select((placed, at) => new SheetItem("event", at, placed.Time, [new SheetMark(MarkKind.Event, -1, placed.Time)], at))],
+            SheetRowKind.Sync => [.. (document?.Markers ?? []).Select((marker, at) => new SheetItem("marker", at, marker.Time, [new SheetMark(MarkKind.Marker, -1, marker.Time)], at))],
+            _ => [.. window.DiamondsOf(row).Select(diamond => new SheetItem(keys, diamond.Sample, diamond.Time, diamond.Marks, -1, diamond.Held))],
         };
 
         bool pressed = false;
@@ -1567,7 +1579,7 @@ internal sealed partial class Panels
                     float strength = row.Kind is SheetRowKind.Summary or SheetRowKind.Element ? 0.6f : 0.9f;
                     uint fill = picked ? ImGui.ColorConvertFloat4ToU32(PlayheadColor) : ImGui.GetColorU32(ImGuiCol.Text, strength * shown);
                     uint rim = ImGui.GetColorU32(ImGuiCol.WindowBg, 0.8f * shown);
-                    if (item.Marks.All(mark => window.EaseOf(mark) == KeyEase.Constant))
+                    if (item.Held)
                     {
                         float side = (extent.X / 2f) - 1f;
                         draw.AddRectFilled(center - new Vector2(side, side), center + new Vector2(side, side), fill);

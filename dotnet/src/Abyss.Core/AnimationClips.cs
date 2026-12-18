@@ -44,7 +44,13 @@ namespace Abyss.Core;
 ///       ]
 ///     }
 ///   ],
-///   "markers": [ { "time": 0, "name": "LeftDown" } ]
+///   "markers": [ { "time": 0, "name": "LeftDown" } ],
+///   "root": {
+///     "keys": [
+///       { "time": 0, "move": [0, 0, 0], "turn": 0 },
+///       { "time": 0.5, "move": [0, 0, 0.7], "turn": 0 }
+///     ]
+///   }
 /// }
 /// </code>
 /// <para>
@@ -61,6 +67,10 @@ namespace Abyss.Core;
 /// A rotation is keyed either as angles (curves of <c>Transform.rotation.x</c>, <c>.y</c> and <c>.z</c> in
 /// degrees, as in the Inspector, which spin as far as their values say) or as orientations, each key a
 /// whole quaternion (<see cref="ClipOrientation"/>). The engine plays either as a rotation.
+/// </para>
+/// <para>
+/// A model's clip copied into a clip file brings the root motion its import took out of the root bone
+/// (<see cref="ClipRootMotion"/>), which moves an animator applying root motion as the model's clip does.
 /// </para>
 /// </remarks>
 public static class AnimationClipFiles
@@ -127,10 +137,13 @@ public sealed class AnimationClipDocument
     /// <summary>Its sync markers, in the order of their times.</summary>
     public List<ClipMarker> Markers { get; } = [];
 
+    /// <summary>The root motion of the model's clip it was copied from; null for any other.</summary>
+    public ClipRootMotion? Root { get; set; }
+
     /// <summary>
     /// How long it is, in seconds, as the engine plays it: as far as what is on it reaches - its last
-    /// frame and a sample, its curves' and orientations' last keys, its events and its markers - and a
-    /// sample at least.
+    /// frame and a sample, its curves' and orientations' last keys, its events, its markers and its root
+    /// motion's last key - and a sample at least.
     /// </summary>
     public float Length
     {
@@ -141,7 +154,8 @@ public sealed class AnimationClipDocument
             IEnumerable<float> reached = Curves.Where(curve => curve.Keys.Count > 0).Select(curve => curve.Keys[^1].Time)
                 .Concat(Orientations.Where(track => track.Keys.Count > 0).Select(track => track.Keys[^1].Time))
                 .Concat(Events.Select(placed => placed.Time))
-                .Concat(Markers.Select(marker => marker.Time));
+                .Concat(Markers.Select(marker => marker.Time))
+                .Concat(Root is { Keys.Count: > 0 } root ? [root.Keys[^1].Time] : []);
             return reached.Aggregate(MathF.Max(length, sample), MathF.Max);
         }
     }
@@ -168,7 +182,7 @@ public sealed class AnimationClipDocument
     /// <summary>A copy, every list copied too.</summary>
     public AnimationClipDocument Copy()
     {
-        var copy = new AnimationClipDocument { Samples = Samples, Loop = Loop };
+        var copy = new AnimationClipDocument { Samples = Samples, Loop = Loop, Root = Root };
         copy.Frames.AddRange(Frames);
         copy.Events.AddRange(Events);
         copy.Curves.AddRange(Curves);
@@ -255,6 +269,12 @@ public sealed class AnimationClipDocument
             foreach (JsonElement marker in Items(root, "markers"))
             {
                 document.Markers.Add(ClipMarker.Read(marker) ?? throw new FormatException($"It has a sync marker that is not a time and a name: {marker.GetRawText()}"));
+            }
+
+            if (root.TryGetProperty("root", out JsonElement moved) && moved.ValueKind != JsonValueKind.Null)
+            {
+                document.Root = ClipRootMotion.Read(moved)
+                    ?? throw new FormatException($"It has root motion that is not keys of a time, a travel of three numbers and a turn, in order: {moved.GetRawText()}");
             }
 
             document.Order();
@@ -344,7 +364,7 @@ public sealed class AnimationClipDocument
         Markers.AddRange(markers);
     }
 
-    /// <summary>The file's text: two spaces in, its keys in one order, a list with nothing in it left out.</summary>
+    /// <summary>The file's text: two spaces in, its keys in one order, a list with nothing in it left out, and root motion only where it has some.</summary>
     public string Text()
     {
         return JsonFiles.FileText(json =>
@@ -428,6 +448,12 @@ public sealed class AnimationClipDocument
                 }
 
                 json.WriteEndArray();
+            }
+
+            if (Root is { } moved)
+            {
+                json.WritePropertyName("root");
+                moved.Write(json);
             }
 
             json.WriteEndObject();

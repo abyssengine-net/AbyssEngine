@@ -624,6 +624,7 @@ fn a_key_is_its_time_value_ease_and_slopes() {
         curves: read.curves["Walk"].clone(),
         markers: Vec::new(),
         root: None,
+        tracks: Vec::new(),
     };
     let mut bytes = Vec::new();
     crate::model::animation::put_clip(&mut bytes, &clip);
@@ -738,6 +739,7 @@ fn a_clip_made_relative_moves_away_from_its_first_key() {
         curves: Vec::new(),
         markers: vec![ClipMarker { time: 0.5, name: "Half".into() }],
         root: None,
+        tracks: Vec::new(),
     };
 
     let relative = clip.relative();

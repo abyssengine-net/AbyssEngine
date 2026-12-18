@@ -734,6 +734,9 @@ pub struct Clip {
     /// The travel and the turning its import took out of its root bone, where its root motion is
     /// on; see [`crate::animation::root`].
     pub root: Option<crate::animation::root::RootCurve>,
+    /// What a clip file keys of its objects' transforms whole, played as its channels are; none for a
+    /// model's clip, whose channels are its own. See [`crate::animation::tracks`].
+    pub tracks: Vec<crate::animation::tracks::Track>,
 }
 
 /// One channel of a clip: one property of one node, over time.
@@ -922,6 +925,7 @@ pub(crate) fn assemble(
             duration: 0.0,
             channels: Vec::new(),
             root: None,
+            tracks: Vec::new(),
         };
 
         for channel in &read.channels {
@@ -1025,6 +1029,7 @@ pub(crate) fn assemble(
                     super::cut::cut(&whole.channels, from, to)
                 },
                 root: None,
+                tracks: Vec::new(),
             };
             imported.cuts.push((whole.name.clone(), from, to));
             finish_clip(&mut imported, &mut clip, root_bone.as_deref(), &rest, settings);
@@ -1222,13 +1227,17 @@ pub fn fit(paths: &[Vec<String>], rig: &[Vec<String>]) -> Vec<Option<usize>> {
 }
 
 impl Clip {
-    /// The clip as Bevy plays it: a curve for each channel, made as Bevy's glTF loader makes it.
+    /// The clip as Bevy plays it: a curve for each channel, made as Bevy's glTF loader makes it,
+    /// and for each track.
     pub fn to_bevy(&self) -> AnimationClip {
         let mut clip = AnimationClip::default();
         for channel in &self.channels {
             if let Some(curve) = channel.curve() {
                 clip.add_variable_curve_to_target(target_id(&channel.target), curve);
             }
+        }
+        for track in &self.tracks {
+            clip.add_variable_curve_to_target(target_id(&track.path), track.curve());
         }
         clip.set_duration(self.duration);
         clip
@@ -1237,12 +1246,17 @@ impl Clip {
     /// The clip as an additive layer lays it on: each channel's movement away from its own first
     /// key - a translation's and a scale's less the first's, a rotation turned back by the first's
     /// from the side Bevy adds one on (bevy_animation 0.20.1, `src/animatable.rs:182-195`) - so
-    /// that laid over its own first frame it is itself. Its events, curves and markers are as they
-    /// were.
+    /// that laid over its own first frame it is itself; and each track so ([`Track::relative`]).
+    /// Its events, curves and markers are as they were.
+    ///
+    /// [`Track::relative`]: crate::animation::tracks::Track::relative
     pub fn relative(&self) -> Clip {
         let mut relative = self.clone();
         for channel in &mut relative.channels {
             channel.make_relative();
+        }
+        for track in &mut relative.tracks {
+            *track = track.relative();
         }
         relative
     }
@@ -1574,7 +1588,7 @@ pub fn animation_of(artifact: &std::path::Path) -> std::path::PathBuf {
 
 /// A clip's root motion: whether it has any (`u32`), then how many samples, their times, how
 /// far the root has travelled at each - three `f32`s - and how far it has turned, one.
-fn put_root(out: &mut Vec<u8>, root: Option<&crate::animation::root::RootCurve>) {
+pub(crate) fn put_root(out: &mut Vec<u8>, root: Option<&crate::animation::root::RootCurve>) {
     let Some(root) = root else {
         put_u32(out, 0);
         return;
@@ -1632,7 +1646,7 @@ impl<'a> Reading<'a> {
 
     /// One clip, laid out as [`put_clip`] lays it.
     /// A clip's root motion, as [`put_root`] wrote it.
-    fn root(&mut self) -> AbyssResult<Option<crate::animation::root::RootCurve>> {
+    pub(crate) fn root(&mut self) -> AbyssResult<Option<crate::animation::root::RootCurve>> {
         let from_top = match self.u32()? {
             0 => return Ok(None),
             kept => kept == 2,
@@ -1723,7 +1737,17 @@ impl<'a> Reading<'a> {
             let name = self.text()?;
             markers.push(ClipMarker { time, name });
         }
-        Ok(Clip { name, duration, looped, channels, events, curves, markers, root: None })
+        Ok(Clip {
+            name,
+            duration,
+            looped,
+            channels,
+            events,
+            curves,
+            markers,
+            root: None,
+            tracks: Vec::new(),
+        })
     }
 
     pub(crate) fn take(&mut self, length: usize) -> AbyssResult<&[u8]> {

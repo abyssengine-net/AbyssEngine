@@ -221,6 +221,23 @@ public static unsafe class ModelImporter
         return ((int)made, (int)refused);
     }
 
+    /// <summary>
+    /// The clip <paramref name="clip"/> of the model imported as <paramref name="artifact"/> as the text of a
+    /// clip file of its own, to save beside the model: each bone's position and scale as curves, its rotation
+    /// as orientations, each blend shape's weight as a curve, and the clip's events, curves, sync markers,
+    /// loop and root motion; the keys its neighbors make to within a tenth of a millimeter, or a twentieth of a
+    /// degree, left out. It plays as the model's clip does, and a model imported again never reaches it.
+    /// </summary>
+    /// <exception cref="AbyssException">The model's clips cannot be read, or it has no clip of that name.</exception>
+    public static string ClipFileOf(string artifact, string clip)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(artifact);
+        ArgumentException.ThrowIfNullOrEmpty(clip);
+        return World.CallForText(
+            (output, capacity, written) => AbyssFfi.abyss_clip_file_of_model(artifact, clip, output, capacity, written),
+            nameof(AbyssFfi.abyss_clip_file_of_model));
+    }
+
     /// <summary>What an imported model holds, its meshes in the file's order, read from its tables alone.</summary>
     /// <exception cref="AbyssException">The file cannot be read, or is not one this build writes.</exception>
     public static IReadOnlyList<ImportedMesh> Contents(string artifact)

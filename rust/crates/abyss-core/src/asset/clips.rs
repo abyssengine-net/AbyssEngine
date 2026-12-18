@@ -274,7 +274,8 @@ impl AssetRegistry {
         let name = path.rsplit_once('#').map(|(_, label)| label).unwrap_or_else(|| {
             std::path::Path::new(path).file_stem().and_then(std::ffi::OsStr::to_str).unwrap_or(path)
         });
-        self.land_parts(world, id, &handle, &file.to_clip(name), None, relative);
+        let (clip, orientations) = file.to_clip(name);
+        self.land_parts(world, id, &handle, &clip, None, relative);
 
         let mut placed = file.clone();
         placed.place_images(&self.index);
@@ -315,10 +316,10 @@ impl AssetRegistry {
         if let Some(mut turns) =
             world.get_resource_mut::<crate::animation::rotation::ClipOrientations>()
         {
-            if file.orientations.is_empty() {
+            if orientations.is_empty() {
                 turns.0.remove(&handle.id());
             } else {
-                turns.0.insert(handle.id(), file.orientations.clone().into());
+                turns.0.insert(handle.id(), orientations.into());
             }
         }
         self.frame_clips.insert(id, handle.id());
@@ -375,8 +376,8 @@ impl AssetRegistry {
         Ok(clip_file::pack(&self.read_clip_file(path)?, &self.index))
     }
 
-    /// Forgets the frames and orientations of the clip files let go of since the last tick. Called
-    /// at each tick.
+    /// Forgets the frames, orientations and tracks of the clip files let go of since the last tick.
+    /// Called at each tick.
     pub(super) fn settle_frames(&mut self, world: &mut World) {
         if self.retired_frames.is_empty() {
             return;
@@ -387,6 +388,11 @@ impl AssetRegistry {
         {
             for clip in &retired {
                 turns.0.remove(clip);
+            }
+        }
+        if let Some(mut moves) = world.get_resource_mut::<crate::animation::tracks::ClipMoves>() {
+            for clip in &retired {
+                moves.0.remove(clip);
             }
         }
         if let Some(mut shown) = world.get_resource_mut::<ClipFrames>() {
@@ -590,8 +596,8 @@ impl AssetRegistry {
     }
 
     /// Puts `clip` into the asset `handle` is, which the clip id `id` names - relative to its first
-    /// frame where `relative` says - with its events, loop, sync markers and curves, and the paths
-    /// it moves with `top`, the node its file folded into its root.
+    /// frame where `relative` says - with its events, loop, sync markers, curves and tracks, and the
+    /// paths it moves with `top`, the node its file folded into its root.
     fn land_parts(
         &mut self,
         world: &mut World,
@@ -608,6 +614,17 @@ impl AssetRegistry {
             let mut played = if relative { clip.relative().to_bevy() } else { clip.to_bevy() };
             crate::animation::add_events(&mut played, id, &clip.events);
             let _ = clips.insert(handle.id(), played);
+        }
+        // As its file keys them on any layer, as its curves are kept.
+        if let Some(mut moves) = world.get_resource_mut::<crate::animation::tracks::ClipMoves>() {
+            match crate::animation::tracks::Moves::of(clip) {
+                Some(moved) => {
+                    moves.0.insert(handle.id(), Arc::new(moved));
+                }
+                None => {
+                    moves.0.remove(&handle.id());
+                }
+            }
         }
         self.clip_events.insert(id, clip.events.clone());
         if let Some(mut loops) = world.get_resource_mut::<crate::animation::ClipLoops>() {
@@ -643,9 +660,10 @@ impl AssetRegistry {
         // again.
         if let Some(mut paths) = world.get_resource_mut::<crate::animation::ClipPaths>() {
             let mut channels: Vec<Vec<String>> = Vec::new();
-            for channel in &clip.channels {
-                if !channels.contains(&channel.target) {
-                    channels.push(channel.target.clone());
+            let moved = clip.channels.iter().map(|channel| &channel.target);
+            for path in moved.chain(clip.tracks.iter().map(|track| &track.path)) {
+                if !channels.contains(path) {
+                    channels.push(path.clone());
                 }
             }
             paths.0.insert(

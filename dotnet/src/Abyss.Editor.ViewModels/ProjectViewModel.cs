@@ -2266,8 +2266,29 @@ public sealed class ProjectViewModel
         return HeldIsCut && _held.Contains(item.Path, StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>Why <paramref name="item"/>, or what is picked if none is said, cannot be duplicated, or null when it can.</summary>
-    public string? WhyNotDuplicated(ProjectItemViewModel? item = null) => WhyNotHeld(Them(item), "duplicated");
+    /// <summary>
+    /// Why <paramref name="item"/>, or what is picked if none is said, cannot be duplicated, or null when it
+    /// can: a file or a folder, or a model's clip, copied out of it (see <see cref="Duplicate()"/>), and no
+    /// other part of a file.
+    /// </summary>
+    public string? WhyNotDuplicated(ProjectItemViewModel? item = null)
+    {
+        IReadOnlyList<ProjectItemViewModel> files = Them(item);
+        if (ClipsOf(item).Count > 0)
+        {
+            return files.Count > 0 ? WhyNotHeld(files, "duplicated") : _home.Length == 0 ? "There is no project folder" : null;
+        }
+
+        return files.Count == 0 && _home.Length > 0 && (item ?? Picked) is FilePartViewModel part
+            ? $"{part.Name} is part of {part.File.Name}, which only its clips are duplicated out of"
+            : WhyNotHeld(files, "duplicated");
+    }
+
+    /// <summary>The models' clips picked, or <paramref name="item"/> where it is one: what a duplicate copies out of its model.</summary>
+    private IReadOnlyList<ModelPartViewModel> ClipsOf(ProjectItemViewModel? item) =>
+        item is null
+            ? [.. _picks.OfType<ModelPartViewModel>().Where(part => part.Kind == ModelPartKind.Clip)]
+            : item is ModelPartViewModel { Kind: ModelPartKind.Clip } clip ? [clip] : [];
 
     /// <summary>Why <paramref name="item"/>, or what is picked if none is said, cannot be copied, or null when it can.</summary>
     public string? WhyNotCopied(ProjectItemViewModel? item = null) => WhyNotHeld(Them(item), "copied");
@@ -2277,27 +2298,29 @@ public sealed class ProjectViewModel
 
     /// <summary>
     /// Copies each selected item into its own folder, as Ctrl+D (Cmd+D on a Mac) does, and selects the
-    /// copies.
+    /// copies; a model's clip into a clip file of its own beside the model.
     /// </summary>
     /// <returns>What happened to each, or nothing when there was nothing to duplicate; see <see cref="WhyNotDuplicated"/>.</returns>
     /// <remarks>
     /// A copy and a paste in one, but it clears what was copied or cut. A folder is copied with
     /// everything in it, and what is in a selected folder is not copied again beside itself.
-    /// <see cref="AssetFiles.Copy"/> names each copy and decides what a script's copy holds.
+    /// <see cref="AssetFiles.Copy"/> names each copy and decides what a script's copy holds. A model's
+    /// clip is written as <see cref="ModelImporter.ClipFileOf"/> makes it, named after the clip, to be
+    /// edited as any clip file is; the model imported again never reaches it.
     /// </remarks>
-    public IReadOnlyList<FileChange> Duplicate() => DuplicateAll(Them(null));
+    public IReadOnlyList<FileChange> Duplicate() => DuplicateAll(Them(null), ClipsOf(null));
 
     /// <summary>Copies <paramref name="item"/> into the folder it is in, and picks the copy; see <see cref="Duplicate()"/>.</summary>
     /// <returns>What happened, or null when it cannot be duplicated; see <see cref="WhyNotDuplicated"/>.</returns>
     public FileChange? Duplicate(ProjectItemViewModel item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return DuplicateAll([item]) is [var change] ? change : null;
+        return DuplicateAll(Them(item), ClipsOf(item)) is [var change] ? change : null;
     }
 
-    private IReadOnlyList<FileChange> DuplicateAll(IReadOnlyList<ProjectItemViewModel> items)
+    private IReadOnlyList<FileChange> DuplicateAll(IReadOnlyList<ProjectItemViewModel> items, IReadOnlyList<ModelPartViewModel> clips)
     {
-        if (WhyNotHeld(items, "duplicated") is not null)
+        if (clips.Count == 0 ? WhyNotHeld(items, "duplicated") is not null : _home.Length == 0 || (items.Count > 0 && WhyNotHeld(items, "duplicated") is not null))
         {
             return [];
         }
@@ -2316,7 +2339,37 @@ public sealed class ProjectViewModel
             changes.Add(new FileChange(FileChangeKind.Copied, item.Path, copied, said, why is null) { Notes = notes });
         }
 
+        changes.AddRange(clips.Select(CopyOut));
         return Finish(changes, [.. changes.Where(change => change.Done).Select(change => change.To)]);
+    }
+
+    /// <summary>Writes the model's clip <paramref name="clip"/> into a clip file of its own beside the model, named after the clip; see <see cref="Duplicate()"/>.</summary>
+    private FileChange CopyOut(ModelPartViewModel clip)
+    {
+        AssetEntryViewModel model = clip.Model;
+        string made = string.Empty;
+        string? why;
+        if (model.AssetPath is not { } path || Models?.ArtifactOf(path) is not { } artifact)
+        {
+            why = $"{model.Name} is not imported yet";
+        }
+        else
+        {
+            try
+            {
+                string text = AnimationClipDocument.Parse(ModelImporter.ClipFileOf(artifact, clip.Key)).Text();
+                why = AssetFiles.MakeFile(_home, model.Folder, AssetFiles.SafeName(clip.Key, "Clip"), AnimationClipFiles.Extension, text, out made);
+            }
+            catch (Exception error) when (error is Abyss.Native.AbyssException or FormatException)
+            {
+                why = error.Message;
+            }
+        }
+
+        string said = why is null
+            ? $"duplicated {clip.Name} of {model.Name} as {NameOf(made)}"
+            : $"{clip.Name} of {model.Name} was not duplicated: {why}";
+        return new FileChange(FileChangeKind.Made, model.Path, made, said, why is null);
     }
 
     /// <summary>

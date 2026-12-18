@@ -128,6 +128,7 @@ pub mod rotation;
 pub mod scene_pose;
 pub mod states;
 mod sync;
+pub mod tracks;
 pub(crate) mod values;
 pub use sync::ClipMarkers;
 
@@ -606,16 +607,13 @@ struct Underneath {
 }
 
 /// What a frame's curves wrote into a value, to write again over what wrote after them: a number
-/// into its place, as a color's part is; or a value whole, as a rotation is. Read again only
-/// over a stylesheet's, which a game built without the interface has none of ([`hold_curves`]).
+/// into its place, as a color's part is. Read again only over a stylesheet's, which a game built
+/// without the interface has none of ([`hold_curves`]).
 #[cfg_attr(
     not(feature = "ui"),
     allow(dead_code, reason = "written again over a stylesheet, which only the interface has")
 )]
-enum Applied {
-    Part(values::Place, f32, crate::model::animation::LengthUnit),
-    Whole(values::Held),
-}
+struct Applied(values::Place, f32, crate::model::animation::LengthUnit);
 
 /// One curve's value this frame: what it writes on, as its animator and the path down from it, the
 /// field, the unit of a length, and the value.
@@ -709,6 +707,14 @@ fn apply_curves(world: &mut World) {
         let Some(current) = place.read(world, target) else {
             continue;
         };
+        // A transform's part is held whatever moves it, a track or a value: here only written.
+        if tracks::Part::of_field(&field).is_some() {
+            let now = place.with(current, value, unit);
+            if now != current {
+                place.write(world, target, now);
+            }
+            continue;
+        }
         let key = held.underneath(&mut touched, target, &place, current);
 
         let now = place.with(current, value, unit);
@@ -718,7 +724,7 @@ fn apply_curves(world: &mut World) {
         let written = place.read(world, target).unwrap_or(now);
         if let Some(kept) = held.held.get_mut(&key) {
             kept.written = written;
-            kept.applied.push(Applied::Part(place, value, unit));
+            kept.applied.push(Applied(place, value, unit));
         }
     }
 
@@ -744,25 +750,24 @@ fn apply_curves(world: &mut World) {
         let Some(place) = held.place(world, rotation::ROTATION) else {
             continue;
         };
-        let Some(current) = place.read(world, target) else {
+        let Some(values::Held::Turn(current)) = place.read(world, target) else {
             continue;
         };
-        let key = held.underneath(&mut touched, target, &place, current);
-        let Some(values::Held::Turn(beneath)) = held.held.get(&key).map(|kept| kept.under) else {
-            continue;
+        let beneath = match tracks::beneath(
+            world,
+            turn.animator,
+            target,
+            tracks::Part::Rotation,
+            tracks::Held::Turn(current),
+        ) {
+            tracks::Held::Turn(beneath) => beneath,
+            tracks::Held::Vector(_) => current,
         };
         let Some(rotation) = turn.over(beneath) else {
             continue;
         };
-
-        let now = values::Held::Turn(rotation);
-        if now != current {
-            place.write(world, target, now);
-        }
-        let written = place.read(world, target).unwrap_or(now);
-        if let Some(kept) = held.held.get_mut(&key) {
-            kept.written = written;
-            kept.applied.push(Applied::Whole(now));
+        if rotation != current {
+            place.write(world, target, values::Held::Turn(rotation));
         }
     }
 
@@ -840,10 +845,10 @@ pub(crate) fn hold_curves(world: &mut World) {
             continue;
         }
         kept.under = current;
-        let now = kept.applied.iter().fold(current, |now, applied| match applied {
-            Applied::Part(place, value, unit) => place.with(now, *value, *unit),
-            Applied::Whole(value) => *value,
-        });
+        let now = kept
+            .applied
+            .iter()
+            .fold(current, |now, Applied(place, value, unit)| place.with(now, *value, *unit));
         kept.place.write(world, *entity, now);
         kept.written = kept.place.read(world, *entity).unwrap_or(now);
     }
@@ -861,6 +866,7 @@ fn curve_writes(world: &mut World) -> (Vec<CurveWrite>, Vec<TurnWrite>) {
     ) else {
         return (Vec::new(), Vec::new());
     };
+    let moves = world.get_resource::<tracks::ClipMoves>();
     if curves.0.is_empty() && orientations.0.is_empty() {
         return (Vec::new(), Vec::new());
     }
@@ -947,6 +953,28 @@ fn curve_writes(world: &mut World) -> (Vec<CurveWrite>, Vec<TurnWrite>) {
                     tracks.iter().any(|track| track.path == path && track.turned() == field)
                 }) {
                     turn(path, &field, rotation::Turn::Angles(said));
+                }
+            }
+        }
+
+        // A track moving what another clip writes as a value is weighed in with it, as a value.
+        if !sums.is_empty() || turns.len() > its_turns {
+            for (&node, playing) in player.playing_animations() {
+                let weight = playing.weight();
+                let Some(bevy_animation::graph::AnimationNodeType::Clip(clip)) =
+                    graph.get(node).map(|node| &node.node_type)
+                else {
+                    continue;
+                };
+                let Some(moved) = moves.and_then(|moves| moves.0.get(&clip.id())) else {
+                    continue;
+                };
+                if weight <= 0.0 {
+                    continue;
+                }
+                let time = playing.seek_time();
+                for track in &moved.tracks {
+                    tracks::weigh_in(track, time, weight, &mut sums, &mut turns[its_turns..]);
                 }
             }
         }
@@ -1254,6 +1282,8 @@ pub fn install(app: &mut App) {
     app.init_resource::<ActionIds>();
     app.init_resource::<ClipCurves>();
     app.init_resource::<rotation::ClipOrientations>();
+    app.init_resource::<tracks::ClipMoves>();
+    app.init_resource::<tracks::MovesHeld>();
     app.init_resource::<CurvesHeld>();
     app.init_resource::<material::ClipMaterials>();
     app.init_resource::<CurveTargets>();
@@ -1271,7 +1301,9 @@ pub fn install(app: &mut App) {
         // change is drawn so this frame (bevy_asset 0.20.1, `src/lib.rs:677-683`).
         (
             settle_events,
+            tracks::note,
             apply_curves.before(bevy_asset::AssetEventSystems),
+            tracks::settle,
             frames::apply_frames,
             root::move_by_root.before(bevy_transform::TransformSystems::Propagate),
         )
@@ -1318,6 +1350,7 @@ pub fn install(app: &mut App) {
             settle_loops,
             states::run,
             fit_clips,
+            tracks::hold,
         )
             .chain()
             .in_set(AnimatorsPrepared)

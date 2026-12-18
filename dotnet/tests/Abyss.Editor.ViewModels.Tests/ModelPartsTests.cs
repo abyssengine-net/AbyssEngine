@@ -328,6 +328,42 @@ public sealed partial class ModelPartsTests : IDisposable
         Assert.Equal("A part of a model is named in the model's own file", project.WhyNotRenamed(parts[0]));
     }
 
+    /// <summary>
+    /// A model's clip duplicated is copied out into a clip file of its own beside the model, named after
+    /// the clip and picked: the hinge's turns as orientations, as long as the clip, read as any clip file
+    /// is; again, it is numbered; a mesh of the model is not duplicated, saying why.
+    /// </summary>
+    [Fact]
+    public void AModelsClipIsDuplicatedIntoAClipFileOfItsOwn()
+    {
+        (World _, EditorViewModel editor) = Project();
+        ProjectViewModel project = editor.Project;
+        project.OpenFolder(project.FolderAt("assets/models")!);
+        AssetEntryViewModel door = Entry(editor, DoorModel);
+        project.Unfold(door, true);
+        IReadOnlyList<ModelPartViewModel> parts = project.PartsOf(door);
+
+        Assert.Equal("Frame is part of door.gltf, which only its clips are duplicated out of", project.WhyNotDuplicated(parts[0]));
+        Assert.Null(project.Duplicate(parts[0]));
+
+        project.Picked = parts[4];
+        Assert.Equal("Open", parts[4].Name);
+        Assert.Null(project.WhyNotDuplicated());
+        FileChange change = Assert.Single(project.Duplicate());
+        Assert.True(change.Done, change.Said);
+        Assert.Equal(("assets/models/door.gltf", "assets/models/Open.anim"), (change.From, change.To));
+        Assert.Equal(change.To, project.Picked?.Path);
+
+        AnimationClipDocument copy = AnimationClipDocument.Parse(File.ReadAllText(Path.Combine(_game, change.To)));
+        ClipOrientation hinge = Assert.Single(copy.Orientations);
+        Assert.Equal("Hinge", hinge.Path);
+        Assert.True(hinge.Keys.Count >= 2);
+        Assert.InRange(copy.Length, 0.5f, 10f);
+        Assert.Empty(copy.Frames);
+
+        Assert.Equal("assets/models/Open1.anim", project.Duplicate(parts[4])?.To);
+    }
+
     /// <summary>An engine thread that is this one: posted work runs at once, on the world given.</summary>
     private sealed class Immediately(World world) : IEngineGateway
     {

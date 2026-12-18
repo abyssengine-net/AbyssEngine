@@ -90,6 +90,14 @@ public sealed class AnimationSheetTests
         Assert.Equal([0f, 2f / 12f, 4f / 12f], AnimationSheet.TimesOf(clip, rows[4]));
         Assert.Equal([0f, 1f / 12f, 2f / 12f, 3f / 12f, 4f / 12f], AnimationSheet.TimesOf(clip, rows[0]));
 
+        // Each diamond what the row has on its sample, in the order the row lists it.
+        foreach (SheetRow row in rows)
+        {
+            Assert.Equal(
+                AnimationSheet.MarksOf(clip, row).GroupBy(mark => AnimationSheet.Sample(mark.Time, 12f)).OrderBy(group => group.Key).Select(group => (group.Key, group.First().Time, group.ToList())),
+                AnimationSheet.DiamondsOf(clip, row).Select(diamond => (diamond.Sample, diamond.Time, diamond.Marks.ToList())));
+        }
+
         // Every key's diamond at the start: the frame and the four keys of the color, the width and the title's.
         IReadOnlyList<SheetMark> start = AnimationSheet.At(clip, rows[0], 0.4f / 12f);
         Assert.Equal(7, start.Count);
@@ -231,6 +239,18 @@ public sealed class AnimationSheetTests
         Assert.Equal(KeyEase.Smooth, AnimationSheet.EaseOf(clip, [new SheetMark(MarkKind.Key, 5, 1f / 12f)]));
         Assert.Null(AnimationSheet.EaseOf(clip, [start, later]));
         Assert.Null(AnimationSheet.EaseOf(clip, [new SheetMark(MarkKind.Frame, -1, 0f)]));
+
+        // A diamond is held where every key on it holds its value: the width's first, not the panel's
+        // there, beside the color's keys that go on; every key held, every diamond of keys alone, but
+        // none with a frame, an event or a marker on it.
+        IReadOnlyList<SheetRow> rows = AnimationSheet.Rows(clip, "Menu", sprite: true, Nothing);
+        Assert.Equal([true, false], AnimationSheet.DiamondsOf(clip, rows.Single(row => row.Key == "curve:4")).Select(diamond => diamond.Held));
+        Assert.Equal([false, false, false], AnimationSheet.DiamondsOf(clip, rows.Single(row => row.Key == "el:Panel")).Select(diamond => diamond.Held));
+        AnimationClipDocument held = Clip();
+        AnimationSheet.SetEase(held, [.. AnimationSheet.Everything(held)], KeyEase.Constant);
+        Assert.Equal(KeyEase.Constant, AnimationSheet.EaseOf(held, AnimationSheet.Everything(held)));
+        Assert.Equal([true, true, true], AnimationSheet.DiamondsOf(held, rows.Single(row => row.Key == "el:Panel")).Select(diamond => diamond.Held));
+        Assert.Equal([false, false, false, false, true], AnimationSheet.DiamondsOf(held, rows[0]).Select(diamond => diamond.Held));
 
         Assert.Equal(KeyEase.Constant, AnimationSheet.WithKey(clip.Curves[4], 0.2f / 12f, 50f, 12f).Keys[0].Ease);
         Assert.Equal(KeyEase.Linear, AnimationSheet.WithKey(clip.Curves[4], 0f, 50f, 12f, KeyEase.Linear).Keys[0].Ease);

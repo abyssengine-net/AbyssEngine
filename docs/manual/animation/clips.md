@@ -49,9 +49,17 @@ To move the entity, tick **Apply Root Motion** on the [Animator](animator.md#ani
 
 A clip file is an `.anim` file in your assets. To make one, choose **+ ▸ Animation ▸ Animation Clip** in the **Project** panel, click **Create** in the **Animation** window, or drag several images into the scene (see [Clips for sprites](#clips-for-sprites)). Select a clip file to set its **Samples** and **Loop** in the Inspector, or double-click it to open it in the Animation window.
 
+### Editing a model's clip
+
+A model's clip comes from the model file, so the Animation window can't change it. To edit one, unfold the model in the **Project** panel, select the clip and press Ctrl+D (**Duplicate**). This copies the clip into a clip file beside the model, named after the clip, such as `Walk.anim`. Then play the copy instead of the model's clip, in the controller's state or from code.
+
+The copy keeps the clip's events, curves, sync markers, **Loop** and root motion. Bones' positions and scales become curves, and their turns are keyed as quaternions. Keys that the motion doesn't need are left out, so a clip from motion capture makes a small file. The copy plays as fast as the model's clip, and it blends with other clips the same way.
+
+The copy is a clip of its own: exporting the model again doesn't change it.
+
 ## The Animation window
 
-Choose **Window ▸ Animation** (Ctrl+6) to edit clip files on a timeline. The window follows the entity selected in the **Hierarchy**, or the nearest Animator above it, and lists the clips of its controller. A model's clip is grayed, and **Show Model** finds the model.
+Choose **Window ▸ Animation** (Ctrl+6) to edit clip files on a timeline. The window follows the entity selected in the **Hierarchy**, or the nearest Animator above it, and lists the clips of its controller. A model's clip is grayed, and **Show Model** finds the model. To edit it, see [Editing a model's clip](#editing-a-models-clip).
 
 For an entity with nothing to animate, click **Create**. This makes a clip named after the entity, in the folder open in the **Project** panel, and adds a state for it to the controller. If the entity has no Animator or controller, the editor makes them, the controller beside the clip.
 

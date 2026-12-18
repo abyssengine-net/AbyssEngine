@@ -65,9 +65,10 @@ fn a_clip_file_is_read_as_it_says() {
         ["Down", "Up"]
     );
 
-    let clip = file.to_clip("spin");
+    let (clip, orientations) = file.to_clip("spin");
     assert_eq!(clip.name, "spin");
-    assert!(clip.channels.is_empty() && clip.looped);
+    assert!(clip.channels.is_empty() && clip.tracks.is_empty() && clip.looped);
+    assert_eq!(orientations, file.orientations);
     assert_eq!((clip.events, clip.curves, clip.markers), (file.events, file.curves, file.markers));
 }
 
@@ -218,6 +219,43 @@ fn a_packed_clip_reads_back_as_it_was_with_each_image_where_it_is_now() {
     assert_eq!(read.duration(), file.duration());
 }
 
+/// The root motion a model's clip brings into its copy: read as the file says it, as long as its last
+/// time reaches, written and packed, read back as it was. Root motion that is not keys of a time, a
+/// travel and a turn, in order, is refused, saying why.
+#[test]
+fn root_motion_is_read_written_and_packed_as_it_was() {
+    let text = r#"{ "abyssClip": 1, "root": { "fromTop": true, "keys": [
+        { "time": 0, "move": [0, 0, 0], "turn": 0 },
+        { "time": 1.5, "move": [0, 0.25, 2], "turn": 0.75 } ] } }"#;
+    let file = ClipFile::parse("models/walk.anim", text).unwrap();
+    let root = file.root.as_ref().expect("its root motion");
+    assert!(root.from_top);
+    assert_eq!(root.times, [0.0, 1.5]);
+    assert_eq!(root.moves[1], bevy_math::Vec3::new(0.0, 0.25, 2.0));
+    assert_eq!(root.turns, [0.0, 0.75]);
+    assert_eq!(file.duration(), 1.5);
+
+    assert_eq!(ClipFile::parse("models/walk.anim", &file.to_json()).unwrap(), file);
+    let packed = pack(&file, &AssetIndex::default());
+    assert_eq!(read_packed("models/walk.anim", &packed).unwrap(), file);
+    let none = ClipFile::parse("models/walk.anim", r#"{ "abyssClip": 1, "root": null }"#).unwrap();
+    assert!(none.root.is_none() && !none.to_json().contains("root"));
+
+    let refused = [
+        r#"{ "abyssClip": 1, "root": { "keys": [] } }"#,
+        r#"{ "abyssClip": 1, "root": [] }"#,
+        r#"{ "abyssClip": 1, "root": { "keys": [{ "time": 0, "move": [0, 0], "turn": 0 }] } }"#,
+        r#"{ "abyssClip": 1, "root": { "keys": [{ "time": -1, "move": [0, 0, 0], "turn": 0 }] } }"#,
+        r#"{ "abyssClip": 1, "root": { "keys": [{ "time": 1, "move": [0, 0, 0], "turn": 0 }, { "time": 0, "move": [0, 0, 0], "turn": 0 }] } }"#,
+        r#"{ "abyssClip": 1, "root": { "keys": [{ "time": 0, "move": [0, 0, 0], "turn": 0, "speed": 1 }] } }"#,
+        r#"{ "abyssClip": 1, "root": { "fromTop": 1, "keys": [{ "time": 0, "move": [0, 0, 0], "turn": 0 }] } }"#,
+    ];
+    for text in refused {
+        let error = ClipFile::parse("models/walk.anim", text).expect_err(text).to_string();
+        assert!(error.contains("root motion that is not keys"), "{text}: {error}");
+    }
+}
+
 /// A turn keyed as angles is three curves of degrees, and one keyed as orientations a list of its
 /// own, each key a time and a quaternion, a game's turn saying its field: read as the file says them, as long as their last keys
 /// reach, and packed, read back as they were, each key held or not as it was. Orientations that are
@@ -351,6 +389,6 @@ fn a_damaged_pack_entry_is_refused_saying_why() {
     assert!(says(&bytes[..bytes.len() - 3]).contains("ends part way through"));
     let mut longer = bytes.clone();
     longer.push(0);
-    assert!(says(&longer).contains("goes on past its last orientation"), "{}", says(&longer));
+    assert!(says(&longer).contains("goes on past its root motion"), "{}", says(&longer));
     assert!(says(&magic).contains("`sprites/spin.anim` could not be read as a clip's pack entry"));
 }

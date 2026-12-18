@@ -53,6 +53,21 @@ public enum MarkKind
 /// <param name="Time">Its time, in seconds from the clip's start, as the file holds it.</param>
 public readonly record struct SheetMark(MarkKind Kind, int Curve, float Time);
 
+/// <summary>One diamond on a dopesheet row: everything of the row on one sample.</summary>
+/// <param name="Sample">The sample it is on.</param>
+/// <param name="Time">The time of the first of its marks, which it is drawn at.</param>
+/// <param name="Marks">Everything of the row on that sample, in the order <see cref="AnimationSheet.MarksOf"/> lists them.</param>
+/// <param name="Held">Whether every one of its marks is a key that holds its value to the next, <see cref="KeyEase.Constant"/>.</param>
+public sealed record SheetDiamond(int Sample, float Time, IReadOnlyList<SheetMark> Marks, bool Held)
+{
+    /// <summary>Whether two say the same, mark for mark.</summary>
+    public bool Equals(SheetDiamond? other) =>
+        other is not null && Sample == other.Sample && Time == other.Time && Held == other.Held && Marks.SequenceEqual(other.Marks);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(Sample, Time, Held, Marks.Count);
+}
+
 /// <summary>A row of the dopesheet: the names column's line and the lane beside it.</summary>
 /// <param name="Kind">What it stands for.</param>
 /// <param name="Key">What it is known by, kept across reads of the clip: <c>curve:3</c>, <c>el:Panel</c>.</param>
@@ -348,11 +363,82 @@ public static class AnimationSheet
     }
 
     /// <summary>The times a row has diamonds at, a sample apart at least, in order: where several of its keys share a sample, the first.</summary>
-    public static IReadOnlyList<float> TimesOf(AnimationClipDocument document, SheetRow row)
+    public static IReadOnlyList<float> TimesOf(AnimationClipDocument document, SheetRow row) => [.. DiamondsOf(document, row).Select(diamond => diamond.Time)];
+
+    /// <summary>
+    /// A row's diamonds, in the order of their samples: what <see cref="MarksOf"/> lists, gathered by
+    /// the sample each is on, each key's ease read as its curve is walked.
+    /// </summary>
+    /// <remarks>One walk of the row's keys: a motion capture's copy has tens of thousands, and the dopesheet draws them every frame.</remarks>
+    public static IReadOnlyList<SheetDiamond> DiamondsOf(AnimationClipDocument document, SheetRow row)
     {
         ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(row);
         float rate = document.Samples;
-        return [.. MarksOf(document, row).GroupBy(mark => Sample(mark.Time, rate)).OrderBy(group => group.Key).Select(group => group.First().Time)];
+        var gathered = new Dictionary<int, (float Time, List<SheetMark> Marks, bool Held)>();
+        void Gather(SheetMark mark, bool held)
+        {
+            int sample = Sample(mark.Time, rate);
+            if (gathered.TryGetValue(sample, out (float Time, List<SheetMark> Marks, bool Held) there))
+            {
+                there.Marks.Add(mark);
+                if (there.Held && !held)
+                {
+                    gathered[sample] = there with { Held = false };
+                }
+            }
+            else
+            {
+                gathered[sample] = (mark.Time, [mark], held);
+            }
+        }
+
+        if (row.Kind is not (SheetRowKind.Sprite or SheetRowKind.Events or SheetRowKind.Sync))
+        {
+            foreach (int at in row.Curves.Where(at => at < document.Curves.Count))
+            {
+                ClipCurve curve = document.Curves[at];
+                foreach (CurveKey key in curve.Keys)
+                {
+                    Gather(new SheetMark(MarkKind.Key, at, key.Time), curve.EaseOf(key) == KeyEase.Constant);
+                }
+            }
+
+            foreach (int at in row.Orientations.Where(at => at < document.Orientations.Count))
+            {
+                ClipOrientation track = document.Orientations[at];
+                foreach (OrientationKey key in track.Keys)
+                {
+                    Gather(new SheetMark(MarkKind.Orientation, at, key.Time), track.EaseOf(key) == KeyEase.Constant);
+                }
+            }
+        }
+
+        if (row.Kind is SheetRowKind.Sprite or SheetRowKind.Summary)
+        {
+            foreach (ClipFrame frame in document.Frames)
+            {
+                Gather(new SheetMark(MarkKind.Frame, -1, frame.Time), false);
+            }
+        }
+
+        if (row.Kind is SheetRowKind.Events or SheetRowKind.Summary)
+        {
+            foreach (ClipEvent placed in document.Events)
+            {
+                Gather(new SheetMark(MarkKind.Event, -1, placed.Time), false);
+            }
+        }
+
+        if (row.Kind is SheetRowKind.Sync or SheetRowKind.Summary)
+        {
+            foreach (ClipMarker marker in document.Markers)
+            {
+                Gather(new SheetMark(MarkKind.Marker, -1, marker.Time), false);
+            }
+        }
+
+        return [.. gathered.OrderBy(pair => pair.Key).Select(pair => new SheetDiamond(pair.Key, pair.Value.Time, pair.Value.Marks, pair.Value.Held))];
     }
 
     /// <summary>What of a row is at <paramref name="time"/>: everything it has on that sample.</summary>
@@ -730,10 +816,19 @@ public static class AnimationSheet
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(marks);
-        List<KeyTangent> set = [.. marks.Where(mark => mark.Kind == MarkKind.Key && mark.Curve >= 0 && mark.Curve < document.Curves.Count)
-            .SelectMany(mark => document.Curves[mark.Curve].Keys.Where(key => key.Time == mark.Time).Select(TangentOf))
-            .Distinct()];
-        return set.Count == 1 ? set[0] : null;
+        // Each curve walked once for the times picked on it, as EaseOf does.
+        var set = new HashSet<KeyTangent>();
+        foreach (IGrouping<int, SheetMark> on in marks.Where(mark => mark.Kind == MarkKind.Key && mark.Curve >= 0 && mark.Curve < document.Curves.Count).GroupBy(mark => mark.Curve))
+        {
+            HashSet<float> times = [.. on.Select(mark => mark.Time)];
+            set.UnionWith(document.Curves[on.Key].Keys.Where(key => times.Contains(key.Time)).Select(TangentOf));
+            if (set.Count > 1)
+            {
+                return null;
+            }
+        }
+
+        return set.Count == 1 ? set.First() : null;
     }
 
     /// <summary>
@@ -817,13 +912,30 @@ public static class AnimationSheet
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(marks);
-        List<SheetMark> these = [.. marks];
-        IEnumerable<KeyEase> keys = these.Where(mark => mark.Kind == MarkKind.Key && mark.Curve >= 0 && mark.Curve < document.Curves.Count)
-            .SelectMany(mark => document.Curves[mark.Curve].Keys.Where(key => key.Time == mark.Time).Select(key => document.Curves[mark.Curve].EaseOf(key)));
-        IEnumerable<KeyEase> turns = these.Where(mark => mark.Kind == MarkKind.Orientation && mark.Curve >= 0 && mark.Curve < document.Orientations.Count)
-            .SelectMany(mark => document.Orientations[mark.Curve].Keys.Where(key => key.Time == mark.Time).Select(key => document.Orientations[mark.Curve].EaseOf(key)));
-        List<KeyEase> eases = [.. keys.Concat(turns).Distinct()];
-        return eases.Count == 1 ? eases[0] : null;
+        // Each curve walked once for the times picked on it: a whole motion capture's keys can be picked.
+        var eases = new HashSet<KeyEase>();
+        foreach (IGrouping<(MarkKind Kind, int Curve), SheetMark> on in marks.GroupBy(mark => (mark.Kind, mark.Curve)))
+        {
+            HashSet<float> times = [.. on.Select(mark => mark.Time)];
+            switch (on.Key)
+            {
+                case (MarkKind.Key, int at) when at >= 0 && at < document.Curves.Count:
+                    ClipCurve curve = document.Curves[at];
+                    eases.UnionWith(curve.Keys.Where(key => times.Contains(key.Time)).Select(curve.EaseOf));
+                    break;
+                case (MarkKind.Orientation, int at) when at >= 0 && at < document.Orientations.Count:
+                    ClipOrientation track = document.Orientations[at];
+                    eases.UnionWith(track.Keys.Where(key => times.Contains(key.Time)).Select(track.EaseOf));
+                    break;
+            }
+
+            if (eases.Count > 1)
+            {
+                return null;
+            }
+        }
+
+        return eases.Count == 1 ? eases.First() : null;
     }
 
     /// <summary>What a part row is called: the last of its field's names, <c>r</c>, <c>x</c>; a property of one curve its own name.</summary>

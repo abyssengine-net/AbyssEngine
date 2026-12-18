@@ -775,6 +775,12 @@
           "summary": "A track of orientations on a clip: what under the animator it turns, by its ClipOrientation.Path, and keys that are each a whole rotation, gone between the shortest way - a pose a free turn made, which angles would wobble between."
         },
         {
+          "page": "abyss.core.cliprootmotion",
+          "title": "ClipRootMotion",
+          "kind": "Record",
+          "summary": "The root motion a model's clip copied into a clip file brings with it: what its import took out of the root bone."
+        },
+        {
           "page": "abyss.core.clipsettings",
           "title": "ClipSettings",
           "kind": "Record",
@@ -3107,6 +3113,12 @@
           "title": "Rolloff",
           "kind": "Enum",
           "summary": "How a 3D sound's volume falls with its distance from the listener."
+        },
+        {
+          "page": "abyss.core.rootmotionkey",
+          "title": "RootMotionKey",
+          "kind": "Record struct",
+          "summary": "One key of a clip's root motion: a time on the clip, how far the root has travelled by then, and how far it has turned."
         },
         {
           "page": "abyss.core.rootmotionparts",

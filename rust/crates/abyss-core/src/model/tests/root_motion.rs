@@ -67,6 +67,7 @@ fn walk() -> Clip {
         curves: Vec::new(),
         markers: Vec::new(),
         root: None,
+        tracks: Vec::new(),
     }
 }
 

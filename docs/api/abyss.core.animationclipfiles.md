@@ -41,7 +41,13 @@ It plays like a model's clip: loaded by path with [`World.LoadClip`](abyss.core.
       ]
     }
   ],
-  "markers": [ { "time": 0, "name": "LeftDown" } ]
+  "markers": [ { "time": 0, "name": "LeftDown" } ],
+  "root": {
+    "keys": [
+      { "time": 0, "move": [0, 0, 0], "turn": 0 },
+      { "time": 0.5, "move": [0, 0, 0.7], "turn": 0 }
+    ]
+  }
 }
 ```
 
@@ -50,6 +56,8 @@ A frame names its image by path and, under `guid`, by identity, so a moved or re
 A curve key has a `time` and a `value`, and optionally how it continues to the next key (`ease`: `smooth`, `linear` or `constant`) and its `in` and `out` slopes, in value per second; an omitted slope is the one between the neighboring keys ([`ClipCurve.AutoSlope`](abyss.core.clipcurve.md#autoslope)).
 
 A rotation is keyed either as angles (curves of `Transform.rotation.x`, `.y` and `.z` in degrees, as in the Inspector, which spin as far as their values say) or as orientations, each key a whole quaternion ([`ClipOrientation`](abyss.core.cliporientation.md)). The engine plays either as a rotation.
+
+A model's clip copied into a clip file brings the root motion its import took out of the root bone ([`ClipRootMotion`](abyss.core.cliprootmotion.md)), which moves an animator applying root motion as the model's clip does.
 
 ## Properties
 

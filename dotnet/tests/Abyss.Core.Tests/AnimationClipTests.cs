@@ -148,6 +148,34 @@ public sealed class AnimationClipTests : IDisposable
     }
 
     /// <summary>
+    /// A model's clip's root motion copied into a clip file is written and read back as it was - its
+    /// keys, where it was taken from - copied with the clip, and as long as its last key reaches; a clip
+    /// with none writes none.
+    /// </summary>
+    [Fact]
+    public void RootMotionIsWrittenAndReadBackAsItWas()
+    {
+        var document = new AnimationClipDocument
+        {
+            Root = new ClipRootMotion([
+                new RootMotionKey(0f, Vector3.Zero, 0f),
+                new RootMotionKey(1.5f, new Vector3(0f, 0f, 2.25f), MathF.PI / 4f),
+            ]) { FromTop = true },
+        };
+        Assert.Equal(1.5f, document.Length);
+
+        string text = document.Text();
+        Assert.Contains("\"fromTop\": true", text, StringComparison.Ordinal);
+        AnimationClipDocument read = AnimationClipDocument.Parse(text);
+        Assert.Equal(document.Root, read.Root);
+        Assert.Equal(text, read.Text());
+        Assert.Equal(document.Root, read.Copy().Root);
+
+        Assert.DoesNotContain("\"root\"", new AnimationClipDocument().Text(), StringComparison.Ordinal);
+        Assert.Null(AnimationClipDocument.Parse("""{ "abyssClip": 1, "root": null }""").Root);
+    }
+
+    /// <summary>
     /// A clip's curves are put in the order an editor lists them: by path, the Animator's own first and
     /// an object's own just before what is under it, then by the rank of their fields, then by name; its
     /// orientations by path, a transform's before a game's turn's. Each one's new place is given by its old.
@@ -248,6 +276,11 @@ public sealed class AnimationClipTests : IDisposable
     [InlineData("""{ "abyssClip": 1, "curves": [ { "field": "Speed.x", "keys": [[0, 1]] } ] }""", "a curve that is not a field")]
     [InlineData("""{ "abyssClip": 1, "curves": [ { "field": "Speed.x", "keys": [{ "time": 0, "value": 1, "spin": 2 }] } ] }""", "a curve that is not a field")]
     [InlineData("""{ "abyssClip": 1, "curves": [ { "field": "Speed.x", "keys": [{ "time": 0, "value": 1, "in": "flat" }] } ] }""", "a curve that is not a field")]
+    [InlineData("""{ "abyssClip": 1, "root": { "keys": [] } }""", "root motion that is not keys")]
+    [InlineData("""{ "abyssClip": 1, "root": { "keys": [{ "time": 0, "move": [0, 0], "turn": 0 }] } }""", "root motion that is not keys")]
+    [InlineData("""{ "abyssClip": 1, "root": { "keys": [{ "time": 1, "move": [0, 0, 0], "turn": 0 }, { "time": 0, "move": [0, 0, 0], "turn": 0 }] } }""", "root motion that is not keys")]
+    [InlineData("""{ "abyssClip": 1, "root": { "keys": [{ "time": 0, "move": [0, 0, 0], "turn": 0 }], "speed": 2 } }""", "root motion that is not keys")]
+    [InlineData("""{ "abyssClip": 1, "root": { "fromTop": 1, "keys": [{ "time": 0, "move": [0, 0, 0], "turn": 0 }] } }""", "root motion that is not keys")]
     public void WhatIsNotAClipFileIsRefusedSayingWhy(string text, string says)
     {
         FormatException refused = Assert.Throws<FormatException>(() => AnimationClipDocument.Parse(text));

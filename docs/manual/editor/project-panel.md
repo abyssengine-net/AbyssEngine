@@ -96,7 +96,7 @@ To make a new script hold only a component, or an empty class, set **New C# Scri
 | --- | --- | --- |
 | **Rename** | F2 (Enter on a Mac) | Renames the file. Scenes and references still find it. |
 | Move | Drag | Moves files onto a folder in the contents, the tree or the path bar. |
-| **Duplicate** | Ctrl+D | Copies the selection beside itself with a number added, such as `pyramid 1.gltf`. |
+| **Duplicate** | Ctrl+D | Copies the selection beside itself with a number added, such as `pyramid 1.gltf`. A model's clip is copied into a clip file you can edit (see [Editing a model's clip](../animation/clips.md#editing-a-models-clip)). |
 | **Copy**, **Cut**, **Paste** | Ctrl+C, Ctrl+X, Ctrl+V | Copies or moves the selection into the open folder. |
 | **Delete** | Delete (Cmd+Backspace on a Mac) | Moves the selection to the Recycle Bin, or to the Trash on macOS and Linux, after asking. |
 

@@ -185,6 +185,23 @@ Imports each texture the model file `source` carries inside it again, for the GP
 - `AbyssException`: The source cannot be read.
 - `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
 
+### ClipFileOf
+
+```csharp
+public static string ClipFileOf(string artifact, string clip)
+```
+
+The clip `clip` of the model imported as `artifact` as the text of a clip file of its own, to save beside the model: each bone's position and scale as curves, its rotation as orientations, each blend shape's weight as a curve, and the clip's events, curves, sync markers, loop and root motion; the keys its neighbors make to within a tenth of a millimeter, or a twentieth of a degree, left out. It plays as the model's clip does, and a model imported again never reaches it.
+
+**Parameters**
+
+- `artifact`
+- `clip`
+
+**Exceptions**
+
+- `AbyssException`: The model's clips cannot be read, or it has no clip of that name.
+
 ### Contents
 
 ```csharp

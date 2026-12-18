@@ -199,6 +199,42 @@ pub unsafe extern "C" fn abyss_scene_pose_end(world: *mut AbyssWorldHandle, enti
     })
 }
 
+/// Writes the clip `clip` of the imported model `artifact` into `out` as a clip file's JSON, its
+/// own copy to save beside the model: each channel as curves and orientations of its node, its
+/// events, curves, sync markers and root motion, with the keys its neighbors make left out. Takes
+/// no world. See `abyss_core::animation::clip_file::copied`.
+///
+/// Two calls, as for [`abyss_asset_path`]: `out_written` always receives the bytes needed.
+///
+/// # Safety
+///
+/// `artifact` and `clip` must be null-terminated UTF-8 strings, `out` null or valid for writing
+/// `capacity` bytes, and `out_written` valid for writing a `u32`.
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_clip_file_of_model(
+    artifact: *const c_char,
+    clip: *const c_char,
+    out: *mut c_char,
+    capacity: u32,
+    out_written: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let artifact = unsafe { text_arg(artifact, "artifact") }?;
+        // SAFETY: forwarded to the caller's obligations.
+        let clip = unsafe { text_arg(clip, "clip") }?;
+        let copy = abyss_core::animation::clip_file::copied::of_model(
+            std::path::Path::new(artifact),
+            clip,
+            abyss_core::animation::clip_file::copied::Tolerance::COPY,
+        )?;
+
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe { write_text(&copy.to_json(), out, capacity, out_written) }
+    })
+}
+
 /// Plays clip `clip` on the animator `entity`, faded in over `fade` seconds - at once for zero -
 /// and looping as `looped` says: 0 as the clip's own setting, 1 looping, 2 once; on an animator a
 /// controller runs, on the layer `layer` names - `abyss_core::animation::layer_key` of its name, 0

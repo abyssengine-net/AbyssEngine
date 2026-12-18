@@ -34,7 +34,8 @@
 //!       ]
 //!     }
 //!   ],
-//!   "markers": [ { "time": 0, "name": "LeftDown" } ]
+//!   "markers": [ { "time": 0, "name": "LeftDown" } ],
+//!   "root": { "keys": [ { "time": 0, "move": [0, 0, 0], "turn": 0 }, { "time": 0.5, "move": [0, 0, 0.7], "turn": 0 } ] }
 //! }
 //! ```
 //!
@@ -45,7 +46,15 @@
 //!
 //! A rotation is keyed as angles or as quaternions ([`super::rotation`]): curves of
 //! `Transform.rotation.x`, `.y` and `.z` in degrees, or `orientations`, each key a time and a
-//! quaternion `[x, y, z, w]`.
+//! quaternion `[x, y, z, w]`. A position or a scale keyed on its three axes, and a rotation keyed
+//! as quaternions, play as a model's channels do ([`super::tracks`]).
+//!
+//! `root` is the root motion a model's clip copied into a clip file took out of its root bone
+//! ([`crate::animation::root`]): at each of its keys' `time`, how far the root had travelled since
+//! the clip's start, `move`, in the animator's space, and how far it had turned about the up axis,
+//! `turn`, in radians; and `fromTop` where it was taken from the node a file of clips alone
+//! folded into its model's root. An animator applying root motion moves its entity by it, as by the
+//! model's clip.
 //!
 //! A frame shows until the next one, and the last for one sample; `samples` is samples per
 //! second, the grid the editor places frames on. A clip lasts until the last thing on it (its last
@@ -72,10 +81,12 @@
 //!   saying whether it names one, then the slice's id as a `u64`;
 //! - the orientation track count, then per track its path (laid out as a curve's), its field as a
 //!   string (empty for a transform's rotation), whether it is smooth (`u32`), its key count, and
-//!   per key its time and quaternion (five `f32`s) and how it continues (`u32`, as a curve's key).
+//!   per key its time and quaternion (five `f32`s) and how it continues (`u32`, as a curve's key);
+//! - its root motion, as a model's clip's is ([`crate::model::animation`]'s *Layout*).
 
 use bevy_math::Quat;
 
+use super::root::RootCurve;
 use super::rotation::{ClipOrientation, OrientationKey};
 use crate::asset::index::{AssetIndex, FileId};
 use crate::error::{AbyssError, AbyssResult};
@@ -135,6 +146,8 @@ pub struct ClipFile {
     pub orientations: Vec<ClipOrientation>,
     /// Its sync markers, in the order of their times.
     pub markers: Vec<ClipMarker>,
+    /// The root motion of the model's clip it was copied from; none for any other.
+    pub root: Option<RootCurve>,
 }
 
 impl Default for ClipFile {
@@ -147,6 +160,7 @@ impl Default for ClipFile {
             curves: Vec::new(),
             orientations: Vec::new(),
             markers: Vec::new(),
+            root: None,
         }
     }
 }
@@ -262,12 +276,22 @@ impl ClipFile {
             })
             .collect::<AbyssResult<Vec<_>>>()?;
         markers.sort_by(|a, b| a.time.total_cmp(&b.time));
+        let root = match object.get("root") {
+            None | Some(serde_json::Value::Null) => None,
+            Some(said) => Some(read_root(said).ok_or_else(|| {
+                invalid(
+                    path,
+                    "has root motion that is not keys of a time, a travel of three numbers and a turn, in order",
+                )
+            })?),
+        };
 
-        Ok(Self { samples, looped, frames, events, curves, orientations, markers })
+        Ok(Self { samples, looped, frames, events, curves, orientations, markers, root })
     }
 
     /// How long it is, in seconds: as far as what is on it reaches - its last frame and a sample,
-    /// its curves' and orientations' last keys, its events and its markers - and a sample at least.
+    /// its curves' and orientations' last keys, its events, its markers and its root motion's last
+    /// time - and a sample at least.
     #[must_use]
     pub fn duration(&self) -> f32 {
         let sample = 1.0 / self.samples;
@@ -276,27 +300,180 @@ impl ClipFile {
         let turns = self.orientations.iter().filter_map(|track| track.keys.last());
         let events = self.events.iter().map(|event| event.time);
         let markers = self.markers.iter().map(|marker| marker.time);
+        let root = self.root.iter().filter_map(|root| root.times.last().copied());
         curves
             .chain(turns.map(|key| key.time))
             .chain(events)
             .chain(markers)
+            .chain(root)
             .fold(frames.max(sample), f32::max)
     }
 
-    /// The clip it is, called `name`, as the engine plays a model's: no channels, its frames
-    /// played beside it ([`super::frames`]).
+    /// The clip it is, called `name`, as the engine plays a model's: no channels, its transforms
+    /// keyed whole as tracks and the rest of its curves as values ([`super::tracks::split`]), its
+    /// root motion; and beside it the orientations it writes as values. Its frames are played beside
+    /// it too ([`super::frames`]).
     #[must_use]
-    pub fn to_clip(&self, name: &str) -> Clip {
-        Clip {
+    pub fn to_clip(&self, name: &str) -> (Clip, Vec<ClipOrientation>) {
+        let split = super::tracks::split(&self.curves, &self.orientations);
+        let clip = Clip {
             name: name.to_owned(),
             duration: self.duration(),
             looped: self.looped,
             channels: Vec::new(),
             events: self.events.clone(),
-            curves: self.curves.clone(),
+            curves: split.curves,
             markers: self.markers.clone(),
-            root: None,
+            root: self.root.clone(),
+            tracks: split.tracks,
+        };
+        (clip, split.orientations)
+    }
+
+    /// The file's text: what [`Self::parse`] reads, each key and number as it is held, and nothing
+    /// for a list with nothing in it. The editor writes it again its own way.
+    #[must_use]
+    pub fn to_json(&self) -> String {
+        use serde_json::{Map, Value, json};
+        let mut file = Map::new();
+        file.insert(KEY.to_owned(), json!(VERSION));
+        file.insert("samples".to_owned(), number(self.samples));
+        file.insert("loop".to_owned(), json!(self.looped));
+        let path = |names: &[String]| (!names.is_empty()).then(|| json!(names.join("/")));
+        if !self.frames.is_empty() {
+            let frames: Vec<Value> = self
+                .frames
+                .iter()
+                .map(|frame| {
+                    let mut said = Map::new();
+                    said.insert("time".to_owned(), number(frame.time));
+                    said.insert("image".to_owned(), json!(frame.image));
+                    if let Some(guid) = frame.guid {
+                        said.insert("guid".to_owned(), json!(guid.text()));
+                    }
+                    if let Some(slice) = frame.slice {
+                        said.insert("slice".to_owned(), json!(format!("{slice:016x}")));
+                    }
+                    Value::Object(said)
+                })
+                .collect();
+            file.insert("frames".to_owned(), Value::Array(frames));
         }
+        if !self.events.is_empty() {
+            let events: Vec<Value> = self
+                .events
+                .iter()
+                .map(|event| {
+                    let fields = serde_json::from_str::<Value>(&event.fields)
+                        .ok()
+                        .filter(Value::is_object)
+                        .unwrap_or_else(|| json!({}));
+                    json!({ "time": number(event.time), "type": event.kind, "fields": fields })
+                })
+                .collect();
+            file.insert("events".to_owned(), Value::Array(events));
+        }
+        if !self.curves.is_empty() {
+            let curves: Vec<Value> = self
+                .curves
+                .iter()
+                .map(|curve| {
+                    let mut said = Map::new();
+                    if let Some(path) = path(&curve.path) {
+                        said.insert("path".to_owned(), path);
+                    }
+                    said.insert("field".to_owned(), json!(curve.field));
+                    if curve.unit != clips::LengthUnit::Px {
+                        said.insert("unit".to_owned(), json!(curve.unit.name()));
+                    }
+                    if curve.smooth {
+                        said.insert("smooth".to_owned(), json!(true));
+                    }
+                    let keys: Vec<Value> = curve
+                        .keys
+                        .iter()
+                        .map(|key| {
+                            let mut said = Map::new();
+                            said.insert("time".to_owned(), number(key.time));
+                            said.insert("value".to_owned(), number(key.value));
+                            if let Some(ease) = key.ease.name() {
+                                said.insert("ease".to_owned(), json!(ease));
+                            }
+                            if let Some(slope) = key.slope_in {
+                                said.insert("in".to_owned(), number(slope));
+                            }
+                            if let Some(slope) = key.slope_out {
+                                said.insert("out".to_owned(), number(slope));
+                            }
+                            Value::Object(said)
+                        })
+                        .collect();
+                    said.insert("keys".to_owned(), Value::Array(keys));
+                    Value::Object(said)
+                })
+                .collect();
+            file.insert("curves".to_owned(), Value::Array(curves));
+        }
+        if !self.orientations.is_empty() {
+            let tracks: Vec<Value> = self
+                .orientations
+                .iter()
+                .map(|track| {
+                    let mut said = Map::new();
+                    if let Some(path) = path(&track.path) {
+                        said.insert("path".to_owned(), path);
+                    }
+                    if let Some(field) = &track.field {
+                        said.insert("field".to_owned(), json!(field));
+                    }
+                    if track.smooth {
+                        said.insert("smooth".to_owned(), json!(true));
+                    }
+                    let keys: Vec<Value> = track
+                        .keys
+                        .iter()
+                        .map(|key| {
+                            let mut said = Map::new();
+                            said.insert("time".to_owned(), number(key.time));
+                            said.insert("rotation".to_owned(), numbers(key.rotation.to_array()));
+                            if let Some(ease) = key.ease.name() {
+                                said.insert("ease".to_owned(), json!(ease));
+                            }
+                            Value::Object(said)
+                        })
+                        .collect();
+                    said.insert("keys".to_owned(), Value::Array(keys));
+                    Value::Object(said)
+                })
+                .collect();
+            file.insert("orientations".to_owned(), Value::Array(tracks));
+        }
+        if !self.markers.is_empty() {
+            let markers: Vec<Value> = self
+                .markers
+                .iter()
+                .map(|marker| json!({ "time": number(marker.time), "name": marker.name }))
+                .collect();
+            file.insert("markers".to_owned(), Value::Array(markers));
+        }
+        if let Some(root) = &self.root {
+            let mut said = Map::new();
+            if root.from_top {
+                said.insert("fromTop".to_owned(), json!(true));
+            }
+            let keys = root
+                .times
+                .iter()
+                .zip(&root.moves)
+                .zip(&root.turns)
+                .map(|((&time, moved), &turn)| {
+                    json!({ "time": number(time), "move": numbers(moved.to_array()), "turn": number(turn) })
+                })
+                .collect();
+            said.insert("keys".to_owned(), Value::Array(keys));
+            file.insert("root".to_owned(), Value::Object(said));
+        }
+        Value::Object(file).to_string()
     }
 
     /// Each frame's image by its path now where `index` knows its identity, the piece of a file it
@@ -333,6 +510,56 @@ fn read_frame(path: &str, value: &serde_json::Value) -> AbyssResult<FrameKey> {
     Ok(FrameKey { time, image: image.to_owned(), guid, slice })
 }
 
+/// `value` as JSON, in the fewest digits that read back as it: `0.1`, where an `f64` of it
+/// writes `0.10000000149011612`. Nothing finite is null.
+fn number(value: f32) -> serde_json::Value {
+    format!("{value}")
+        .parse::<f64>()
+        .ok()
+        .and_then(serde_json::Number::from_f64)
+        .map_or(serde_json::Value::Null, serde_json::Value::Number)
+}
+
+/// Each of `values` as [`number`] does, in a list.
+fn numbers(values: impl IntoIterator<Item = f32>) -> serde_json::Value {
+    serde_json::Value::Array(values.into_iter().map(number).collect())
+}
+
+/// Root motion as a file says it: `{"fromTop": flag, "keys": [{"time": seconds, "move": [x, y, z],
+/// "turn": radians}]}`, a key or more, their times zero or more and in order, each number finite,
+/// and `fromTop` where it is said; none for anything else.
+fn read_root(said: &serde_json::Value) -> Option<RootCurve> {
+    let object = said.as_object()?;
+    if object.keys().any(|key| !matches!(key.as_str(), "fromTop" | "keys")) {
+        return None;
+    }
+    let number = |value: &serde_json::Value| {
+        value.as_f64().map(|number| number as f32).filter(|number| number.is_finite())
+    };
+    let from_top = match object.get("fromTop") {
+        None => false,
+        Some(said) => said.as_bool()?,
+    };
+    let mut root = RootCurve { times: Vec::new(), moves: Vec::new(), turns: Vec::new(), from_top };
+    for key in object.get("keys")?.as_array()? {
+        let key = key.as_object()?;
+        if key.keys().any(|name| !matches!(name.as_str(), "time" | "move" | "turn")) {
+            return None;
+        }
+        let moved: Vec<f32> =
+            key.get("move")?.as_array()?.iter().map(number).collect::<Option<_>>()?;
+        let [x, y, z] = moved[..] else {
+            return None;
+        };
+        root.times.push(number(key.get("time")?)?);
+        root.moves.push(bevy_math::Vec3::new(x, y, z));
+        root.turns.push(number(key.get("turn")?)?);
+    }
+    let ordered = root.times.first().is_some_and(|&first| first >= 0.0)
+        && root.times.windows(2).all(|pair| pair[0] <= pair[1]);
+    ordered.then_some(root)
+}
+
 /// A clip file as a built game reads it: see the module's *Packed*. Each frame's image is named by
 /// the path `index` gives its identity now, and no identity.
 pub fn pack(file: &ClipFile, index: &AssetIndex) -> Vec<u8> {
@@ -343,7 +570,21 @@ pub fn pack(file: &ClipFile, index: &AssetIndex) -> Vec<u8> {
     out.extend_from_slice(MAGIC);
     clips::put_u32(&mut out, PACKED_VERSION);
     out.extend_from_slice(&placed.samples.to_le_bytes());
-    clips::put_clip(&mut out, &placed.to_clip(""));
+    // As the file says it, its curves whole: a built game splits them as it plays them.
+    clips::put_clip(
+        &mut out,
+        &Clip {
+            name: String::new(),
+            duration: placed.duration(),
+            looped: placed.looped,
+            channels: Vec::new(),
+            events: placed.events.clone(),
+            curves: placed.curves.clone(),
+            markers: placed.markers.clone(),
+            root: None,
+            tracks: Vec::new(),
+        },
+    );
     clips::put_u32(&mut out, placed.frames.len() as u32);
     for frame in &placed.frames {
         out.extend_from_slice(&frame.time.to_le_bytes());
@@ -365,6 +606,7 @@ pub fn pack(file: &ClipFile, index: &AssetIndex) -> Vec<u8> {
             clips::put_u32(&mut out, key.ease.number());
         }
     }
+    clips::put_root(&mut out, placed.root.as_ref());
     out
 }
 
@@ -419,8 +661,9 @@ pub fn read_packed(path: &str, bytes: &[u8]) -> AbyssResult<ClipFile> {
         }
         orientations.push(ClipOrientation { path, field, smooth, keys });
     }
+    let root = reading.root()?;
     if !reading.done() {
-        return Err(reading.broken("it goes on past its last orientation"));
+        return Err(reading.broken("it goes on past its root motion"));
     }
 
     Ok(ClipFile {
@@ -431,8 +674,12 @@ pub fn read_packed(path: &str, bytes: &[u8]) -> AbyssResult<ClipFile> {
         curves: clip.curves,
         orientations,
         markers: clip.markers,
+        root,
     })
 }
+
+#[cfg(feature = "editor")]
+pub mod copied;
 
 #[cfg(test)]
 mod tests;
