@@ -11,27 +11,18 @@ the plans. What the engine does today is in [the manual](https://abyssengine.net
 
 ### Packages
 
-New packages, installed from the Package Manager like Physics 2D, Physics 3D and Navigation:
+New packages, installed from the Package Manager like Physics 2D, Purchases and Analytics:
 
-- **Analytics**
-- **In-app purchases**, one API across platforms
 - **Modding**: basic support for games that load mods their players make
 - **Steamworks**: the Steam API
 
 ### Platforms and builds
 
 - **VR**: builds for SteamVR, and possibly other headsets through OpenXR.
-- **Cloud Build**: building a game on abyssengine.net's machines, started from the editor. It is in
-  early testing, building for Linux, Android and the web. Next:
-  - Windows, macOS and iOS builds
-  - iOS builds uploaded to App Store Connect and TestFlight
-  - a web build shared as a link that plays it in the browser
-  - builds started automatically from a linked GitHub or GitLab repository
-
-### Animation
-
-- **Tweens**: animating any property from code, from where it is now to a value, with an ease, one
-  after another in a flow.
+- **Cloud Build**: building a game on abyssengine.net's machines. Next:
+  - a shared web build that plays in the browser from its link, where a shared build is downloaded
+    today
+  - builds started automatically from a linked GitLab repository, as they are from GitHub
 
 ### Graphics
 
