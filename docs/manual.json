@@ -178,6 +178,18 @@
           ]
         },
         {
+          "title": "Achievements",
+          "pages": [
+            { "path": "achievements/achievements", "title": "Achievements" }
+          ]
+        },
+        {
+          "title": "Steam",
+          "pages": [
+            { "path": "steam/steam", "title": "Steam" }
+          ]
+        },
+        {
           "title": "Packages",
           "pages": [
             { "path": "packages/using", "title": "Using packages" },

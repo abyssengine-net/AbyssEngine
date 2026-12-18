@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Steam package, tested: its scripts and those of Achievements, which it needs, compiled here
+    with the engine's source generator, as a game's build compiles them, against a stand-in for Steam,
+    so no test reaches the Steam client running on the computer; Valve's library beside the tests,
+    which one test loads without connecting.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <Import Project="..\..\build\Abyss.Native.targets" />
+
+  <ItemGroup>
+    <Compile Include="..\..\..\packages\abyss.achievements\scripts\**\*.cs" Link="Achievements\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\..\packages\abyss.steam\scripts\**\*.cs" Link="Package\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Valve's library for this platform, as a desktop build puts it beside the game. -->
+  <PropertyGroup>
+    <AbyssSteamRuntime Condition="'$(OS)' == 'Windows_NT'">win-x64</AbyssSteamRuntime>
+    <AbyssSteamRuntime Condition="'$(AbyssSteamRuntime)' == '' AND $([MSBuild]::IsOSPlatform('OSX'))">osx-arm64</AbyssSteamRuntime>
+    <AbyssSteamRuntime Condition="'$(AbyssSteamRuntime)' == ''">linux-x64</AbyssSteamRuntime>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\..\packages\abyss.steam\native\$(AbyssSteamRuntime)\*" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Analyzers do not flow through ProjectReference, so declare it here too. -->
+    <ProjectReference Include="..\..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

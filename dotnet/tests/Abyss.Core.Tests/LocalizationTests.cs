@@ -491,4 +491,41 @@ public sealed class LocalizationTests : IDisposable
         string expected = system is null ? "en" : localization.Languages.FirstOrDefault(language => system.StartsWith(language.Code.Split('-')[0], StringComparison.Ordinal)).Code ?? "en";
         Assert.Equal(expected.Split('-')[0], localization.Language.Code.Split('-')[0]);
     }
+
+    /// <summary>
+    /// A store's language for the game, such as Steam's, is shown where the player chose none in the game,
+    /// or the game's nearest to it, and is never kept as their choice; the player's choice comes first where
+    /// the settings keep it, and a language the game has none of changes nothing.
+    /// </summary>
+    [Fact]
+    public void AStoresLanguageIsShownWhereThePlayerChoseNone()
+    {
+        _world.Preferences.UseFolder(_root);
+        Localization localization = Localized();
+        LocalizationSettings settings = Settings("en", "ru", "pt", "pt-BR");
+        settings.SystemLanguage = false;
+        localization.Use(settings);
+        localization.Start();
+
+        localization.StartIn("pt-BR");
+        Assert.Equal("pt-BR", localization.Language.Code);
+        Assert.False(File.Exists(Path.Combine(_root, "language.json")));
+
+        localization.StartIn("ru-RU");
+        Assert.Equal("ru", localization.Language.Code);
+
+        localization.StartIn("de");
+        Assert.Equal("ru", localization.Language.Code);
+
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(Path.Combine(_root, "language.json"), """{ "language": "en" }""");
+        localization.Start();
+        localization.StartIn("pt-BR");
+        Assert.Equal("en", localization.Language.Code);
+
+        settings.SavedChoiceFirst = false;
+        localization.Use(settings);
+        localization.StartIn("pt-BR");
+        Assert.Equal("pt-BR", localization.Language.Code);
+    }
 }

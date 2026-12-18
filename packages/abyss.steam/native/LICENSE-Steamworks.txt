@@ -1,0 +1,7 @@
+Steamworks API (steam_api64.dll, libsteam_api.so, libsteam_api.dylib), from the Steamworks SDK 1.65.
+
+Copyright (c) 1996-2026, Valve Corporation. All rights reserved.
+
+These libraries are Valve's redistributable part of the Steamworks SDK, distributed with games that
+use Steam under the Steamworks SDK Access Agreement:
+https://partner.steamgames.com/documentation/sdk_access_agreement

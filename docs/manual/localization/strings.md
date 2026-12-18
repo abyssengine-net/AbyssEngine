@@ -113,6 +113,8 @@ In code, read it with `context.Localization.Text(sign.Caption)`, or set it to a 
 
 Play starts in the language your settings pick. To try another, pick it from the language list in the Game panel's top row. Your pick isn't saved as the player's choice.
 
+A built game can start in the language a store knows the player by: `world.Localization.StartIn("pt-BR")` shows it as the game starts, if the game has that language and the player hasn't picked one. It isn't saved as their choice. The [Steam](../steam/steam.md) package does this with the player's Steam language.
+
 **Pseudo**, at the end of that list, tests your interface before any translation exists. Each string is accented, about a third longer, and bracketed, so `Settings` becomes `[Šéţţîñĝš···]`. Text that isn't localized stays plain, and text cut off by its box loses its closing bracket. Pseudo is in the editor only.
 
 ## Strings players download

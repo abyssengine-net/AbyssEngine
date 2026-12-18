@@ -85,6 +85,8 @@ public sealed class WordsTests
         Assert.Equal("Deferred Lighting Pass ID", Words.Of("deferred_lighting_pass_id"));
         Assert.Equal("HDR Color", Words.Of("HdrColor"));
         Assert.Equal("Base Color sRGB", Words.Of("base_color_srgb"));
+        Assert.Equal("DLC", Words.Of("Dlc"));
+        Assert.Equal("Owned DLC", Words.Of("owned_dlc"));
 
         Assert.Equal("Idle", Words.Of("idle"));
         Assert.Equal("Guide", Words.Of("guide"));

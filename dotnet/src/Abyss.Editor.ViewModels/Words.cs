@@ -41,6 +41,7 @@ public static class Words
         ["ao"] = "AO",
         ["api"] = "API",
         ["cpu"] = "CPU",
+        ["dlc"] = "DLC",
         ["fov"] = "FOV",
         ["fps"] = "FPS",
         ["fxaa"] = "FXAA",

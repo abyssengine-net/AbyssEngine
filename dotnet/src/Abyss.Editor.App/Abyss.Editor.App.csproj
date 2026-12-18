@@ -176,7 +176,8 @@
     folder, with its native libraries built into its native folder — Box2D's for Physics 2D, Jolt
     Physics' for Physics 3D and Recast & Detour's for Navigation, built by cargo for this machine
     (rust/crates/abyss-box2d, abyss-jolt and abyss-recast), beside those for other platforms the
-    engine's build server put there, and their licenses. Not a project, nor a package's hashes,
+    engine's build server put there, and their licenses; Valve's Steamworks API for Steam is kept in
+    the repository as Valve ships it. Not a project, nor a package's hashes,
     which a game's build and the registry write.
   -->
   <PropertyGroup>

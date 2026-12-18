@@ -55,7 +55,8 @@ jobs:
               404)
                 echo "$id $version is to be published."
                 packages=$(jq -c --arg folder "$folder" '. + [$folder]' <<< "$packages")
-                if [ "$(jq '.native // [] | length' "$manifest")" -gt 0 ]; then native=true; fi ;;
+                # Natives the repository keeps, as the Steam package keeps Valve's, are built by nobody here.
+                if [ "$(jq '.native // [] | length' "$manifest")" -gt 0 ] && [ ! -d "packages/$folder/native" ]; then native=true; fi ;;
               *)
                 echo "::error::The registry answered $status for $id $version."
                 exit 1 ;;

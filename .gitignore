@@ -27,6 +27,8 @@ artifacts/
 # The engine's packages' native libraries, which the editor's build makes (and the build server
 # brings for other platforms), with the licenses of what they are built from
 /packages/*/native/
+# but Valve's Steamworks API, which Valve builds and the Steam package carries as Valve ships it
+!/packages/abyss.steam/native/
 
 # The Cargo workspace a game's build writes at the game's root, naming where the engine is on the
 # machine, its lock, started from the engine's, and the engine's toolchain it names beside them

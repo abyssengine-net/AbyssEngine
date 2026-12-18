@@ -182,6 +182,17 @@ schedule.Add("Remove the dead", [health.Read()], static context =>
 - With the Analytics package (`abyss.analytics`, and a service's package such as `abyss.analytics.gameanalytics`), an event is a `partial` record struct marked `[AnalyticsEvent]` holding text, numbers, bools or enums, at most 25 fields (`ABYSS080` to `ABYSS083` refuse others), sent by its type's name in snake_case: `world.Services.Get<Analytics>().Send(new BossDefeated("Wyrm", 74.5f))`. `Send` never waits or throws, from any thread. For levels, a currency and real-money purchases send the package's `LevelStarted`, `LevelCompleted`, `LevelFailed`, `CurrencyEarned`, `CurrencySpent` and `Purchased`, which services chart; sessions are sent by themselves.
 - Nothing leaves the device until the game sets `analytics.Consent` (`AnalyticsConsent.Granted` or `Denied`) from the player's own answer, asked only while it is `Unknown`, unless Project Settings > Analytics turns off Wait for Consent. In Play in the editor events show in the Console and go nowhere unless Send in Editor is on. GameAnalytics needs each platform's game key and secret key in Project Settings > Analytics > GameAnalytics.
 
+## Achievements
+
+- With the Achievements package (`abyss.achievements`, and a service's package such as `abyss.steam`), Project Settings > Achievements lists each achievement's Name (a key, `Achievements.FirstWin`), ID (what every service knows it by: its API Name in Steamworks) and Steps (0 for one unlocked at once). `PlayerAchievements achievements = world.Services.Get<PlayerAchievements>()`: `Unlock(Achievements.FirstWin)`, `IsUnlocked`, `SetProgress(Achievements.Collector, coins)` (the game's whole count, never what it adds; the last step unlocks it), `Service` (the service's name, null where none runs). The same code for every service, with no `#if`; safe every frame: an unchanged call sends nothing.
+- Play in the editor keeps them in Test Achievements (Window > Achievements > Test Achievements: Lock, Reset All; kept in `cache/test-achievements.json`), never the player's real account; a build uses the first service that runs there.
+
+## Steam
+
+- With the Steam package (`abyss.steam`; Windows, Linux and macOS builds only), Project Settings > Steam holds the App ID (480, Valve's Spacewar, to try it) and lists the stats (Int, Float or Average Rate) and DLC by each one's Steamworks API Name or App ID; each list item's Name is a key: `SteamStats.Kills`, `SteamDlc.Soundtrack`. Steam keeps the game's achievements through the Achievements package; its Progress list names the stat (the achievement's Progress Stat in Steamworks) that `SetProgress` sets.
+- `Steam steam = world.Services.Get<Steam>()`: `ShowProgress(Achievements.Collector, current, max)` (a popup only), `Stat`, `SetStat`, `AddToStat`, `AddToRate(key, count, over)`, `Has(dlc)`, `Store()`, `Player`, `Language`, `OverlayShown`, events `OverlayChanged` (pause there) and `DlcInstalled`. Safe every frame: an unchanged value sends nothing, and the package sends stats itself (at most once a minute and as the game stops); do not add your own throttling. Without Steam (`Connected` false) every call does nothing, so do not guard calls with it.
+- Play in the editor connects with the running Steam client. A build opened outside Steam is closed and opened again by Steam; a `steam_appid.txt` with the App ID beside a build stops that while testing (never ship it). Code using Steam in a game also built for other stores or platforms goes inside `#if STEAM`, a symbol of the Steam Build Profiles only, with the package limited to them in the Package Manager (`ABYSS069` otherwise).
+
 ## Rust components (only when needed)
 
 A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; needs `cargo`), whose plugins are named with `abyss_ffi::plugin!(MyPlugin)`. C# reads its components by name with `world.LayoutOf("Orbit")` and `chunk.GetFieldView<float>(column, layout["radius"])`. Rust cannot see C# components, so declare shared data in Rust. Rust loads only when the editor starts, and Rust statics survive between Plays. Read the Rust page before writing any.
@@ -201,6 +212,8 @@ A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; n
 - [Servers, players and messages](https://abyssengine.net/docs/manual/multiplayer/messages): hosting, joining, messages and channels, the two sides.
 - [Replication](https://abyssengine.net/docs/manual/multiplayer/replication): networked prefabs, owners, what is copied.
 - [Analytics](https://abyssengine.net/docs/manual/analytics/analytics): events, the standard events, consent, sessions.
+- [Achievements](https://abyssengine.net/docs/manual/achievements/achievements): the list, unlocking and steps, Test Achievements, making a service.
+- [Steam](https://abyssengine.net/docs/manual/steam/steam): setup, achievements on Steam, stats, DLC, the overlay, builds, Steam Cloud.
 - [Layers](https://abyssengine.net/docs/manual/scripting/layers): naming layers, `Layers` constants, `LayerMask`, physics matrices.
 - [Noise and random numbers](https://abyssengine.net/docs/manual/scripting/random): `Noise` settings, `GameRandom` members, hashes.
 - [Performance](https://abyssengine.net/docs/manual/scripting/performance): measured costs of system forms, parallel slices, archetypes, spawning.

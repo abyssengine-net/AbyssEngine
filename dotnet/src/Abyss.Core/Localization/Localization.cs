@@ -511,22 +511,31 @@ public sealed unsafe class Localization
             return;
         }
 
-        string? Matching(string? wanted)
-        {
-            if (string.IsNullOrEmpty(wanted) || wanted.Contains('\0', StringComparison.Ordinal))
-            {
-                return null;
-            }
-
-            int index;
-            AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_localization_best_match(wanted, string.Join('\n', _languages.Select(language => language.Code)), &index));
-            return index >= 0 ? _languages[index].Code : null;
-        }
-
         string? chosen = _settings.SavedChoiceFirst ? Matching(Remembered()) : null;
         chosen ??= _settings.SystemLanguage ? Matching(System()) : null;
         Use(Core.Language.Of(chosen ?? _default.Code));
+    }
+
+    /// <summary>
+    /// Shows the game in the language a store says the player plays it in, such as the one picked in
+    /// Steam for the game, or one of the same language the game has: what a store's package does as the
+    /// game starts. The player's own choice in the game comes first where the settings keep it, and a
+    /// store's language is never kept as the player's choice, so a change in the store reaches the game.
+    /// Nothing where the game is not localized or has no such language.
+    /// </summary>
+    /// <param name="language">The store's language, as BCP 47 writes it: <c>pt-BR</c>.</param>
+    public void StartIn(string language)
+    {
+        ArgumentNullException.ThrowIfNull(language);
+        if (!Enabled || (_settings.SavedChoiceFirst && Matching(Remembered()) is not null))
+        {
+            return;
+        }
+
+        if (Matching(language) is { } found)
+        {
+            Use(Core.Language.Of(found));
+        }
     }
 
     /// <summary>The language the system is set to, as BCP 47 writes it; null where it does not say.</summary>
@@ -778,6 +787,20 @@ public sealed unsafe class Localization
         {
             Log.Write(LogSeverity.Warning, Source, $"The player's language could not be kept: {refused.Message}");
         }
+    }
+
+    /// <summary>The game's language <paramref name="wanted"/> is best shown in: itself, or one of the same language; null where none is.</summary>
+    private string? Matching(string? wanted)
+    {
+        if (string.IsNullOrEmpty(wanted) || wanted.Contains('\0', StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        int index;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_localization_best_match(wanted, string.Join('\n', _languages.Select(language => language.Code)), &index));
+        return index >= 0 ? _languages[index].Code : null;
     }
 
     /// <summary>The player's last choice, or null where they made none, or it cannot be read.</summary>

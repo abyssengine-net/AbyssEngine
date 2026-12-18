@@ -21,6 +21,7 @@
     <Project Path="src/Abyss.Web.WebSockets.Client/Abyss.Web.WebSockets.Client.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Abyss.Achievements.Tests/Abyss.Achievements.Tests.csproj" />
     <Project Path="tests/Abyss.Analytics.Tests/Abyss.Analytics.Tests.csproj" />
     <Project Path="tests/Abyss.ApiReference.Tests/Abyss.ApiReference.Tests.csproj" />
     <Project Path="tests/Abyss.Core.Tests/Abyss.Core.Tests.csproj" />
@@ -34,6 +35,7 @@
     <Project Path="tests/Abyss.Editor.ViewModels.Tests/Abyss.Editor.ViewModels.Tests.csproj" />
     <Project Path="tests/Abyss.Game.Tests/Abyss.Game.Tests.csproj" />
     <Project Path="tests/Abyss.SourceGenerators.Tests/Abyss.SourceGenerators.Tests.csproj" />
+    <Project Path="tests/Abyss.Steam.Tests/Abyss.Steam.Tests.csproj" />
     <Project Path="tests/Abyss.Tooling.Tests/Abyss.Tooling.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">

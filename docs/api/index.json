@@ -1,6 +1,53 @@
 {
   "namespaces": [
     {
+      "name": "Abyss.Achievements",
+      "types": [
+        {
+          "page": "abyss.achievements.achievementdefinition",
+          "title": "AchievementDefinition",
+          "kind": "Class",
+          "summary": "An achievement of the game, as Project Settings > Achievements lists it."
+        },
+        {
+          "page": "abyss.achievements.achievementkey",
+          "title": "AchievementKey",
+          "kind": "Record struct",
+          "summary": "An achievement of Project Settings > Achievements as code names it: Achievements.FirstWin, one of the keys the game's build makes of the list, named by each achievement's AchievementDefinition.Name."
+        },
+        {
+          "page": "abyss.achievements.achievementsplugin",
+          "title": "AchievementsPlugin",
+          "kind": "Class",
+          "summary": "Achievements as a plugin: the PlayerAchievements service, made each time the game plays from Project Settings > Achievements, and its service picked as the game starts - Test Achievements in the editor, else the first a service's package added that runs where the game does."
+        },
+        {
+          "page": "abyss.achievements.achievementssettings",
+          "title": "AchievementsSettings",
+          "kind": "Class",
+          "summary": "The game's achievements, Project Settings > Achievements: each named for code, known to the services that keep them by one ID, and counted in steps where it has any."
+        },
+        {
+          "page": "abyss.achievements.iachievementservice",
+          "title": "IAchievementService",
+          "kind": "Interface",
+          "summary": "A service that keeps the player's achievements, such as Steam: what a service's package gives PlayerAchievements.AddService as its plugin builds."
+        },
+        {
+          "page": "abyss.achievements.playerachievements",
+          "title": "PlayerAchievements",
+          "kind": "Class",
+          "summary": "The player's achievements, Project Settings > Achievements by their keys, kept by the service that runs where the game does: Test Achievements in the editor, and in a build the first a package added that runs there, such as Steam."
+        },
+        {
+          "page": "abyss.achievements.testachievementsplugin",
+          "title": "TestAchievementsPlugin",
+          "kind": "Class",
+          "summary": "The editor's Test Achievements, which keep the game's achievements as it plays there, and its window, Window > Achievements > Test Achievements: each achievement, unlocked or not, locked again to try it once more."
+        }
+      ]
+    },
+    {
       "name": "Abyss.Analytics",
       "types": [
         {
@@ -5344,6 +5391,77 @@
           "title": "GooglePlaySubscription",
           "kind": "Class",
           "summary": "How a subscription is bought in Google Play: its base plan, and an offer of it or none."
+        }
+      ]
+    },
+    {
+      "name": "Abyss.Steam",
+      "types": [
+        {
+          "page": "abyss.steam.steam",
+          "title": "Steam",
+          "kind": "Class",
+          "summary": "Steam as the game plays: the player, the language they play it in, Steam's overlay, and the game's stats and DLC of Project Settings > Steam by their keys."
+        },
+        {
+          "page": "abyss.steam.steamdlcdefinition",
+          "title": "SteamDlcDefinition",
+          "kind": "Class",
+          "summary": "A DLC of the game, as Project Settings > Steam lists it."
+        },
+        {
+          "page": "abyss.steam.steamdlckey",
+          "title": "SteamDlcKey",
+          "kind": "Record struct",
+          "summary": "A DLC of Project Settings > Steam as code names it: SteamDlc.Soundtrack."
+        },
+        {
+          "page": "abyss.steam.steameditorplugin",
+          "title": "SteamEditorPlugin",
+          "kind": "Class",
+          "summary": "The editor's mark on the games it starts: the App ID in its environment, which a game Build And Run starts takes with it, so that game plays as it is, as one Steam started does, rather than being opened again by Steam from the player's library."
+        },
+        {
+          "page": "abyss.steam.steamplayer",
+          "title": "SteamPlayer",
+          "kind": "Record struct",
+          "summary": "The player on Steam."
+        },
+        {
+          "page": "abyss.steam.steamplugin",
+          "title": "SteamPlugin",
+          "kind": "Class",
+          "summary": "Steam as a plugin: the Steam service, connected as the game starts - at Play in the editor, which Stop lets go of - and its events taken each frame, and Steam given to PlayerAchievements to keep the game's achievements."
+        },
+        {
+          "page": "abyss.steam.steamprogressstat",
+          "title": "SteamProgressStat",
+          "kind": "Class",
+          "summary": "The stat an achievement's steps are counted in on Steam, as Project Settings > Steam lists it."
+        },
+        {
+          "page": "abyss.steam.steamsettings",
+          "title": "SteamSettings",
+          "kind": "Class",
+          "summary": "The game on Steam, Project Settings > Steam: its App ID, whether a build is always started by Steam, the stats and DLC it has there, each a key in the game's code, and the stat each achievement's steps are counted in."
+        },
+        {
+          "page": "abyss.steam.steamstatdefinition",
+          "title": "SteamStatDefinition",
+          "kind": "Class",
+          "summary": "A stat of the game, as Project Settings > Steam lists it."
+        },
+        {
+          "page": "abyss.steam.steamstatkey",
+          "title": "SteamStatKey",
+          "kind": "Record struct",
+          "summary": "A stat of Project Settings > Steam as code names it: SteamStats.Kills."
+        },
+        {
+          "page": "abyss.steam.steamstatkind",
+          "title": "SteamStatKind",
+          "kind": "Enum",
+          "summary": "What a stat counts, as Steamworks types it."
         }
       ]
     }

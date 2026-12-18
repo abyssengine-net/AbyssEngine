@@ -1,0 +1,252 @@
+using Abyss.Achievements;
+using Abyss.Core;
+
+namespace Abyss.Steam.Tests;
+
+/// <summary>
+/// The package in a world, as the editor and a built game run it: Play in the editor connects and Stop
+/// lets go, the achievements kept by the editor's own service; a build keeps them on Steam; a build opened
+/// outside Steam quits for Steam to open it, and one Steam started plays in the player's Steam language;
+/// the editor marks the games it starts with the App ID; and Project Settings > Steam gives the game keys
+/// and checks what it lists.
+/// </summary>
+[Collection(SteamLog.Name)]
+public sealed class SteamPluginTests : IDisposable
+{
+    private static readonly AchievementKey FirstWin = new("FirstWin");
+
+    private readonly string? _appIdBefore = Environment.GetEnvironmentVariable(SteamPlugin.AppIdVariable);
+    private readonly string _player = Path.Combine(Path.GetTempPath(), $"abyss-steam-{Guid.NewGuid():N}");
+    private readonly FakeSteam _client = new();
+    private readonly World _world;
+
+    public SteamPluginTests()
+    {
+        _world = World.Create();
+        _world.Preferences.UseFolder(_player);
+        AchievementsSettings.Register(_world);
+        SteamSettings.Register(_world);
+        Assert.Empty(_world.UseSettings("achievements", """
+            {"abyssSettings": 1, "fields": {"Achievements": [{"Name": "FirstWin", "Id": "ACH_WIN_ONE_GAME"}, {"Name": "Collector", "Id": "ACH_COLLECTOR", "Steps": 100}]}}
+            """));
+        Assert.Empty(_world.UseSettings("steam", """{"abyssSettings": 1, "fields": {"AppId": 480}}"""));
+        _client.Achievements["ACH_WIN_ONE_GAME"] = false;
+    }
+
+    public void Dispose()
+    {
+        _world.Dispose();
+        Environment.SetEnvironmentVariable(SteamPlugin.AppIdVariable, _appIdBefore);
+        if (Directory.Exists(_player))
+        {
+            Directory.Delete(_player, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Play in the editor connects as the project's App ID, never opening the game again through Steam; the
+    /// achievements are the editor's Test Achievements' to keep, so an unlock reaches no Steam account; and
+    /// Stop lets go of Steam, which the next Play connects to again.
+    /// </summary>
+    [Fact]
+    public void PlayInTheEditorConnectsAndStopLetsGo()
+    {
+        _world.Application.Start(new PlayerSettings(), "Spacewar", inEditor: true);
+        using var editor = new Schedule(_world);
+        editor.AddPlugin(new TestAchievementsPlugin());
+        using var playing = new Schedule(_world);
+        playing.AddPlugin(new AchievementsPlugin());
+        playing.AddPlugin(new SteamPlugin(() => _client));
+        Steam steam = _world.Services.Get<Steam>();
+        Assert.True(steam.Connected);
+        Assert.Equal(480u, _client.ConnectedAs);
+        Assert.Null(_client.RestartedAs);
+        Assert.False(_world.Application.Quitting);
+
+        Play(playing);
+        PlayerAchievements achievements = _world.Services.Get<PlayerAchievements>();
+        Assert.Equal("Test Achievements", achievements.Service);
+        achievements.Unlock(FirstWin);
+        Assert.True(achievements.IsUnlocked(FirstWin));
+        for (int frame = 0; frame < 3; frame++)
+        {
+            _world.StepAsync(1f / 60f);
+        }
+
+        Assert.DoesNotContain("unlock ACH_WIN_ONE_GAME", _client.Calls);
+
+        playing.Stop();
+        Assert.False(steam.Connected);
+        Assert.Equal(1, _client.Disconnects);
+        Assert.False(_client.Connected);
+    }
+
+    /// <summary>
+    /// A build Steam started keeps its achievements on Steam: an unlock is sent by the frame's flow. One where
+    /// Steam doesn't run keeps them nowhere, and plays on.
+    /// </summary>
+    [Fact]
+    public void ABuildKeepsItsAchievementsOnSteam()
+    {
+        Environment.SetEnvironmentVariable(SteamPlugin.AppIdVariable, "480");
+        _world.Application.Start(new PlayerSettings(), "Spacewar", inEditor: false);
+        using (var playing = new Schedule(_world))
+        {
+            playing.AddPlugin(new AchievementsPlugin());
+            playing.AddPlugin(new SteamPlugin(() => _client));
+            Play(playing);
+
+            PlayerAchievements achievements = _world.Services.Get<PlayerAchievements>();
+            Assert.Equal("Steam", achievements.Service);
+            achievements.Unlock(FirstWin);
+            Step(() => _client.Calls.Contains("store"));
+            Assert.Equal(["unlock ACH_WIN_ONE_GAME", "store"], _client.Calls);
+        }
+
+        var refusing = new FakeSteam { Refusal = "Steam isn't running on this computer, or isn't signed in" };
+        using (var playing = new Schedule(_world))
+        {
+            playing.AddPlugin(new AchievementsPlugin());
+            playing.AddPlugin(new SteamPlugin(() => refusing));
+            Play(playing);
+
+            PlayerAchievements achievements = _world.Services.Get<PlayerAchievements>();
+            Assert.Null(achievements.Service);
+            achievements.Unlock(FirstWin);
+            Assert.True(achievements.IsUnlocked(FirstWin));
+            Assert.Empty(refusing.Calls);
+        }
+    }
+
+    /// <summary>
+    /// A build opened outside Steam - from its folder, with no App ID in its environment - asks Steam to
+    /// open it again and quits, never connecting; one Steam opened, whose environment has the App ID,
+    /// connects as it is.
+    /// </summary>
+    [Fact]
+    public void ABuildOpenedOutsideSteamQuitsForSteamToOpenIt()
+    {
+        Environment.SetEnvironmentVariable(SteamPlugin.AppIdVariable, null);
+        _world.Application.Start(new PlayerSettings(), "Spacewar", inEditor: false);
+        using var playing = new Schedule(_world);
+        playing.AddPlugin(new AchievementsPlugin());
+        playing.AddPlugin(new SteamPlugin(() => _client));
+
+        Assert.Equal(480u, _client.RestartedAs);
+        Assert.True(_world.Application.Quitting);
+        Assert.False(_world.Services.Get<Steam>().Connected);
+        Assert.Null(_client.ConnectedAs);
+    }
+
+    /// <summary>
+    /// A build Steam opened connects, and starts in the language the player plays it in on Steam where
+    /// the game has it and the player chose none in the game; the editor's Game panel keeps its own.
+    /// </summary>
+    [Fact]
+    public void ABuildSteamOpenedPlaysInThePlayersSteamLanguage()
+    {
+        Environment.SetEnvironmentVariable(SteamPlugin.AppIdVariable, "480");
+        _world.Localization.Use(new LocalizationSettings { Enabled = true, Languages = ["en", "pt-BR"], Default = "en", SystemLanguage = false });
+        _world.Application.Start(new PlayerSettings(), "Spacewar", inEditor: false);
+        using var playing = new Schedule(_world);
+        playing.AddPlugin(new AchievementsPlugin());
+        playing.AddPlugin(new SteamPlugin(() => _client));
+
+        Assert.Null(_client.RestartedAs);
+        Assert.False(_world.Application.Quitting);
+        Assert.True(_world.Services.Get<Steam>().Connected);
+        Assert.Equal("pt-BR", _world.Localization.Language.Code);
+    }
+
+    /// <summary>
+    /// The editor puts the project's App ID in its environment, so a game Build And Run starts plays as
+    /// one Steam started; a project with none leaves it as it was.
+    /// </summary>
+    [Fact]
+    public void TheEditorMarksTheGamesItStartsWithTheAppId()
+    {
+        Environment.SetEnvironmentVariable(SteamPlugin.AppIdVariable, null);
+        using (var editor = new Schedule(_world))
+        {
+            editor.AddPlugin(new SteamEditorPlugin());
+            Assert.Equal("480", Environment.GetEnvironmentVariable(SteamPlugin.AppIdVariable));
+        }
+
+        Environment.SetEnvironmentVariable(SteamPlugin.AppIdVariable, null);
+        _world.UseSettings("steam", """{"abyssSettings": 1, "fields": {"AppId": 0}}""");
+        using (var editor = new Schedule(_world))
+        {
+            editor.AddPlugin(new SteamEditorPlugin());
+            Assert.Null(Environment.GetEnvironmentVariable(SteamPlugin.AppIdVariable));
+        }
+    }
+
+    /// <summary>
+    /// The lists give the game keys, SteamStats and SteamDlc, by each one's name; each stat needs an API Name
+    /// Steam takes that no other has, each DLC an App ID of its own, the game an App ID, and each achievement
+    /// whose steps a stat counts one of Project Settings > Achievements, counted once, in a stat that can count.
+    /// </summary>
+    [Fact]
+    public void TheListsGiveKeysAndTheSettingsAreChecked()
+    {
+        Assert.Equal(
+            [
+                ("steam", "Dlc", "Name", "SteamDlc", typeof(SteamDlcKey)),
+                ("steam", "Stats", "Name", "SteamStats", typeof(SteamStatKey)),
+            ],
+            typeof(SteamSettings).Assembly.GetCustomAttributes(typeof(SettingsKeysAttribute), false).Cast<SettingsKeysAttribute>()
+                .Where(keys => keys.File == "steam")
+                .Select(keys => (keys.File, keys.List, keys.KeyName, keys.Name, keys.Key)).OrderBy(keys => keys.List, StringComparer.Ordinal));
+        Assert.Empty(_world.CheckSettings("steam"));
+
+        string tooLong = new('A', 128);
+        _world.UseSettings("steam", """
+            {"abyssSettings": 1, "fields": {"AppId": 480,
+             "Stats": [{"Name": "Kills", "ApiName": "NumKills"}, {"Name": "Deaths", "ApiName": "NumKills", "Kind": "Float"},
+                       {"Name": "Speed", "ApiName": "TOO_LONG", "Kind": "AverageRate"}],
+             "Dlc": [{"Name": "Soundtrack", "AppId": 0}, {"Name": "Art", "AppId": 480}, {"Name": "Maps", "AppId": 110902}, {"Name": "Skins", "AppId": 110902}],
+             "Progress": [{"Achievement": "Collector", "Stat": "Kills"}, {"Achievement": "Collector", "Stat": "Speed"},
+                          {"Achievement": "Renamed", "Stat": "Gone"}]}}
+            """.Replace("TOO_LONG", tooLong, StringComparison.Ordinal));
+        Assert.Equal(
+            [
+                ("Dlc/0/AppId", "Steamworks gives each DLC an App ID of its own."),
+                ("Dlc/1/AppId", "This is the game's own App ID. Each DLC has its own."),
+                ("Dlc/2/AppId", "Another item has 110902 too."),
+                ("Dlc/3/AppId", "Another item has 110902 too."),
+                ("Progress/0/Achievement", "Another item has \"Collector\" too."),
+                ("Progress/1/Achievement", "Another item has \"Collector\" too."),
+                ("Progress/1/Stat", "An Average Rate stat can't count an achievement's steps."),
+                ("Progress/2/Achievement", "Achievements has no Renamed."),
+                ("Progress/2/Stat", "SteamStats has no Gone."),
+                ("Stats/0/ApiName", "Another item has \"NumKills\" too."),
+                ("Stats/1/ApiName", "Another item has \"NumKills\" too."),
+                ("Stats/2/ApiName", "Steam takes an API Name of 127 bytes at most."),
+            ],
+            _world.CheckSettings("steam").Select(problem => (problem.Path, problem.Message)).Order());
+
+        _world.UseSettings("steam", """{"abyssSettings": 1, "fields": {"AppId": 0}}""");
+        Assert.Equal(
+            [("AppId", "Steamworks gives each game an App ID. 480 is Valve's Spacewar, for trying Steam out.")],
+            _world.CheckSettings("steam").Select(problem => (problem.Path, problem.Message)));
+    }
+
+    /// <summary>Starts the game as the player and the editor do: every plugin's BeforeFirstScene, then Started.</summary>
+    private void Play(Schedule playing)
+    {
+        Task starting = playing.Begin(null, inEditor: _world.Application.InEditor, out _);
+        Step(() => starting.IsCompleted);
+        playing.Started();
+    }
+
+    private void Step(Func<bool> done)
+    {
+        for (int frame = 0; frame < 600 && !done(); frame++)
+        {
+            _world.StepAsync(1f / 60f);
+            Thread.Sleep(1);
+        }
+
+        Assert.True(done(), "it never happened");
+    }
+}

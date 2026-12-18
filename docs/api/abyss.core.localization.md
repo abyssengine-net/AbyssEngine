@@ -256,6 +256,18 @@ public void Start()
 
 Picks the language the game starts in, as its settings say: the player's last choice, else the system's language or one of the same language the game has, else the default. What a game does as it starts, once the player's folder is known.
 
+### StartIn
+
+```csharp
+public void StartIn(string language)
+```
+
+Shows the game in the language a store says the player plays it in, such as the one picked in Steam for the game, or one of the same language the game has: what a store's package does as the game starts. The player's own choice in the game comes first where the settings keep it, and a store's language is never kept as the player's choice, so a change in the store reaches the game. Nothing where the game is not localized or has no such language.
+
+**Parameters**
+
+- `language`: The store's language, as BCP 47 writes it: `pt-BR`.
+
 ### System
 
 ```csharp
