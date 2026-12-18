@@ -156,7 +156,11 @@ public static class SettingsChecks
                 IReadOnlyCollection<string>? known = keys?.Invoke(of);
                 if (string.IsNullOrWhiteSpace(name))
                 {
-                    problems.Add(new SettingsProblem(path, $"Required: pick one of {of}."));
+                    // A key its type lets be left out, a key struct's T?, is none.
+                    if (!member.Nullable)
+                    {
+                        problems.Add(new SettingsProblem(path, $"Required: pick one of {of}."));
+                    }
                 }
                 else if (keys is not null && known is null)
                 {

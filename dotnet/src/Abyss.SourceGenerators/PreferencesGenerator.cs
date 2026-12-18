@@ -255,9 +255,15 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
             return new Value(ValueKind.Enum, spelled, false);
         }
 
-        if (keyText is not null && type is INamedTypeSymbol { TypeKind: TypeKind.Struct or TypeKind.Class } key && keyText(key) is { } text)
+        // A key left out where its type says it may be, a key struct's T? or a key class's ?, is kept as null.
+        ITypeSymbol keyType = KeyOfNullable(type) ?? type;
+        if (keyText is not null && keyType is INamedTypeSymbol { TypeKind: TypeKind.Struct or TypeKind.Class } key && keyText(key) is { } text)
         {
-            return new Value(ValueKind.Key, spelled, false) { KeyText = (key.IsReferenceType ? "?." : ".") + text };
+            bool optional = !SymbolEqualityComparer.Default.Equals(keyType, type) || Nullable(type);
+            return new Value(ValueKind.Key, key.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), optional)
+            {
+                KeyText = (key.IsReferenceType || optional ? "?." : ".") + text,
+            };
         }
 
         bool held = type is INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false } named
@@ -271,6 +277,12 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
         || type.AllInterfaces.Any(found => found.ToDisplayString() == DataInterfaceName);
 
     internal static bool Nullable(ITypeSymbol type) => type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.Annotated;
+
+    /// <summary>The struct <paramref name="type"/> is the <c>T?</c> of, or null where it is no <c>Nullable&lt;T&gt;</c>.</summary>
+    internal static ITypeSymbol? KeyOfNullable(ITypeSymbol type) =>
+        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments.Length: 1 } nullable
+            ? nullable.TypeArguments[0]
+            : null;
 
     // -----------------------------------------------------------------------------------------
     // Emission
@@ -368,7 +380,9 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
 
     private static string WriteCall(Value value, string expression) => value.Kind switch
     {
-        ValueKind.Key => $"{Fields}.WriteValue(writer, {expression}{value.KeyText} ?? string.Empty);",
+        ValueKind.Key => value.Nullable
+            ? $"{Fields}.WriteValue(writer, {expression}{value.KeyText});"
+            : $"{Fields}.WriteValue(writer, {expression}{value.KeyText} ?? string.Empty);",
         ValueKind.Enum => $"{Fields}.WriteEnum<{value.Type}>(writer, {expression});",
         ValueKind.Nested => $"{Fields}.WriteNested(writer, {expression});",
         _ => $"{Fields}.WriteValue(writer, {expression});",
@@ -440,10 +454,12 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
     /// </summary>
     private static (string Condition, string Value) ReadCall(Value value, string source, string into, string? current)
     {
-        // A key is read as its name, a null refused, and made of it.
+        // A key is read as its name, a null refused, and made of it; one that may be left out is none for a null or no name.
         if (value.Kind == ValueKind.Key)
         {
-            return ($"{Fields}.TryRead({source}, out string? {into}) && {into} is {{ }} {into}Kept", $"new {value.Type}({into}Kept)");
+            return value.Nullable
+                ? ($"{Fields}.TryRead({source}, out string? {into})", $"{into} is {{ Length: > 0 }} {into}Kept ? new {value.Type}({into}Kept) : null")
+                : ($"{Fields}.TryRead({source}, out string? {into}) && {into} is {{ }} {into}Kept", $"new {value.Type}({into}Kept)");
         }
 
         string call = value.Kind switch

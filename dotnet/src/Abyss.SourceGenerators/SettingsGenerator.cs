@@ -261,16 +261,18 @@ public sealed class SettingsGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                // A key a list makes, of these settings or a package's, a struct or a class: kept as its name.
+                // A key a list makes, of these settings or a package's, a struct or a class: kept as its name,
+                // and left out where its type says it may be, as a key struct's T? does.
                 ITypeSymbol element = ElementOf(memberType, out bool isList);
-                string? keyOf = element is INamedTypeSymbol { TypeKind: TypeKind.Struct or TypeKind.Class, SpecialType: SpecialType.None } keyType
-                    && !Kinds.ContainsKey(element.ToDisplayString())
+                ITypeSymbol keyElement = PreferencesGenerator.KeyOfNullable(element) ?? element;
+                string? keyOf = keyElement is INamedTypeSymbol { TypeKind: TypeKind.Struct or TypeKind.Class, SpecialType: SpecialType.None } keyType
+                    && !Kinds.ContainsKey(keyElement.ToDisplayString())
                         ? KeysOf(keyType, compilation)
                         : null;
-                string? keyText = keyOf is not null ? KeyText((INamedTypeSymbol)element) : null;
+                string? keyText = keyOf is not null ? KeyText((INamedTypeSymbol)keyElement) : null;
                 if (keyOf is not null && keyText is null)
                 {
-                    diagnostics.Add(Diagnostic.Create(Diagnostics.SettingNotKept, at, symbol.Name, memberType.ToDisplayString(), $"{element.Name} needs a public string property named as what its constructor takes, which keeps the key's name"));
+                    diagnostics.Add(Diagnostic.Create(Diagnostics.SettingNotKept, at, symbol.Name, memberType.ToDisplayString(), $"{keyElement.Name} needs a public string property named as what its constructor takes, which keeps the key's name"));
                     continue;
                 }
 
@@ -298,7 +300,7 @@ public sealed class SettingsGenerator : IIncrementalGenerator
                     }
                 }
 
-                if (PreferencesGenerator.ShapeOf(memberType, static candidate => WhyNotHeld(candidate) is null, candidate => keyText is not null && SymbolEqualityComparer.Default.Equals(candidate, element) ? keyText : null) is not { } shape
+                if (PreferencesGenerator.ShapeOf(memberType, static candidate => WhyNotHeld(candidate) is null, candidate => keyText is not null && SymbolEqualityComparer.Default.Equals(candidate, keyElement) ? keyText : null) is not { } shape
                     || (keyText is not null ? "Key" : KindOf(element)) is not { } kind)
                 {
                     diagnostics.Add(Diagnostic.Create(Diagnostics.SettingNotKept, at, symbol.Name, memberType.ToDisplayString(), "its type is none settings keep: numbers, true or false, text, vectors, enums, keys a [Keys] list makes, classes of this project's, and lists of those"));

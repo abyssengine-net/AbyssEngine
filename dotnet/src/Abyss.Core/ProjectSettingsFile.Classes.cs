@@ -108,7 +108,7 @@ public static partial class ProjectSettingsFile
         {
             SettingsValueKind.Bool => JsonValue.Create(false),
             SettingsValueKind.Text => member.Nullable ? null : JsonValue.Create(string.Empty),
-            SettingsValueKind.Key => JsonValue.Create(string.Empty),
+            SettingsValueKind.Key => member.Nullable ? null : JsonValue.Create(string.Empty),
             SettingsValueKind.Vector2 => new JsonArray(0, 0),
             SettingsValueKind.Vector3 => new JsonArray(0, 0, 0),
             SettingsValueKind.Vector4 => new JsonArray(0, 0, 0, 0),

@@ -201,6 +201,40 @@ public sealed class SettingsClassGeneratorTests
         Assert.Equal("Gems", (string)read.Gives[0].Reward.Name);
     }
 
+    /// <summary>
+    /// A key its type lets be left out, a key struct's <c>T?</c>, is described as one that may be null and kept
+    /// as null where it is none, a new one's none; read back as none from a null or a blank name, and as the key from its name.
+    /// </summary>
+    [Fact]
+    public void AKeyItsTypeLetsBeLeftOutIsKeptAsNull()
+    {
+        (Assembly game, _, IReadOnlyList<Diagnostic> diagnostics) = Build(Rewarded.Replace(
+            "public int Amount { get; set; } = 1;",
+            "public int Amount { get; set; } = 1;\n    public RewardKey? Bonus { get; set; }",
+            StringComparison.Ordinal));
+        Assert.Empty(diagnostics);
+        SettingsShape grant = ShapeOf(game, "Space.Game.Grant");
+        SettingsMember bonus = grant.Members[2];
+        Assert.Equal((SettingsValueKind.Key, "Rewards", false, true), (bonus.Kind, bonus.KeyOf, bonus.IsList, bonus.Nullable));
+        Assert.Equal("""{"Reward":"","Amount":1,"Bonus":null}""", grant.Start);
+
+        var settings = (IPreferencesData)Activator.CreateInstance(game.GetType("Space.Game.RewardedSettings", throwOnError: true)!)!;
+        using (JsonDocument document = JsonDocument.Parse("""
+            {"Rewards":[{"Name":"Gems"}],"Gives":[{"Reward":"Gems","Amount":1,"Bonus":"Gems"},{"Reward":"Gems","Amount":2,"Bonus":""},{"Reward":"Gems","Amount":3,"Bonus":null}],"Featured":[]}
+            """))
+        {
+            settings.ReadPreferences(document.RootElement);
+        }
+
+        dynamic read = settings;
+        Assert.Equal("Gems", (string)read.Gives[0].Bonus.Name);
+        Assert.Null(read.Gives[1].Bonus);
+        Assert.Null(read.Gives[2].Bonus);
+        Assert.Equal(
+            """{"Rewards":[{"Name":"Gems"}],"Gives":[{"Reward":"Gems","Amount":1,"Bonus":"Gems"},{"Reward":"Gems","Amount":2,"Bonus":null},{"Reward":"Gems","Amount":3,"Bonus":null}],"Featured":[]}""",
+            PreferencesFields.Written(settings));
+    }
+
     /// <summary>A key a package's list makes, said of its assembly, is kept as one of that package's keys.</summary>
     [Fact]
     public void AKeyAPackagesListMakesIsKept()

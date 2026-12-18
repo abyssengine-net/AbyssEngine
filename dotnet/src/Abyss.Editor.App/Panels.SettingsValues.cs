@@ -300,8 +300,14 @@ internal sealed partial class Panels
                 // The names the list that makes these keys has now, as its page is edited.
                 string current = node is JsonValue held && held.TryGetValue(out string? named) ? named ?? string.Empty : string.Empty;
                 ImGui.SetNextItemWidth(width);
-                if (ImGui.BeginCombo("##value", current))
+                if (ImGui.BeginCombo("##value", current.Length == 0 && member.Nullable ? "None" : current))
                 {
+                    // A key its type lets be left out, a key struct's T?, is none as null.
+                    if (member.Nullable && Buttons.Selectable("None", current.Length == 0) && current.Length > 0)
+                    {
+                        page.Set(path, null, SettingsWhat(path));
+                    }
+
                     foreach (string choice in member.KeyOf is { } of ? page.KeyNames(of) ?? [] : [])
                     {
                         if (Buttons.Selectable(choice, choice == current) && choice != current)

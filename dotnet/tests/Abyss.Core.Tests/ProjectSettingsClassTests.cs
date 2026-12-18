@@ -106,6 +106,8 @@ public sealed partial class TestKeyedItem
 public sealed partial class TestGrant
 {
     public TestKey Key { get; set; } = new(string.Empty);
+
+    public TestKey? Bonus { get; set; }
 }
 
 /// <summary>
@@ -321,6 +323,27 @@ public sealed class ProjectSettingsClassTests : IDisposable
 
         var values = System.Text.Json.Nodes.JsonNode.Parse("""{"Items": [], "Grants": [{"Key": "Gems"}]}""")!.AsObject();
         Assert.Equal([new SettingsProblem("Grants/0/Key", "No list makes the keys TestKeys.")], SettingsChecks.Check(type.Shape, values, _ => null));
+    }
+
+    /// <summary>
+    /// A key its type lets be left out is none where it is blank or null, which is asked of nobody, and a new one
+    /// is none; one it names must still be one of the list's.
+    /// </summary>
+    [Fact]
+    public void AKeyItsTypeLetsBeLeftOutMayBeNone()
+    {
+        using World world = World.Create();
+        SettingsType type = TestKeyed.Register(world);
+        SettingsMember bonus = type.Shape!.Members[1].Object!.Members[1];
+        Assert.Equal((SettingsValueKind.Key, "TestKeys", true), (bonus.Kind, bonus.KeyOf, bonus.Nullable));
+        Assert.Null(ProjectSettingsFile.NewValueOf(bonus));
+
+        world.UseSettings("test-keyed", """
+            {"abyssSettings": 1, "fields": {"Items": [{"Name": "Gems"}],
+             "Grants": [{"Key": "Gems", "Bonus": "Gems"}, {"Key": "Gems", "Bonus": ""}, {"Key": "Gems", "Bonus": null}, {"Key": "Gems"}, {"Key": "Gems", "Bonus": "Stars"}]}}
+            """);
+        Assert.Equal([new SettingsProblem("Grants/4/Bonus", "TestKeys has no Stars.")], world.CheckSettings("test-keyed"));
+        Assert.Equal(["Gems", null, null, null, "Stars"], world.Settings<TestKeyed>().Grants.Select(grant => grant.Bonus?.Name));
     }
 
     /// <summary>A struct's and a class's settings take their pages and files from one another, as two structs' do.</summary>

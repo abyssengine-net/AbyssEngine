@@ -207,6 +207,8 @@ public sealed partial class DailyDealSettings
 }
 ```
 
+A key that may be left out is a nullable field, such as `public ShopItemKey? Bonus { get; set; }`. Its dropdown starts with **None**, the page flags no blank, and your code reads `null` for none.
+
 To list a page under another, give it a `Parent`: other settings, from your game or from a package it uses. The page's file then starts with its parent's, as `settings/shop-prices.json`:
 
 ```csharp
