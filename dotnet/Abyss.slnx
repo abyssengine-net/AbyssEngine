@@ -21,6 +21,7 @@
     <Project Path="src/Abyss.Web.WebSockets.Client/Abyss.Web.WebSockets.Client.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Abyss.Analytics.Tests/Abyss.Analytics.Tests.csproj" />
     <Project Path="tests/Abyss.ApiReference.Tests/Abyss.ApiReference.Tests.csproj" />
     <Project Path="tests/Abyss.Core.Tests/Abyss.Core.Tests.csproj" />
     <Project Path="tests/Abyss.Navigation.Tests/Abyss.Navigation.Tests.csproj" />

@@ -1,6 +1,142 @@
 {
   "namespaces": [
     {
+      "name": "Abyss.Analytics",
+      "types": [
+        {
+          "page": "abyss.analytics.analytics",
+          "title": "Analytics",
+          "kind": "Class",
+          "summary": "The game's analytics: the events it sends to the analytics services its packages add, such as GameAnalytics, and the player's consent."
+        },
+        {
+          "page": "abyss.analytics.analyticsconsent",
+          "title": "AnalyticsConsent",
+          "kind": "Enum",
+          "summary": "The player's answer to whether the game may send analytics about how they play."
+        },
+        {
+          "page": "abyss.analytics.analyticseventattribute",
+          "title": "AnalyticsEventAttribute",
+          "kind": "Class",
+          "summary": "Makes a partial struct or class an event the game sends with Analytics.Send."
+        },
+        {
+          "page": "abyss.analytics.analyticsfield",
+          "title": "AnalyticsField",
+          "kind": "Record struct",
+          "summary": "One field of an event, as the services are sent it: its name, and its value, which is a string, a long, a double or a bool."
+        },
+        {
+          "page": "abyss.analytics.analyticsfields",
+          "title": "AnalyticsFields",
+          "kind": "Class",
+          "summary": "The fields an event is sent with, in the order it wrote them; a value that is null, or a number that is no number, left out."
+        },
+        {
+          "page": "abyss.analytics.analyticsplugin",
+          "title": "AnalyticsPlugin",
+          "kind": "Class",
+          "summary": "Analytics as a plugin: the Analytics service, made each time the game plays from Project Settings > Analytics, started as the game starts, told as it goes to the background and comes back, and stopped as it stops."
+        },
+        {
+          "page": "abyss.analytics.analyticsrecord",
+          "title": "AnalyticsRecord",
+          "kind": "Record",
+          "summary": "An event the game sent, as a service is given it."
+        },
+        {
+          "page": "abyss.analytics.analyticssession",
+          "title": "AnalyticsSession",
+          "kind": "Record",
+          "summary": "One session of play: from the game's start, or its coming back after a long time in the background, to its end."
+        },
+        {
+          "page": "abyss.analytics.analyticssettings",
+          "title": "AnalyticsSettings",
+          "kind": "Class",
+          "summary": "How the game's events are sent, Project Settings > Analytics: whether the player is asked first, and whether Play in the editor sends too."
+        },
+        {
+          "page": "abyss.analytics.currencyearned",
+          "title": "CurrencyEarned",
+          "kind": "Record struct",
+          "summary": "The player earned some of a game's currency: sent as currency_earned."
+        },
+        {
+          "page": "abyss.analytics.currencyspent",
+          "title": "CurrencySpent",
+          "kind": "Record struct",
+          "summary": "The player spent some of a game's currency: sent as currency_spent."
+        },
+        {
+          "page": "abyss.analytics.ianalyticsevent",
+          "title": "IAnalyticsEvent",
+          "kind": "Interface",
+          "summary": "An event the game sends: what the build makes a type marked AnalyticsEventAttribute."
+        },
+        {
+          "page": "abyss.analytics.ianalyticsservice",
+          "title": "IAnalyticsService",
+          "kind": "Interface",
+          "summary": "An analytics service the game's events are sent to, such as GameAnalytics: what a service's package gives Analytics.AddService as its plugin builds."
+        },
+        {
+          "page": "abyss.analytics.levelcompleted",
+          "title": "LevelCompleted",
+          "kind": "Record struct",
+          "summary": "The player completed a level: sent as level_completed."
+        },
+        {
+          "page": "abyss.analytics.levelfailed",
+          "title": "LevelFailed",
+          "kind": "Record struct",
+          "summary": "The player failed a level: sent as level_failed."
+        },
+        {
+          "page": "abyss.analytics.levelstarted",
+          "title": "LevelStarted",
+          "kind": "Record struct",
+          "summary": "The player started a level: sent as level_started, the start of a level's funnel in a service's dashboard."
+        },
+        {
+          "page": "abyss.analytics.purchased",
+          "title": "Purchased",
+          "kind": "Record struct",
+          "summary": "The player bought something with real money: sent as purchased, what a service counts the game's revenue by."
+        }
+      ]
+    },
+    {
+      "name": "Abyss.Analytics.GameAnalytics",
+      "types": [
+        {
+          "page": "abyss.analytics.gameanalytics.gameanalyticskeys",
+          "title": "GameAnalyticsKeys",
+          "kind": "Class",
+          "summary": "The keys of one platform's game in GameAnalytics."
+        },
+        {
+          "page": "abyss.analytics.gameanalytics.gameanalyticsplatform",
+          "title": "GameAnalyticsPlatform",
+          "kind": "Enum",
+          "summary": "A platform the game sends to GameAnalytics from, each a game of its own there."
+        },
+        {
+          "page": "abyss.analytics.gameanalytics.gameanalyticsplugin",
+          "title": "GameAnalyticsPlugin",
+          "kind": "Class",
+          "summary": "GameAnalytics as a service of Analytics: added as the game's plugins build, with the keys of Project Settings > Analytics > GameAnalytics for the platform the game runs on, and stepped each frame, which writes what waits and sends it once it is time."
+        },
+        {
+          "page": "abyss.analytics.gameanalytics.gameanalyticssettings",
+          "title": "GameAnalyticsSettings",
+          "kind": "Class",
+          "summary": "The keys the game sends to GameAnalytics with: Project Settings > Analytics > GameAnalytics, kept in settings/analytics-gameanalytics.json."
+        }
+      ]
+    },
+    {
       "name": "Abyss.BitmapFonts",
       "types": [
         {

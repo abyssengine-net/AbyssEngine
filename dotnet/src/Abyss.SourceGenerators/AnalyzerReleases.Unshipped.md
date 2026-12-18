@@ -84,3 +84,7 @@ ABYSS076 | AbyssEngine | Warning | A replicated component holds a number of this
 ABYSS077 | AbyssEngine | Warning | An input holds a number of this copy of the game alone.
 ABYSS078 | AbyssEngine | Error | An input must be a partial struct.
 ABYSS079 | AbyssEngine | Error | A predicted system must be a fixed system.
+ABYSS080 | AbyssEngine | Error | An analytics event must be a partial type.
+ABYSS081 | AbyssEngine | Error | An analytics event's name is refused.
+ABYSS082 | AbyssEngine | Error | An analytics event's field cannot be sent.
+ABYSS083 | AbyssEngine | Error | An analytics event has too many fields.

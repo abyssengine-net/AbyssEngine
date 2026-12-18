@@ -161,6 +161,13 @@
           ]
         },
         {
+          "title": "Analytics",
+          "pages": [
+            { "path": "analytics/analytics", "title": "Analytics" },
+            { "path": "analytics/gameanalytics", "title": "GameAnalytics" }
+          ]
+        },
+        {
           "title": "Purchases",
           "pages": [
             { "path": "purchases/purchases", "title": "In-app purchases" },

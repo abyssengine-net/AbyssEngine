@@ -762,4 +762,40 @@ internal static class Diagnostics
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
+
+    /// <summary>An analytics event the build cannot make one: not partial, inside a type that is not, generic or static.</summary>
+    internal static readonly DiagnosticDescriptor AnalyticsEventNotPartial = new(
+        id: "ABYSS080",
+        title: "An analytics event must be a partial type",
+        messageFormat: "'{0}' must be a partial struct or class, not generic or static, inside partial types, so the build can make it an analytics event",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>An event's or a field's name a service would refuse.</summary>
+    internal static readonly DiagnosticDescriptor AnalyticsNameRefused = new(
+        id: "ABYSS081",
+        title: "An analytics event's name is refused",
+        messageFormat: "'{1}' would be sent as '{0}', which analytics services refuse: {2}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A field of an event whose type no service takes.</summary>
+    internal static readonly DiagnosticDescriptor AnalyticsFieldNotSent = new(
+        id: "ABYSS082",
+        title: "An analytics event's field cannot be sent",
+        messageFormat: "'{0}' of {1} is a {2}, which analytics cannot send: hold text, a number, a bool or an enum",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>An event with more fields than a service takes.</summary>
+    internal static readonly DiagnosticDescriptor AnalyticsEventTooManyFields = new(
+        id: "ABYSS083",
+        title: "An analytics event has too many fields",
+        messageFormat: "'{0}' has {1} fields, and analytics services take at most 25 in one event: send two events",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 }
