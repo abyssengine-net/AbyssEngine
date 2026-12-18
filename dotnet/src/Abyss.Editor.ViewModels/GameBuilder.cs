@@ -861,8 +861,8 @@ public sealed class GameBuilder
         AssetDatabase database = _project.Database;
         GamePlatform platform = Platform;
 
-        // The project's settings, which a package's plist may name: declared as its pages are, here.
-        IReadOnlyList<SettingsType> declared = platform == GamePlatform.IOS ? _pack.Declared() : [];
+        // The project's settings, which a package's plist or Android files may name: declared as its pages are, here.
+        IReadOnlyList<SettingsType> declared = platform == GamePlatform.IOS || platform == GamePlatform.Android ? _pack.Declared() : [];
         AndroidToolsFinder findAndroid = FindAndroidTools;
         IOSToolsFinder findIOS = FindIOSTools;
         Func<IOSTools, string, string, XElement, string, CancellationToken, IOSSigned> signForIOS = SignForIOS;
@@ -1036,6 +1036,23 @@ public sealed class GameBuilder
                 catch (Exception unread) when (unread is FormatException or IOException or Native.AbyssException)
                 {
                     return new PlayerPublished(null, [$"the app could not be built: {unread.Message}"], TimeSpan.Zero);
+                }
+
+                // What the game's packages' manifests and resources name of the project's settings, filled.
+                try
+                {
+                    string filled = AndroidPackageFiles.FolderIn(home);
+                    IReadOnlyList<string> unfilled = AndroidPackageFiles.Write(filled, [.. GamePackages.In(home).Where(package => !leftOut.Contains(package.Manifest.Id))], new SettingsPlaceholders(home, declared));
+                    if (unfilled.Count > 0)
+                    {
+                        return new PlayerPublished(null, [.. unfilled.Select(why => $"the app could not be built: {why}")], TimeSpan.Zero);
+                    }
+
+                    android = android with { Filled = Directory.Exists(filled) ? filled : null };
+                }
+                catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
+                {
+                    return new PlayerPublished(null, [$"the app could not be built: {unwritten.Message}"], TimeSpan.Zero);
                 }
 
                 // The notices inside the app, as there is no folder beside it to hold them.
@@ -1779,7 +1796,8 @@ public delegate AndroidTools? AndroidToolsFinder(out IReadOnlyList<string> missi
 /// <param name="Key">The release key it is signed with; null for this computer's debug key.</param>
 /// <param name="Icons">Its adaptive icon's resources, the <c>res</c> folder <see cref="GameBuilder.AndroidIcons"/> wrote; null for Android's own icon.</param>
 /// <param name="X64">Whether it is built for x86-64 as well as for 64-bit ARM.</param>
-public sealed record AndroidChoice(AndroidTools Tools, string Package, string Version, int VersionCode, string Orientation, bool Fullscreen, bool AppBundle = false, AndroidKey? Key = null, string? Icons = null, bool X64 = false)
+/// <param name="Filled">Its packages' files naming the project's settings, filled: the folder <see cref="AndroidPackageFiles.Write"/> wrote; null where none name any.</param>
+public sealed record AndroidChoice(AndroidTools Tools, string Package, string Version, int VersionCode, string Orientation, bool Fullscreen, bool AppBundle = false, AndroidKey? Key = null, string? Icons = null, bool X64 = false, string? Filled = null)
 {
     /// <summary>What the build makes: <c>Orbit.aab</c> for an App Bundle, <c>Orbit.apk</c> otherwise.</summary>
     /// <param name="folder">Where it is built.</param>

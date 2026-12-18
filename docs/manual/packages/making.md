@@ -301,6 +301,14 @@ Name the Maven libraries the Java code uses in `package.json`, each at one exact
 
 A build for Android makes each such package a module of the app, built in a Java package named after the package's id: `acme.fx-pack` builds as `acme.fx_pack`. Set `"namespace"` in the same `android` object to use another. The Java code gets the game's activity from `net.abyssengine.Abyss.activity()`.
 
+A value in the manifest or in a resource can be one each game sets, such as a game services project ID. Write `$(settings:games.ProjectId)` in an attribute or an element's text, and the editor's build fills in the member `ProjectId` of the settings kept in `settings/games.json`, escaped so Android reads it as plain text. The settings are declared and named as for [iOS](#ios-code):
+
+```xml
+<string name="game_services_project_id" translatable="false">$(settings:games.ProjectId)</string>
+```
+
+Only the editor fills them in. A build with `dotnet publish` stops at a package whose files name settings.
+
 ### Call Java from C#
 
 Mark a `static partial` method `[JavaImport]` and leave out its body. On Android, it calls the static Java method of the same name, camel-cased, in the Java class named after its C# class, in the package's Java package:

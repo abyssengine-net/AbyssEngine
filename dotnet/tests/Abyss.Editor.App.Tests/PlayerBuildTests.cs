@@ -496,7 +496,9 @@ public sealed class PlayerBuildTests : IDisposable
     /// android folder's Java, manifest and resources read where they lie, the Maven libraries its
     /// manifest names, its android/libs compiled against and carried by the app; beside the engine's
     /// Java, which the app and every package's module use. A package without is no module, one taken
-    /// away loses its, and a library at no exact version stops the build, by its name.
+    /// away loses its, and a library at no exact version stops the build, by its name. Its manifest
+    /// and resources naming the project's settings are read where the editor wrote them filled; with
+    /// none written there, they stop the build, by their names.
     /// </summary>
     [Fact]
     public void APackagesAndroidCodeIsAModuleOfTheApp()
@@ -558,6 +560,28 @@ public sealed class PlayerBuildTests : IDisposable
         (exit, output, _) = MsBuild(project);
         Assert.NotEqual(0, exit);
         Assert.Contains("acme.rock's Android library 'com.android.billingclient:billing:8.+' is not group:name:version with one exact version", output, StringComparison.Ordinal);
+        Directory.Delete(Path.Combine(_game, "packages", "acme.rock"), recursive: true);
+
+        // A package's manifest and resources naming the project's settings are read where the
+        // editor wrote them filled, in place of its own; with none written, the build stops.
+        Manifest("acme.games", string.Empty);
+        Add("acme.games", "android/res/values/colors.xml");
+        File.WriteAllText(Path.Combine(_game, "packages", "acme.games", "android", "AndroidManifest.xml"), "<manifest><x a=\"$(settings:games.ProjectId)\" /></manifest>");
+        Directory.CreateDirectory(Path.Combine(_game, "packages", "acme.games", "android", "res", "values"));
+        File.WriteAllText(Path.Combine(_game, "packages", "acme.games", "android", "res", "values", "ids.xml"), "<resources><string name=\"id\">$(settings:games.ProjectId)</string></resources>");
+        (exit, output, _) = MsBuild(project);
+        Assert.NotEqual(0, exit);
+        Assert.Contains("acme.games's android/AndroidManifest.xml, android/res/values/ids.xml name the project's settings, $(settings:...), which only the editor fills as it builds the game", output, StringComparison.Ordinal);
+
+        string filled = Path.Combine(_game, "cache", "build", "android-packages");
+        Directory.CreateDirectory(Path.Combine(filled, "acme.games", "res", "values"));
+        File.WriteAllText(Path.Combine(filled, "acme.games", "AndroidManifest.xml"), "<manifest><x a=\"42\" /></manifest>");
+        File.WriteAllText(Path.Combine(filled, "acme.games", "res", "values", "ids.xml"), "<resources><string name=\"id\">42</string></resources>");
+        (exit, output, _) = MsBuild([.. project, $"-p:AbyssAndroidFilled={filled}"]);
+        Assert.True(exit == 0, output);
+        string games = File.ReadAllText(Path.Combine(app, "packages", "acme.games", "build.gradle.kts"));
+        Assert.Contains($"res.directories.add(\"{filled.Replace('\\', '/')}/acme.games/res\")", games, StringComparison.Ordinal);
+        Assert.Contains($"manifest.srcFile(\"{filled.Replace('\\', '/')}/acme.games/AndroidManifest.xml\")", games, StringComparison.Ordinal);
 
         void Manifest(string package, string more)
         {

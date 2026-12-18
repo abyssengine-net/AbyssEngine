@@ -1041,6 +1041,56 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// A package's Android manifest and resources that name the game's own settings are filled from
+    /// Project Settings for the Android build, which is told where; with none naming any, it is told
+    /// of none. Settings named that the project has not set stop the build.
+    /// </summary>
+    [Fact]
+    public void APackagesAndroidFilesNamingTheSettingsAreFilledForTheBuild()
+    {
+        string package = Path.Combine(_game, "packages", "acme.push");
+        Directory.CreateDirectory(Path.Combine(package, "android", "res", "values"));
+        File.WriteAllText(Path.Combine(package, "package.json"), """{"abyssPackage": 1, "id": "acme.push", "version": "1.0.0"}""");
+        File.WriteAllText(Path.Combine(package, "android", "res", "values", "push.xml"), """<resources><string name="push_key">$(settings:push.Key)</string></resources>""");
+        Directory.CreateDirectory(Path.Combine(_game, "settings"));
+        File.WriteAllText(Path.Combine(_game, "settings", "push.json"), """{"abyssSettings": 1, "fields": {"Key": "orbit-key"}}""");
+        new PlayerSettings { Product = "Orbit", AndroidPackage = "net.abyssengine.orbit" }.Write(_game);
+        EditorViewModel editor = Editor();
+        _worlds[^1].RegisterSettings<PushSettings>("Acme.Push.PushSettings", "Push", "push", new SettingsShape("Acme.Push.PushSettings", [new SettingsMember("Key", SettingsValueKind.Text, false, false)]) { Start = """{"Key":""}""" });
+        editor.Refresh();
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Android);
+        editor.Build.FindAndroidTools = (out IReadOnlyList<string> missing) =>
+        {
+            missing = [];
+            return new AndroidTools("sdk", "ndk", "java", "gradle");
+        };
+        var publisher = new Publisher { Platform = GamePlatform.Android };
+        editor.Build.Publisher = publisher;
+
+        editor.Build.StartDefault();
+        GameBuilt built = Built(editor);
+
+        Assert.True(built.Succeeded, string.Join("; ", built.Errors));
+        Assert.Equal(AndroidPackageFiles.FolderIn(_game), publisher.Android!.Filled);
+        Assert.Contains("<string name=\"push_key\">orbit-key</string>", File.ReadAllText(Path.Combine(publisher.Android.Filled!, "acme.push", "res", "values", "push.xml")), StringComparison.Ordinal);
+
+        // Named nowhere, nothing is filled, and what the last build filled is gone.
+        File.WriteAllText(Path.Combine(package, "android", "res", "values", "push.xml"), """<resources><string name="push_key">fixed</string></resources>""");
+        editor.Build.StartDefault();
+        Assert.True(Built(editor).Succeeded);
+        Assert.Null(publisher.Android!.Filled);
+        Assert.False(Directory.Exists(AndroidPackageFiles.FolderIn(_game)));
+
+        // Settings named that the project has not set stop it.
+        File.WriteAllText(Path.Combine(package, "android", "res", "values", "push.xml"), """<resources><string name="push_key">$(settings:push.Key)</string></resources>""");
+        File.Delete(Path.Combine(_game, "settings", "push.json"));
+        editor.Build.StartDefault();
+        GameBuilt unset = Built(editor);
+        Assert.False(unset.Succeeded);
+        Assert.Equal("the app could not be built: acme.push's android/res/values/push.xml names $(settings:push.Key), and Key of Push is not set: give it in Project Settings > Push", Assert.Single(unset.Errors));
+    }
+
+    /// <summary>
     /// For App Store Connect, where Build Settings ask: the app made for a device with Player's build
     /// number, a build server's over it, and what built it in its Info.plist; signed ad hoc, archived
     /// as builds/ios/Orbit.xcarchive with the app inside, and exported by Xcode for the App Store, the

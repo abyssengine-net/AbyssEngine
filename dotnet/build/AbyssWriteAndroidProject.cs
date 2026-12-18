@@ -55,6 +55,16 @@ public sealed class AbyssWriteAndroidProject : Task
     [Required]
     public string Abis { get; set; } = "";
 
+    /// <summary>
+    /// Where the editor wrote the packages' manifests and resources that name the project's
+    /// settings, filled: &lt;id&gt;/AndroidManifest.xml and &lt;id&gt;/res, read in place of the
+    /// package's own; empty where none name any.
+    /// </summary>
+    public string Filled { get; set; } = "";
+
+    /// <summary>What starts a placeholder of the project's settings, as SettingsPlaceholders.Opening says.</summary>
+    private const string Placeholder = "$(settings:";
+
     public override bool Execute()
     {
         var settings = new StringBuilder(File.ReadAllText(Path.Combine(Templates, "settings.gradle.kts")).TrimEnd());
@@ -64,7 +74,7 @@ public sealed class AbyssWriteAndroidProject : Task
 
         // The engine's own, which every package's module may use.
         string engine = Path.Combine(App, "abyss");
-        WriteIfChanged(Path.Combine(engine, "build.gradle.kts"), Filled(File.ReadAllText(Path.Combine(Templates, "abyss", "build.gradle.kts.in"))));
+        WriteIfChanged(Path.Combine(engine, "build.gradle.kts"), WithSdks(File.ReadAllText(Path.Combine(Templates, "abyss", "build.gradle.kts.in"))));
         foreach (string java in Directory.GetFiles(Path.Combine(Templates, "abyss"), "*.java"))
         {
             WriteIfChanged(Path.Combine(engine, "src", "main", "java", "net", "abyssengine", Path.GetFileName(java)), File.ReadAllText(java));
@@ -90,14 +100,45 @@ public sealed class AbyssWriteAndroidProject : Task
                 sources.Add($"            java.directories.add({Kotlin(Path.Combine(android, "java"))})");
             }
 
-            if (Directory.Exists(Path.Combine(android, "res")))
+            // Its resources and manifest as the editor filled them where they name the project's
+            // settings, and as the package has them where they do not: naming any unfilled, they
+            // would be built as they are.
+            string res = Path.Combine(android, "res");
+            string manifest = Path.Combine(android, "AndroidManifest.xml");
+            var unfilled = new List<string>();
+            if (Filled.Length > 0 && Directory.Exists(Path.Combine(Filled, id, "res")))
             {
-                sources.Add($"            res.directories.add({Kotlin(Path.Combine(android, "res"))})");
+                res = Path.Combine(Filled, id, "res");
+            }
+            else if (Directory.Exists(res))
+            {
+                unfilled.AddRange(Directory.GetFiles(res, "*.xml", SearchOption.AllDirectories).Where(NamesSettings));
             }
 
-            if (File.Exists(Path.Combine(android, "AndroidManifest.xml")))
+            if (Filled.Length > 0 && File.Exists(Path.Combine(Filled, id, "AndroidManifest.xml")))
             {
-                sources.Add($"            manifest.srcFile({Kotlin(Path.Combine(android, "AndroidManifest.xml"))})");
+                manifest = Path.Combine(Filled, id, "AndroidManifest.xml");
+            }
+            else if (File.Exists(manifest) && NamesSettings(manifest))
+            {
+                unfilled.Add(manifest);
+            }
+
+            if (unfilled.Count > 0)
+            {
+                IEnumerable<string> named = unfilled.Select(file => "android/" + file.Substring(android.Length).TrimStart('/', '\\').Replace('\\', '/')).OrderBy(file => file, StringComparer.Ordinal);
+                Log.LogError($"{id}'s {string.Join(", ", named)} name the project's settings, {Placeholder}...), which only the editor fills as it builds the game: build it there, or with its --build");
+                return false;
+            }
+
+            if (Directory.Exists(res))
+            {
+                sources.Add($"            res.directories.add({Kotlin(res)})");
+            }
+
+            if (File.Exists(manifest))
+            {
+                sources.Add($"            manifest.srcFile({Kotlin(manifest)})");
             }
 
             var libraries = package.GetMetadata("Libraries").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries)
@@ -110,7 +151,7 @@ public sealed class AbyssWriteAndroidProject : Task
                 dependencies.AppendLine($"    implementation({FilesIn(libs)})");
             }
 
-            string text = Filled(template)
+            string text = WithSdks(template)
                 .Replace("@ABYSS_ID@", id)
                 .Replace("@ABYSS_NAMESPACE@", package.GetMetadata("AndroidNamespace"))
                 .Replace("@ABYSS_SOURCES@", string.Join("\n", sources))
@@ -134,7 +175,7 @@ public sealed class AbyssWriteAndroidProject : Task
 
         // The app's own, with each module and the libraries in each package's android/libs, which
         // only an app can carry, a package's module compiling against them alone.
-        string app = Filled(File.ReadAllText(Path.Combine(Templates, "build.gradle.kts.in")))
+        string app = WithSdks(File.ReadAllText(Path.Combine(Templates, "build.gradle.kts.in")))
             .Replace("@ABYSS_PACKAGE@", Package)
             .Replace("@ABYSS_VERSION_CODE@", VersionCode)
             .Replace("@ABYSS_VERSION@", Version)
@@ -145,7 +186,7 @@ public sealed class AbyssWriteAndroidProject : Task
     }
 
     /// <summary>A template with the SDK levels the app is built with.</summary>
-    private string Filled(string template) =>
+    private string WithSdks(string template) =>
         template.Replace("@ABYSS_COMPILE_SDK@", CompileSdk).Replace("@ABYSS_MIN_SDK@", MinSdk);
 
     /// <summary>
@@ -160,6 +201,9 @@ public sealed class AbyssWriteAndroidProject : Task
         settings.AppendLine($"include(\":{module}\")");
         settings.AppendLine($"project(\":{module}\").projectDir = file({Kotlin(folder)})");
     }
+
+    /// <summary>Whether a file's text names the project's settings.</summary>
+    private static bool NamesSettings(string file) => File.ReadAllText(file).Contains(Placeholder);
 
     /// <summary>The .aar and .jar files in a folder, as Gradle's Kotlin names them.</summary>
     private static string FilesIn(string folder) =>

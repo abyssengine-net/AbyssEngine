@@ -10,7 +10,7 @@
         -p:AbyssPlayerName=<title> -p:AbyssAndroidPackage=<id> [-p:AbyssAndroidVersion=1.0.0]
         [-p:AbyssAndroidVersionCode=1] [-p:AbyssAndroidOrientation=sensorLandscape]
         [-p:AbyssAndroidFullscreen=true] [-p:AbyssAndroidBundle=true] [-p:AbyssAndroidIcons=<res folder>]
-        [-p:AbyssAndroidX64=true]
+        [-p:AbyssAndroidX64=true] [-p:AbyssAndroidFilled=<folder>]
 
     with the NDK's toolchain (toolchains/llvm/prebuilt/<host>/bin) first on the PATH, which NativeAOT
     looks its tools up on. The game's C# is compiled ahead of time by NativeAOT for Android into a
@@ -37,6 +37,11 @@
     the library for ARM and written the app's project, it publishes the game again for
     android-x64, whose library goes beside the first in the app, and that publish makes only
     its library (_AbyssAndroidSecond).
+
+    AbyssAndroidFilled is where the editor wrote the manifests and resources of the packages whose
+    android files name the project's settings, $(settings:ads.AndroidAppId), filled: one folder for
+    each package by its id, read in place of the package's own. A package's that name settings with
+    none written there stop the build, as only the editor knows the settings the game declares.
 
     Its C# is compiled with ABYSS_ANDROID defined, as the editor's and a desktop's are not.
   -->
@@ -99,6 +104,7 @@
       <Version ParameterType="System.String" Required="true" />
       <VersionCode ParameterType="System.String" Required="true" />
       <Abis ParameterType="System.String" Required="true" />
+      <Filled ParameterType="System.String" />
     </ParameterGroup>
     <Task>
       <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssWriteAndroidProject.cs" />
@@ -231,7 +237,8 @@
                               Package="$(AbyssAndroidPackage)"
                               Version="$(AbyssAndroidVersion)"
                               VersionCode="$(AbyssAndroidVersionCode)"
-                              Abis="$(_AbyssAndroidAbis)" />
+                              Abis="$(_AbyssAndroidAbis)"
+                              Filled="$(AbyssAndroidFilled)" />
     <WriteLinesToFile File="$(AbyssAndroidApp)local.properties" Lines="sdk.dir=$(AbyssAndroidSdk.Replace('\', '/'))" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <WriteLinesToFile File="$(_AbyssAndroidMain)AndroidManifest.xml" Lines="$(_AbyssAndroidManifestXml)" Overwrite="true" />
     <Copy SourceFiles="$(AbyssAndroidAppTemplates)AbyssActivity.java" DestinationFolder="$(_AbyssAndroidMain)java\net\abyssengine" />

@@ -46,7 +46,8 @@ public sealed class SettingsPlaceholders
     /// <param name="text">What a package's file says.</param>
     /// <param name="where">The file, for the problems: <c>acme.ads's ios/Info.plist</c>.</param>
     /// <param name="problems">Told of each placeholder that cannot be filled.</param>
-    public string Fill(string text, string where, List<string> problems)
+    /// <param name="escape">What a value is made where the file does not read its text as it is; null where it does.</param>
+    public string Fill(string text, string where, List<string> problems, Func<string, string>? escape = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(problems);
@@ -69,7 +70,8 @@ public sealed class SettingsPlaceholders
 
             string placeholder = text[at..(end + 1)];
             filled.Append(text, from, at - from);
-            filled.Append(ValueOf(text[(at + Opening.Length)..end], out string? why) ?? placeholder);
+            string? value = ValueOf(text[(at + Opening.Length)..end], out string? why);
+            filled.Append(value is null ? placeholder : escape is null ? value : escape(value));
             if (why is not null)
             {
                 problems.Add($"{where} names {placeholder}, {why}");

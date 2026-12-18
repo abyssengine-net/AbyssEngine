@@ -408,6 +408,7 @@ internal sealed class GameProject : IPlayerPublisher
             $"-p:AbyssAndroidOrientation={android.Orientation}", $"-p:AbyssAndroidFullscreen={(android.Fullscreen ? "true" : "false")}",
             $"-p:AbyssAndroidBundle={(android.AppBundle ? "true" : "false")}", $"-p:AbyssAndroidX64={(android.X64 ? "true" : "false")}",
             .. android.Icons is { } icons ? [$"-p:AbyssAndroidIcons={Escaped(icons)}"] : Array.Empty<string>(),
+            .. android.Filled is { } filled ? [$"-p:AbyssAndroidFilled={Escaped(filled)}"] : Array.Empty<string>(),
         ];
 
         // The release key, which Gradle reads in its environment and nothing writes down; none for
