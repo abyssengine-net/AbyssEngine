@@ -14,7 +14,8 @@
 // with them built for every runtime the engine runs on. Its version goes up as a draft and is published;
 // the first time, the package is then made Public, which waits for the malware scanner, and later
 // versions of a Public package wait for it before they are published. A version the registry has
-// published already is left as it is.
+// published already is left as it is. A package that needs another of the packages here waits for
+// that one's version here to be published first, as another job of the same run publishes it.
 
 using System.IO.Compression;
 using System.Net;
@@ -75,6 +76,13 @@ http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer
 bool published = await GetAsync($"api/v1/packages/{id}/versions/{version}") is { } had && had.GetProperty("state").GetString() != "Draft";
 if (!published)
 {
+    // The registry takes no version whose dependency has no published version in its range, and a
+    // dependency new with this one is published by another job of the same run, in parallel.
+    if (await DependenciesPublishedAsync() is { } missing)
+    {
+        return Fail(missing);
+    }
+
     string archive = Path.Combine(Path.GetTempPath(), $"{id}-{version}.abypackage");
     int count = Pack(folder, archive);
     Console.WriteLine($"Packed {count} files into {Path.GetFileName(archive)}, {new FileInfo(archive).Length / 1024} KB.");
@@ -253,6 +261,49 @@ async Task<string?> ScannedAsync()
 
         await Task.Delay(TimeSpan.FromSeconds(5));
     }
+}
+
+// Waits for each dependency that is another of the packages here to have the version it has here
+// published; why not, if one never is. One outside packages/ the registry has, or refuses the upload.
+async Task<string?> DependenciesPublishedAsync()
+{
+    if (!manifest.RootElement.TryGetProperty("dependencies", out JsonElement needs))
+    {
+        return null;
+    }
+
+    string packages = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(folder))!;
+    foreach (JsonProperty need in needs.EnumerateObject())
+    {
+        string beside = Path.Combine(packages, need.Name, "package.json");
+        if (!File.Exists(beside))
+        {
+            continue;
+        }
+
+        using JsonDocument theirs = JsonDocument.Parse(File.ReadAllText(beside));
+        string wanted = theirs.RootElement.GetProperty("version").GetString()!;
+        // As long as a first publish takes: its scan, then its package made Public.
+        DateTime until = DateTime.UtcNow.AddMinutes(60);
+        bool said = false;
+        while ((await GetAsync($"api/v1/packages/{need.Name}/versions/{wanted}"))?.GetProperty("state").GetString() != "Published")
+        {
+            if (DateTime.UtcNow > until)
+            {
+                return $"{need.Name} {wanted}, which {id} needs, was not published within 60 minutes.";
+            }
+
+            if (!said)
+            {
+                Console.WriteLine($"Waiting for {need.Name} {wanted} to be published first.");
+                said = true;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(15));
+        }
+    }
+
+    return null;
 }
 
 async Task<JsonElement?> GetAsync(string path)
