@@ -342,6 +342,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_window_state(nint world, ulong id, void* outState);
 
+    /// <summary>Whether the game is in the background, nonzero: on a phone, another app in front of it or its screen off.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_in_background(nint world, uint* outBackground);
+
     /// <summary>Sets the pointer's shape over a window: zero for the primary.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

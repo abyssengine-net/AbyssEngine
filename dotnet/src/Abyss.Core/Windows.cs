@@ -391,6 +391,16 @@ public sealed unsafe partial class World
         return state;
     }
 
+    /// <summary>Reads whether the game is in the background into <see cref="GameApplication.InBackground"/>, raising its event where that changed: the player's, once a frame.</summary>
+    internal void FollowBackground()
+    {
+        ThrowIfDisposed();
+
+        uint background;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_in_background(_handle, &background), nameof(AbyssFfi.abyss_in_background));
+        Application.Follow(background != 0);
+    }
+
     /// <summary>Sets the shape the pointer takes over a window.</summary>
     /// <remarks>
     /// Each window keeps its own and the platform shows the one under the pointer, so an interface spread

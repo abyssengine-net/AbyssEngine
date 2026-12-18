@@ -4,8 +4,9 @@ namespace Abyss.Core;
 
 /// <summary>
 /// The game as an application: its name, maker and version from its Player settings, and the build
-/// profile it was built with; whether it is running in the editor; quitting from its code (a main
-/// menu's Exit) and whether quitting is possible; and opening a web page (an About screen's link). <see cref="World.Application"/>.
+/// profile it was built with; whether it is running in the editor, or in the background on a phone;
+/// quitting from its code (a main menu's Exit) and whether quitting is possible; and opening a web
+/// page (an About screen's link). <see cref="World.Application"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -125,6 +126,32 @@ public sealed class GameApplication
     public void KeepPlaying() => QuitAsked = false;
 
     /// <summary>
+    /// Whether the game is in the background: on a phone, another app in front of it or its screen
+    /// off. Never on a computer, where a game plays on behind other windows, nor in a browser,
+    /// whose hidden tab has no frames to be told in.
+    /// </summary>
+    public bool InBackground { get; private set; }
+
+    /// <summary>
+    /// Raised on the engine thread as the game goes to the background, in its last frame before the
+    /// system may stop it - to save, or send what it keeps - and as it comes back, in its first.
+    /// <see cref="InBackground"/> says which.
+    /// </summary>
+    public event Action? InBackgroundChanged;
+
+    /// <summary>Says whether the game is in the background, as the player reads it each frame: <see cref="InBackgroundChanged"/> raised where that changed.</summary>
+    internal void Follow(bool inBackground)
+    {
+        if (inBackground == InBackground)
+        {
+            return;
+        }
+
+        InBackground = inBackground;
+        InBackgroundChanged?.Invoke();
+    }
+
+    /// <summary>
     /// Whether <see cref="Quit"/> ends anything a player sees: false in a browser, where a game
     /// cannot close the tab it plays in, so a menu leaves its Quit out.
     /// </summary>
@@ -171,6 +198,7 @@ public sealed class GameApplication
         Quitting = false;
         QuitAsked = false;
         HoldQuit = false;
+        InBackground = false;
     }
 
     /// <summary>The online project it is linked to, which the engine's relay and lobbies know it by; null for none.</summary>

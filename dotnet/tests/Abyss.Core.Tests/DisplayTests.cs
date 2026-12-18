@@ -146,6 +146,34 @@ public sealed class DisplayTests
     }
 
     /// <summary>
+    /// Going to the background and coming back are each told once, as they happen, and a world with
+    /// no window, which no platform says is anywhere, is in front; a new start is in front too.
+    /// </summary>
+    [Fact]
+    public void GoingToTheBackgroundAndComingBackAreToldOnce()
+    {
+        using World world = World.Create();
+        GameApplication application = world.Application;
+        application.Start(new PlayerSettings(), "AbyssCraft", inEditor: false);
+        var told = new List<bool>();
+        application.InBackgroundChanged += () => told.Add(application.InBackground);
+
+        world.FollowBackground();
+        Assert.False(application.InBackground);
+        Assert.Empty(told);
+
+        application.Follow(true);
+        application.Follow(true);
+        application.Follow(false);
+        application.Follow(false);
+        Assert.Equal([true, false], told);
+
+        application.Follow(true);
+        application.Start(new PlayerSettings(), "AbyssCraft", inEditor: false);
+        Assert.False(application.InBackground, "a new start is in front");
+    }
+
+    /// <summary>
     /// A link that is no web page's is refused, saying why, and nothing is opened - the opening of one
     /// that is, which would start the browser of whoever runs the tests, is the engine's own test's
     /// (<c>abyss_core::link</c>); and a game on its own can quit, which one in a browser cannot.

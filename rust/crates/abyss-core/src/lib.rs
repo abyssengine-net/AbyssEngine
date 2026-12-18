@@ -54,6 +54,7 @@ pub mod animation;
 pub mod app;
 pub mod asset;
 pub mod audio;
+pub mod background;
 pub mod borrow;
 pub mod camera_follow;
 pub mod camera_shots;

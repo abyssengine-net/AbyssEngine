@@ -187,6 +187,27 @@ pub unsafe extern "C" fn abyss_window_state(
     })
 }
 
+/// Writes whether the game is in the background, nonzero: on a phone, another app in front of it
+/// or its screen off. Zero for a world with no window. See `abyss_core::background`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_background` must be valid for writing a `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_in_background(
+    world: *mut AbyssWorldHandle,
+    out_background: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let background = handle.world.in_background()?;
+
+        // SAFETY: forwarded to the caller's obligation on `out_background`.
+        unsafe { write_out(out_background, u32::from(background), "out_background") }
+    })
+}
+
 /// Sets the pointer's shape over a window: zero for the primary, or a secondary window's id.
 ///
 /// `shape` is one of `abyss_core::window::cursor_shape`'s.

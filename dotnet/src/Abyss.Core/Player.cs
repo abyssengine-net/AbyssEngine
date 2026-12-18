@@ -593,6 +593,10 @@ public static class Player
                 }
             }
 
+            // Whether it has gone to the background or come back, told first: going, this frame is its
+            // last before the system may stop it.
+            world.FollowBackground();
+
             // What the game's async code awaited and has come, before its systems run.
             float played = world.Time.DeltaTime;
             world.StepAsync(played);

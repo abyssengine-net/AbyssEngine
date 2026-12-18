@@ -46,6 +46,8 @@ Its frames are capped at its fixed rate (**Edit ▸ Project Settings… ▸ Time
 | `QuitAsked` | Whether the player asked to quit while `HoldQuit` was on, and the game hasn't answered yet. |
 | `AskToQuit()` | Asks to quit as the close button does: sets `QuitAsked` while `HoldQuit` is on, and otherwise quits. |
 | `KeepPlaying()` | Answers `QuitAsked` with no. |
+| `InBackground` | Whether the game is in the background on a phone. See [In the background](#in-the-background). |
+| `InBackgroundChanged` | Raised as the game goes to the background and as it comes back. |
 | `CanQuit` | Whether `Quit` closes anything. False in a browser, where a game can't close its tab. |
 | `IsWeb` | Whether the game plays in a browser. |
 | `OpenLink(url)` | Opens an `https://` or `http://` address in the system's browser, or in a new browser tab. |
@@ -92,6 +94,22 @@ schedule.AddFlow("Ask before quitting", async flow =>
 Call `AskToQuit()` from the game's own Exit button so it asks too. That's also how you try the question in the editor, whose **Stop** never asks. On a Mac, while `HoldQuit` is on, logging out is canceled when the game asks.
 
 In a browser, a page can't ask in its own words. While `HoldQuit` is on, the browser asks its own "Leave site?" before the tab is closed or reloaded.
+
+### In the background
+
+On a phone, the game goes to the background when the player switches to another app or turns off the screen. The system may then stop it without a word, so a phone game rarely quits the way a computer game does. `InBackgroundChanged` is raised as the game goes and as it comes back, and `InBackground` says which. Going, the game has one more frame: save there.
+
+```csharp
+world.Application.InBackgroundChanged += () =>
+{
+    if (world.Application.InBackground)
+    {
+        world.Preferences.Save(progress);
+    }
+};
+```
+
+On a computer, a game plays on behind other windows, and in a browser a hidden tab gets no frames, so `InBackground` stays false there.
 
 ## Display settings
 

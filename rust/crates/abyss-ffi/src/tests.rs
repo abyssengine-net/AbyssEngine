@@ -3095,6 +3095,23 @@ fn a_painted_frame_crosses_the_abi() {
     }
 }
 
+/// Whether the game is in the background crosses as a number: zero for a world with no window,
+/// which no platform says is anywhere; and nowhere to write it is refused.
+#[test]
+fn whether_the_game_is_in_the_background_crosses_the_abi() {
+    unsafe {
+        let mut world = ptr::null_mut();
+        assert_eq!(abyss_world_create(&assets_at(ptr::null()), &mut world), ABYSS_OK);
+
+        let mut background = 7u32;
+        assert_eq!(abyss_in_background(world, &mut background), ABYSS_OK);
+        assert_eq!(background, 0);
+        assert_ne!(abyss_in_background(world, ptr::null_mut()), ABYSS_OK);
+
+        abyss_world_destroy(world);
+    }
+}
+
 /// A window opened beside the primary crosses the boundary as a number and comes back as one.
 ///
 /// Headless, so no platform window appears - what crosses is the engine's half: a window asked

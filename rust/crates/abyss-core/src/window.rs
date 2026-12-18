@@ -129,6 +129,9 @@ pub fn open_window(app: &mut App, spec: &WindowSpec) {
     // Before `Last`, where Bevy hands both to the platform in the same frame.
     app.add_systems(bevy_app::PostUpdate, hold_cursors);
 
+    // Whether the game is in the background, on a phone; see `crate::background`.
+    crate::background::install(app);
+
     // The input method where a text field of the caller's own drawing asked for it, after a game's
     // text field puts its caret in the primary; see `set_input_method`.
     {

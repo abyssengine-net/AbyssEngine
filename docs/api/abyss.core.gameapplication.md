@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The game as an application: its name, maker and version from its Player settings, and the build profile it was built with; whether it is running in the editor; quitting from its code (a main menu's Exit) and whether quitting is possible; and opening a web page (an About screen's link). [`World.Application`](abyss.core.world.md#application).
+The game as an application: its name, maker and version from its Player settings, and the build profile it was built with; whether it is running in the editor, or in the background on a phone; quitting from its code (a main menu's Exit) and whether quitting is possible; and opening a web page (an About screen's link). [`World.Application`](abyss.core.world.md#application).
 
 ```csharp
 public sealed class GameApplication
@@ -100,6 +100,14 @@ public bool QuitAsked { get; private set; }
 
 Whether the player asked to quit while [`GameApplication.HoldQuit`](abyss.core.gameapplication.md#holdquit) was set, and the game has not answered: [`GameApplication.Quit`](abyss.core.gameapplication.md#quit) ends it, [`GameApplication.KeepPlaying`](abyss.core.gameapplication.md#keepplaying) plays on.
 
+### InBackground
+
+```csharp
+public bool InBackground { get; private set; }
+```
+
+Whether the game is in the background: on a phone, another app in front of it or its screen off. Never on a computer, where a game plays on behind other windows, nor in a browser, whose hidden tab has no frames to be told in.
+
 ### CanQuit
 
 ```csharp
@@ -183,3 +191,13 @@ public bool TakeQuit()
 ```
 
 Whether its end was asked for since this was last asked: once a quit. The editor's, which stops Play for it.
+
+## Events
+
+### InBackgroundChanged
+
+```csharp
+public Action? InBackgroundChanged
+```
+
+Raised on the engine thread as the game goes to the background, in its last frame before the system may stop it - to save, or send what it keeps - and as it comes back, in its first. [`GameApplication.InBackground`](abyss.core.gameapplication.md#inbackground) says which.

@@ -176,6 +176,16 @@ impl AbyssWorld {
         crate::window::state(self.try_bevy_world_mut()?, id)
     }
 
+    /// Whether the game is in the background, on a phone; false with no window. See
+    /// [`crate::background`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AppIsDriving`] / [`AbyssError::AppExited`] when the app is not the host's.
+    pub fn in_background(&mut self) -> AbyssResult<bool> {
+        Ok(crate::background::in_background(self.try_bevy_world_mut()?))
+    }
+
     /// Sets the pointer's shape over a window: zero for the primary, or a secondary window's id.
     ///
     /// See [`crate::window::set_cursor`] for why it is the window's rather than the application's.

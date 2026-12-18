@@ -1362,7 +1362,7 @@
           "page": "abyss.core.gameapplication",
           "title": "GameApplication",
           "kind": "Class",
-          "summary": "The game as an application: its name, maker and version from its Player settings, and the build profile it was built with; whether it is running in the editor; quitting from its code (a main menu's Exit) and whether quitting is possible; and opening a web page (an About screen's link)."
+          "summary": "The game as an application: its name, maker and version from its Player settings, and the build profile it was built with; whether it is running in the editor, or in the background on a phone; quitting from its code (a main menu's Exit) and whether quitting is possible; and opening a web page (an About screen's link)."
         },
         {
           "page": "abyss.core.gamecode",
