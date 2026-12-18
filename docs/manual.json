@@ -190,6 +190,18 @@
           ]
         },
         {
+          "title": "Google Play Games",
+          "pages": [
+            { "path": "google-play-games/google-play-games", "title": "Google Play Games" }
+          ]
+        },
+        {
+          "title": "Game Center",
+          "pages": [
+            { "path": "game-center/game-center", "title": "Game Center" }
+          ]
+        },
+        {
           "title": "Packages",
           "pages": [
             { "path": "packages/using", "title": "Using packages" },

@@ -1,0 +1,16 @@
+{
+  "abyssPackage": 1,
+  "id": "abyss.gamecenter",
+  "displayName": "Game Center",
+  "namespace": "Abyss.GameCenter",
+  "version": "0.1.0",
+  "description": "Game Center for a game built for iOS: the player signed in as the game starts, and its Achievements kept there, each by its achievement ID in App Store Connect.",
+  "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
+  "copyright": "© Null Software LLC, 2026",
+  "license": "MIT OR Apache-2.0",
+  "engine": "^0.20.2",
+  "category": "tools/utilities",
+  "platforms": ["ios"],
+  "keywords": ["game center", "gamekit", "achievements", "apple", "ios"],
+  "dependencies": { "abyss.achievements": "^0.1.0" }
+}

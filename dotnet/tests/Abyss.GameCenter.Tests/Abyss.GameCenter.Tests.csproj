@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Game Center package, tested: its scripts and those of Achievements, which it needs, compiled
+    here with the engine's source generator, as a game's build compiles them, against a stand-in for
+    GameKit: its Swift bridge, which only an iOS build compiles, left out.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <Import Project="..\..\build\Abyss.Native.targets" />
+
+  <ItemGroup>
+    <Compile Include="..\..\..\packages\abyss.achievements\scripts\**\*.cs" Link="Achievements\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\..\packages\abyss.gamecenter\scripts\**\*.cs" Exclude="..\..\..\packages\abyss.gamecenter\scripts\GameCenterKit.cs" Link="Package\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Analyzers do not flow through ProjectReference, so declare it here too. -->
+    <ProjectReference Include="..\..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

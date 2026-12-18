@@ -3,8 +3,8 @@
 Achievements for AbyssEngine games: unlocked and counted with the same code whichever service keeps
 them, such as Steam.
 
-The achievements are listed in Project Settings > Achievements, each with the ID every service knows
-it by, and the game's code names each by a key:
+The achievements are listed in Project Settings > Achievements, each with the ID the services know it
+by unless a service's own page gives it another, and the game's code names each by a key:
 
 ```csharp
 PlayerAchievements achievements = world.Services.Get<PlayerAchievements>();

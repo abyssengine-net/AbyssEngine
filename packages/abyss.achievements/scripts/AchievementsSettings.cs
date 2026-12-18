@@ -15,20 +15,20 @@ public readonly record struct AchievementKey(string Name)
 
 /// <summary>
 /// The game's achievements, Project Settings > Achievements: each named for code, known to the services that
-/// keep them by one ID, and counted in steps where it has any. Kept in <c>settings/achievements.json</c>,
+/// keep them by its ID unless a service gives it another, and counted in steps where it has any. Kept in <c>settings/achievements.json</c>,
 /// which a built game carries.
 /// </summary>
 /// <remarks>
 /// Nothing here belongs to one service. A service's own package keeps what only it needs on a page of its
-/// own, such as the stat Steam counts an achievement's steps in; each service knows an achievement by its
-/// <see cref="AchievementDefinition.Id"/>, which is set up the same in each service's console.
+/// own, such as the stat Steam counts an achievement's steps in, and the ID it knows an achievement by where
+/// that isn't its <see cref="AchievementDefinition.Id"/>, as where the service makes its IDs itself.
 /// </remarks>
 [ProjectSettings("Achievements")]
 public sealed partial class AchievementsSettings
 {
     /// <summary>The achievements, each a key of <c>Achievements</c> in the game's code.</summary>
     [Keys("Achievements", typeof(AchievementKey))]
-    [Tooltip("The game's achievements: each a key of Achievements in your code, known by its ID to every service.")]
+    [Tooltip("The game's achievements: each a key of Achievements in your code, known to the services by its ID.")]
     public List<AchievementDefinition> Achievements { get; set; } = [];
 
     /// <summary>The achievement named <paramref name="achievement"/>, or null where none is.</summary>
@@ -44,10 +44,10 @@ public sealed partial class AchievementDefinition
     [Tooltip("What your code calls it: FirstWin is Achievements.FirstWin.")]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>What the services know it by, set up the same in each: its API Name in Steamworks, <c>ACH_WIN_ONE_GAME</c>.</summary>
+    /// <summary>What the services know it by, such as its API Name in Steamworks, <c>ACH_WIN_ONE_GAME</c>, unless a service's own page gives it another.</summary>
     [Required]
     [Unique]
-    [Tooltip("What the services know it by, set up the same in each: its API Name in Steamworks, ACH_WIN_ONE_GAME.")]
+    [Tooltip("What the services know it by, such as its API Name in Steamworks, ACH_WIN_ONE_GAME. A service's own page can give it another.")]
     public string Id { get; set; } = string.Empty;
 
     /// <summary>

@@ -5,9 +5,9 @@ its achievements kept on Steam, its stats and DLC, the player's Steam name and l
 Steam overlay.
 
 The game's achievements are those of Project Settings > Achievements, which Steam keeps in a build
-through the Achievements package, each known by its API Name in Steamworks. The App ID, the stats, the
-DLC and the stat that counts each achievement's steps are listed in Project Settings > Steam, as
-Steamworks has them, and the game's code names each by a key:
+through the Achievements package, each known by its ID as its API Name in Steamworks. The App ID, the
+stats, the DLC, and an achievement's own API Name and the stat that counts its steps, are listed in
+Project Settings > Steam as Steamworks has them, and the game's code names each by a key:
 
 ```csharp
 world.Services.Get<PlayerAchievements>().Unlock(Achievements.FirstWin);

@@ -6,12 +6,12 @@ namespace Abyss.Steam;
 
 /// <summary>
 /// The game on Steam, Project Settings > Steam: its App ID, whether a build is always started by Steam, the
-/// stats and DLC it has there, each a key in the game's code, and the stat each achievement's steps are
-/// counted in. Kept in <c>settings/steam.json</c>, which a built game carries.
+/// stats and DLC it has there, each a key in the game's code, and what Steam knows each achievement by and
+/// counts its steps in. Kept in <c>settings/steam.json</c>, which a built game carries.
 /// </summary>
 /// <remarks>
 /// The achievements themselves are Project Settings > Achievements', which Steam keeps by each one's ID as
-/// its API Name in Steamworks.
+/// its API Name in Steamworks, unless <see cref="Achievements"/> gives it another.
 /// </remarks>
 [ProjectSettings("Steam")]
 public sealed partial class SteamSettings
@@ -38,12 +38,12 @@ public sealed partial class SteamSettings
     public List<SteamDlcDefinition> Dlc { get; set; } = [];
 
     /// <summary>
-    /// The stat each achievement with steps is counted in, as Steamworks has it as the achievement's Progress
-    /// Stat: what <see cref="PlayerAchievements.SetProgress"/> sets on Steam. One not listed is unlocked by its
-    /// last step, with no count kept on Steam.
+    /// What Steam knows an achievement by, where its API Name in Steamworks isn't the achievement's ID, and the
+    /// stat its steps are counted in, its Progress Stat in Steamworks, which <see cref="PlayerAchievements.SetProgress"/>
+    /// sets. One not listed is known by its ID, and unlocked by its last step with no count kept on Steam.
     /// </summary>
-    [Tooltip("The stat each achievement's steps are counted in on Steam, its Progress Stat in Steamworks. SetProgress sets it.")]
-    public List<SteamProgressStat> Progress { get; set; } = [];
+    [Tooltip("An achievement's API Name in Steamworks where it isn't the achievement's ID, and the stat its steps are counted in.")]
+    public List<SteamAchievement> Achievements { get; set; } = [];
 
     /// <summary>The stat named <paramref name="stat"/>, or null where none is.</summary>
     public SteamStatDefinition? Of(SteamStatKey stat) =>
@@ -53,9 +53,20 @@ public sealed partial class SteamSettings
     public SteamDlcDefinition? Of(SteamDlcKey dlc) =>
         Dlc.FirstOrDefault(defined => string.Equals(defined.Name, dlc.Name, StringComparison.Ordinal));
 
+    /// <summary>What Steam knows <paramref name="achievement"/> by, its API Name in Steamworks: the one <see cref="Achievements"/> gives it, or its ID.</summary>
+    /// <param name="achievement">The achievement, as Project Settings > Achievements lists it.</param>
+    public string ApiNameOf(AchievementDefinition achievement)
+    {
+        ArgumentNullException.ThrowIfNull(achievement);
+        return Listed(achievement.Name) is { ApiName.Length: > 0 } listed ? listed.ApiName : achievement.Id;
+    }
+
     /// <summary>The stat <paramref name="achievement"/>'s steps are counted in, or null where none is.</summary>
     public SteamStatKey? ProgressOf(AchievementKey achievement) =>
-        Progress.FirstOrDefault(counted => string.Equals(counted.Achievement.Name, achievement.Name, StringComparison.Ordinal))?.Stat;
+        Listed(achievement.Name)?.ProgressStat is { Name.Length: > 0 } stat ? stat : null;
+
+    private SteamAchievement? Listed(string? achievement) =>
+        Achievements.FirstOrDefault(listed => string.Equals(listed.Achievement.Name, achievement, StringComparison.Ordinal));
 }
 
 /// <summary>A stat of Project Settings > Steam as code names it: <c>SteamStats.Kills</c>.</summary>
@@ -107,17 +118,22 @@ public sealed partial class SteamDlcDefinition
     public uint AppId { get; set; }
 }
 
-/// <summary>The stat an achievement's steps are counted in on Steam, as Project Settings > Steam lists it.</summary>
-public sealed partial class SteamProgressStat
+/// <summary>What Steam knows an achievement by, and the stat its steps are counted in, as Project Settings > Steam lists it.</summary>
+public sealed partial class SteamAchievement
 {
-    /// <summary>The achievement, one of Project Settings > Achievements with steps.</summary>
+    /// <summary>The achievement, one of Project Settings > Achievements.</summary>
     [Unique]
     [Tooltip("The achievement, one of Achievements.")]
     public AchievementKey Achievement { get; set; }
 
-    /// <summary>The stat its steps are counted in: an Int or a Float stat, the achievement's Progress Stat in Steamworks.</summary>
-    [Tooltip("The stat its steps are counted in: the achievement's Progress Stat in Steamworks.")]
-    public SteamStatKey Stat { get; set; }
+    /// <summary>Its API Name in Steamworks, <c>ACH_WIN_ONE_GAME</c>; blank where that is the achievement's ID.</summary>
+    [Unique]
+    [Tooltip("Its API Name in Steamworks, ACH_WIN_ONE_GAME. Blank: the achievement's ID.")]
+    public string ApiName { get; set; } = string.Empty;
+
+    /// <summary>The stat its steps are counted in, an Int or a Float stat, its Progress Stat in Steamworks; null where Steam keeps no count of them.</summary>
+    [Tooltip("The stat its steps are counted in: its Progress Stat in Steamworks. None: Steam keeps no count.")]
+    public SteamStatKey? ProgressStat { get; set; }
 }
 
 /// <summary>What a stat counts, as Steamworks types it.</summary>
@@ -163,11 +179,16 @@ internal sealed class SteamRules : SettingsRules<SteamSettings>
             }
         }
 
-        foreach (SteamProgressStat counted in settings.Progress)
+        foreach (SteamAchievement listed in settings.Achievements)
         {
-            if (settings.Of(counted.Stat) is { Kind: SteamStatKind.AverageRate })
+            if (!Fits(listed.ApiName))
             {
-                problems.Add(counted, nameof(SteamProgressStat.Stat), "An Average Rate stat can't count an achievement's steps.");
+                problems.Add(listed, nameof(SteamAchievement.ApiName), TooLong);
+            }
+
+            if (listed.ProgressStat is { } stat && settings.Of(stat) is { Kind: SteamStatKind.AverageRate })
+            {
+                problems.Add(listed, nameof(SteamAchievement.ProgressStat), "An Average Rate stat can't count an achievement's steps.");
             }
         }
     }

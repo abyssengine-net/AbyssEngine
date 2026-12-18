@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The game's project in Play Games Services, by the ID Project Settings > Google Play Games gives
+  (res/values/abyss_googleplaygames.xml). The SDK sets itself up as the app starts, by a provider of
+  its own (PlayGamesInitProvider), so no call of PlayGamesSdk.initialize is made.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <meta-data android:name="com.google.android.gms.games.APP_ID" android:value="@string/game_services_project_id" />
+    </application>
+</manifest>

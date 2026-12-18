@@ -35,7 +35,7 @@ public sealed class SteamTests
             new() { Name = "Coins", ApiName = "NumCoins", Kind = SteamStatKind.Int },
         ],
         Dlc = [new() { Name = "Soundtrack", AppId = 110902 }],
-        Progress = [new() { Achievement = CollectorKey, Stat = Coins }],
+        Achievements = [new() { Achievement = CollectorKey, ProgressStat = Coins }],
     };
 
     public SteamTests()
@@ -227,7 +227,7 @@ public sealed class SteamTests
 
         Assert.Equal(
             [
-                "Project Settings > Achievements lists ACH_GONE, which app 480 has no achievement of in Steamworks",
+                "Achievements.Gone is ACH_GONE on Steam, which app 480 has no achievement of in Steamworks",
                 "Project Settings > Steam lists the Int stat NumKills, which app 480 has none of in Steamworks, or not of that Type",
                 "Project Settings > Steam lists the Average Rate stat AverageSpeed, which app 480 has none of in Steamworks, or not of that Type",
             ],
@@ -262,7 +262,7 @@ public sealed class SteamTests
 
         Assert.Equal(
             [
-                "Project Settings > Achievements lists ACH_GONE, which app 480 has no achievement of in Steamworks",
+                "Achievements.Gone is ACH_GONE on Steam, which app 480 has no achievement of in Steamworks",
                 "Project Settings > Steam lists the Int stat NumKills, which app 480 has none of in Steamworks, or not of that Type",
             ],
             SteamLog.Said(log, LogSeverity.Warning));
@@ -395,6 +395,33 @@ public sealed class SteamTests
     }
 
     /// <summary>
+    /// An achievement Project Settings > Steam gives an API Name of its own is known on Steam by that name and
+    /// never by its ID: read, checked, shown and unlocked by it. Listed with no Progress Stat, it keeps no count on Steam.
+    /// </summary>
+    [Fact]
+    public void AnAchievementIsKnownOnSteamByTheApiNameListedForIt()
+    {
+        AchievementDefinition traveler = new() { Name = "Traveler", Id = "traveler", Steps = 10 };
+        _achievements.Achievements = [_firstWin, traveler];
+        _settings.Achievements = [new() { Achievement = new("Traveler"), ApiName = "ACH_TRAVEL_FAR_SINGLE" }];
+        _fake.Achievements["ACH_TRAVEL_FAR_SINGLE"] = false;
+        LogReader log = LogReader.FromNow();
+        Steam steam = Connected();
+
+        Assert.False(steam.IsUnlocked(traveler));
+        steam.SetProgress(traveler, 5);
+        steam.ShowProgress(new AchievementKey("Traveler"), 5, 10);
+        steam.Unlock(traveler);
+        steam.Step();
+
+        Assert.Equal(["progress ACH_TRAVEL_FAR_SINGLE 5/10", "unlock ACH_TRAVEL_FAR_SINGLE", "store"], _fake.Calls);
+        Assert.True(steam.IsUnlocked(traveler));
+        Assert.False(_fake.Asked.ContainsKey("traveler"));
+        Assert.Empty(SteamLog.Said(log, LogSeverity.Warning));
+        Assert.Empty(SteamLog.Said(log, LogSeverity.Error));
+    }
+
+    /// <summary>
     /// The overlay is said to the game as it is shown and hidden, once for each change; a handler that throws
     /// is said, and the others, and the next frame's events, still reach the game.
     /// </summary>
@@ -502,7 +529,7 @@ public sealed class SteamTests
         Assert.Equal(2, _fake.Stores);
         Assert.Equal(
             [
-                "Project Settings > Achievements lists ACH_GONE, which app 480 has no achievement of in Steamworks",
+                "Achievements.Gone is ACH_GONE on Steam, which app 480 has no achievement of in Steamworks",
                 "Steam could not store the stats and achievements (result 2); they are sent again later",
                 "Steam refused a stat that broke its rules in Steamworks, such as going down where it only goes up, and put it back",
             ],

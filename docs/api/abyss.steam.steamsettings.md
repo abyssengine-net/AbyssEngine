@@ -2,7 +2,7 @@
 
 Class in `Abyss.Steam`, from `Abyss.Steam`.
 
-The game on Steam, Project Settings \> Steam: its App ID, whether a build is always started by Steam, the stats and DLC it has there, each a key in the game's code, and the stat each achievement's steps are counted in. Kept in `settings/steam.json`, which a built game carries.
+The game on Steam, Project Settings \> Steam: its App ID, whether a build is always started by Steam, the stats and DLC it has there, each a key in the game's code, and what Steam knows each achievement by and counts its steps in. Kept in `settings/steam.json`, which a built game carries.
 
 ```csharp
 public sealed class SteamSettings
@@ -10,7 +10,7 @@ public sealed class SteamSettings
 
 ## Remarks
 
-The achievements themselves are Project Settings \> Achievements', which Steam keeps by each one's ID as its API Name in Steamworks.
+The achievements themselves are Project Settings \> Achievements', which Steam keeps by each one's ID as its API Name in Steamworks, unless [`SteamSettings.Achievements`](abyss.steam.steamsettings.md#achievements) gives it another.
 
 ## Properties
 
@@ -46,13 +46,13 @@ public List<SteamDlcDefinition> Dlc { get; set; }
 
 The game's DLC, each a key of `SteamDlc` in the game's code.
 
-### Progress
+### Achievements
 
 ```csharp
-public List<SteamProgressStat> Progress { get; set; }
+public List<SteamAchievement> Achievements { get; set; }
 ```
 
-The stat each achievement with steps is counted in, as Steamworks has it as the achievement's Progress Stat: what `SetProgress` sets on Steam. One not listed is unlocked by its last step, with no count kept on Steam.
+What Steam knows an achievement by, where its API Name in Steamworks isn't the achievement's ID, and the stat its steps are counted in, its Progress Stat in Steamworks, which `SetProgress` sets. One not listed is known by its ID, and unlocked by its last step with no count kept on Steam.
 
 ## Methods
 
@@ -79,6 +79,18 @@ The DLC named `dlc`, or null where none is.
 **Parameters**
 
 - `dlc`
+
+### ApiNameOf
+
+```csharp
+public string ApiNameOf(AchievementDefinition achievement)
+```
+
+What Steam knows `achievement` by, its API Name in Steamworks: the one [`SteamSettings.Achievements`](abyss.steam.steamsettings.md#achievements) gives it, or its ID.
+
+**Parameters**
+
+- `achievement`: The achievement, as Project Settings \> Achievements lists it.
 
 ### ProgressOf
 

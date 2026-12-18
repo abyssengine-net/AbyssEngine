@@ -16,13 +16,13 @@ Steam connects only for an account that owns the game, and Steam's library has t
 | **Start Through Steam** | A build opened outside Steam closes, and Steam opens it again. On by default. |
 | **Stats** | The game's stats, each with a **Name**, an **API Name** and its **Type** in Steamworks: **Int**, **Float** or **Average Rate**. |
 | **DLC** | The game's DLC, each with a **Name** and its own **App ID**. |
-| **Progress** | The stat that counts the steps of an achievement with **Steps**, as its Progress Stat in Steamworks. |
+| **Achievements** | What Steam knows an achievement by, where its **API Name** in Steamworks isn't the achievement's ID, and the **Progress Stat** that counts its steps. |
 
 The lists give your code keys, as `SteamStats.Kills` and `SteamDlc.Soundtrack`. A key you remove from a list stops the build where code still uses it.
 
 ## Achievements
 
-Steam keeps the game's achievements, which your code unlocks with the [Achievements](../achievements/achievements.md) package, installed with Steam. List them in **Project Settings ▸ Achievements**, each with its API Name in Steamworks as its **ID**:
+Steam keeps the game's achievements, which your code unlocks with the [Achievements](../achievements/achievements.md) package, installed with Steam. List them in **Project Settings ▸ Achievements**. Steam knows each by its **ID**, unless **Project Settings ▸ Steam ▸ Achievements** gives it another **API Name**, such as for a game already on Steam whose names differ:
 
 ```csharp
 PlayerAchievements achievements = world.Services.Get<PlayerAchievements>();
@@ -33,7 +33,7 @@ achievements.SetProgress(Achievements.Collector, coins);
 
 In a build Steam started, an unlock is sent to Steam at the end of the frame, and Steam shows its popup. Steam loads the player's achievements as the game connects, and an unlock before that waits for them, for up to 10 seconds. Once they're loaded, the log says which achievements of your list Steamworks doesn't have, such as one renamed there.
 
-Steam counts an achievement's steps in a stat. In Steamworks, give the achievement a Progress Stat, an Int or Float stat, and list both under **Progress** in **Project Settings ▸ Steam**. `SetProgress` then sets that stat, and Steam shows the player how far they are in their achievements. An achievement not listed there is unlocked by its last step, with no count kept on Steam.
+Steam counts an achievement's steps in a stat. In Steamworks, give the achievement a Progress Stat, an Int or Float stat, and pick that stat as its **Progress Stat** in **Project Settings ▸ Steam ▸ Achievements**. `SetProgress` then sets that stat, and Steam shows the player how far they are in their achievements. An achievement with no Progress Stat is unlocked by its last step, with no count kept on Steam.
 
 `ShowProgress` shows Steam's popup of how far the player is, such as at 50 of 100 coins, without unlocking anything:
 

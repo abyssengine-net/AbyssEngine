@@ -24,7 +24,7 @@ What code calls it: `FirstWin`, for `Achievements.FirstWin`.
 public string Id { get; set; }
 ```
 
-What the services know it by, set up the same in each: its API Name in Steamworks, `ACH_WIN_ONE_GAME`.
+What the services know it by, such as its API Name in Steamworks, `ACH_WIN_ONE_GAME`, unless a service's own page gives it another.
 
 ### Steps
 

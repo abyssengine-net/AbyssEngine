@@ -101,7 +101,7 @@ public sealed class Steam
     /// <param name="max">How far it goes, more than <paramref name="current"/>.</param>
     public void ShowProgress(AchievementKey achievement, int current, int max)
     {
-        if (!Connected || IdOf(achievement) is not { } name)
+        if (!Connected || ApiNameOf(achievement) is not { } name)
         {
             return;
         }
@@ -266,16 +266,24 @@ public sealed class Steam
     }
 
     /// <summary>Whether the player has <paramref name="achievement"/>, as Steam has loaded it; false where the game isn't connected.</summary>
-    internal bool IsUnlocked(AchievementDefinition achievement) =>
-        Connected && (_unlocked.Contains(achievement.Id) || _waiting.Contains(achievement.Id) || Unlocked(achievement.Id));
+    internal bool IsUnlocked(AchievementDefinition achievement)
+    {
+        if (!Connected)
+        {
+            return false;
+        }
+
+        string name = _settings.ApiNameOf(achievement);
+        return _unlocked.Contains(name) || _waiting.Contains(name) || Unlocked(name);
+    }
 
     /// <summary>
-    /// Unlocks <paramref name="achievement"/> by its ID, its API Name in Steamworks, sent at the end of the frame;
+    /// Unlocks <paramref name="achievement"/> by its API Name in Steamworks, sent at the end of the frame;
     /// one asked for before Steam has loaded the player's achievements waits for them.
     /// </summary>
     internal void Unlock(AchievementDefinition achievement)
     {
-        string name = achievement.Id;
+        string name = _settings.ApiNameOf(achievement);
         if (!Connected || name.Length == 0 || _unlocked.Contains(name) || _waiting.Contains(name) || Unlocked(name))
         {
             return;
@@ -488,8 +496,8 @@ public sealed class Steam
     /// <summary>Whether Steam has loaded the player's achievements and stats, asked of the first the lists name, where Steam says nothing of it.</summary>
     private void Probe()
     {
-        bool known = _achievements.Achievements.FirstOrDefault(achievement => achievement.Id.Length > 0) is { } achievement
-            ? _client.Achievement(achievement.Id, out _)
+        bool known = _achievements.Achievements.Select(_settings.ApiNameOf).FirstOrDefault(name => name.Length > 0) is { } achievement
+            ? _client.Achievement(achievement, out _)
             : _settings.Stats.FirstOrDefault(stat => stat.ApiName.Length > 0) is { } stat
                 && (stat.Kind == SteamStatKind.Int ? _client.IntStat(stat.ApiName, out _) : _client.FloatStat(stat.ApiName, out _));
         if (known)
@@ -504,10 +512,10 @@ public sealed class Steam
     /// </summary>
     private void Check()
     {
-        foreach (AchievementDefinition achievement in _achievements.Achievements.Where(achievement => achievement.Id.Length > 0))
+        foreach (AchievementDefinition achievement in _achievements.Achievements)
         {
-            string name = achievement.Id;
-            if (_unlocked.Contains(name) || _locked.Contains(name))
+            string name = _settings.ApiNameOf(achievement);
+            if (name.Length == 0 || _unlocked.Contains(name) || _locked.Contains(name))
             {
                 continue;
             }
@@ -518,7 +526,7 @@ public sealed class Steam
             }
             else
             {
-                Say(LogSeverity.Warning, $"Project Settings > Achievements lists {name}, which app {_settings.AppId} has no achievement of in Steamworks");
+                Say(LogSeverity.Warning, $"Achievements.{achievement.Name} is {name} on Steam, which app {_settings.AppId} has no achievement of in Steamworks");
             }
         }
 
@@ -621,12 +629,12 @@ public sealed class Steam
         return read;
     }
 
-    /// <summary>The ID of <paramref name="achievement"/>, its API Name on Steam; null, said, where Project Settings > Achievements has none.</summary>
-    private string? IdOf(AchievementKey achievement)
+    /// <summary>The API Name of <paramref name="achievement"/> on Steam; null, said, where Project Settings > Achievements has no such achievement, or no ID.</summary>
+    private string? ApiNameOf(AchievementKey achievement)
     {
-        if (_achievements.Of(achievement) is { Id.Length: > 0 } defined)
+        if (_achievements.Of(achievement) is { } defined && _settings.ApiNameOf(defined) is { Length: > 0 } name)
         {
-            return defined.Id;
+            return name;
         }
 
         Say(LogSeverity.Error, $"Achievements.{achievement} is not in Project Settings > Achievements, or has no ID");

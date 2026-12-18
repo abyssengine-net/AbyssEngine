@@ -184,7 +184,8 @@ public sealed class SteamPluginTests : IDisposable
     /// <summary>
     /// The lists give the game keys, SteamStats and SteamDlc, by each one's name; each stat needs an API Name
     /// Steam takes that no other has, each DLC an App ID of its own, the game an App ID, and each achievement
-    /// whose steps a stat counts one of Project Settings > Achievements, counted once, in a stat that can count.
+    /// listed one of Project Settings > Achievements, listed once, with an API Name Steam takes that no other
+    /// has where it has one, and counted in a stat that can count where it is; one listed alone is fine.
     /// </summary>
     [Fact]
     public void TheListsGiveKeysAndTheSettingsAreChecked()
@@ -205,20 +206,24 @@ public sealed class SteamPluginTests : IDisposable
              "Stats": [{"Name": "Kills", "ApiName": "NumKills"}, {"Name": "Deaths", "ApiName": "NumKills", "Kind": "Float"},
                        {"Name": "Speed", "ApiName": "TOO_LONG", "Kind": "AverageRate"}],
              "Dlc": [{"Name": "Soundtrack", "AppId": 0}, {"Name": "Art", "AppId": 480}, {"Name": "Maps", "AppId": 110902}, {"Name": "Skins", "AppId": 110902}],
-             "Progress": [{"Achievement": "Collector", "Stat": "Kills"}, {"Achievement": "Collector", "Stat": "Speed"},
-                          {"Achievement": "Renamed", "Stat": "Gone"}]}}
+             "Achievements": [{"Achievement": "Collector", "ProgressStat": "Kills"}, {"Achievement": "Collector", "ApiName": "ACH_SAME", "ProgressStat": "Speed"},
+                              {"Achievement": "Renamed", "ApiName": "ACH_SAME", "ProgressStat": "Gone"}, {"Achievement": "FirstWin", "ApiName": "TOO_LONG"}, {"Achievement": "Missing"}]}}
             """.Replace("TOO_LONG", tooLong, StringComparison.Ordinal));
         Assert.Equal(
             [
+                ("Achievements/0/Achievement", "Another item has \"Collector\" too."),
+                ("Achievements/1/Achievement", "Another item has \"Collector\" too."),
+                ("Achievements/1/ApiName", "Another item has \"ACH_SAME\" too."),
+                ("Achievements/1/ProgressStat", "An Average Rate stat can't count an achievement's steps."),
+                ("Achievements/2/Achievement", "Achievements has no Renamed."),
+                ("Achievements/2/ApiName", "Another item has \"ACH_SAME\" too."),
+                ("Achievements/2/ProgressStat", "SteamStats has no Gone."),
+                ("Achievements/3/ApiName", "Steam takes an API Name of 127 bytes at most."),
+                ("Achievements/4/Achievement", "Achievements has no Missing."),
                 ("Dlc/0/AppId", "Steamworks gives each DLC an App ID of its own."),
                 ("Dlc/1/AppId", "This is the game's own App ID. Each DLC has its own."),
                 ("Dlc/2/AppId", "Another item has 110902 too."),
                 ("Dlc/3/AppId", "Another item has 110902 too."),
-                ("Progress/0/Achievement", "Another item has \"Collector\" too."),
-                ("Progress/1/Achievement", "Another item has \"Collector\" too."),
-                ("Progress/1/Stat", "An Average Rate stat can't count an achievement's steps."),
-                ("Progress/2/Achievement", "Achievements has no Renamed."),
-                ("Progress/2/Stat", "SteamStats has no Gone."),
                 ("Stats/0/ApiName", "Another item has \"NumKills\" too."),
                 ("Stats/1/ApiName", "Another item has \"NumKills\" too."),
                 ("Stats/2/ApiName", "Steam takes an API Name of 127 bytes at most."),

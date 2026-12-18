@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The project ID of Play Console's Play Games Services > Configuration, which the manifest names. -->
+    <string name="game_services_project_id" translatable="false">$(settings:google-play-games.ProjectId)</string>
+</resources>

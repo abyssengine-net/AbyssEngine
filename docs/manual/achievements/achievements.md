@@ -1,10 +1,10 @@
 # Achievements
 
-The Achievements package unlocks a game's achievements, and counts the steps of those that take many, such as 100 coins found. Your code is the same whichever service keeps them: Steam in a Steam build, and Test Achievements in the editor.
+The Achievements package unlocks a game's achievements, and counts the steps of those that take many, such as 100 coins found. Your code is the same whichever service keeps them: Steam in a Steam build, Google Play Games on Android, Game Center on iOS, and Test Achievements in the editor.
 
 ## The Achievements package
 
-Achievements is the package `abyss.achievements`. Install it from **Window ▸ Package Manager** (see [Using packages](../packages/using.md)). A service's package, such as [Steam](../steam/steam.md), installs it too.
+Achievements is the package `abyss.achievements`. Install it from **Window ▸ Package Manager** (see [Using packages](../packages/using.md)). A service's package, such as [Steam](../steam/steam.md), [Google Play Games](../google-play-games/google-play-games.md) or [Game Center](../game-center/game-center.md), installs it too.
 
 ## The list
 
@@ -13,7 +13,7 @@ In **Edit ▸ Project Settings ▸ Achievements**, list the game's achievements:
 | Property | Description |
 | --- | --- |
 | **Name** | The key your code uses: `FirstWin` is `Achievements.FirstWin`. |
-| **ID** | What every service knows it by, set up the same in each: its API Name in Steamworks, such as `ACH_WIN_ONE_GAME`. |
+| **ID** | What the services know it by, such as its API Name in Steamworks, `ACH_WIN_ONE_GAME`. A service's own page in Project Settings can give it another ID there. |
 | **Steps** | How many steps it takes, such as `100` coins found. `0` for one unlocked at once. |
 
 A key you remove from the list stops the build where code still uses it.
@@ -78,7 +78,7 @@ The service implements `IAchievementService`:
 | `Unlock` | Unlocks the achievement. |
 | `SetProgress` | Counts its steps, where the service counts them. After the last step, `Unlock` is called too. |
 
-Each member gets the achievement as an `AchievementDefinition`, with its `Id`. Achievements calls the service on the engine thread, once for each change, and never for an achievement the service says the player has. A service that hasn't loaded the player's achievements yet keeps what it's told, and sends it once it has.
+Each member gets the achievement as an `AchievementDefinition`, with its `Id`. Where a service knows achievements by IDs of its own, give its settings a list of them by `AchievementKey`, as Steam's **Achievements** list does, and use the achievement's `Id` where the list gives none. Achievements calls the service on the engine thread, once for each change, and never for an achievement the service says the player has. A service that hasn't loaded the player's achievements yet keeps what it's told, and sends it once it has.
 
 **Project Settings ▸ Achievements** holds nothing of one service. What only one needs, such as the stat Steam counts an achievement's steps in, goes on that service's settings page.
 
@@ -91,5 +91,7 @@ Each member gets the achievement as an `AchievementDefinition`, with its `Id`. A
 ## See also
 
 - [Steam](../steam/steam.md)
+- [Google Play Games](../google-play-games/google-play-games.md)
+- [Game Center](../game-center/game-center.md)
 - [Using packages](../packages/using.md)
 - [Project settings declared in code](../concepts/csharp.md#project-settings-declared-in-code)

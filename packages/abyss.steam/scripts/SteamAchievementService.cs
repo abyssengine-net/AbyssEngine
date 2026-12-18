@@ -3,8 +3,8 @@ using Abyss.Achievements;
 namespace Abyss.Steam;
 
 /// <summary>
-/// Steam as the service that keeps the game's achievements: each by its ID, as its API Name in Steamworks,
-/// and its steps in the stat Project Settings > Steam counts them in. It runs where the game connected to Steam.
+/// Steam as the service that keeps the game's achievements: each by its API Name in Steamworks, its ID unless
+/// Project Settings > Steam gives it another, and its steps in the stat listed there. It runs where the game connected to Steam.
 /// </summary>
 internal sealed class SteamAchievementService(Steam steam) : IAchievementService
 {

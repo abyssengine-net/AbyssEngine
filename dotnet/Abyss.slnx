@@ -34,6 +34,8 @@
     <Project Path="tests/Abyss.Editor.Gui.Tests/Abyss.Editor.Gui.Tests.csproj" />
     <Project Path="tests/Abyss.Editor.ViewModels.Tests/Abyss.Editor.ViewModels.Tests.csproj" />
     <Project Path="tests/Abyss.Game.Tests/Abyss.Game.Tests.csproj" />
+    <Project Path="tests/Abyss.GameCenter.Tests/Abyss.GameCenter.Tests.csproj" />
+    <Project Path="tests/Abyss.GooglePlayGames.Tests/Abyss.GooglePlayGames.Tests.csproj" />
     <Project Path="tests/Abyss.SourceGenerators.Tests/Abyss.SourceGenerators.Tests.csproj" />
     <Project Path="tests/Abyss.Steam.Tests/Abyss.Steam.Tests.csproj" />
     <Project Path="tests/Abyss.Tooling.Tests/Abyss.Tooling.Tests.csproj" />

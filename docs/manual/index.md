@@ -37,6 +37,8 @@ Abyss is a game engine built on Bevy. You write your game in C#, with Rust where
 | Purchases | [In-app purchases](purchases/purchases.md), [the Test Store](purchases/test-store.md), [stores](purchases/stores.md) |
 | Achievements | [Achievements](achievements/achievements.md) |
 | Steam | [Steam](steam/steam.md) |
+| Google Play Games | [Google Play Games](google-play-games/google-play-games.md) |
+| Game Center | [Game Center](game-center/game-center.md) |
 | Packages and the web | [Using packages](packages/using.md), [making a package](packages/making.md), [calling JavaScript](web/javascript.md) |
 
 ## Tutorials

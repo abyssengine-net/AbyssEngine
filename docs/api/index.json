@@ -25,7 +25,7 @@
           "page": "abyss.achievements.achievementssettings",
           "title": "AchievementsSettings",
           "kind": "Class",
-          "summary": "The game's achievements, Project Settings > Achievements: each named for code, known to the services that keep them by one ID, and counted in steps where it has any."
+          "summary": "The game's achievements, Project Settings > Achievements: each named for code, known to the services that keep them by its ID unless a service gives it another, and counted in steps where it has any."
         },
         {
           "page": "abyss.achievements.iachievementservice",
@@ -4519,6 +4519,52 @@
       ]
     },
     {
+      "name": "Abyss.GameCenter",
+      "types": [
+        {
+          "page": "abyss.gamecenter.gamecenterachievement",
+          "title": "GameCenterAchievement",
+          "kind": "Class",
+          "summary": "An achievement of Project Settings > Achievements by its achievement ID in App Store Connect."
+        },
+        {
+          "page": "abyss.gamecenter.gamecenterplugin",
+          "title": "GameCenterPlugin",
+          "kind": "Class",
+          "summary": "Game Center as a plugin: added to Achievements as a service of a game built for iOS, which has GameKit sign the player in as the game starts."
+        },
+        {
+          "page": "abyss.gamecenter.gamecentersettings",
+          "title": "GameCenterSettings",
+          "kind": "Class",
+          "summary": "The game in Game Center, Project Settings > Game Center: the achievement ID App Store Connect has for each achievement, where it isn't the achievement's own."
+        }
+      ]
+    },
+    {
+      "name": "Abyss.GooglePlayGames",
+      "types": [
+        {
+          "page": "abyss.googleplaygames.googleplaygamesachievement",
+          "title": "GooglePlayGamesAchievement",
+          "kind": "Class",
+          "summary": "An achievement of Project Settings > Achievements by the ID Play Console made for it."
+        },
+        {
+          "page": "abyss.googleplaygames.googleplaygamesplugin",
+          "title": "GooglePlayGamesPlugin",
+          "kind": "Class",
+          "summary": "Google Play Games as a plugin: added to Achievements as a service of a game built for Android, which asks Play Games for the player's achievements as the game starts, and as it comes back to the front until it has them."
+        },
+        {
+          "page": "abyss.googleplaygames.googleplaygamessettings",
+          "title": "GooglePlayGamesSettings",
+          "kind": "Class",
+          "summary": "The game in Google Play Games Services, Project Settings > Google Play Games: its project ID, and the ID Play Console made for each achievement."
+        }
+      ]
+    },
+    {
       "name": "Abyss.Navigation",
       "types": [
         {
@@ -5404,6 +5450,12 @@
           "summary": "Steam as the game plays: the player, the language they play it in, Steam's overlay, and the game's stats and DLC of Project Settings > Steam by their keys."
         },
         {
+          "page": "abyss.steam.steamachievement",
+          "title": "SteamAchievement",
+          "kind": "Class",
+          "summary": "What Steam knows an achievement by, and the stat its steps are counted in, as Project Settings > Steam lists it."
+        },
+        {
           "page": "abyss.steam.steamdlcdefinition",
           "title": "SteamDlcDefinition",
           "kind": "Class",
@@ -5434,16 +5486,10 @@
           "summary": "Steam as a plugin: the Steam service, connected as the game starts - at Play in the editor, which Stop lets go of - and its events taken each frame, and Steam given to PlayerAchievements to keep the game's achievements."
         },
         {
-          "page": "abyss.steam.steamprogressstat",
-          "title": "SteamProgressStat",
-          "kind": "Class",
-          "summary": "The stat an achievement's steps are counted in on Steam, as Project Settings > Steam lists it."
-        },
-        {
           "page": "abyss.steam.steamsettings",
           "title": "SteamSettings",
           "kind": "Class",
-          "summary": "The game on Steam, Project Settings > Steam: its App ID, whether a build is always started by Steam, the stats and DLC it has there, each a key in the game's code, and the stat each achievement's steps are counted in."
+          "summary": "The game on Steam, Project Settings > Steam: its App ID, whether a build is always started by Steam, the stats and DLC it has there, each a key in the game's code, and what Steam knows each achievement by and counts its steps in."
         },
         {
           "page": "abyss.steam.steamstatdefinition",
