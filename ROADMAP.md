@@ -11,10 +11,9 @@ the plans. What the engine does today is in [the manual](https://abyssengine.net
 
 ### Packages
 
-New packages, installed from the Package Manager like Physics 2D, Purchases and Analytics:
+New packages, installed from the Package Manager like Physics 2D, Purchases and Steam:
 
 - **Modding**: basic support for games that load mods their players make
-- **Steamworks**: the Steam API
 
 ### Platforms and builds
 
