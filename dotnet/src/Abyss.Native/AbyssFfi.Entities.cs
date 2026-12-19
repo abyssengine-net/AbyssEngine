@@ -128,6 +128,22 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_entity_components_restore(nint world, ulong entity, ulong token, uint* outRestored);
 
+    /// <summary>Sets components of an entity back to what adding them starts them as, keeping what each held under a token.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_entity_components_reset(
+        nint world,
+        ulong entity,
+        uint* components,
+        uint count,
+        ulong token,
+        uint* outReset);
+
+    /// <summary>Puts what a reset kept under a token back over an entity's components.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_entity_components_undo_reset(nint world, ulong entity, ulong token, uint* outRestored);
+
     /// <summary>Takes an entity and everything under it out of the world, kept under a token; writes where it was and how many went.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

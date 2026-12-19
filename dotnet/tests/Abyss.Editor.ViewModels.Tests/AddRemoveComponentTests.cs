@@ -4,8 +4,8 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// Add Component and Remove Component, as a model: what can be added, found by typing, and
-/// what taking a section off takes with it - or why it cannot.
+/// Add Component, Remove Component and Reset, as a model: what can be added, found by typing, what
+/// taking a section off takes with it - or why it cannot - and what can be set back.
 /// </summary>
 public sealed class AddRemoveComponentTests
 {
@@ -234,5 +234,55 @@ public sealed class AddRemoveComponentTests
         Assert.Equal([3u], removed.Along.Select(component => component.Value));
         Assert.Equal("remove Directional Light", removed.Name);
         Assert.NotEqual(0ul, removed.Token);
+    }
+
+    /// <summary>
+    /// Reset sets a section back as one change, even one that others depend on, which cannot be
+    /// removed: the transform a mesh needs is reset where it is.
+    /// </summary>
+    [Fact]
+    public void ResetSetsASectionBackAsOneChange()
+    {
+        var inspector = new InspectorViewModel();
+        List<Change> changes = Changes.All(inspector);
+        inspector.Apply(Carrying(
+            1,
+            null,
+            Transform("Mesh3d") with { HasDefault = true },
+            Snapshots.Undescribed(3, "Mesh3d", 24) with { HasDefault = true }));
+
+        InspectorSection transform = inspector.Sections.Single(section => section.Title == "Transform");
+        Assert.False(inspector.RemovalOf(transform).Allowed);
+        Assert.True(inspector.CanReset(transform));
+
+        Assert.True(inspector.Reset(transform));
+        ResetComponentChange reset = Assert.IsType<ResetComponentChange>(Assert.Single(changes));
+        Assert.Equal((Entity, "reset Transform"), (reset.Entity, reset.Name));
+        Assert.Equal([1u], reset.Components.Select(component => component.Value));
+        Assert.NotEqual(0ul, reset.Token);
+    }
+
+    /// <summary>
+    /// A component nothing says how to start - a type Bevy's registry cannot make - is not reset, and
+    /// neither is one whose code is gone, which is kept as it was until code declares it again.
+    /// </summary>
+    [Fact]
+    public void WhatNothingStartsOrNoCodeDeclaresIsNotReset()
+    {
+        var inspector = new InspectorViewModel();
+        List<Change> changes = Changes.All(inspector);
+        inspector.Apply(Carrying(
+            1,
+            null,
+            Snapshots.Described(2, "Spin", 4, Snapshots.Field("speed", 0, 1)),
+            Snapshots.Described(3, "Velocity", 4, Snapshots.Field("x", 0, 1)) with { HasDefault = true, Missing = true }));
+
+        foreach (InspectorSection section in inspector.Sections)
+        {
+            Assert.False(inspector.CanReset(section), section.Title);
+            Assert.False(inspector.Reset(section), section.Title);
+        }
+
+        Assert.Empty(changes);
     }
 }

@@ -549,6 +549,31 @@ public sealed class SeveralPickedTests
         Assert.Equal([A, B], many.Changes.Cast<RemoveComponentChange>().Select(removed => removed.Entity));
     }
 
+    /// <summary>
+    /// A section is reset on all of them or none: not while it is missing its code on any of them,
+    /// and otherwise on each, as one change, each kept under its own number.
+    /// </summary>
+    [Fact]
+    public void ASectionIsResetOnAllOfThemOrNone()
+    {
+        InspectorViewModel refusing = Picking([Thing(1) with { HasDefault = true }], (B, [Thing(2) with { HasDefault = true, Missing = true }]));
+        List<Change> refused = Changes.All(refusing);
+        Assert.False(refusing.CanReset(Assert.Single(refusing.Sections)));
+        Assert.False(refusing.Reset(Assert.Single(refusing.Sections)));
+        Assert.Empty(refused);
+
+        InspectorViewModel inspector = Picking([Thing(1) with { HasDefault = true }], (B, [Thing(2) with { HasDefault = true }]));
+        List<Change> changes = Changes.All(inspector);
+        Assert.True(inspector.Reset(Assert.Single(inspector.Sections)));
+
+        ManyChange many = Assert.IsType<ManyChange>(Assert.Single(changes));
+        Assert.Equal("reset Thing on 2 entities", many.Name);
+        ResetComponentChange[] each = [.. many.Changes.Cast<ResetComponentChange>()];
+        Assert.Equal([A, B], each.Select(reset => reset.Entity));
+        Assert.All(each, reset => Assert.Equal([7u], reset.Components.Select(component => component.Value)));
+        Assert.NotEqual(each[0].Token, each[1].Token);
+    }
+
     /// <summary>A material is shown while they are all drawn with it, and not while they are drawn with different ones.</summary>
     [Fact]
     public void AMaterialIsShownOnlyWhileTheyShareIt()

@@ -296,10 +296,7 @@ impl AbyssWorld {
             traits |= crate::inspect::COMPONENT_IS_COMPUTED;
         }
 
-        if self.is_made_from_bytes(component)
-            || crate::list::is_list(world, id)
-            || crate::reflect::has_default(world, id)
-        {
+        if self.has_start(world, id) {
             traits |= crate::inspect::COMPONENT_CAN_BE_ADDED;
         }
 
@@ -322,6 +319,16 @@ impl AbyssWorld {
         }
 
         Some(traits)
+    }
+
+    /// Whether something says what a new value of the component is: a Rust type Bevy's registry
+    /// can make, plain data, which its declaration starts or zero does, or a list, which starts
+    /// empty. What [`add_component`](Self::add_component) can put on, and
+    /// [`reset_components`](Self::reset_components) set back.
+    fn has_start(&self, world: &bevy_ecs::world::World, id: ComponentId) -> bool {
+        self.is_made_from_bytes(id.index() as u32)
+            || crate::list::is_list(world, id)
+            || crate::reflect::has_default(world, id)
     }
 
     /// Whether a value of the component may be made from bytes - zeroed at a spawn, or copied in
@@ -902,12 +909,9 @@ impl AbyssWorld {
     /// [`restore_components`](Self::restore_components) can restore them as they were.
     ///
     /// Undoing Remove Component needs this, since a component is not only numbers (a `Mesh3d` is an
-    /// asset handle), so restoring what the Inspector showed would restore a default. A value with
-    /// a Rust type is kept through reflection: cloned if the type supports it
-    /// (`PartialReflect::reflect_clone`), otherwise as the dynamic value every reflected type can
-    /// produce (`to_dynamic`), which inserting rebuilds it from (bevy_reflect 0.20.1,
-    /// `src/reflect.rs:320`). A plain-data value is kept as bytes. A component with neither is
-    /// removed and not kept; only computed components are like that, and Bevy recomputes them.
+    /// asset handle), so restoring what the Inspector showed would restore a default. Each value is
+    /// kept as [`keep`](Self::keep) keeps it; a component it cannot keep is removed and not kept,
+    /// and only computed components are like that, which Bevy recomputes.
     ///
     /// Components the entity lacks are skipped. Keeping under a used token replaces what was kept
     /// there, since a redo removes the same components again.
@@ -922,6 +926,99 @@ impl AbyssWorld {
         token: u64,
     ) -> AbyssResult<u32> {
         let entity = entity_of(entity)?;
+        let (taken, kept) = self.keep(entity, components)?;
+
+        let world = self.try_bevy_world_mut()?;
+        let mut target = world.entity_mut(entity);
+        for &id in &taken {
+            target.remove_by_id(id);
+        }
+
+        self.kept.insert(token, kept);
+
+        if !taken.is_empty() {
+            // The entity moved to another table; see `add_component`.
+            self.invalidate();
+        }
+
+        Ok(taken.len() as u32)
+    }
+
+    /// Sets components of an entity back to what [`add_component`](Self::add_component) starts
+    /// them as, and keeps what each held under `token`, so [`undo_reset`](Self::undo_reset) can
+    /// put it back: what the Inspector's Reset does.
+    ///
+    /// Each value is kept as [`take_components`](Self::take_components) keeps one, and replaced
+    /// where it is rather than taken off and put on again: the entity stays in its table, nothing
+    /// that requires the component is ever without it, and Bevy sees a change, not an addition. A
+    /// value is replaced by an insert, which runs its hooks and observers as any insert does; a
+    /// list is emptied.
+    ///
+    /// Components the entity lacks are skipped. Keeping under a used token replaces what was kept
+    /// there, since a redo resets the same components again.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::ComponentHasNoDefault`] for a component nothing says how to start, before
+    /// anything is reset; [`AbyssError::NotAComponent`] for a resource's id,
+    /// [`AbyssError::ComponentNotRegistered`] for an id that names nothing, and
+    /// [`AbyssError::EntityNotFound`] for a removed entity.
+    pub fn reset_components(
+        &mut self,
+        entity: u64,
+        components: &[u32],
+        token: u64,
+    ) -> AbyssResult<u32> {
+        let entity = entity_of(entity)?;
+
+        for &component in components {
+            // A resource is a component on a hidden entity; see `validate_table_component`.
+            if self.resources.contains(&component) {
+                return Err(AbyssError::NotAComponent(component));
+            }
+
+            let world = self.try_bevy_world()?;
+            let id = ComponentId::new(component as usize);
+            if world.components().get_info(id).is_none() {
+                return Err(AbyssError::ComponentNotRegistered(component));
+            }
+
+            if !self.has_start(world, id) {
+                return Err(AbyssError::ComponentHasNoDefault(component));
+            }
+        }
+
+        let (reset, kept) = self.keep(entity, components)?;
+        // Kept before anything is replaced, so an undo puts back whatever was.
+        self.kept.insert(token, kept);
+
+        for &id in &reset {
+            self.start_over(entity, id)?;
+        }
+
+        if !reset.is_empty() {
+            self.follow_replaced_materials();
+            // What a component requires and the entity has lost since comes back with it, which
+            // moves it to another table; see `add_component`.
+            self.invalidate();
+        }
+
+        Ok(reset.len() as u32)
+    }
+
+    /// What an entity carries of `components`, in the order given, and the value of each, kept
+    /// whole for [`put_back`](Self::put_back).
+    ///
+    /// A value with a Rust type is kept through reflection: cloned if the type supports it
+    /// (`PartialReflect::reflect_clone`), otherwise as the dynamic value every reflected type can
+    /// produce (`to_dynamic`), which inserting rebuilds it from (bevy_reflect 0.20.1,
+    /// `src/reflect.rs:320`). A list is kept as its items, and a plain-data value as its bytes,
+    /// each with the texts it holds. A component with none of these is carried and not kept.
+    fn keep(
+        &self,
+        entity: Entity,
+        components: &[u32],
+    ) -> AbyssResult<(Vec<ComponentId>, Vec<Kept>)> {
         let plain: Vec<bool> =
             components.iter().map(|&component| self.is_made_from_bytes(component)).collect();
 
@@ -931,7 +1028,7 @@ impl AbyssWorld {
         let registry = world.get_resource::<bevy_ecs::reflect::AppTypeRegistry>().cloned();
 
         let mut kept = Vec::new();
-        let mut taken = Vec::new();
+        let mut carried = Vec::new();
 
         for (&component, &plain) in components.iter().zip(&plain) {
             let id = ComponentId::new(component as usize);
@@ -939,7 +1036,7 @@ impl AbyssWorld {
                 continue;
             }
 
-            taken.push(id);
+            carried.push(id);
 
             let info = world
                 .components()
@@ -978,20 +1075,29 @@ impl AbyssWorld {
             }
         }
 
-        let world = self.try_bevy_world_mut()?;
-        let mut target = world.entity_mut(entity);
-        for &id in &taken {
-            target.remove_by_id(id);
+        Ok((carried, kept))
+    }
+
+    /// Puts what a component starts as over the value an entity carries; see
+    /// [`reset_components`](Self::reset_components), which has checked that something says what.
+    fn start_over(&mut self, entity: Entity, id: ComponentId) -> AbyssResult<()> {
+        let component = id.index() as u32;
+        if self.is_list(component) {
+            return crate::list::header_mut(self.try_bevy_world_mut()?, entity, id)?.set(&[]);
         }
 
-        self.kept.insert(token, kept);
-
-        if !taken.is_empty() {
-            // The entity moved to another table; see `add_component`.
-            self.invalidate();
+        let rust = self.try_bevy_world()?.components().get_info(id).and_then(|info| info.type_id());
+        if rust.is_some() {
+            match crate::reflect::reset_to_default(self.try_bevy_world_mut()?, entity, id) {
+                // Started from bytes, as `add_component` starts the engine's own plain
+                // components that register no default.
+                Err(AbyssError::ComponentHasNoDefault(_))
+                    if self.is_engine_component(component) => {}
+                other => return other.map(|_| ()),
+            }
         }
 
-        Ok(taken.len() as u32)
+        self.put_started(entity, id, true).map(|_| ())
     }
 
     /// Puts back on an entity what [`take_components`](Self::take_components) kept under `token`,
@@ -1006,12 +1112,30 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::EntityNotFound`] for an entity that is gone.
     pub fn restore_components(&mut self, entity: u64, token: u64) -> AbyssResult<u32> {
+        self.restore_kept(entity, token, false)
+    }
+
+    /// Puts what [`reset_components`](Self::reset_components) kept under `token` back over the
+    /// entity's components, each as it was, and keeps it for next time: an undo of Reset can be
+    /// redone and undone again. Replaced as the reset replaced them; one the entity has lost since
+    /// is put on again. `Ok(0)` for a token nothing is kept under.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::EntityNotFound`] for an entity that is gone.
+    pub fn undo_reset(&mut self, entity: u64, token: u64) -> AbyssResult<u32> {
+        self.restore_kept(entity, token, true)
+    }
+
+    /// What is kept under `token` put back on an entity, or with `over`, over what it carries; see
+    /// [`restore_components`](Self::restore_components) and [`undo_reset`](Self::undo_reset).
+    fn restore_kept(&mut self, entity: u64, token: u64, over: bool) -> AbyssResult<u32> {
         let entity = entity_of(entity)?;
         let Some(kept) = self.kept.remove(&token) else {
             return Ok(0);
         };
 
-        let restored = self.put_back(entity, &kept);
+        let restored = self.put_back(entity, &kept, over);
         self.kept.insert(token, kept);
         let restored = restored?;
 
@@ -1023,7 +1147,14 @@ impl AbyssWorld {
         Ok(restored)
     }
 
-    pub(super) fn put_back(&mut self, entity: Entity, kept: &[Kept]) -> AbyssResult<u32> {
+    /// Puts kept values on an entity, last first. One whose component the entity carries is left
+    /// as it is, or with `over`, written over what it holds.
+    pub(super) fn put_back(
+        &mut self,
+        entity: Entity,
+        kept: &[Kept],
+        over: bool,
+    ) -> AbyssResult<u32> {
         let world = self.try_bevy_world_mut()?;
         let registry = world.get_resource::<bevy_ecs::reflect::AppTypeRegistry>().cloned();
         let mut restored = 0;
@@ -1046,7 +1177,7 @@ impl AbyssWorld {
                         .get_entity_mut(entity)
                         .map_err(|_| AbyssError::EntityNotFound(entity.to_bits()))?;
 
-                    if present.is_some_and(|id| target.contains_id(id)) {
+                    if !over && present.is_some_and(|id| target.contains_id(id)) {
                         continue;
                     }
 
@@ -1063,7 +1194,7 @@ impl AbyssWorld {
                         .get_entity_mut(entity)
                         .map_err(|_| AbyssError::EntityNotFound(entity.to_bits()))?;
 
-                    if target.contains_id(*id) {
+                    if !over && target.contains_id(*id) {
                         continue;
                     }
 
@@ -1074,6 +1205,16 @@ impl AbyssWorld {
                     restored += 1;
                 }
                 Kept::List(id, items, _) => {
+                    let carried = world
+                        .get_entity(entity)
+                        .map_err(|_| AbyssError::EntityNotFound(entity.to_bits()))?
+                        .contains_id(*id);
+                    if over && carried {
+                        crate::list::header_mut(world, entity, *id)?.set(items)?;
+                        restored += 1;
+                        continue;
+                    }
+
                     let mut header = crate::list::item_of(world, *id)
                         .ok_or(AbyssError::ComponentNotAList(id.index() as u32))?
                         .empty();
@@ -1095,6 +1236,12 @@ impl AbyssWorld {
             return crate::list::insert_empty(self.try_bevy_world_mut()?, entity, id);
         }
 
+        self.put_started(entity, id, false)
+    }
+
+    /// What a plain-data component starts as, put on an entity that does not carry it, or with
+    /// `over`, over the value of one that does; `Ok(false)` where it is not put.
+    fn put_started(&mut self, entity: Entity, id: ComponentId, over: bool) -> AbyssResult<bool> {
         let layout = self
             .try_bevy_world()?
             .components()
@@ -1108,7 +1255,7 @@ impl AbyssWorld {
             .get_entity_mut(entity)
             .map_err(|_| AbyssError::EntityNotFound(entity.to_bits()))?;
 
-        if target.contains_id(id) {
+        if target.contains_id(id) != over {
             return Ok(false);
         }
 

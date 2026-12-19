@@ -129,6 +129,12 @@ public sealed record ComponentSnapshot(
     /// </summary>
     public bool List { get; init; }
 
+    /// <summary>
+    /// Whether something says what a new one holds, which Reset sets it back to: a type Bevy's registry can
+    /// make, plain data, or a list; see <see cref="ComponentTraits.CanBeAdded"/>.
+    /// </summary>
+    public bool HasDefault { get; init; }
+
     /// <summary>What a list's items are shown as, one list of that name: its count <c>Items.Count</c>, its items <c>Items[0]</c> onwards.</summary>
     public const string ListItems = "Items";
 

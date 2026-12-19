@@ -1237,6 +1237,57 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
+    /// Sets components of an entity back to what <see cref="AddComponent"/> starts them as, each value
+    /// replaced where it is, and keeps what each held whole, an asset handle's included, under
+    /// <paramref name="token"/> for <see cref="UndoReset"/>: what the Inspector's Reset does. A Rust
+    /// type's value is replaced by an insert, which runs its hooks; a list is emptied. Components it
+    /// lacks are passed over; the same token again replaces what was kept. Structural.
+    /// </summary>
+    /// <returns>How many it reset.</returns>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.ComponentHasNoDefault"/> for a component nothing says how to start, before
+    /// any is reset, or the entity is gone.
+    /// </exception>
+    public int ResetComponents(ulong entity, ReadOnlySpan<ComponentId> components, ulong token)
+    {
+        ThrowIfDisposed();
+
+        Span<uint> ids = components.Length <= 64 ? stackalloc uint[components.Length] : new uint[components.Length];
+        for (int at = 0; at < components.Length; at++)
+        {
+            ids[at] = components[at].Value;
+        }
+
+        uint reset;
+        fixed (uint* buffer = ids)
+        {
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_entity_components_reset(_handle, entity, buffer, (uint)ids.Length, token, &reset));
+        }
+
+        RefreshVersion();
+        return (int)reset;
+    }
+
+    /// <summary>
+    /// Puts what <see cref="ResetComponents"/> kept under <paramref name="token"/> back over an entity's
+    /// components, each as it was - and keeps it, so a reset can be redone and undone again.
+    /// </summary>
+    /// <returns>How many it put back: none for a token nothing is kept under.</returns>
+    /// <exception cref="AbyssException">The entity is gone.</exception>
+    public int UndoReset(ulong entity, ulong token)
+    {
+        ThrowIfDisposed();
+
+        uint restored;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_entity_components_undo_reset(_handle, entity, token, &restored));
+
+        RefreshVersion();
+        return (int)restored;
+    }
+
+    /// <summary>
     /// Takes an entity and everything under it out of the world, each value kept whole under
     /// <paramref name="token"/> for <see cref="PutBackEntities"/>: what the hierarchy's Delete does. The
     /// same token again replaces what was kept. Structural.

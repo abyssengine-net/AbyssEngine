@@ -203,6 +203,28 @@ public sealed record RemoveComponentChange(
     public override string Name => $"remove {Title}";
 }
 
+/// <summary>
+/// Components set back to what Add Component starts them as, each replaced where it is, what each held
+/// kept whole by the engine under <paramref name="Token"/> so that undoing puts it back as it was.
+/// </summary>
+/// <remarks>
+/// Kept by the engine rather than read by the panel, as a removal's are: a component is not only
+/// numbers (a sprite's image is an asset handle), and what the panel shows would put back less.
+/// </remarks>
+/// <param name="Entity">Which entity.</param>
+/// <param name="Components">What was reset: the section somebody reset.</param>
+/// <param name="Title">What a menu reads after "reset".</param>
+/// <param name="Token">What the engine keeps the values under; see <see cref="World.ResetComponents"/>.</param>
+public sealed record ResetComponentChange(
+    ulong Entity,
+    IReadOnlyList<ComponentId> Components,
+    string Title,
+    ulong Token) : Change
+{
+    /// <inheritdoc/>
+    public override string Name => $"reset {Title}";
+}
+
 /// <summary>An enum in a component set to another value: another variant, or the same one holding other numbers.</summary>
 /// <remarks>
 /// A value and not an offset, because an enum has no offsets anybody can trust; see

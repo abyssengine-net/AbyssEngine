@@ -412,6 +412,35 @@ pub fn insert_default(
     entity: bevy_ecs::entity::Entity,
     component: ComponentId,
 ) -> crate::AbyssResult<bool> {
+    put_default(world, entity, component, false)
+}
+
+/// Puts the value the component's type makes by default on an entity over the one it carries:
+/// what the Inspector's Reset sets a component back to.
+///
+/// Inserted as [`insert_default`] inserts it, so Bevy replaces the value as any insert does: its
+/// hooks and observers run, and whatever it requires that the entity has lost since comes back.
+/// `Ok(false)` if the entity does not carry one, which is not put on.
+///
+/// # Errors
+///
+/// As [`insert_default`].
+pub fn reset_to_default(
+    world: &mut World,
+    entity: bevy_ecs::entity::Entity,
+    component: ComponentId,
+) -> crate::AbyssResult<bool> {
+    put_default(world, entity, component, true)
+}
+
+/// The default put on an entity that does not carry the component, or with `over`, over the value
+/// of one that does; see [`insert_default`] and [`reset_to_default`].
+fn put_default(
+    world: &mut World,
+    entity: bevy_ecs::entity::Entity,
+    component: ComponentId,
+    over: bool,
+) -> crate::AbyssResult<bool> {
     use crate::AbyssError;
 
     let no_default = || AbyssError::ComponentHasNoDefault(component.index() as u32);
@@ -434,7 +463,7 @@ pub fn insert_default(
     let mut target =
         world.get_entity_mut(entity).map_err(|_| AbyssError::EntityNotFound(entity.to_bits()))?;
 
-    if target.contains_id(component) {
+    if target.contains_id(component) != over {
         return Ok(false);
     }
 

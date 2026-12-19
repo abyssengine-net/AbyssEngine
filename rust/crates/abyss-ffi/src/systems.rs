@@ -383,6 +383,67 @@ pub unsafe extern "C" fn abyss_entity_components_restore(
     })
 }
 
+/// Sets components of an entity back to what adding them starts them as, keeping what each held
+/// under `token` for `abyss_entity_components_undo_reset`, and writes how many it reset to
+/// `out_reset`. See `abyss_core::world::AbyssWorld::reset_components`.
+///
+/// Structural: every chunk pointer is stale after.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `components` must be valid for reading `count` ids, and
+/// `out_reset` valid for writing a `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_entity_components_reset(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    components: *const u32,
+    count: u32,
+    token: u64,
+    out_reset: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+
+        let ids: &[u32] = if count == 0 {
+            &[]
+        } else if components.is_null() {
+            return Err(AbyssError::NullArgument("components"));
+        } else {
+            // SAFETY: the caller guarantees `components` is valid for `count` ids.
+            unsafe { slice::from_raw_parts(components, count as usize) }
+        };
+
+        let reset = handle.world.reset_components(entity, ids, token)?;
+        // SAFETY: forwarded to the caller's obligation on `out_reset`.
+        unsafe { write_out(out_reset, reset, "out_reset") }
+    })
+}
+
+/// Puts what `abyss_entity_components_reset` kept under `token` back over an entity's components,
+/// writing how many it put back to `out_restored`. See
+/// `abyss_core::world::AbyssWorld::undo_reset`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_restored` must be valid for writing a `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_entity_components_undo_reset(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    token: u64,
+    out_restored: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let restored = handle.world.undo_reset(entity, token)?;
+        // SAFETY: forwarded to the caller's obligation on `out_restored`.
+        unsafe { write_out(out_restored, restored, "out_restored") }
+    })
+}
+
 /// Takes an entity and everything under it out of the world, kept under `token` to be put back:
 /// what the hierarchy's Delete does. Where it was goes to `out_parent` and `out_before`, zero for
 /// none, and how many entities went to `out_count`. See

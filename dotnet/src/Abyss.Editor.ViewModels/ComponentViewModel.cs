@@ -134,6 +134,9 @@ public sealed class ComponentViewModel : IFieldOwner
     /// <summary>Whether there is anything to edit.</summary>
     public bool HasFields => _fields.Count > 0;
 
+    /// <summary>Whether something says what a new one holds, which Reset sets it back to; see <see cref="ComponentSnapshot.HasDefault"/>.</summary>
+    public bool HasDefault { get; private set; }
+
     /// <summary>
     /// Whether no code declares it any more: what it holds is kept, shown and not edited, until
     /// something does; see <see cref="World.KeepMissing(ComponentId)"/>.
@@ -174,6 +177,7 @@ public sealed class ComponentViewModel : IFieldOwner
         Described = component.Described;
         Required = component.Required;
         RequiredBy = component.RequiredBy ?? [];
+        HasDefault = component.HasDefault;
         IReadOnlyList<FieldHint> hints = component.Hints ?? [];
 
         foreach (FieldSnapshot field in component.Fields)

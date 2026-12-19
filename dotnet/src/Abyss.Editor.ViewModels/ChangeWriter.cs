@@ -240,6 +240,18 @@ internal sealed class ChangeWriter
                 _editor.RequestCapture();
                 break;
 
+            // Each set back where it is, what it held kept under the token; undone, that is put back
+            // over it. Done again, it is kept anew: what the undo put back.
+            case ResetComponentChange reset when forward:
+                _engine.Post(world => Quietly(() => world.ResetComponents(_editor.Now(reset.Entity), [.. reset.Components], reset.Token)));
+                _editor.RequestCapture();
+                break;
+
+            case ResetComponentChange reset:
+                _engine.Post(world => Quietly(() => world.UndoReset(_editor.Now(reset.Entity), reset.Token)));
+                _editor.RequestCapture();
+                break;
+
             // An entity gone by the time either arrives is not an error: the next capture says so.
             // Asked for at once, so a row renamed where it is reads its new name the frame after.
             case NameChange named:

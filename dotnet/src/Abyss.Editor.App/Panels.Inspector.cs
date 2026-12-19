@@ -2150,8 +2150,9 @@ internal sealed partial class Panels
     /// <summary>
     /// What a right-click on a section's header offers: Edit Script for a component a script
     /// declares; for a component the entity's instance added, Revert, which takes it off, and Apply to
-    /// each prefab it can go to, which puts it on the prefab; what plugins add; and last, Remove
-    /// Component, or why not. A line goes between groups only where both are there.
+    /// each prefab it can go to, which puts it on the prefab; what plugins add; and last, Reset, which
+    /// sets it back to how a new one starts, and Remove Component, or why not. A line goes between
+    /// groups only where both are there.
     /// </summary>
     /// <remarks>
     /// When something else on the entity depends on it, the item is there and grayed, with what
@@ -2217,6 +2218,13 @@ internal sealed partial class Panels
         {
             ImGui.Separator();
         }
+
+        if (Buttons.MenuItem("Reset", string.Empty, false, inspector.CanReset(section)))
+        {
+            inspector.Reset(section);
+        }
+
+        Placed(_inspectorPlaces, "section:reset");
 
         Removal removal = inspector.RemovalOf(section);
         if (Buttons.MenuItem("Remove Component", string.Empty, false, removal.Allowed))

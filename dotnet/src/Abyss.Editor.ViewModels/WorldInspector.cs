@@ -990,7 +990,7 @@ public sealed class WorldInspector
             if (described.Layout is not { } layout)
             {
                 components.Add(new ComponentSnapshot(
-                    id, described.Name, described.Size, false, true, [], described.Computed, required, requiredBy ?? [], null, choices, described.ComputedFields));
+                    id, described.Name, described.Size, false, true, [], described.Computed, required, requiredBy ?? [], null, choices, described.ComputedFields) { HasDefault = described.HasDefault });
                 continue;
             }
 
@@ -1007,7 +1007,7 @@ public sealed class WorldInspector
             catch (AbyssException)
             {
                 components.Add(new ComponentSnapshot(
-                    id, described.Name, described.Size, true, false, [], described.Computed, required, requiredBy ?? [], null, choices, described.ComputedFields));
+                    id, described.Name, described.Size, true, false, [], described.Computed, required, requiredBy ?? [], null, choices, described.ComputedFields) { HasDefault = described.HasDefault });
                 continue;
             }
 
@@ -1035,7 +1035,7 @@ public sealed class WorldInspector
             // Asked every time rather than kept with the rest: the same component goes missing when a
             // rebuilt game no longer declares it.
             components.Add(new ComponentSnapshot(
-                id, described.Name, described.Size, true, true, fields, described.Computed, required, requiredBy ?? [], world.HintsInEditor(id, described.Hints), choices, described.ComputedFields, world.IsMissing(id), world.NoteInEditor(entity, id)));
+                id, described.Name, described.Size, true, true, fields, described.Computed, required, requiredBy ?? [], world.HintsInEditor(id, described.Hints), choices, described.ComputedFields, world.IsMissing(id), world.NoteInEditor(entity, id)) { HasDefault = described.HasDefault });
         }
 
         return components;
@@ -1055,7 +1055,7 @@ public sealed class WorldInspector
         }
         catch (AbyssException)
         {
-            return new ComponentSnapshot(id, described.Name, described.Size, true, false, [], described.Computed, required, requiredBy, null, [], described.ComputedFields) { List = true };
+            return new ComponentSnapshot(id, described.Name, described.Size, true, false, [], described.Computed, required, requiredBy, null, [], described.ComputedFields) { List = true, HasDefault = described.HasDefault };
         }
 
         int count = list.ItemSize == 0 ? 0 : items.Length / list.ItemSize;
@@ -1086,7 +1086,7 @@ public sealed class WorldInspector
         }
 
         return new ComponentSnapshot(
-            id, described.Name, described.Size, true, true, fields, described.Computed, required, requiredBy, hints, [], described.ComputedFields, world.IsMissing(id), world.NoteInEditor(entity, id)) { List = true };
+            id, described.Name, described.Size, true, true, fields, described.Computed, required, requiredBy, hints, [], described.ComputedFields, world.IsMissing(id), world.NoteInEditor(entity, id)) { List = true, HasDefault = described.HasDefault };
     }
 
     /// <summary>The string a shared text's handle names; null for any other field.</summary>
@@ -1164,15 +1164,17 @@ public sealed class WorldInspector
         }
 
         string name = world.NameOf(component);
+        ComponentTraits traits = world.TraitsOf(component);
         found = new Described(
             name.Length == 0 ? $"component {component.Value}" : name,
             world.SizeOf(component) ?? 0,
             world.LayoutOf(component),
-            (world.TraitsOf(component) & ComponentTraits.Computed) != 0,
+            (traits & ComponentTraits.Computed) != 0,
             [.. world.Requires(component).Select(required => required.Value)],
             world.HintsOf(component),
             world.ChoicesOf(component),
-            world.ComputedFieldsOf(component));
+            world.ComputedFieldsOf(component),
+            (traits & ComponentTraits.CanBeAdded) != 0);
 
         _described[component.Value] = found;
         return found;
@@ -1192,5 +1194,6 @@ public sealed class WorldInspector
         uint[] Requires,
         IReadOnlyList<FieldHint> Hints,
         IReadOnlyList<ComponentChoice> Choices,
-        IReadOnlyList<string> ComputedFields);
+        IReadOnlyList<string> ComputedFields,
+        bool HasDefault);
 }

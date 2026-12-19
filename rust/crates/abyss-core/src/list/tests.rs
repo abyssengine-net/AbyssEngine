@@ -248,6 +248,22 @@ fn a_list_is_kept_put_back_and_copied_whole() {
     assert_eq!(held(&world, entity, path), [(1.0, 1), (2.0, 2)], "the clone is its own");
 }
 
+/// Reset, a list is emptied where it is, as a new one starts, and an undo fills it again with what
+/// it held, a redo and an undo over.
+#[test]
+fn a_reset_list_is_emptied_and_an_undo_fills_it_again() {
+    let (mut world, path, entity) = world();
+    world.set_list(entity, path, &items(&[(1.0, 1), (2.0, 2)])).unwrap();
+
+    for _ in 0..2 {
+        assert_eq!(world.reset_components(entity, &[path], 7).unwrap(), 1);
+        assert_eq!(world.list_len(entity, path).unwrap(), 0, "carried, and empty");
+
+        assert_eq!(world.undo_reset(entity, 7).unwrap(), 1);
+        assert_eq!(held(&world, entity, path), [(1.0, 1), (2.0, 2)]);
+    }
+}
+
 /// Built again with a field added and one renamed, a list's items are carried item by item; one
 /// kept from a scene while no code declared it, as \`Count\` and \`[0].Wait\`, becomes the list again;
 /// and one declared a component now starts as one.

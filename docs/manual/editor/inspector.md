@@ -30,7 +30,7 @@ Click the eye to switch between **Hidden** and **Inherited**. An inherited entit
 Each component has a section. Click its header to fold or unfold it.
 
 - The **?** button opens the component's page in this manual or the Scripting API. Your own components get one when they name a page. See [Declaring a component](../concepts/csharp.md#declaring-a-component).
-- Right-click the header for its menu. **Edit Script** comes first for a component your scripts or a package's declare, and opens its script in your code editor at the struct. **Revert** and **Apply** follow for a component an instance added, and **Remove Component** is last.
+- Right-click the header for its menu. **Edit Script** comes first for a component your scripts or a package's declare, and opens its script in your code editor at the struct. **Revert** and **Apply** follow for a component an instance added. **Reset** sets the component back to the values **Add Component** gives a new one: a transform goes back to the origin with no rotation and a scale of 1. **Remove Component** is last.
 
 If you delete or rename the script of a component, its values are kept, grayed out, and come back once code declares the component again.
 
@@ -70,7 +70,7 @@ Click a color swatch to open the picker. Set the color with the square and hue b
 
 ## Several entities at once
 
-When you select several entities, the Inspector shows the sections they all have and edits them together. A value that differs shows a dash. **Add Component** adds to the entities that lack it, and **Remove Component** removes it from all of them.
+When you select several entities, the Inspector shows the sections they all have and edits them together. A value that differs shows a dash. **Add Component** adds to the entities that lack it, and **Reset** and **Remove Component** act on all of them.
 
 ## The clipboard
 

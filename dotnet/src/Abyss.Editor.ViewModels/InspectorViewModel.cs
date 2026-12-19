@@ -893,6 +893,7 @@ public sealed class InspectorViewModel : IComponentHost
         {
             AddComponentChange added => added.Entity,
             RemoveComponentChange removed => removed.Entity,
+            ResetComponentChange reset => reset.Entity,
             NameChange named => named.Entity,
             ActiveChange switched => switched.Entity,
             _ => 0UL,
@@ -902,6 +903,7 @@ public sealed class InspectorViewModel : IComponentHost
         {
             AddComponentChange added => $"add {added.Title ?? added.Component} to {Entities(done)}",
             RemoveComponentChange removed => $"remove {removed.Title} from {Entities(done)}",
+            ResetComponentChange reset => $"reset {reset.Title} on {Entities(done)}",
             NameChange => $"rename {Entities(done)}",
             ActiveChange switched => $"{switched.Name} {Entities(done)}",
             Change first => $"{first.Name} on {Entities(picked)}",
@@ -1322,6 +1324,71 @@ public sealed class InspectorViewModel : IComponentHost
             [.. removal.Along.Select(component => component.Id)],
             section.Title,
             (ulong)Interlocked.Increment(ref _kept)));
+    }
+
+    /// <summary>
+    /// Whether Reset can set a section back to how a new one starts: each of its components says what a
+    /// new one holds and is declared by code, on this entity and on each other one picked that shows it.
+    /// </summary>
+    /// <remarks>
+    /// One whose code is gone is kept as it was until code declares it again, and setting it back would
+    /// change what is kept for a component nothing reads; see <see cref="ComponentViewModel.Missing"/>.
+    /// </remarks>
+    public bool CanReset(InspectorSection section)
+    {
+        ArgumentNullException.ThrowIfNull(section);
+        return _entity != 0
+            && Resettable(section.Components)
+            && _peers.All(peer => peer.Like(section) is not { } same || Resettable(same.Components));
+    }
+
+    private static bool Resettable(IReadOnlyList<ComponentViewModel> components) =>
+        components.Count > 0 && components.All(component => component.HasDefault && !component.Computed && !component.Missing);
+
+    /// <summary>
+    /// Sets a section's components back to what Add Component starts them as, if <see cref="CanReset"/>
+    /// allows it, as Reset does, and with several picked, on each of them that shows it, as one change.
+    /// </summary>
+    /// <returns>Whether it asked the engine to.</returns>
+    public bool Reset(InspectorSection section)
+    {
+        if (!CanReset(section))
+        {
+            return false;
+        }
+
+        using IDisposable together = Together();
+        ResetHere(section);
+
+        foreach (InspectorViewModel peer in _peers)
+        {
+            if (peer.Like(section) is { } same)
+            {
+                peer.ResetHere(same);
+            }
+        }
+
+        return true;
+    }
+
+    private void ResetHere(InspectorSection section)
+    {
+        if (_entity == 0)
+        {
+            return;
+        }
+
+        Raise(new ResetComponentChange(
+            _entity,
+            [.. section.Components.Select(component => component.Id)],
+            section.Title,
+            (ulong)Interlocked.Increment(ref _kept)));
+
+        // A number written a moment ago is not to be held on screen over what the reset gives it.
+        foreach (ComponentViewModel component in section.Components)
+        {
+            component.Release();
+        }
     }
 
     private ComponentViewModel? Named(string name) =>

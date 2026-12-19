@@ -175,8 +175,9 @@ pub struct AbyssWorld {
     /// was moved from. See [`components_of`](AbyssWorld::components_of).
     places: HashMap<u32, u32>,
 
-    /// Components taken off entities by [`AbyssWorld::take_components`], kept under the number
-    /// the caller chose so they can be put back.
+    /// Components taken off entities by [`AbyssWorld::take_components`], or their values before
+    /// [`AbyssWorld::reset_components`], kept under the number the caller chose so they can be
+    /// put back.
     kept: HashMap<u64, Vec<Kept>>,
     /// Entities taken out of the world by [`AbyssWorld::take_entities`], with everything under
     /// them, kept under the number the caller chose so they can be put back.
@@ -187,7 +188,7 @@ pub struct AbyssWorld {
     texts: crate::text::SharedStore,
 }
 
-/// One component taken off an entity, as it was.
+/// One component's value as it was, taken off an entity or reset.
 enum Kept {
     /// A value reflection can rebuild: Bevy's, a plugin's, or the engine's reflected ones.
     Reflected(core::any::TypeId, Box<dyn bevy_reflect::PartialReflect>),

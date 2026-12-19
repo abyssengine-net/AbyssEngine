@@ -3651,6 +3651,45 @@ Puts back on an entity what [`TakeComponents`](abyss.core.world.md#takecomponent
 
 - `AbyssException`: The entity is gone.
 
+### ResetComponents
+
+```csharp
+public int ResetComponents(ulong entity, ReadOnlySpan<ComponentId> components, ulong token)
+```
+
+Sets components of an entity back to what [`World.AddComponent`](abyss.core.world.md#addcomponent) starts them as, each value replaced where it is, and keeps what each held whole, an asset handle's included, under `token` for [`World.UndoReset`](abyss.core.world.md#undoreset): what the Inspector's Reset does. A Rust type's value is replaced by an insert, which runs its hooks; a list is emptied. Components it lacks are passed over; the same token again replaces what was kept. Structural.
+
+**Parameters**
+
+- `entity`
+- `components`
+- `token`
+
+**Returns** How many it reset.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.ComponentHasNoDefault` for a component nothing says how to start, before any is reset, or the entity is gone.
+
+### UndoReset
+
+```csharp
+public int UndoReset(ulong entity, ulong token)
+```
+
+Puts what [`ResetComponents`](abyss.core.world.md#resetcomponents) kept under `token` back over an entity's components, each as it was - and keeps it, so a reset can be redone and undone again.
+
+**Parameters**
+
+- `entity`
+- `token`
+
+**Returns** How many it put back: none for a token nothing is kept under.
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone.
+
 ### TakeEntities
 
 ```csharp

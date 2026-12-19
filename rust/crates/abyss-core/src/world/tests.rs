@@ -1095,6 +1095,64 @@ fn adding_a_component_gives_it_its_types_default() {
     ));
 }
 
+/// Reset gives a component what adding one gives it, where it is, and keeps what it held for an
+/// undo to put back over it, a redo and an undo over.
+///
+/// The probe owns a string, which no byte pattern can stand in for; one declared from C# is reset
+/// from its bytes. The entity stays in its table, and Bevy sees the probe changed, not added. A
+/// component the entity lacks is passed over, and one nothing starts is refused before anything
+/// is reset.
+#[test]
+fn a_reset_component_starts_again_and_an_undo_puts_it_back() {
+    let mut world = AbyssWorld::new();
+    let velocity = world.register_component(&ComponentSpec::new("Velocity", 12, 4)).unwrap();
+    let entity = world.spawn_batch(&[velocity], 1).unwrap()[0];
+    let bits = entity.to_bits();
+
+    let (probe, ..) = world.component_lookup("ReflectProbe").unwrap();
+    let (light, ..) = world.component_lookup("DirectionalLight").unwrap();
+    let (undefaulted, ..) = world.component_lookup("Undefaulted").unwrap();
+    assert!(world.add_component(bits, probe).unwrap());
+    {
+        let mut set = world.bevy_world_mut().get_mut::<engine::ReflectProbe>(entity).unwrap();
+        set.weight = 7.0;
+        set.label = String::from("set");
+    }
+    let bytes = [1u8, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    world.write_component(bits, velocity, 0, &bytes).unwrap();
+
+    assert!(matches!(
+        world.reset_components(bits, &[probe, undefaulted], 7),
+        Err(AbyssError::ComponentHasNoDefault(id)) if id == undefaulted,
+    ));
+    assert_eq!(world.bevy_world().get::<engine::ReflectProbe>(entity).unwrap().weight, 7.0);
+
+    let archetype = world.bevy_world().entity(entity).archetype().id();
+    let added = world.bevy_world().entity(entity).get_change_ticks::<engine::ReflectProbe>();
+    world.bevy_world_mut().increment_change_tick();
+
+    for _ in 0..2 {
+        assert_eq!(world.reset_components(bits, &[probe, velocity, light], 7).unwrap(), 2);
+        let reset = world.bevy_world().get::<engine::ReflectProbe>(entity).unwrap();
+        assert_eq!((reset.weight, reset.label.as_str()), (1.0, "probe"));
+        let mut read = [0xAA_u8; 12];
+        world.read_component(bits, velocity, &mut read).unwrap();
+        assert_eq!(read, [0; 12]);
+        assert_eq!(world.bevy_world().entity(entity).archetype().id(), archetype);
+        let ticks = world.bevy_world().entity(entity).get_change_ticks::<engine::ReflectProbe>();
+        assert_eq!(ticks.map(|ticks| ticks.added), added.map(|ticks| ticks.added));
+        assert_ne!(ticks.map(|ticks| ticks.changed), added.map(|ticks| ticks.changed));
+
+        assert_eq!(world.undo_reset(bits, 7).unwrap(), 2);
+        let back = world.bevy_world().get::<engine::ReflectProbe>(entity).unwrap();
+        assert_eq!((back.weight, back.label.as_str()), (7.0, "set"));
+        world.read_component(bits, velocity, &mut read).unwrap();
+        assert_eq!(read, bytes);
+    }
+
+    assert_eq!(world.undo_reset(bits, 8).unwrap(), 0, "nothing kept under another number");
+}
+
 /// What a load spawns a plain component with is what adding one gives it: the transform starts
 /// as the identity rather than as zeroes, which is what lets a scene leave out a scale of one;
 /// one declared from C# starts as zeroes; and one of Bevy's is not made from bytes at all.

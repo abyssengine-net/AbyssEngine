@@ -221,6 +221,34 @@ public sealed class WorldInspectorTests
     }
 
     /// <summary>
+    /// Reset from a section's menu sets a moved transform back to the identity in the world, undo
+    /// puts it where it was, and redo sets it back again.
+    /// </summary>
+    [Fact]
+    public void ResetSetsATransformBackAndUndoPutsItWhereItWas()
+    {
+        (World world, ulong entity) = WithOneEntity(x: 2.5f);
+        using (world)
+        {
+            var editor = new EditorViewModel(new Immediately(world));
+            var capture = new WorldInspector { Selected = entity };
+            editor.Inspector.Inspect(entity);
+            editor.Apply(capture.Capture(world));
+
+            Assert.True(Component(capture.Capture(world), "Transform").HasDefault);
+            InspectorSection transform = editor.Inspector.Sections.Single(found => found.Title == "Transform");
+            Assert.True(editor.Inspector.Reset(transform));
+            Assert.Equal(Transform.Identity, world.ReadTransform(entity));
+
+            editor.History.Undo.Execute();
+            Assert.Equal(2.5f, world.ReadTransform(entity)?.TranslationX);
+
+            editor.History.Redo.Execute();
+            Assert.Equal(Transform.Identity, world.ReadTransform(entity));
+        }
+    }
+
+    /// <summary>
     /// A rename and a switch-off from the header reach the world, and undo takes them back - the
     /// name all the way off an entity that had none.
     /// </summary>

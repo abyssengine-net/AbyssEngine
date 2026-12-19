@@ -52,6 +52,45 @@ public sealed class AddableComponentTests
         Assert.Equal(0, world.PutBackComponents(entity, token: 12));
     }
 
+    /// <summary>
+    /// Reset sets a transform back to the identity and a light back to how a new one shines, where
+    /// they are, and an undo puts back what they held - a reset, an undo, a redo and an undo.
+    /// </summary>
+    [Fact]
+    public void AResetComponentStartsAgainAndAnUndoPutsItBack()
+    {
+        using World world = World.Create();
+        ulong entity = Spawned(world);
+        ComponentLayout light = world.LayoutOf("DirectionalLight");
+        ComponentId transform = world.Transform().Id;
+        int illuminance = light["illuminance"].Offset;
+
+        Assert.True(world.AddComponent(entity, light.Id));
+        var bytes = new byte[light.Size];
+        world.ReadComponent(entity, light.Id, bytes);
+        float shining = BitConverter.ToSingle(bytes, illuminance);
+        world.WriteComponent(entity, light.Id, illuminance, BitConverter.GetBytes(1234f));
+        Transform moved = Transform.Identity;
+        moved.TranslationX = 3;
+        moved.ScaleY = 2;
+        world.WriteTransform(entity, moved);
+
+        for (int round = 0; round < 2; round++)
+        {
+            Assert.Equal(2, world.ResetComponents(entity, [transform, light.Id], token: 21));
+            Assert.Equal(Transform.Identity, world.ReadTransform(entity));
+            world.ReadComponent(entity, light.Id, bytes);
+            Assert.Equal(shining, BitConverter.ToSingle(bytes, illuminance));
+
+            Assert.Equal(2, world.UndoReset(entity, token: 21));
+            Assert.Equal(moved, world.ReadTransform(entity));
+            world.ReadComponent(entity, light.Id, bytes);
+            Assert.Equal(1234f, BitConverter.ToSingle(bytes, illuminance));
+        }
+
+        Assert.Equal(0, world.UndoReset(entity, token: 22));
+    }
+
     private static ulong Spawned(World world)
     {
         CommandBuffer commands = world.CreateCommandBuffer();

@@ -465,6 +465,10 @@ public sealed class History
                 ? null
                 : add with { Component = Renamed(add.Component), Brought = add.Brought.Moved(Moved) },
             RemoveComponentChange remove => remove.Components.Concat(remove.Along).Any(Touched) ? null : remove,
+
+            // What a reset kept is kept as it was, of the components as they were, as a removal's is.
+            ResetComponentChange reset => reset.Components.Any(Touched) ? null : reset,
+
             ChoiceChange choice => Touched(choice.Component) ? null : choice,
 
             // Bytes of a layout that may be no more.

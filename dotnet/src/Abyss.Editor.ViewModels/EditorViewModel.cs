@@ -2328,6 +2328,7 @@ public sealed class EditorViewModel
         NameChange named => [named.Entity],
         AddComponentChange added => [added.Entity],
         RemoveComponentChange removed => [removed.Entity],
+        ResetComponentChange reset => [reset.Entity],
         ActiveChange switched => [switched.Entity],
         LayerChange layered => [layered.Entity],
         ChoiceChange chosen => [chosen.Entity],
