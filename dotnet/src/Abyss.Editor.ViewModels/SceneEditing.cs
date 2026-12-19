@@ -82,6 +82,9 @@ public sealed class SceneEditing
     /// <summary>How a point's handle is turned: as its entity is, or as the world is; the Scene row's Local or Global.</summary>
     public PivotRotation Space { get; set; } = PivotRotation.Global;
 
+    /// <summary>Whether the Scene view is 2D, as its camera is: what each component's handles are said for (<see cref="SceneEditHandles.TwoD"/>).</summary>
+    public bool TwoD { get; set; }
+
     /// <summary>What is edited, or none.</summary>
     public SceneEditable? Editing { get; private set; }
 
@@ -174,7 +177,7 @@ public sealed class SceneEditing
         foreach (HandlePlacement placed in placements)
         {
             byte[]? bytes = _drag is { } drag && drag.Entity == placed.Entity ? drag.Now : overlay.SceneEditBytes(placed.Entity, editing.Component);
-            if (bytes is not null && overlay.SceneHandles(placed.Entity, editing.Component, bytes) is { } handles)
+            if (bytes is not null && overlay.SceneHandles(placed.Entity, editing.Component, bytes, TwoD) is { } handles)
             {
                 shapes.Add(new SceneEditShape(placed.Entity, handles.InWorld ? Affine.Identity : placed.World, handles));
             }
@@ -187,7 +190,7 @@ public sealed class SceneEditing
     /// Finds what of <paramref name="shapes"/> is under <paramref name="at"/>, which a press takes:
     /// the nearest dot within five pixels of its square, or with none the nearest line within five
     /// pixels and the place on it under the pointer. With <paramref name="ctrl"/> held, only a dot that
-    /// can be deleted, and no line. None while a dot is held.
+    /// can be deleted (<see cref="SceneEditHandles.DeletesDot"/>), and no line. None while a dot is held.
     /// </summary>
     public SceneEditSpot? Point(IReadOnlyList<SceneEditShape> shapes, FlyCamera camera, Vector2 size, Vector2 at, bool ctrl, bool shift = false)
     {
@@ -267,7 +270,8 @@ public sealed class SceneEditing
         {
             for (int point = 0; shape.Handles.PickOne && (!ctrl || shape.Handles.Deletable) && point < shape.Handles.Points.Count; point++)
             {
-                if ((!ctrl && Handled(shape, point)) || Square(shape.World.Point(shape.Handles.Points[point]), camera, size) is not { } square)
+                if ((ctrl ? !shape.Handles.DeletesPoint(point) : Handled(shape, point))
+                    || Square(shape.World.Point(shape.Handles.Points[point]), camera, size) is not { } square)
                 {
                     continue;
                 }
@@ -296,7 +300,7 @@ public sealed class SceneEditing
             for (int dot = 0; dot < shape.Handles.Dots.Count; dot++)
             {
                 Vector2 local = shape.Handles.Dots[dot];
-                if (Square(shape.World.Point(new Vector3(local, 0f)), camera, size) is not { } square)
+                if ((ctrl && !shape.Handles.DeletesDot(dot)) || Square(shape.World.Point(new Vector3(local, 0f)), camera, size) is not { } square)
                 {
                     continue;
                 }
@@ -447,7 +451,8 @@ public sealed class SceneEditing
                 : null;
         }
 
-        // A place on a line in 3D: a point added there, and picked.
+        // A place on a line in 3D: a point added there, and picked - whichever of the plugin's points is
+        // nearest the place now, as a line may be one of many pieces between two points.
         if (spot.Span)
         {
             if (overlay.SceneEdited(spot.Entity, editing.Component, bytes, new SceneEdit(SceneEditKind.PointAdded, spot.Index, default, shift, alt) { Point = spot.Place }) is not { } grown)
@@ -455,7 +460,9 @@ public sealed class SceneEditing
                 return null;
             }
 
-            _chosen = (spot.Entity, spot.Index + 1);
+            _chosen = overlay.SceneHandles(spot.Entity, editing.Component, grown, TwoD) is { Points.Count: > 0 } now
+                ? (spot.Entity, Enumerable.Range(0, now.Points.Count).MinBy(point => Vector3.DistanceSquared(now.Points[point], spot.Place)))
+                : null;
             return Changed(spot.Entity, editing.Component, choice, bytes, grown, name);
         }
 
@@ -529,7 +536,7 @@ public sealed class SceneEditing
         // A dot added on the line, dragged on from where it was added: whichever of the plugin's dots
         // is nearest the place now.
         if (overlay.SceneEdited(spot.Entity, editing.Component, bytes, new SceneEdit(SceneEditKind.Added, spot.Index, spot.At, shift, alt)) is not { } added
-            || overlay.SceneHandles(spot.Entity, editing.Component, added) is not { Dots.Count: > 0 } handles)
+            || overlay.SceneHandles(spot.Entity, editing.Component, added, TwoD) is not { Dots.Count: > 0 } handles)
         {
             return null;
         }

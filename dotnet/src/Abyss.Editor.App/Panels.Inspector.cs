@@ -1746,6 +1746,10 @@ internal sealed partial class Panels
                 DrawLinePoints(points);
                 break;
 
+            case SplineKnotsRow knots:
+                DrawSplineKnots(knots);
+                break;
+
             case PartNumberRow part:
                 DrawPartNumber(part);
                 break;

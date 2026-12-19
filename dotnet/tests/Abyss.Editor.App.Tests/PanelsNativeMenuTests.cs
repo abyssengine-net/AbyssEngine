@@ -115,7 +115,7 @@ public sealed partial class PanelsTests
         NativeItem entity = bar.Single(menu => menu.Title == "Entity");
         Assert.NotNull(entity.Made);
         IReadOnlyList<NativeItem> kinds = entity.Made();
-        Assert.Equal(["Create Empty", "Create Empty Child", string.Empty, "3D Object", "2D Object", "Light", "Audio", "Effects", "UI", "Camera"], kinds.Select(item => item.Title));
+        Assert.Equal(["Create Empty", "Create Empty Child", string.Empty, "3D Object", "2D Object", "Light", "Audio", "Effects", "Spline", "UI", "Camera"], kinds.Select(item => item.Title));
         NewEntity cube = NewEntity.Objects.First(what => what.Name == "Cube");
         panels.Choose(kinds.Single(item => item.Title == "3D Object").Items!.Single(item => item.Title == "Cube").Act!);
         Drawn(gui, panels);

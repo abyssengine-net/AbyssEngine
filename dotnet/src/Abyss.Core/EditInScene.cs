@@ -20,6 +20,8 @@ public sealed class SceneEditHandles
     private readonly List<Vector3> _points = [];
     private readonly List<Vector3> _ways = [];
     private readonly List<(Vector3 From, Vector3 To)> _spans = [];
+    private readonly HashSet<int> _keptDots = [];
+    private readonly HashSet<int> _keptPoints = [];
 
     /// <summary>The dots, in the order they were said: a dot's index is its place here.</summary>
     public IReadOnlyList<Vector2> Dots => _dots;
@@ -49,11 +51,39 @@ public sealed class SceneEditHandles
     /// <summary>Whether a click on a dot with Ctrl held deletes it: false where there are as few as there may be.</summary>
     public bool Deletable { get; set; }
 
+    /// <summary>
+    /// Whether the Scene view is 2D, seen straight along the world's Z, as the editor says before it asks:
+    /// a plugin may give dots on the entity's XY plane, dragged at once, where in 3D it gives points
+    /// picked one at a time, as a Spline's knots are. Kept as the editor said it when emptied.
+    /// </summary>
+    public bool TwoD { get; set; }
+
     /// <summary>What the dots and lines are drawn in, red, green, blue and alpha from 0 to 1.</summary>
     public Vector4 Color { get; set; } = new(1f, 1f, 1f, 0.9f);
 
     /// <summary>A dot at <paramref name="at"/>, in the entity's own units.</summary>
     public void Dot(Vector2 at) => _dots.Add(at);
+
+    /// <summary>
+    /// A dot at <paramref name="at"/>, in the entity's own units, which a click with Ctrl held deletes only
+    /// where <paramref name="deletable"/> says it can be, and <see cref="Deletable"/> does: a spline's
+    /// handle, which is no knot.
+    /// </summary>
+    public void Dot(Vector2 at, bool deletable)
+    {
+        if (!deletable)
+        {
+            _keptDots.Add(_dots.Count);
+        }
+
+        _dots.Add(at);
+    }
+
+    /// <summary>Whether a click with Ctrl held deletes dot <paramref name="dot"/>: where <see cref="Deletable"/> says one can be, and it was not said to be kept.</summary>
+    public bool DeletesDot(int dot) => Deletable && !_keptDots.Contains(dot);
+
+    /// <summary>Whether a click with Ctrl held deletes point <paramref name="point"/>, of those picked one at a time: as <see cref="DeletesDot"/> says of a dot.</summary>
+    public bool DeletesPoint(int point) => Deletable && !_keptPoints.Contains(point);
 
     /// <summary>A line from <paramref name="from"/> to <paramref name="to"/>, a dot added on which the plugin is told of.</summary>
     public void Line(Vector2 from, Vector2 to) => _lines.Add((from, to));
@@ -73,6 +103,21 @@ public sealed class SceneEditHandles
     }
 
     /// <summary>
+    /// A point at <paramref name="at"/>, as <see cref="Point(Vector3)"/> says, which a click with Ctrl held
+    /// deletes, where its points are picked one at a time, only where <paramref name="deletable"/> says it
+    /// can be: a spline's handle, which is no knot.
+    /// </summary>
+    public void Point(Vector3 at, bool deletable)
+    {
+        if (!deletable)
+        {
+            _keptPoints.Add(_points.Count);
+        }
+
+        Point(at);
+    }
+
+    /// <summary>
     /// A point at <paramref name="at"/>, in the entity's own units, drawn as a dot and dragged along the
     /// line through it the way <paramref name="along"/> goes alone, the pointer's place taken on that
     /// line, and snapped to the Move tool's step along it: a box collider's face. One that goes no way
@@ -84,9 +129,11 @@ public sealed class SceneEditHandles
         _ways.Add(along);
     }
 
-    /// <summary>Empty again, for the next time it is asked.</summary>
+    /// <summary>Empty again, for the next time it is asked; <see cref="TwoD"/> as the editor said it.</summary>
     internal void Clear()
     {
+        _keptDots.Clear();
+        _keptPoints.Clear();
         _dots.Clear();
         _lines.Clear();
         _points.Clear();
@@ -232,12 +279,14 @@ public sealed partial class World
 
     /// <summary>
     /// Every component the editor can edit in its Scene view, and what its button reads: each a plugin
-    /// said, and a Line's points (<see cref="LinePoints"/>). Engine thread.
+    /// said, a Line's points (<see cref="LinePoints"/>) and a Spline's knots (<see cref="SplineKnots"/>).
+    /// Engine thread.
     /// </summary>
     public IReadOnlyList<SceneEditable> EditableInScene =>
     [
         .. _editsInScene.Values.Select(editing => new SceneEditable(editing.Component, editing.Button)),
         .. LineEditable() is { } line ? [line] : Array.Empty<SceneEditable>(),
+        .. SplineEditable() is { } spline ? [spline] : Array.Empty<SceneEditable>(),
     ];
 
     /// <summary>
@@ -251,6 +300,11 @@ public sealed partial class World
         if (IsLine(component))
         {
             return LineEditBytes(entity, component);
+        }
+
+        if (IsSpline(component))
+        {
+            return SplineEditBytes(entity, component);
         }
 
         if (!_editsInScene.TryGetValue(component.Value, out SceneEditing? editing) || !ComponentsOf(entity).Contains(component))
@@ -277,6 +331,11 @@ public sealed partial class World
         if (IsLine(component))
         {
             return LineHandles(entity, component, bytes, handles);
+        }
+
+        if (IsSpline(component))
+        {
+            return SplineHandles(entity, component, bytes, handles);
         }
 
         if (!_editsInScene.TryGetValue(component.Value, out SceneEditing? editing) || bytes.Length != editing.Size)
@@ -308,6 +367,11 @@ public sealed partial class World
         if (IsLine(component))
         {
             return LineEdited(from, edit);
+        }
+
+        if (IsSpline(component))
+        {
+            return SplineEdited(entity, component, from, edit);
         }
 
         if (!_editsInScene.TryGetValue(component.Value, out SceneEditing? editing) || from.Length != editing.Size)

@@ -124,6 +124,9 @@ pub const MARKER_FOG_VOLUME: u32 = 14;
 /// [`SceneMarker::aspect`]; a Third Person shot's Distance in [`SceneMarker::range`] and its pivot
 /// in the first three of [`SceneMarker::area`], in the world.
 pub const MARKER_CAMERA_SHOT: u32 = 15;
+/// [`SceneMarker::kind`]: a Spline, where its entity is; its curve is drawn as a game's gizmos are
+/// (see `crate::spline`).
+pub const MARKER_SPLINE: u32 = 16;
 
 /// [`SceneMarker::shape`] of a cone, [`SceneMarker::area`] its angle, radius and thickness.
 pub const SHAPE_CONE: u32 = 0;
@@ -203,8 +206,8 @@ pub struct SceneMarker {
 }
 
 /// Every light, camera, source of sound, UI panel, Particle Plane, Particle Emitter, Trail, Line,
-/// Particle Force Field, 2D light, Camera Bounds 2D, Fog Volume and Camera Shot the Scene panel
-/// marks, by entity, and on one entity in that order; see the module's notes.
+/// Particle Force Field, 2D light, Camera Bounds 2D, Fog Volume, Camera Shot and Spline the Scene
+/// panel marks, by entity, and on one entity in that order; see the module's notes.
 pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
     let mut query = world.query_filtered::<(
         Entity,
@@ -249,6 +252,10 @@ pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
     )>();
     // Apart from the rest, which fill all fifteen places Bevy gives a query's `Or`.
     let mut shots = world.query_filtered::<Entity, (With<CameraShot>, Without<EngineOwned>)>();
+    let mut splines = world.query_filtered::<(Entity, &GlobalTransform), (
+        With<crate::spline::Spline>,
+        Without<EngineOwned>,
+    )>();
     let mut directors = world.query_filtered::<&Projection, (With<CameraDirector>, With<Camera>)>();
 
     let world = &*world;
@@ -455,6 +462,20 @@ pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
                 range: distance,
                 area: [pivot.x, pivot.y, pivot.z, 0.0],
                 scale: [1.0; 3],
+                ..SceneMarker::default()
+            });
+        }
+    }
+
+    for (spline, transform) in splines.iter(world) {
+        if crate::pick::shown(world, spline) {
+            let (scale, rotation, position) = transform.to_scale_rotation_translation();
+            markers.push(SceneMarker {
+                entity: spline.to_bits(),
+                kind: MARKER_SPLINE,
+                position: position.to_array(),
+                rotation: rotation.to_array(),
+                scale: scale.to_array(),
                 ..SceneMarker::default()
             });
         }

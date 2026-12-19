@@ -28,7 +28,8 @@ namespace Abyss.Editor.ViewModels;
 /// Hexagon, each a sprite of the engine's white image of that shape (<see cref="World.ImageByName"/>),
 /// tinted by its Color and seen through a 2D camera. The UI menu makes a UI Document, shown on the
 /// screen, and a UI Panel, shown in the world on a 1.6 x 0.9 quad with the UI Document it needs,
-/// both naming no document yet.
+/// both naming no document yet. The Spline menu makes a Spline lying on the ground for a 3D game,
+/// and a Spline 2D on its entity's XY plane, each three Auto knots.
 /// </para>
 /// <para>
 /// It is made from what a file would say of it (<see cref="Document"/>), so it is marked as the
@@ -242,6 +243,24 @@ public sealed class NewEntity
     /// <summary>What its component is written with, where it is not what the engine starts it as; none for most.</summary>
     private IReadOnlyList<SceneField>? _fields;
 
+    /// <summary>
+    /// The engine's <c>Spline</c> lying on its entity's XZ plane, the ground in 3D: three Auto knots, from it
+    /// four units along X, curving a unit toward -Z between.
+    /// </summary>
+    public static NewEntity Spline { get; } = new("Spline", Quaternion.Identity, SplineEditor.Component, false)
+    {
+        _fields =
+        [
+            new SceneField(SplineEditor.Knots, [], World.SplineKnotsWritten([new SplineKnot(Vector3.Zero), new SplineKnot(new Vector3(2f, 0f, -1f)), new SplineKnot(new Vector3(4f, 0f, 0f))])),
+        ],
+    };
+
+    /// <summary>The engine's <c>Spline</c> as it starts, on its entity's XY plane for a 2D game: three Auto knots, from it four units along X, arching a unit up between.</summary>
+    public static NewEntity Spline2D { get; } = new("Spline 2D", Quaternion.Identity, SplineEditor.Component, false);
+
+    /// <summary>What the Spline menu lists.</summary>
+    public static IReadOnlyList<NewEntity> Splines { get; } = [Spline, Spline2D];
+
     /// <summary>Bevy's <c>Sprite</c>, drawing nothing until it is given an image.</summary>
     public static NewEntity Sprite { get; } = new(SpriteEditor.Component, Quaternion.Identity, SpriteEditor.Component, false);
 
@@ -431,7 +450,7 @@ public sealed class NewEntity
     public static IReadOnlyList<(string Menu, IReadOnlyList<NewEntity> Items)> Menus { get; } =
     [
         ("3D Object", Objects), ("2D Object", Sprites), ("Light", Lights), ("Audio", Audio),
-        ("Effects", Effects), ("UI", Interfaces), ("Camera", Cameras),
+        ("Effects", Effects), ("Spline", Splines), ("UI", Interfaces), ("Camera", Cameras),
     ];
 
     /// <summary>What it is called when nothing beside it is called that already.</summary>

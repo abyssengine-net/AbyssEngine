@@ -285,6 +285,34 @@ public sealed class HierarchyCreateTests
     }
 
     /// <summary>
+    /// The Spline menu, after Effects: a Spline lying on the ground, three Auto knots curving toward -Z
+    /// between its ends, and a Spline 2D on its XY plane as the engine starts one; each made in the
+    /// scene, and its knots what the engine reads.
+    /// </summary>
+    [Fact]
+    public void TheSplineMenuMakesOneOnTheGroundAndOneFlat()
+    {
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup() });
+        (EditorViewModel editor, _) = Editor(world);
+        Assert.Equal([NewEntity.Spline, NewEntity.Spline2D], NewEntity.Splines);
+        Assert.Equal(["3D Object", "2D Object", "Light", "Audio", "Effects", "Spline", "UI", "Camera"], NewEntity.Menus.Select(menu => menu.Menu));
+
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Spline, null));
+        editor.Refresh();
+        editor.Show();
+        ulong ground = editor.Hierarchy.SelectedId;
+        Assert.Equal("Spline", world.EntityName(ground));
+        Assert.Equal([new SplineKnot(Vector3.Zero), new SplineKnot(new Vector3(2f, 0f, -1f)), new SplineKnot(new Vector3(4f, 0f, 0f))], world.Splines.Knots(ground));
+
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Spline2D, null));
+        editor.Refresh();
+        editor.Show();
+        ulong flat = editor.Hierarchy.SelectedId;
+        Assert.Equal("Spline 2D", world.EntityName(flat));
+        Assert.Equal([Vector3.Zero, new Vector3(2f, 1f, 0f), new Vector3(4f, 0f, 0f)], world.Splines.Knots(flat).Select(knot => knot.Position));
+    }
+
+    /// <summary>
     /// Against a world: what is made is in the scene, called what the menu said, carrying what it
     /// was made with, and picked once a capture has it; an undo takes it out of the world, and the
     /// pick with it.

@@ -252,6 +252,9 @@ public static class AbyssStatus
     /// <summary>A font made from pictures of its letters that cannot be made as an importer describes it: a size or a picture too large, a page that cannot be read, a letter not on its page.</summary>
     public const int InvalidFont = -108;
 
+    /// <summary>A number that names no way a spline turns at a knot: they are 0 (auto), 1 (mirrored), 2 (broken) and 3 (corner).</summary>
+    public const int UnknownKnotMode = -109;
+
     /// <summary>Vertex data could not describe a mesh; the message says how.</summary>
     public const int InvalidMesh = -34;
 

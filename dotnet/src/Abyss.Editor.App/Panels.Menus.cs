@@ -636,7 +636,7 @@ internal sealed partial class Panels
     /// cube; Phosphor's sphere, pill, cylinder, grid and square for the other 3D objects; its sun,
     /// lightbulb and flashlight for the lights; its speaker for an Audio
     /// Source and its video camera for a camera, the icons the Scene panel marks them with; its film
-    /// slate for a camera shot; for a 2D object its image-square, or its shape's; and for a UI
+    /// slate for a camera shot; its Bezier curve for a spline; for a 2D object its image-square, or its shape's; and for a UI
     /// Document its layout, as a UI document's file has, and for a UI Panel its monitor.
     /// </summary>
     internal static string IconOf(NewEntity what) =>
@@ -671,6 +671,7 @@ internal sealed partial class Panels
         : what == NewEntity.ParticlePlane ? Icons.Rectangle
         : what == NewEntity.Trail || what == NewEntity.Trail2D ? Icons.ShootingStar
         : what == NewEntity.Line || what == NewEntity.Line2D ? Icons.LineSegments
+        : what == NewEntity.Spline || what == NewEntity.Spline2D ? Icons.BezierCurve
         : what == NewEntity.Tilemap ? Icons.GridNine
         : what == NewEntity.ParticleForceField ? Icons.Hurricane
         : what == NewEntity.FogVolume ? Icons.CloudFog

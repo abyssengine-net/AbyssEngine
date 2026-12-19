@@ -78,6 +78,14 @@ public bool Deletable { get; set; }
 
 Whether a click on a dot with Ctrl held deletes it: false where there are as few as there may be.
 
+### TwoD
+
+```csharp
+public bool TwoD { get; set; }
+```
+
+Whether the Scene view is 2D, seen straight along the world's Z, as the editor says before it asks: a plugin may give dots on the entity's XY plane, dragged at once, where in 3D it gives points picked one at a time, as a Spline's knots are. Kept as the editor said it when emptied.
+
 ### Color
 
 ```csharp
@@ -99,6 +107,43 @@ A dot at `at`, in the entity's own units.
 **Parameters**
 
 - `at`
+
+### Dot
+
+```csharp
+public void Dot(Vector2 at, bool deletable)
+```
+
+A dot at `at`, in the entity's own units, which a click with Ctrl held deletes only where `deletable` says it can be, and [`SceneEditHandles.Deletable`](abyss.core.sceneedithandles.md#deletable) does: a spline's handle, which is no knot.
+
+**Parameters**
+
+- `at`
+- `deletable`
+
+### DeletesDot
+
+```csharp
+public bool DeletesDot(int dot)
+```
+
+Whether a click with Ctrl held deletes dot `dot`: where [`SceneEditHandles.Deletable`](abyss.core.sceneedithandles.md#deletable) says one can be, and it was not said to be kept.
+
+**Parameters**
+
+- `dot`
+
+### DeletesPoint
+
+```csharp
+public bool DeletesPoint(int point)
+```
+
+Whether a click with Ctrl held deletes point `point`, of those picked one at a time: as [`SceneEditHandles.DeletesDot`](abyss.core.sceneedithandles.md#deletesdot) says of a dot.
+
+**Parameters**
+
+- `point`
 
 ### Line
 
@@ -137,6 +182,19 @@ A point at `at`, in the entity's own units, moved anywhere by a handle of the Mo
 **Parameters**
 
 - `at`
+
+### Point
+
+```csharp
+public void Point(Vector3 at, bool deletable)
+```
+
+A point at `at`, as [`SceneEditHandles.Point`](abyss.core.sceneedithandles.md#point) says, which a click with Ctrl held deletes, where its points are picked one at a time, only where `deletable` says it can be: a spline's handle, which is no knot.
+
+**Parameters**
+
+- `at`
+- `deletable`
 
 ### Slide
 

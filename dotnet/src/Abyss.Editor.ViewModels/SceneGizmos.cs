@@ -55,6 +55,9 @@ public static class SceneGizmos
     /// <summary>The color of a Fog Volume's box: a pale blue-gray.</summary>
     public static readonly Vector4 FogColor = new(0.78f, 0.84f, 0.95f, 0.6f);
 
+    /// <summary>The color of a Spline's icon: the light blue the engine draws its curve in.</summary>
+    public static readonly Vector4 SplineColor = new(0.39f, 0.71f, 1f, 0.6f);
+
     /// <summary>How far ahead of a Camera Shot, in world units, the frame of what it sees is drawn.</summary>
     public const float ShotDepth = 1f;
 
@@ -117,6 +120,11 @@ public static class SceneGizmos
         if (marker.Kind == MarkerKind.FogVolume)
         {
             return FogColor with { W = 1f };
+        }
+
+        if (marker.Kind == MarkerKind.Spline)
+        {
+            return SplineColor with { W = 1f };
         }
 
         var color = new Vector3(marker.Color.X, marker.Color.Y, marker.Color.Z);

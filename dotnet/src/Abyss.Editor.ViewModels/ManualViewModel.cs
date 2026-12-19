@@ -83,6 +83,7 @@ public sealed class ManualViewModel
         ["ParticlePlane"] = "manual/effects/particle-emitter#particle-plane",
         ["Trail"] = "manual/effects/trail#trail",
         ["Line"] = "manual/effects/line#line",
+        ["Spline"] = "manual/animation/splines#spline",
         ["Particle Force Field"] = "manual/effects/force-field#particle-force-field",
 
         ["Node"] = "manual/ui/documents#node",

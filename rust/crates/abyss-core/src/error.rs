@@ -333,6 +333,8 @@ pub enum AbyssError {
     /// a picture too large, a page that cannot be read, a letter not on its page; the message says
     /// which. See `crate::asset::image_font`.
     InvalidFont(String),
+    /// A number that names no way a spline turns at a knot; see `crate::spline::KnotMode`.
+    UnknownKnotMode(u32),
     /// An asset that exists and whose bytes have not arrived yet.
     ///
     /// **A fact about timing rather than a failure.** The id is real and usable - an entity can
@@ -477,6 +479,7 @@ impl AbyssError {
             Self::Network(_) => -106,
             Self::Video(_) => -107,
             Self::InvalidFont(_) => -108,
+            Self::UnknownKnotMode(_) => -109,
             Self::AppIsDriving => -28,
             Self::AppExited => -29,
             Self::Panic => -99,
@@ -755,6 +758,10 @@ impl fmt::Display for AbyssError {
             Self::Network(why) => write!(f, "{why}"),
             Self::Video(why) => write!(f, "{why}"),
             Self::InvalidFont(why) => write!(f, "{why}"),
+            Self::UnknownKnotMode(code) => write!(
+                f,
+                "{code} is not a way a spline turns at a knot; they are 0 (auto), 1 (mirrored), 2 (broken) and 3 (corner)"
+            ),
             Self::InvalidSortingLayers(why) => write!(f, "{why}"),
             Self::InvalidInputActions(why) => write!(f, "{why}"),
             Self::InvalidPlayerData(why) => write!(f, "{why}"),

@@ -211,7 +211,7 @@ A component that is an enum itself keeps its value under the empty name:
 | A text (`FixedText32` to `FixedText256`, `SharedText`) | A string | |
 | A reference | An object, below | |
 
-A Bevy enum's variant may leave fields out: they keep what the variant held, or start as picking it starts them, as `{ "Perspective": { "fov": 0.5 } }`. A variant or a field the enum does not have is noted. Copy an enum's shape from a file the editor wrote. A list of objects or of lists, such as a Line's points `[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]`, is handed to the component whole.
+A Bevy enum's variant may leave fields out: they keep what the variant held, or start as picking it starts them, as `{ "Perspective": { "fov": 0.5 } }`. A variant or a field the enum does not have is noted. Copy an enum's shape from a file the editor wrote. A list of objects or of lists, such as a Line's points `[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]` or a Spline's knots `[{ "position": [0.0, 0.0, 0.0], "mode": "Auto", "handle_in": [0.0, 0.0, 0.0], "handle_out": [0.0, 0.0, 0.0] }]`, is handed to the component whole.
 
 ### References
 

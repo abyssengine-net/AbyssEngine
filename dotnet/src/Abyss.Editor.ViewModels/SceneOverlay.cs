@@ -98,10 +98,11 @@ public interface ISceneOverlay
     byte[]? SceneEditBytes(ulong entity, ComponentId component) => null;
 
     /// <summary>
-    /// The handles of an entity's component as <paramref name="bytes"/> hold it, as its plugin says:
-    /// null where none says. See <see cref="World.SceneHandles"/>.
+    /// The handles of an entity's component as <paramref name="bytes"/> hold it, as its plugin says
+    /// for a Scene view 2D or not (<paramref name="twoD"/>): null where none says. See
+    /// <see cref="World.SceneHandles"/>.
     /// </summary>
-    SceneEditHandles? SceneHandles(ulong entity, ComponentId component, byte[] bytes) => null;
+    SceneEditHandles? SceneHandles(ulong entity, ComponentId component, byte[] bytes, bool twoD = false) => null;
 
     /// <summary>
     /// An entity's component as <paramref name="from"/> holds it, changed by <paramref name="edit"/>
@@ -235,9 +236,9 @@ public sealed class WorldOverlay(World world) : ISceneOverlay
     public byte[]? SceneEditBytes(ulong entity, ComponentId component) => world.SceneEditBytes(entity, component);
 
     /// <inheritdoc/>
-    public SceneEditHandles? SceneHandles(ulong entity, ComponentId component, byte[] bytes)
+    public SceneEditHandles? SceneHandles(ulong entity, ComponentId component, byte[] bytes, bool twoD = false)
     {
-        var handles = new SceneEditHandles();
+        var handles = new SceneEditHandles { TwoD = twoD };
         return world.SceneHandles(entity, component, bytes, handles) ? handles : null;
     }
 

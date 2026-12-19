@@ -694,6 +694,7 @@ internal sealed partial class Panels
             && _editables.Any(editable => editable.Component == edited.Component))
         {
             editing.Space = _editor.Scene.Handles.Space;
+            editing.TwoD = _editor.Scene.Camera.TwoD;
             _edits = editing.Shapes(world, _placements);
         }
 
@@ -969,7 +970,7 @@ internal sealed partial class Panels
             {
                 bool over = editing.Hover is { Line: false } hover && hover.Entity == shape.Entity && hover.Index == dot;
                 Vector4 color = editing.Held is { } held && held.Entity == shape.Entity && held.Index == dot ? SceneHandles.SelectedColor
-                    : deleting && handles.Deletable ? (over ? SceneEditing.DeleteColor : SceneEditing.DeleteColor with { W = 0.55f })
+                    : deleting && handles.DeletesDot(dot) ? (over ? SceneEditing.DeleteColor : SceneEditing.DeleteColor with { W = 0.55f })
                     : over ? Vector4.Clamp(handles.Color * new Vector4(1f, 1f, 1f, 1.33f), Vector4.Zero, Vector4.One)
                     : handles.Color;
 
@@ -992,7 +993,7 @@ internal sealed partial class Panels
 
                 bool over = editing.Hover is { } hover && (hover.Slides || hover.Picks) && hover.Entity == shape.Entity && hover.Index == point;
                 Vector4 color = editing.Held is { Slides: true } held && held.Entity == shape.Entity && held.Index == point ? SceneHandles.SelectedColor
-                    : picks && deleting && handles.Deletable ? (over ? SceneEditing.DeleteColor : SceneEditing.DeleteColor with { W = 0.55f })
+                    : picks && deleting && handles.DeletesPoint(point) ? (over ? SceneEditing.DeleteColor : SceneEditing.DeleteColor with { W = 0.55f })
                     : over ? Vector4.Clamp(handles.Color * new Vector4(1f, 1f, 1f, 1.33f), Vector4.Zero, Vector4.One)
                     : handles.Color;
 
@@ -1597,7 +1598,8 @@ internal sealed partial class Panels
     /// Light 2D the globe - a video camera for a camera, the speaker
     /// its Audio menu makes an Audio Source with, and the rectangle, the sparkle, the shooting star and
     /// the line segments its Effects menu makes a Particle Plane, a Particle Emitter, a Trail and a Line
-    /// with, a bounding box for a Camera Bounds 2D, and the film slate its Camera menu makes a shot with.
+    /// with, a bounding box for a Camera Bounds 2D, the film slate its Camera menu makes a shot with,
+    /// and the Bezier curve for a Spline.
     /// </summary>
     internal static string MarkOf(MarkerKind kind) => kind switch
     {
@@ -1614,6 +1616,7 @@ internal sealed partial class Panels
         MarkerKind.CameraBounds2D => Icons.BoundingBox,
         MarkerKind.FogVolume => Icons.CloudFog,
         MarkerKind.CameraShot => Icons.FilmSlate,
+        MarkerKind.Spline => Icons.BezierCurve,
         _ => Icons.VideoCamera,
     };
 

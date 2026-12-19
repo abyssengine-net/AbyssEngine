@@ -2160,6 +2160,12 @@
           "summary": "Makes a list of a settings class into keys the game's code names: a class called name of the game's, with a key for each item, named as its KeyNameAttribute member says, so a typo fails the build."
         },
         {
+          "page": "abyss.core.knotmode",
+          "title": "KnotMode",
+          "kind": "Enum",
+          "summary": "How a spline turns at a knot."
+        },
+        {
           "page": "abyss.core.labelname",
           "title": "LabelName",
           "kind": "Class",
@@ -3582,6 +3588,18 @@
           "summary": "A pending batch of new entities, whose initial component values are written through spans: a ref struct, as the spans die with the buffer's next recording."
         },
         {
+          "page": "abyss.core.splineknot",
+          "title": "SplineKnot",
+          "kind": "Record struct",
+          "summary": "One place a spline goes through, in its entity's space, and how it turns there."
+        },
+        {
+          "page": "abyss.core.splinepoint",
+          "title": "SplinePoint",
+          "kind": "Record struct",
+          "summary": "A place on a spline, and the way it goes there, in the world."
+        },
+        {
           "page": "abyss.core.spritemode",
           "title": "SpriteMode",
           "kind": "Enum",
@@ -4156,6 +4174,12 @@
           "title": "WorldSpace",
           "kind": "Class",
           "summary": "An entity's world position, rotation and scale, read from its GlobalTransform."
+        },
+        {
+          "page": "abyss.core.worldsplines",
+          "title": "WorldSplines",
+          "kind": "Struct",
+          "summary": "Splines, as a game reads them from its code: the place and the way along an entity's Spline at a distance, its length and the distance nearest a point, all in the world; and its knots, set and read."
         },
         {
           "page": "abyss.core.worldtilemaps",

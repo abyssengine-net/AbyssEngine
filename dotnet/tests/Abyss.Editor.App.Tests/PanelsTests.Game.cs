@@ -64,15 +64,16 @@ public sealed partial class PanelsTests
     /// Trail, a Line and a Particle Force Field the rectangle, the sparkle, the shooting star, the line
     /// segments and the hurricane their Effects menu items have, a Point Light 2D the lightbulb and a
     /// Global Light 2D the globe, a Camera Bounds 2D the bounding box its Camera menu item has, and a
-    /// Fog Volume the cloud of fog its Effects menu item has, and a Camera Shot the film slate its
-    /// Camera menu items have. A UI Panel, marked by its rectangle alone, has none.
+    /// Fog Volume the cloud of fog its Effects menu item has, a Camera Shot the film slate its Camera
+    /// menu items have, and a Spline the curve its Spline menu items have. A UI Panel, marked by its
+    /// rectangle alone, has none.
     /// </summary>
     [Fact]
     public void EachMarkerHasItsIconDrawnBig()
     {
         MarkerKind[] iconed = [.. Enum.GetValues<MarkerKind>().Where(SceneGizmos.HasIcon)];
         Assert.Equal(
-            [Icons.Sun, Icons.Lightbulb, Icons.Flashlight, Icons.VideoCamera, Icons.SpeakerHigh, Icons.Rectangle, Icons.Sparkle, Icons.ShootingStar, Icons.LineSegments, Icons.Hurricane, Icons.Lightbulb, Icons.Globe, Icons.BoundingBox, Icons.CloudFog, Icons.FilmSlate],
+            [Icons.Sun, Icons.Lightbulb, Icons.Flashlight, Icons.VideoCamera, Icons.SpeakerHigh, Icons.Rectangle, Icons.Sparkle, Icons.ShootingStar, Icons.LineSegments, Icons.Hurricane, Icons.Lightbulb, Icons.Globe, Icons.BoundingBox, Icons.CloudFog, Icons.FilmSlate, Icons.BezierCurve],
             iconed.Select(Panels.MarkOf));
         Assert.Equal([MarkerKind.UiPanel], Enum.GetValues<MarkerKind>().Except(iconed));
     }

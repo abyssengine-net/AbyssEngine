@@ -453,6 +453,9 @@ public static class Icons
     /// <summary>Phosphor's <c>line-segments</c>, points joined by straight pieces, for a Line.</summary>
     public const string LineSegments = "\uE6D4";
 
+    /// <summary>Phosphor's <c>bezier-curve</c>, a curve with a handle at each end, for a Spline.</summary>
+    public const string BezierCurve = "\uEB00";
+
     /// <summary>Phosphor's <c>shooting-star</c>, a star with its trail behind it, for a Trail.</summary>
     public const string ShootingStar = "\uECFA";
 

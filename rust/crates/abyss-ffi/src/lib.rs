@@ -111,6 +111,11 @@ pub use abyss_core::trail::{GameTrails, Trail};
 /// its place, and reads them. See `abyss_core::line`.
 pub use abyss_core::line::{GameLines, Line};
 
+/// Splines, for a game's Rust systems: `splines: GameSplines` reads the place and the way along a
+/// Spline at a distance, its length and the distance nearest a point, and sets its knots. See
+/// `abyss_core::spline`.
+pub use abyss_core::spline::{GameSplines, KnotMode, Spline, SplineKnot, SplinePoint};
+
 /// Tilemaps, for a game's Rust systems: `tilemaps: GameTilemaps` sets and reads a Tilemap's tiles
 /// by where they are. See `abyss_core::tilemap`.
 pub use abyss_core::tilemap::{GameTilemaps, Tile, TileCell, Tilemap};
@@ -648,6 +653,8 @@ mod video;
 pub use video::*;
 mod effects;
 pub use effects::*;
+mod splines;
+pub use splines::*;
 mod colliders;
 pub use colliders::*;
 mod two_d;

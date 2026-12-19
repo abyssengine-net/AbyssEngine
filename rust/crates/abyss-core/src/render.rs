@@ -159,6 +159,9 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     // And Lines, which a world with no renderer holds and saves as a drawn one does; see
     // `crate::line`.
     crate::line::install(app);
+    // And Splines, which a world with no renderer holds, saves and reads along as a drawn one does;
+    // see `crate::spline`.
+    crate::spline::install(app);
     // And Tilemaps, which a world with no renderer holds and saves as a drawn one does; see
     // `crate::tilemap`.
     crate::tilemap::install(app);

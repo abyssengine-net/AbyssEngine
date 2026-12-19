@@ -80,6 +80,9 @@ public enum MarkerKind : uint
     /// and a Range of zero is no Third Person.
     /// </summary>
     CameraShot = 15,
+
+    /// <summary>A Spline, where its entity is; its curve is among what the engine draws with its gizmos.</summary>
+    Spline = 16,
 }
 
 /// <summary>

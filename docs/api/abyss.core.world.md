@@ -92,7 +92,7 @@ How the game is shown as it plays, and how many frames a second it draws; see [`
 public IReadOnlyList<SceneEditable> EditableInScene { get; }
 ```
 
-Every component the editor can edit in its Scene view, and what its button reads: each a plugin said, and a Line's points ([`World.LinePoints`](abyss.core.world.md#linepoints)). Engine thread.
+Every component the editor can edit in its Scene view, and what its button reads: each a plugin said, a Line's points ([`World.LinePoints`](abyss.core.world.md#linepoints)) and a Spline's knots ([`World.SplineKnots`](abyss.core.world.md#splineknots)). Engine thread.
 
 ### MenuItems
 
@@ -309,6 +309,14 @@ public IReadOnlyList<(string Name, ComponentId Id)> Missing { get; }
 ```
 
 Every component kept that no code declares any more, by name, in the order they went missing.
+
+### Splines
+
+```csharp
+public WorldSplines Splines { get; }
+```
+
+Splines, as a game reads them along and sets their knots from its code; see [`WorldSplines`](abyss.core.worldsplines.md).
 
 ### Tilemaps
 
@@ -6486,6 +6494,57 @@ The identity of the game's sorting layer called `name`, which a sprite's `Sortin
 
 - `name`
 
+### SplineHandles
+
+```csharp
+public static (Vector3 In, Vector3 Out)[] SplineHandles(IReadOnlyList<SplineKnot> knots, bool closed)
+```
+
+The handles each of `knots` is curved by, In and Out, as offsets from it, its mode applied, for a spline `closed` or not: what its curve is drawn with, and what a knot changed to Mirrored or Broken starts from so its curve stays as it was.
+
+**Parameters**
+
+- `knots`
+- `closed`
+
+### SplineShape
+
+```csharp
+public static Vector3[] SplineShape(IReadOnlyList<SplineKnot> knots, bool closed, int steps)
+```
+
+The points of the curve `knots` make, `steps` to each span, from the first knot to the last - or round to the first again, `closed` - in their space: what the Scene view picks a spline's curve by.
+
+**Parameters**
+
+- `knots`
+- `closed`
+- `steps`
+
+### SplineKnotsOf
+
+```csharp
+public static List<SplineKnot>? SplineKnotsOf(ReadOnlySpan<byte> json)
+```
+
+A Spline's knots as their JSON's UTF-8 says them, as the engine writes its `knots` choice; null for anything else.
+
+**Parameters**
+
+- `json`
+
+### SplineKnotsWritten
+
+```csharp
+public static string SplineKnotsWritten(IEnumerable<SplineKnot> knots)
+```
+
+A Spline's knots written as the engine reads its `knots` choice.
+
+**Parameters**
+
+- `knots`
+
 ### StyleProperties
 
 ```csharp
@@ -8279,3 +8338,19 @@ public const int MaxPlayers = 8
 ```
 
 How many players a game can have.
+
+### SplineKnots
+
+```csharp
+public const string SplineKnots = "knots"
+```
+
+Where a Spline keeps its knots among its choices.
+
+### SplineSteps
+
+```csharp
+public const int SplineSteps = 16
+```
+
+How many straight pieces the Scene view picks each span of a spline's curve by.

@@ -84,7 +84,8 @@
           "pages": [
             { "path": "animation/clips", "title": "Animation clips" },
             { "path": "animation/animator", "title": "The Animator" },
-            { "path": "animation/tweens", "title": "Tweens" }
+            { "path": "animation/tweens", "title": "Tweens" },
+            { "path": "animation/splines", "title": "Splines" }
           ]
         },
         {

@@ -142,6 +142,7 @@ public sealed class InspectorViewModel : IComponentHost
         Editors.Register(new ParticleEmitterEditor());
         Editors.Register(new TrailEditor());
         Editors.Register(new LineEditor());
+        Editors.Register(new SplineEditor());
         Editors.Register(new TilemapEditor());
         Editors.Register(new ForceFieldEditor());
         Editors.Changed += Reregister;

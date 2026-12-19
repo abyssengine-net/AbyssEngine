@@ -1253,6 +1253,7 @@ mod effects;
 mod input;
 mod inspection;
 mod scenes;
+mod splines;
 mod structural;
 #[cfg(feature = "video")]
 mod video;

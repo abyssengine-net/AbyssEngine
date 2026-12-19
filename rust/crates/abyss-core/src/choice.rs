@@ -23,7 +23,7 @@
 //! `BackgroundGradient(Vec<Gradient>)` (bevy_ui 0.20.1, `src/gradients.rs:544`). Such a choice has
 //! no variants, as for text, and is read and written as the list Bevy's reflection writes, given
 //! whole, so a shorter list written over a longer one replaces it. So are lists of points (a
-//! Line's, `crate::line`, each `[x, y, z]`) and a grid's tracks (`Node`'s `grid_template_rows` and
+//! Line's, `crate::line`, each `[x, y, z]`), a spline's knots (`crate::spline`) and a grid's tracks (`Node`'s `grid_template_rows` and
 //! the rest, lists of `GridTrack` or `RepeatedGridTrack`, bevy_ui 0.20.1, `src/ui_node.rs`), which
 //! a document keeps like the rest of the element. Other lists (a shadow's styles) are not.
 //!
@@ -1077,11 +1077,12 @@ fn find(
     out.extend(all.into_iter().filter(|(_, found)| kept(found, registry)));
 }
 
-/// Whether a list is a choice of its own, kept whole: one of enums, of points, or of a grid's
-/// tracks; see the module docs. [`crate::reflect`] counts one as kept rather than left out.
+/// Whether a list is a choice of its own, kept whole: one of enums, of points, of a spline's knots,
+/// or of a grid's tracks; see the module docs. [`crate::reflect`] counts one as kept rather than left out.
 pub(crate) fn kept_whole(list: &bevy_reflect::list::ListInfo) -> bool {
     matches!(list.item_info(), Some(TypeInfo::Enum(_)))
         || list.item_ty().is::<bevy_math::Vec3>()
+        || list.item_ty().is::<crate::spline::SplineKnot>()
         || is_grid_tracks(list)
 }
 
@@ -1103,8 +1104,8 @@ fn find_all(
         TypeInfo::Opaque(opaque) if opaque.type_id() == TypeId::of::<String>() => {
             out.push((path.to_string(), info));
         }
-        // A list of enums, kept whole as one enum is, a list of points, and a grid's tracks; see
-        // the module docs.
+        // A list of enums, kept whole as one enum is, a list of points, a spline's knots, and a
+        // grid's tracks; see the module docs.
         TypeInfo::List(list) if kept_whole(list) => out.push((path.to_string(), info)),
         TypeInfo::Struct(structure) => {
             for field in structure.iter() {

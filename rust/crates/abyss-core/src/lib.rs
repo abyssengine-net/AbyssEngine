@@ -156,6 +156,7 @@ pub mod shapes;
 pub mod sky;
 pub mod skybox;
 pub mod snapshot;
+pub mod spline;
 pub mod sprite;
 pub mod system;
 pub mod text;
