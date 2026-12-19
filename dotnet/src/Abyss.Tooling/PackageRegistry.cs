@@ -546,6 +546,50 @@ public sealed partial class PackageRegistry
     /// <exception cref="InvalidOperationException">It, or a package it needs, cannot be installed, saying why.</exception>
     public IReadOnlyList<string> Install(string id, string version, string home)
     {
+        // What is to be installed, worked out whole before anything is.
+        IReadOnlyList<RegisteredVersion> plan = PlanInstall(id, version, home);
+
+        // Read before anything is written, so a list that cannot be read stops the install whole.
+        var listed = new Dictionary<string, ListedPackage>(PackageList.ReadToChange(home), StringComparer.Ordinal);
+
+        // Each written beside the game's packages first and moved into them whole, so the editor
+        // never reads one half written.
+        string packages = Path.Combine(home, GamePackages.FolderName);
+        Directory.CreateDirectory(packages);
+        foreach (RegisteredVersion package in plan)
+        {
+            string staging = Path.Combine(home, "obj", "installing", package.Manifest.Id);
+            if (Directory.Exists(staging))
+            {
+                Directory.Delete(staging, recursive: true);
+            }
+
+            try
+            {
+                PackageArchive.Extract(package.Archive, staging, Signers);
+            }
+            catch (FormatException unread)
+            {
+                throw new InvalidOperationException($"{package.Manifest.Id} {package.Version} cannot be installed: {unread.Message}", unread);
+            }
+
+            Directory.Move(staging, Path.Combine(packages, package.Manifest.Id));
+            PackageFiles.Forget(Path.Combine(packages, package.Manifest.Id));
+            listed[package.Manifest.Id] = new ListedPackage(package.Manifest.Id, package.Version, PackageList.SourceOf(package.Manifest.Id, registered: true));
+        }
+
+        PackageList.Write(home, listed.Values);
+        return [.. plan.Select(package => package.Manifest.Id)];
+    }
+
+    /// <summary>
+    /// What <see cref="Install"/> would install of the registry's for <paramref name="version"/> of the package
+    /// <paramref name="id"/> in the game <paramref name="home"/>: it, and every package it needs that the game has
+    /// not, each the newest version the registry has that its range takes; those needed first. Nothing is written.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It, or a package it needs, cannot be installed, saying why.</exception>
+    public IReadOnlyList<RegisteredVersion> PlanInstall(string id, string version, string home)
+    {
         ArgumentException.ThrowIfNullOrEmpty(id);
         ArgumentException.ThrowIfNullOrEmpty(version);
         ArgumentException.ThrowIfNullOrEmpty(home);
@@ -556,7 +600,6 @@ public sealed partial class PackageRegistry
             throw new InvalidOperationException($"the game has {id} already");
         }
 
-        // What is to be installed, worked out whole before anything is.
         List<RegisteredVersion> plan = [];
         Dictionary<string, RegisteredPackage> registered = Packages().ToDictionary(package => package.Id, StringComparer.Ordinal);
         void Need(string wanted, string? exact, string? range, string? by)
@@ -592,38 +635,7 @@ public sealed partial class PackageRegistry
         }
 
         Need(id, version, null, null);
-
-        // Read before anything is written, so a list that cannot be read stops the install whole.
-        var listed = new Dictionary<string, ListedPackage>(PackageList.ReadToChange(home), StringComparer.Ordinal);
-
-        // Each written beside the game's packages first and moved into them whole, so the editor
-        // never reads one half written.
-        string packages = Path.Combine(home, GamePackages.FolderName);
-        Directory.CreateDirectory(packages);
-        foreach (RegisteredVersion package in plan)
-        {
-            string staging = Path.Combine(home, "obj", "installing", package.Manifest.Id);
-            if (Directory.Exists(staging))
-            {
-                Directory.Delete(staging, recursive: true);
-            }
-
-            try
-            {
-                PackageArchive.Extract(package.Archive, staging, Signers);
-            }
-            catch (FormatException unread)
-            {
-                throw new InvalidOperationException($"{package.Manifest.Id} {package.Version} cannot be installed: {unread.Message}", unread);
-            }
-
-            Directory.Move(staging, Path.Combine(packages, package.Manifest.Id));
-            PackageFiles.Forget(Path.Combine(packages, package.Manifest.Id));
-            listed[package.Manifest.Id] = new ListedPackage(package.Manifest.Id, package.Version, PackageList.SourceOf(package.Manifest.Id, registered: true));
-        }
-
-        PackageList.Write(home, listed.Values);
-        return [.. plan.Select(package => package.Manifest.Id)];
+        return plan;
     }
 
     /// <summary>What an archive's manifest says, without checking its files.</summary>

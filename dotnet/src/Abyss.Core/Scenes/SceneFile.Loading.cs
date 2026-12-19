@@ -347,6 +347,114 @@ public static partial class SceneFile
     }
 
     /// <summary>
+    /// What giving an entity's component of <paramref name="id"/> the values <paramref name="component"/> holds would
+    /// write, read against the component as this world has it, as a load reads a file: each field by its name now
+    /// or the one it had, a string as the text of a field that is one, an optional number as the enum it is.
+    /// Nothing is written: the editor writes them as changes it can undo. What the component cannot take is said
+    /// in <see cref="SceneWrites.Refused"/>, and left out.
+    /// </summary>
+    /// <param name="world">The world the entity is in.</param>
+    /// <param name="id">The component, as this world has it.</param>
+    /// <param name="component">Its values, as a scene file holds them.</param>
+    internal static SceneWrites WritesOf(World world, ComponentId id, SceneComponent component)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(component);
+
+        List<SceneNumbersWrite> numbers = [];
+        List<SceneChoiceWrite> choices = [];
+        List<string> refused = [];
+        if (world.IsList(id))
+        {
+            refused.Add($"'{component.Name}' is a list, whose items are set in the Inspector");
+            return new SceneWrites(numbers, choices, refused);
+        }
+
+        SceneComponent texted = Texted(world, id, component);
+        ComponentLayout? layout = world.LayoutOf(id);
+        HashSet<string> naming = [.. world.HintsOf(id).Where(static hint => hint.Entity).Select(static hint => hint.Field)];
+        foreach (SceneField field in texted.Fields)
+        {
+            string? current = Current(world, id, texted, field, out bool passedOver);
+            if (passedOver)
+            {
+                continue;
+            }
+
+            string where = field.Name.Length == 0 ? component.Name : $"{component.Name}.{field.Name}";
+            if (field.Choice is string chosen)
+            {
+                if (current is null)
+                {
+                    refused.Add($"'{component.Name}' has no enum called '{field.Name}'");
+                }
+                else
+                {
+                    choices.Add(new SceneChoiceWrite(current, chosen));
+                }
+
+                continue;
+            }
+
+            if (current is null && Optional(world, id, field) is { } optional)
+            {
+                choices.Add(new SceneChoiceWrite(optional.Path, optional.Value));
+                continue;
+            }
+
+            if (layout is null)
+            {
+                refused.Add($"'{component.Name}' describes no fields in this world, so none of its numbers can be set");
+                continue;
+            }
+
+            if (current is null)
+            {
+                refused.Add($"'{component.Name}' has no field called '{field.Name}'");
+                continue;
+            }
+
+            ComponentField target = layout[current];
+            if (!target.Kind.Writable())
+            {
+                refused.Add($"'{where}' is the engine's to set");
+                continue;
+            }
+
+            if (target.Kind == FieldKind.Text)
+            {
+                numbers.Add(new SceneNumbersWrite(target, [], field.Text ?? string.Empty, Entity: false));
+                continue;
+            }
+
+            // A text shorter than its room is the rest zero.
+            bool shorter = field.Text is not null && field.Values.Length < target.Count;
+            if (field.Values.Length != target.Count && !shorter)
+            {
+                refused.Add(field.Text is not null
+                    ? $"'{where}' holds at most {target.Count} bytes of text, and was given {field.Values.Length}"
+                    : $"'{where}' holds {target.Count} {(target.Count == 1 ? "value" : "values")}, and was given {field.Values.Length}");
+                continue;
+            }
+
+            bool entity = target is { Kind: FieldKind.U64, Count: 1 } && naming.Contains(target.Name);
+            if (field.Entity && !entity)
+            {
+                refused.Add($"'{where}' names no entity");
+                continue;
+            }
+
+            numbers.Add(new SceneNumbersWrite(
+                target,
+                [.. field.Values, .. Enumerable.Repeat(FieldValue.Whole(0UL), target.Count - field.Values.Length)],
+                null,
+                entity));
+        }
+
+        return new SceneWrites(numbers, choices, refused);
+    }
+
+    /// <summary>
     /// What a field read from a file says if it is a text: a string kept as an enum's value is, or
     /// one of the three words a number is written as; null for anything else.
     /// </summary>

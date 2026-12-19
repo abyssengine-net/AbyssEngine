@@ -456,6 +456,12 @@ public sealed class PackageRegistryTests : IDisposable
         string home = Path.Combine(_root, "game");
         Directory.CreateDirectory(home);
 
+        // Planned first, with nothing written: what an install will add, at the versions it will.
+        Assert.Equal(
+            [("acme.math", "1.3.0"), ("acme.noise", "1.0.0"), ("acme.physics", "1.2.0")],
+            registry.PlanInstall("acme.physics", "1.2.0", home).Select(planned => (planned.Manifest.Id, planned.Version)));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(home));
+
         Assert.Equal(["acme.math", "acme.noise", "acme.physics"], registry.Install("acme.physics", "1.2.0", home));
 
         IReadOnlyList<InstalledPackage> installed = GamePackages.In(home);

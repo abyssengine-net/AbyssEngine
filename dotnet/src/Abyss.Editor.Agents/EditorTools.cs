@@ -31,7 +31,7 @@ namespace Abyss.Editor.Agents;
 /// Values are written as the game's scene files write them, which the engine's skills teach agents.
 /// </para>
 /// </remarks>
-public sealed class EditorTools
+public sealed partial class EditorTools
 {
     /// <summary>The most entities <see cref="Hierarchy"/> lists at once, whatever it is asked for.</summary>
     public const int MostEntities = 1000;
@@ -75,13 +75,13 @@ public sealed class EditorTools
 
     /// <summary>The <c>editor_state</c> tool.</summary>
     [McpServerTool(Name = "editor_state", Title = "Editor state", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("What the AbyssEngine editor has open now: the game, the open scene and whether it has unsaved changes, whether the game is playing, the selected entity, whether the game's C# scripts built (with their errors), and how many errors and warnings the log holds. Call it first.")]
+    [Description("What the AbyssEngine editor has open now: the game, the open scene (or the prefab, UI document or model open on its own in its place, which its kind says) and whether it has unsaved changes, whether the game is playing, the selected entity, whether the game's C# scripts are being built and whether they built (with their errors), and how many errors and warnings the log holds. Call it first.")]
     public Task<string> EditorState(CancellationToken cancellationToken) =>
         Call(nameof(EditorState), token => _engine.Ask(world => State(world).ToJsonString(Written), token), cancellationToken);
 
     /// <summary>The <c>hierarchy</c> tool.</summary>
     [McpServerTool(Name = "hierarchy", Title = "Hierarchy", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("The entities of the open scenes as the Hierarchy panel shows them, parents before their children: each entity's id, its path of names (Level/Player/Camera), the components it carries and its scene. While the game plays, the playing world's entities, including those the game spawned. Comes in pages: 'more' says how many follow.")]
+    [Description("The entities of the open scenes as the Hierarchy panel shows them, or of the prefab open on its own while one is, parents before their children: each entity's id, its path of names (Level/Player/Camera), the components it carries and its scene. While the game plays, the playing world's entities, including those the game spawned. Comes in pages: 'more' says how many follow.")]
     public Task<string> Hierarchy(
         [Description("Only this entity and what is under it, by its id.")] ulong? under = null,
         [Description("How many levels below the first to list; 0 for all.")] int depth = 0,
@@ -128,26 +128,28 @@ public sealed class EditorTools
 
     /// <summary>
     /// Runs one call: told to the status line, after any call before it, given up on after
-    /// <see cref="Patience"/>; what the engine refused said to the agent as the engine said it.
+    /// <see cref="Patience"/>, or <paramref name="patience"/> for one that waits on the website too; what the engine
+    /// refused said to the agent as the engine said it.
     /// </summary>
-    private async Task<T> Call<T>(string tool, Func<CancellationToken, Task<T>> body, CancellationToken cancellationToken)
+    private async Task<T> Call<T>(string tool, Func<CancellationToken, Task<T>> body, CancellationToken cancellationToken, TimeSpan? patience = null)
     {
         string name = Named(tool);
+        TimeSpan waited = patience ?? Patience;
         _editor.Agents.Called(name);
         try
         {
             await _one.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                using var patience = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                patience.CancelAfter(Patience);
-                return await body(patience.Token).ConfigureAwait(false);
+                using var giveUp = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                giveUp.CancelAfter(waited);
+                return await body(giveUp.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
                 throw new McpException(string.Create(
                     CultureInfo.InvariantCulture,
-                    $"the editor did not answer within {Patience.TotalSeconds:0} seconds: a window of the system's, such as a file dialog, may be holding it"));
+                    $"the editor did not answer within {waited.TotalSeconds:0} seconds: a window of the system's, such as a file dialog, may be holding it"));
             }
             catch (AbyssException refused)
             {
@@ -186,6 +188,16 @@ public sealed class EditorTools
                 ["name"] = _editor.OpenSceneName,
                 ["path"] = scene.Path.Length > 0 ? Relative(scene.Path) : null,
                 ["unsaved"] = _editor.SceneUnsaved,
+
+                // What is open on its own in the scene's place says what an agent may change: a UI document and a
+                // model's prefab refuse every edit (EditorViewModel.DoForAgent).
+                ["kind"] = _editor.Stage?.Kind switch
+                {
+                    StageKind.UiDocument => "ui document",
+                    StageKind.Prefab => "prefab",
+                    StageKind.Model => "model",
+                    _ => "scene",
+                },
             },
             ["play"] = _editor.Play.State switch
             {
@@ -193,9 +205,10 @@ public sealed class EditorTools
                 PlayState.Paused => "paused",
                 _ => "editing",
             },
-            ["selected"] = selected != 0 && new Entities(world) is { } entities && entities.Has(selected) ? Row(entities, selected) : null,
+            ["selected"] = selected != 0 && Listed(world) is { } entities && entities.Has(selected) ? Row(entities, selected) : null,
             ["scripts"] = new JsonObject
             {
+                ["building"] = _editor.ScriptsBuilding,
                 ["built"] = errors.Count == 0,
                 ["errors"] = new JsonArray([.. errors.Take(20).Select(error => (JsonNode?)error)]),
             },
@@ -210,7 +223,7 @@ public sealed class EditorTools
 
     private JsonObject Tree(World world, ulong? under, int depth, string? search, bool ui, int skip, int take)
     {
-        var entities = new Entities(world, ui);
+        Entities entities = Listed(world, ui);
         take = Math.Clamp(take, 1, MostEntities);
         skip = Math.Max(0, skip);
 
@@ -248,7 +261,7 @@ public sealed class EditorTools
 
     private JsonObject Entity(World world, ulong asked)
     {
-        var entities = new Entities(world, ui: true);
+        Entities entities = Listed(world);
         ulong id = _editor.Now(asked);
         if (!entities.Has(id))
         {
@@ -436,6 +449,9 @@ public sealed class EditorTools
         return relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative) ? path : relative.Replace('\\', '/');
     }
 
+    /// <summary>The world's entities as the Hierarchy panel lists them now: those of what is open on its own, while something is.</summary>
+    private Entities Listed(World world, bool ui = true) => new(world, ui, _editor.Stage?.Scene);
+
     /// <summary>
     /// The world's entities as the hierarchy shows them, read once for one call: their names, parents,
     /// order among their siblings and scenes; never the engine's own, and the game's UI only when asked.
@@ -451,7 +467,14 @@ public sealed class EditorTools
         private readonly Dictionary<ulong, string?> _names = [];
         private readonly List<SceneId> _sceneOrder = [];
 
-        public Entities(World world, bool ui = true)
+        /// <param name="world">The world, inside its frame.</param>
+        /// <param name="ui">Whether the entities of the UI documents the game shows are listed.</param>
+        /// <param name="stage">
+        /// The scene of what is open on its own, a prefab or a UI document, whose entities are then all that is
+        /// listed, as the Hierarchy panel lists them (<see cref="HierarchyViewModel.Apply"/>); null for none, when
+        /// every scene's are but the drafts', a scene set aside among them.
+        /// </param>
+        public Entities(World world, bool ui = true, SceneId? stage = null)
         {
             _world = world;
             var page = new EntityRow[Page];
@@ -463,7 +486,8 @@ public sealed class EditorTools
                 {
                     EntityRow row = page[i];
                     if ((row.Flags & (EntityKind.Engine | EntityKind.Scene | EntityKind.Loading)) != 0
-                        || (!ui && (row.Flags & EntityKind.Ui) != 0))
+                        || (!ui && (row.Flags & EntityKind.Ui) != 0)
+                        || (stage is { } open ? row.Scene != open : (row.Flags & EntityKind.Draft) != 0))
                     {
                         continue;
                     }
@@ -505,6 +529,54 @@ public sealed class EditorTools
         }
 
         public bool Has(ulong id) => _rows.ContainsKey(id);
+
+        /// <summary>The entity <paramref name="id"/> is right under, or zero where it is under none listed.</summary>
+        public ulong ParentOf(ulong id) => _rows.TryGetValue(id, out EntityRow row) && _rows.ContainsKey(row.Parent) ? row.Parent : 0;
+
+        /// <summary>What is right under <paramref name="parent"/>, in the hierarchy's order; for zero, what is under nothing.</summary>
+        public IEnumerable<ulong> ChildrenOf(ulong parent) =>
+            parent == 0 ? Roots() : _children.TryGetValue(parent, out List<ulong>? children) ? children : [];
+
+        /// <summary>The scene <paramref name="id"/> is in.</summary>
+        public SceneId SceneIdOf(ulong id) => _rows[id].Scene;
+
+        /// <summary>Whether <paramref name="id"/> is part of a UI document the game shows.</summary>
+        public bool IsUi(ulong id) => _rows.TryGetValue(id, out EntityRow row) && (row.Flags & EntityKind.Ui) != 0;
+
+        /// <summary>Whether <paramref name="id"/> carries <paramref name="component"/>.</summary>
+        public bool Carries(ulong id, ComponentId component) =>
+            _rows.TryGetValue(id, out EntityRow row) && _world.ArchetypeComponents(row.Archetype).Contains(component);
+
+        /// <summary>Every entity listed.</summary>
+        public IEnumerable<ulong> All() => _rows.Keys;
+
+        /// <summary>Whether <paramref name="id"/> is somewhere under <paramref name="ancestor"/>.</summary>
+        public bool Under(ulong id, ulong ancestor) => FirstAbove(id, at => at == ancestor) != 0;
+
+        /// <summary>The nearest entity above <paramref name="id"/> that carries <paramref name="component"/>, or zero for none.</summary>
+        public ulong Above(ulong id, ComponentId component) => FirstAbove(id, at => Carries(at, component));
+
+        /// <summary>What the hierarchy calls <paramref name="id"/>: its name, or <c>#</c> and its index for one with none.</summary>
+        public string LabelOf(ulong id) =>
+            NameOf(id) is { Length: > 0 } name ? name : "#" + _rows[id].Index.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>The nearest entity above <paramref name="id"/> that <paramref name="wanted"/> takes, or zero for none.</summary>
+        private ulong FirstAbove(ulong id, Func<ulong, bool> wanted)
+        {
+            // Bounded by how many there are, as the hierarchy's own walk up is.
+            ulong at = ParentOf(id);
+            for (int step = 0; at != 0 && step <= _rows.Count; step++)
+            {
+                if (wanted(at))
+                {
+                    return at;
+                }
+
+                at = ParentOf(at);
+            }
+
+            return 0;
+        }
 
         public string? NameOf(ulong id)
         {
@@ -551,7 +623,7 @@ public sealed class EditorTools
             var names = new List<string>();
             for (ulong at = id; at != 0 && _rows.TryGetValue(at, out EntityRow row) && names.Count <= _rows.Count; at = row.Parent)
             {
-                names.Add(NameOf(at) is { Length: > 0 } name ? name : "#" + row.Index.ToString(CultureInfo.InvariantCulture));
+                names.Add(LabelOf(at));
             }
 
             names.Reverse();

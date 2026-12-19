@@ -633,8 +633,11 @@ public sealed class TilePaintingTests : IDisposable
         editor.History.Redo.Execute();
         Assert.Equal(Grass, world.Tilemaps.TileAt(map, 3, 0));
 
-        // An entity with no Tilemap is none to paint.
+        // An entity with no Tilemap is none to paint; nor is one gone, as the one picked is for a frame once
+        // another scene is opened or Stop takes away what was made while the game played.
         Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprite, null));
+        Assert.Null(surface.Target(made));
+        editor.History.Undo.Execute();
         Assert.Null(surface.Target(made));
 
         // Escape puts a stroke back, and leaves nothing to undo.

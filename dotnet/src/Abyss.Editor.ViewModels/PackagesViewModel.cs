@@ -81,7 +81,7 @@ public sealed class PackagesViewModel
             account ?? (() => signedOut ??= new AccountViewModel(AbyssSite.FromEnvironment(), SecretStores.ForThisComputer(), "Computer")),
             registry,
             () => _registered,
-            InstallFromRegistry,
+            Install,
             id => Installed.FirstOrDefault(row => row.Id == id)?.Version);
     }
 
@@ -258,11 +258,8 @@ public sealed class PackagesViewModel
     /// Asks the website, in the background, what it has of the game's packages, for Updates, and what the account
     /// owns, for My Assets; as the window opens.
     /// </summary>
-    public void AskWebsite()
-    {
-        Store.Watch(Installed.Select(row => row.Id));
-        Store.ReadAssets();
-    }
+    /// <returns>Done once both answers are taken in, at <see cref="StoreViewModel.Pump"/>.</returns>
+    public Task AskWebsite() => Task.WhenAll(Store.Watch(Installed.Select(row => row.Id)), Store.ReadAssets());
 
     private string? _picked;
 
@@ -383,15 +380,39 @@ public sealed class PackagesViewModel
     public string EnginePackagesFolder { get; set; } = Path.Combine(AppContext.BaseDirectory, EnginePackages.FolderName);
 
     /// <summary>Who signed the registry's archive of the package <paramref name="id"/>, at the version shown; see <see cref="PickedSignature"/>.</summary>
-    private (string Said, bool Trusted, bool Holds)? SignatureOf(string? id)
-    {
-        if (id is null || ManifestOf(id) is not { } manifest)
-        {
-            return null;
-        }
+    private (string Said, bool Trusted, bool Holds)? SignatureOf(string? id) =>
+        id is not null && ManifestOf(id) is { } manifest ? SignatureOf(id, manifest.Version) : null;
 
+    /// <summary>
+    /// Who the editor trusts that signed the registry's archive of <paramref name="version"/> of the package
+    /// <paramref name="id"/>: the trusted key's name, or <c>the editor</c> for the engine's own package at a
+    /// version it carries itself; null where nobody it trusts did, the signature does not hold, or the
+    /// registry has no such archive.
+    /// </summary>
+    public string? TrustedSigner(string id, string version)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        ArgumentException.ThrowIfNullOrEmpty(version);
+        return SignatureOf(id, version) is { Trusted: true, Holds: true } signed
+            ? signed.Said == ComesWithTheEditor ? "the editor" : signed.Said
+            : null;
+    }
+
+    /// <summary>What a package the editor carries itself is said to be signed by.</summary>
+    private const string ComesWithTheEditor = "Comes with the editor";
+
+    /// <summary>
+    /// What installing <paramref name="version"/> of the registry's package <paramref name="id"/> would add to the
+    /// game, nothing written: it, and each package it needs that the game has not, those needed first.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It, or a package it needs, cannot be installed, saying why.</exception>
+    public IReadOnlyList<RegisteredVersion> PlanInstall(string id, string version) => _registry().PlanInstall(id, version, _project.Home);
+
+    /// <summary>Who signed the registry's archive of the package <paramref name="id"/> at <paramref name="version"/>; see <see cref="PickedSignature"/>.</summary>
+    private (string Said, bool Trusted, bool Holds)? SignatureOf(string id, string version)
+    {
         PackageRegistry registry = _registry();
-        string archive = registry.ArchiveOf(id, manifest.Version);
+        string archive = registry.ArchiveOf(id, version);
         if (!File.Exists(archive))
         {
             return null;
@@ -405,9 +426,9 @@ public sealed class PackagesViewModel
                 return (signer.Name, true, true);
             }
 
-            if (id.StartsWith(PackageList.EnginePrefix, StringComparison.Ordinal) && Carries(id, manifest.Version))
+            if (id.StartsWith(PackageList.EnginePrefix, StringComparison.Ordinal) && Carries(id, version))
             {
-                return ("Comes with the editor", true, true);
+                return (ComesWithTheEditor, true, true);
             }
 
             return (signature.Key is null ? "None" : "Key not trusted", false, true);
@@ -636,10 +657,14 @@ public sealed class PackagesViewModel
         })];
 
     /// <summary>Installs <paramref name="version"/> of the picked package, with what it needs; said in <see cref="Note"/>.</summary>
-    public bool Install(string version) => Picked is { } id && InstallFromRegistry(id, version);
+    public bool Install(string version) => Picked is { } id && Install(id, version);
 
-    /// <summary>Installs <paramref name="version"/> of the registry's package <paramref name="id"/>, with what it needs; said in <see cref="Note"/>.</summary>
-    private bool InstallFromRegistry(string id, string version)
+    /// <summary>
+    /// Installs <paramref name="version"/> of the registry's package <paramref name="id"/>, with what it needs, whoever
+    /// signed it and whatever engine it is made for, as the window does once the person has seen both; said in
+    /// <see cref="Note"/>. The window's pick stays as it was.
+    /// </summary>
+    public bool Install(string id, string version)
     {
         try
         {
@@ -853,25 +878,43 @@ public sealed class PackagesViewModel
     {
         RemoveUsers = null;
         RemoveLoses = null;
-        if (_project.Packages.FirstOrDefault(package => package.Manifest.Id == Picked) is not { } package)
+        if (Picked is not { } id || LookOverRemoval(id) is not { } removal)
         {
             return;
         }
 
-        (string id, string version) = (package.Manifest.Id, package.Manifest.Version);
+        (RemoveUsers, RemoveLoses) = removal;
+    }
+
+    /// <summary>
+    /// What removing the game's package <paramref name="id"/> would take from it: what uses it, none where that
+    /// cannot be read, and what is lost that the registry cannot give back - where it was made here and never
+    /// exported, or changed since it was installed - null for nothing; null where the game has no such package.
+    /// </summary>
+    public (PackageUsers Users, string? Loses)? LookOverRemoval(string id)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        if (_project.Packages.FirstOrDefault(package => package.Manifest.Id == id) is not { } package)
+        {
+            return null;
+        }
+
+        string version = package.Manifest.Version;
+        PackageUsers users;
         try
         {
-            RemoveUsers = PackageRemoval.UsersOf(_project.Home, id);
+            users = PackageRemoval.UsersOf(_project.Home, id);
         }
         catch (Exception unread) when (unread is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            RemoveUsers = new PackageUsers([], [], []);
+            users = new PackageUsers([], [], []);
         }
 
         bool registered = _registered.Any(found => found.Id == id && found.Versions.Any(each => each.Version == version));
-        RemoveLoses = !registered ? $"The registry has no {id} {version}, so nothing can install it again: Export it first to keep it"
+        string? loses = !registered ? $"The registry has no {id} {version}, so nothing can install it again: Export it first to keep it"
             : ChangedHere(package.Folder) ? $"It has been changed here since it was installed, and the registry's {version} has none of the changes"
             : null;
+        return (users, loses);
     }
 
     /// <summary>Whether a game's copy of a package differs from what it was installed as, as its hashes say; true where it keeps none.</summary>
@@ -881,14 +924,21 @@ public sealed class PackagesViewModel
     /// Takes the picked package out of the game, into the platform's trash; said in
     /// <see cref="Note"/>. One the registry has stays picked, to install again.
     /// </summary>
-    public bool Remove()
+    public bool Remove() => Picked is { } id && Remove(id);
+
+    /// <summary>
+    /// Takes the game's package <paramref name="id"/> out of it, into the platform's trash, whatever uses it, as
+    /// the window does once the person has seen that; said in <see cref="Note"/>. The window's pick stays as it was.
+    /// </summary>
+    public bool Remove(string id)
     {
-        if (_project.Packages.FirstOrDefault(package => package.Manifest.Id == Picked) is not { } package)
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        if (_project.Packages.FirstOrDefault(package => package.Manifest.Id == id) is not { } package)
         {
             return false;
         }
 
-        (string id, string version) = (package.Manifest.Id, package.Manifest.Version);
+        string version = package.Manifest.Version;
         if (_project.PutInTrash is not { } trash)
         {
             Say($"{id} was not removed: nothing here can delete a file", refused: true);
@@ -1004,8 +1054,11 @@ public sealed class PackagesViewModel
 
     /// <summary>Whether a version of the picked package is the website's alone, downloaded into the registry before the game's copy changes to it.</summary>
     public bool NeedsDownload(string version) =>
-        Picked is { } id && !(_registered.FirstOrDefault(package => package.Id == id)?.Versions.Any(had => had.Version == version) ?? false)
-        && Store.VersionsOf(id).Contains(version);
+        Picked is { } id && !Registered(id, version) && Store.VersionsOf(id).Contains(version);
+
+    /// <summary>Whether the registry has <paramref name="version"/> of the package <paramref name="id"/>, to install with no download.</summary>
+    public bool Registered(string id, string version) =>
+        _registered.FirstOrDefault(package => package.Id == id)?.Versions.Any(had => had.Version == version) ?? false;
 
     /// <summary>What changing the picked package to the version <see cref="BeginUpdate"/> was given would do; null before, or where it cannot be read.</summary>
     public PackageUpdate? UpdatePlan { get; private set; }
@@ -1087,11 +1140,54 @@ public sealed class PackagesViewModel
     /// </summary>
     public bool Update()
     {
-        if (UpdatePlan is not { } plan || UpdateProblem is not null)
+        if (UpdatePlan is not { } plan || UpdateProblem is not null || !Change(plan, _ticked))
         {
             return false;
         }
 
+        UpdatePlan = null;
+        _ticked.Clear();
+        return true;
+    }
+
+    /// <summary>
+    /// Changes the game's package <paramref name="id"/> to <paramref name="version"/> where nothing of it is the
+    /// person's to look over first (<see cref="UpdateAsks"/>): every file it takes is one the game has left as it
+    /// was installed, it breaks no other package, and it is made for this engine; said in <see cref="Note"/>,
+    /// with why where it asks. The window's pick, and an update it is looking over, stay as they were.
+    /// </summary>
+    public bool Update(string id, string version)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        ArgumentException.ThrowIfNullOrEmpty(version);
+        PackageUpdate plan;
+        try
+        {
+            plan = _registry().PlanUpdate(id, version, _project.Home);
+        }
+        catch (Exception refused) when (refused is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            Say($"{id} cannot be changed to {version}: {refused.Message}", refused: true);
+            return false;
+        }
+
+        UpdateFile[] yours = [.. plan.Files.Where(file => file.Conflict)];
+        string? asks = plan.Problems.Count > 0 ? plan.Problems[0]
+            : plan.Warnings.Count > 0 ? plan.Warnings[0]
+            : yours.Length > 0 ? $"it would take {yours.Length} {(yours.Length == 1 ? "file" : "files")} changed here too, such as {yours[0].Path}"
+            : null;
+        if (asks is not null)
+        {
+            Say($"{id} was not changed to {version}, and is as it was: {asks}; update it in the Package Manager to look it over", refused: true);
+            return false;
+        }
+
+        return Change(plan, plan.Files.Select(file => file.Path).ToHashSet(StringComparer.Ordinal));
+    }
+
+    /// <summary>Changes a game's package as <paramref name="plan"/> says, taking the files <paramref name="ticked"/>; said in <see cref="Note"/>.</summary>
+    private bool Change(PackageUpdate plan, IReadOnlySet<string> ticked)
+    {
         if (_project.PutInTrash is not { } trash)
         {
             Say($"{plan.Id} was not changed to {plan.To}: nothing here can delete a file", refused: true);
@@ -1101,7 +1197,7 @@ public sealed class PackagesViewModel
         string verb = PackageVersion.Parse(plan.To) is { } to && PackageVersion.Parse(plan.From) is { } from && to.CompareTo(from) < 0 ? "Went back with" : "Updated";
         try
         {
-            UpdateDone done = _registry().Update(plan.Id, plan.To, _project.Home, _ticked, trash);
+            UpdateDone done = _registry().Update(plan.Id, plan.To, _project.Home, ticked, trash);
             string kept = done.Kept > 0 ? $", {done.Kept} of yours kept" : string.Empty;
             string yours = done.Trashed > 0 ? $", your versions of {done.Trashed} in the {_project.TrashName}" : string.Empty;
             Say($"{verb} {plan.Id} {plan.From} to {plan.To}: {done.Taken} {(done.Taken == 1 ? "file" : "files")} taken{kept}{yours}", refused: false);
@@ -1123,8 +1219,6 @@ public sealed class PackagesViewModel
             return false;
         }
 
-        UpdatePlan = null;
-        _ticked.Clear();
         _project.Rescan();
         Refresh();
         Changed?.Invoke();

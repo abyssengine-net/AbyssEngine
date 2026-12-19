@@ -1316,6 +1316,12 @@ public sealed class EditorViewModel
     /// </summary>
     public IReadOnlyList<string> ScriptErrors { get; set; } = [];
 
+    /// <summary>
+    /// Whether the game's scripts are being built, or are about to be as a package changed a moment ago; told by
+    /// whoever builds them, each frame.
+    /// </summary>
+    public bool ScriptsBuilding { get; set; }
+
     /// <summary>What the open scene is called, as its heading reads; <c>Untitled</c> before the first capture has it.</summary>
     public string OpenSceneName => Hierarchy.HeadingOf(OpenScene)?.Name is { Length: > 0 } name ? name : "Untitled";
 
@@ -1367,6 +1373,70 @@ public sealed class EditorViewModel
 
     /// <summary>What AI agents do with the editor, and where they reach it; see <see cref="AgentActivity"/>.</summary>
     public AgentActivity Agents { get; } = new();
+
+    /// <summary>Saving and opening scenes asked for outside the File menu, which the editor answers; see <see cref="ViewModels.SceneFiles"/>.</summary>
+    public SceneFiles SceneFiles { get; } = new();
+
+    /// <summary>
+    /// What the editor waits on the developer to answer, as it asks it: the first of its questions in the order it
+    /// shows them, which keep every click from the rest of the editor until answered; null while it asks nothing.
+    /// </summary>
+    public string? Asking =>
+        Questions.NewSceneChoice is not null ? "New Scene: which template the new scene is made from"
+        : Questions.ApplyQuestion is { } apply ? $"{apply.Said} {apply.Question}"
+        : Questions.SaveQuestion is { } save ? save.Question
+        : Questions.VersionQuestion is { } version ? $"{version.Title}: {version.Question}"
+        : Questions.RestartQuestion is { } restart ? $"{restart.Title}: {restart.Question}"
+        : Questions.PlayerDataQuestion is { } data ? $"{data.Title}: {data.Question}"
+        : Questions.BackupQuestion is { } backup ? $"{backup.Title}: {backup.Question}"
+        : Questions.SceneChangedQuestion is { } changed ? $"{changed.Title}: {changed.Question}"
+        : Prefabs.PrefabQuestion is { } prefab ? $"{prefab.Title}: {prefab.Question}"
+        : LocalizedAsked is { Counted: true, Everywhere.Count: > 0 } localized
+            ? $"Localized Asset: whether {Path.GetFileName(localized.To.Path)} is used where {Path.GetFileName(localized.From.Path)} is"
+        : Project.Deleting.Count > 0 ? Project.DeleteQuestion
+        : null;
+
+    /// <summary>
+    /// Does a change an AI agent asked for, as the Inspector and the Hierarchy do theirs: posted to the world and
+    /// remembered as one undo step named for the agent, <c>Agent: delete Cube</c>, so the Edit menu says whose it
+    /// was. Interface thread.
+    /// </summary>
+    /// <param name="change">What the agent asked for.</param>
+    /// <param name="values">
+    /// Whether it sets an entity's values, as the Inspector does, which is refused while the Animation window keys
+    /// what is set into its clip: an agent's entity is seldom the one the window shows.
+    /// </param>
+    /// <returns>Why nothing was done, as a model's prefab open on its own changes nothing; null where it was done.</returns>
+    public string? DoForAgent(Change change, bool values = false)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        if (WhyRefused() is { } why)
+        {
+            return why;
+        }
+
+        // A document's elements hold what its rules give them, which an edit overrides for the element picked
+        // (RuleOverrides), where an agent's edit names an element of its own.
+        if (Stage is { IsUi: true } document)
+        {
+            return $"{document.Name}, a UI document, is open on its own, and agents edit scenes and prefabs: ask the developer to go back to {document.SetAside}";
+        }
+
+        // The Inspector's edits are keyed then, from what it shows of the entity picked (ClipKeying.Keyed), and the
+        // scene shows the clip's values in place of the entities' own.
+        if (values && (AnimationWindow.Recording || AnimationWindow.ShowsClip))
+        {
+            return AnimationWindow.Recording
+                ? "the Animation window records, keying what is set into its clip: ask the developer to stop recording first"
+                : "the Animation window shows its clip on the scene, which keys what is set into the clip: ask the developer to stop previewing it first";
+        }
+
+        Commit(new ManyChange(change is ManyChange many ? many.Changes : [change], $"{AgentStep}{change.Name}"));
+        return null;
+    }
+
+    /// <summary>What the name of each undo step an agent made starts with: <c>Agent: </c>.</summary>
+    public const string AgentStep = "Agent: ";
 
     /// <summary>The Profiler: where each frame's time went; see <see cref="ProfilerViewModel"/>.</summary>
     public ProfilerViewModel Profiler { get; } = new();
@@ -1964,14 +2034,20 @@ public sealed class EditorViewModel
     /// </summary>
     internal bool Refused()
     {
-        if (Stage is not { ReadOnly: true } stage)
+        if (WhyRefused() is not { } why)
         {
             return false;
         }
 
-        Say($"{stage.Name} is a model's prefab, which its import makes: change it in its import settings, or in a prefab made of an instance of it");
+        Say(why);
         return true;
     }
+
+    /// <summary>Why changes are refused, as nothing is changed in a model's prefab open on its own; null where they are not.</summary>
+    private string? WhyRefused() =>
+        Stage is { ReadOnly: true } stage
+            ? $"{stage.Name} is a model's prefab, which its import makes: change it in its import settings, or in a prefab made of an instance of it"
+            : null;
 
     /// <summary>A component of the picked entity's by its id, as the engine names it; null for one it does not carry.</summary>
     internal string? NameOf(ComponentId component) =>

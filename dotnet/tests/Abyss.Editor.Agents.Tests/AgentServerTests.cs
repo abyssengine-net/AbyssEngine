@@ -34,8 +34,8 @@ public sealed class AgentServerTests
     }
 
     /// <summary>
-    /// An agent's client, as Claude Code's or VS Code's, lists the tools at the game's address, each reading only,
-    /// and calls one, which runs on the engine.
+    /// An agent's client, as Claude Code's or VS Code's, lists the tools at the game's address, each saying
+    /// whether it only reads, and calls one, which runs on the engine.
     /// </summary>
     [Fact]
     public async Task AnAgentListsAndCallsTheTools()
@@ -49,8 +49,8 @@ public sealed class AgentServerTests
         IList<McpClientTool> tools = await client.ListToolsAsync();
         CallToolResult logs = await client.CallToolAsync("logs", new Dictionary<string, object?> { ["severity"] = "error" });
 
-        Assert.Equal(["components", "editor_state", "hierarchy", "inspect", "logs", "screenshot"], tools.Select(tool => tool.Name).Order(StringComparer.Ordinal));
-        Assert.All(tools, tool => Assert.True(tool.ProtocolTool.Annotations?.ReadOnlyHint));
+        Assert.Equal(new EditorTools(editor, new Immediately(world)).All().Select(tool => tool.ProtocolTool.Name).Order(StringComparer.Ordinal), tools.Select(tool => tool.Name).Order(StringComparer.Ordinal));
+        Assert.Equal((true, false), (tools.Single(tool => tool.Name == "logs").ProtocolTool.Annotations?.ReadOnlyHint, tools.Single(tool => tool.Name == "set_field").ProtocolTool.Annotations?.ReadOnlyHint));
         Assert.NotEqual(true, logs.IsError);
         JsonNode lines = JsonNode.Parse(Assert.IsType<TextContentBlock>(Assert.Single(logs.Content)).Text)!;
         Assert.Equal("Lamp has no light", (string?)lines["lines"]?[0]?["message"]);
@@ -127,19 +127,4 @@ public sealed class AgentServerTests
 
     private static StringContent Json() =>
         new("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", Encoding.UTF8, "application/json");
-
-    private sealed class Immediately(World world) : IEngineGateway
-    {
-        private readonly Lock _one = new();
-
-        // Calls arrive on the server's threads; the engine's world is used by one at a time, as the editor's
-        // frame loop uses it.
-        public void Post(Action<World> work)
-        {
-            lock (_one)
-            {
-                work(world);
-            }
-        }
-    }
 }

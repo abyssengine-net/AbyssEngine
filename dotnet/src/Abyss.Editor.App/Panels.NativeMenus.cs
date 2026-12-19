@@ -330,13 +330,7 @@ internal sealed partial class Panels
             return items;
         }
 
-        (string Kind, IReadOnlyList<NewEntity> Made)[] kinds =
-        [
-            ("3D Object", NewEntity.Objects), ("2D Object", NewEntity.Sprites), ("Light", NewEntity.Lights), ("Audio", NewEntity.Audio),
-            ("Effects", NewEntity.Effects), ("UI", NewEntity.Interfaces), ("Camera", NewEntity.Cameras),
-        ];
-
-        foreach ((string kind, IReadOnlyList<NewEntity> made) in kinds)
+        foreach ((string kind, IReadOnlyList<NewEntity> made) in NewEntity.Menus)
         {
             items.Add(new() { Title = kind, Items = [.. made.Select(what => new NativeItem { Title = what.Name, Act = () => tree.Edits.Create(what, null) })] });
         }

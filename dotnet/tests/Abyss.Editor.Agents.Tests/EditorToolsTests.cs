@@ -39,29 +39,34 @@ public sealed class EditorToolsTests : IDisposable
         }
     }
 
-    /// <summary>Every tool is listed by its name, and says it reads only, changes nothing and reaches nothing outside the editor.</summary>
+    /// <summary>
+    /// Every tool is listed by its name and described, saying whether it only reads, whether what it does
+    /// cannot be taken back by doing more, and whether it reaches past the editor, to the website.
+    /// </summary>
     [Fact]
-    public void EveryToolIsListedAsReadingOnly()
+    public void EveryToolIsListedWithWhatItDoes()
     {
         (EditorTools tools, _, _) = Editor();
 
         IReadOnlyList<McpServerTool> all = tools.All();
+        IEnumerable<string> Named(Func<ToolAnnotations, bool> which) =>
+            all.Where(tool => which(tool.ProtocolTool.Annotations!)).Select(tool => tool.ProtocolTool.Name).Order(StringComparer.Ordinal);
 
         Assert.Equal(
-            ["components", "editor_state", "hierarchy", "inspect", "logs", "screenshot"],
+            [
+                "add_component", "components", "create_entity", "delete_entities", "editor_state", "hierarchy", "inspect", "install_package", "logs",
+                "move_entity", "open_scene", "packages", "remove_component", "remove_package", "rename_entity", "save_scene", "screenshot", "select", "set_field",
+            ],
             all.Select(tool => tool.ProtocolTool.Name).Order(StringComparer.Ordinal));
-        Assert.All(all, tool =>
-        {
-            Assert.False(string.IsNullOrWhiteSpace(tool.ProtocolTool.Description));
-            Assert.True(tool.ProtocolTool.Annotations?.ReadOnlyHint);
-            Assert.False(tool.ProtocolTool.Annotations?.DestructiveHint);
-            Assert.False(tool.ProtocolTool.Annotations?.OpenWorldHint);
-        });
+        Assert.All(all, tool => Assert.False(string.IsNullOrWhiteSpace(tool.ProtocolTool.Description)));
+        Assert.Equal(["components", "editor_state", "hierarchy", "inspect", "logs", "packages", "screenshot"], Named(said => said.ReadOnlyHint == true));
+        Assert.Equal(["delete_entities", "remove_component", "remove_package"], Named(said => said.DestructiveHint == true));
+        Assert.Equal(["install_package", "packages"], Named(said => said.OpenWorldHint == true));
     }
 
     /// <summary>
-    /// The editor's state: its version, the game, its folder, whether the game plays, nothing selected, its
-    /// scripts built or their errors, and how many errors and warnings the log holds, with its last line's number.
+    /// The editor's state: its version, the game, its folder, whether the game plays, nothing selected, whether its
+    /// scripts are being built, built or their errors, and how many errors and warnings the log holds, with its last line's number.
     /// </summary>
     [Fact]
     public async Task TheStateSaysTheGameTheScriptsAndTheLog()
@@ -75,11 +80,13 @@ public sealed class EditorToolsTests : IDisposable
         Assert.Equal(_game, (string?)state["folder"]);
         Assert.Equal("editing", (string?)state["play"]);
         Assert.Null(state["selected"]);
-        Assert.True((bool?)state["scripts"]?["built"]);
+        Assert.Equal((false, true), ((bool?)state["scripts"]?["building"], (bool?)state["scripts"]?["built"]));
         Assert.Equal((1, 1, 2L), ((int?)state["logs"]?["errors"], (int?)state["logs"]?["warnings"], (long?)state["logs"]?["last"]));
 
+        editor.ScriptsBuilding = true;
         editor.ScriptErrors = ["scripts/Lamp.cs(3,1): error CS1002: ; expected"];
         state = JsonNode.Parse(await tools.EditorState(CancellationToken.None))!;
+        Assert.True((bool?)state["scripts"]?["building"]);
         Assert.False((bool?)state["scripts"]?["built"]);
         Assert.Equal("scripts/Lamp.cs(3,1): error CS1002: ; expected", (string?)state["scripts"]?["errors"]?[0]);
     }
@@ -302,11 +309,6 @@ public sealed class EditorToolsTests : IDisposable
         BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(16), width);
         BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(20), height);
         return png;
-    }
-
-    private sealed class Immediately(World world) : IEngineGateway
-    {
-        public void Post(Action<World> work) => work(world);
     }
 
     /// <summary>An engine that never comes to what is posted, as one held by a file dialog.</summary>

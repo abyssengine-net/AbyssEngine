@@ -191,6 +191,34 @@ public sealed class StoreTests : IDisposable
         Assert.Equal((null, false), (store.Note, store.Refused));
     }
 
+    /// <summary>
+    /// A download that may add nothing to My Assets, as an AI agent's, stops at a free package it needs that the
+    /// account does not own, saying so: the account and the registry are as they were.
+    /// </summary>
+    [Fact]
+    public void ADownloadThatAddsNothingToMyAssets_StopsAtAFreePackageNeeded()
+    {
+        Published("acme.demo", "1.3.0", """ "dependencies": { "acme.math": "^1.0.0" } """);
+        Published("acme.math", "1.4.0");
+        _website.Listed = [Item("acme.demo", "Acme Demo", owned: true), Item("acme.math", "Acme Math", version: "1.4.0")];
+        StoreViewModel store = Window().Store;
+
+        bool? got = null;
+        store.Download("acme.demo", "1.3.0", downloaded => got = downloaded, acquires: false);
+        Until(store, () => got is not null);
+        Assert.False(got);
+        Assert.True(store.Refused);
+        Assert.Equal("acme.demo 1.3.0 was not got: acme.demo needs acme.math, which the account does not own: get it in the Package Manager first.", store.Note);
+        Assert.Empty(_website.Acquired);
+        Assert.Null(Registry.Find("acme.demo"));
+        Assert.Null(Registry.Find("acme.math"));
+
+        store.Download("acme.demo", "1.3.0", downloaded => got = downloaded);
+        Until(store, () => store.Getting is null);
+        Assert.True(got);
+        Assert.Equal(["acme.math"], _website.Acquired);
+    }
+
     [Fact]
     public void AFileNotAsTheWebsiteSaid_IsRefused_AndNothingIsInstalled()
     {

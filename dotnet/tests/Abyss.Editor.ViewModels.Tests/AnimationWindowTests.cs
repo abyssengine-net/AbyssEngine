@@ -1123,6 +1123,19 @@ public sealed class AnimationWindowTests : IDisposable
             "light"));
         Assert.Equal([1000f, 1900f, 2000f], Curve("PointLight.intensity").Keys.Select(key => key.Value));
         Assert.Equal((own, 8f), (Held(intensity), Held(range)));
+
+        // An AI agent's values are refused while the window shows its clip, and while it records, as they would be
+        // keyed from what the Inspector shows of the entity picked; what is not a value is done.
+        int steps = editor.History.Count;
+        var agents = new FieldChange(new FieldEdit(lamp, light, range.Offset, range.Kind, 8.0), new FieldEdit(lamp, light, range.Offset, range.Kind, 9.0), "range");
+        Assert.Equal(
+            "the Animation window shows its clip on the scene, which keys what is set into the clip: ask the developer to stop previewing it first",
+            editor.DoForAgent(agents, values: true));
+        Assert.True(window.SetRecording(true));
+        Assert.Equal("the Animation window records, keying what is set into its clip: ask the developer to stop recording first", editor.DoForAgent(agents, values: true));
+        Assert.Equal((steps, 8f), (editor.History.Count, Held(range)));
+        Assert.Null(editor.DoForAgent(new NameChange(lamp, "Point Light", "Lamp")));
+        Assert.Equal("Undo Agent: rename", editor.History.UndoName);
     }
 
     /// <summary>

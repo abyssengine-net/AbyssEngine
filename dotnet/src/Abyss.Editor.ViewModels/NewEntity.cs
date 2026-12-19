@@ -424,6 +424,16 @@ public sealed class NewEntity
     /// <summary>What the UI menu lists.</summary>
     public static IReadOnlyList<NewEntity> Interfaces { get; } = [UiDocument, UiPanel];
 
+    /// <summary>
+    /// The menus of what the editor makes, as the Entity menu and the Hierarchy's Create list them after Create
+    /// Empty: each menu's name and what it lists, in their order.
+    /// </summary>
+    public static IReadOnlyList<(string Menu, IReadOnlyList<NewEntity> Items)> Menus { get; } =
+    [
+        ("3D Object", Objects), ("2D Object", Sprites), ("Light", Lights), ("Audio", Audio),
+        ("Effects", Effects), ("UI", Interfaces), ("Camera", Cameras),
+    ];
+
     /// <summary>What it is called when nothing beside it is called that already.</summary>
     public string Name { get; }
 
@@ -478,12 +488,15 @@ public sealed class NewEntity
     /// <summary>What a scene file would say of it, called <paramref name="called"/>.</summary>
     /// <param name="called">What it is called.</param>
     /// <param name="atTop">Whether it has no parent, which is the only place it is turned.</param>
-    /// <param name="at">Where it is made at the top, in place of <see cref="Position"/>; null for there.</param>
+    /// <param name="at">
+    /// Where it is made: at the top in place of <see cref="Position"/>, under a parent where it is there, which is
+    /// otherwise at the parent; null for there.
+    /// </param>
     public SceneEntity Written(string called, bool atTop, Vector3? at = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(called);
 
-        List<SceneComponent> components = [new() { Name = "Transform", Fields = atTop ? [.. Turned(at ?? Position), .. Sized()] : Sized() }];
+        List<SceneComponent> components = [new() { Name = "Transform", Fields = atTop ? [.. Turned(at ?? Position), .. Sized()] : [.. Moved(at ?? Vector3.Zero), .. Sized()] }];
 
         if (Component is string component)
         {
@@ -527,7 +540,7 @@ public sealed class NewEntity
     /// </summary>
     /// <param name="called">What it is called.</param>
     /// <param name="atTop">Whether it has no parent, which is the only place it is turned.</param>
-    /// <param name="at">Where it is made at the top, in place of <see cref="Position"/>; null for there.</param>
+    /// <param name="at">Where it is made, as <see cref="Written"/> takes it; null for where that says.</param>
     public SceneDocument Document(string called, bool atTop, Vector3? at = null)
     {
         // A control of a UI document is its elements, laid out as it works, with no transform.
@@ -643,14 +656,7 @@ public sealed class NewEntity
     /// <summary>The fields of a transform that differ from where a load starts one: where it is, at <paramref name="position"/>, and how it is turned.</summary>
     private List<SceneField> Turned(Vector3 position)
     {
-        List<SceneField> fields = [];
-        if (position != Vector3.Zero)
-        {
-            fields.Add(new SceneField("translation.x", [position.X]));
-            fields.Add(new SceneField("translation.y", [position.Y]));
-            fields.Add(new SceneField("translation.z", [position.Z]));
-        }
-
+        List<SceneField> fields = Moved(position);
         if (Rotation != Quaternion.Identity)
         {
             fields.Add(new SceneField("rotation.x", [Rotation.X]));
@@ -661,6 +667,10 @@ public sealed class NewEntity
 
         return fields;
     }
+
+    /// <summary>Where it is, at <paramref name="position"/>, where that is not the origin a load starts it at.</summary>
+    private static List<SceneField> Moved(Vector3 position) =>
+        position == Vector3.Zero ? [] : [new SceneField("translation.x", [position.X]), new SceneField("translation.y", [position.Y]), new SceneField("translation.z", [position.Z])];
 
     /// <summary>How it is sized, where it is not as a load starts it: kept under a parent, as it is what it is made as.</summary>
     private List<SceneField> Sized() =>

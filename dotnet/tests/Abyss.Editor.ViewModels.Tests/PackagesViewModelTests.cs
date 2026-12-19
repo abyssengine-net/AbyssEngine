@@ -462,6 +462,103 @@ public sealed class PackagesViewModelTests : IDisposable
     }
 
     /// <summary>
+    /// A package is installed, changed to another version and removed by its id, as an AI agent asks, the window's
+    /// pick left as it was: what an install would add is planned with nothing written, what a removal would take is
+    /// looked over first, and a change is made only where nothing of it is the person's to look over - each that
+    /// would be refused, saying why, and the package left as it was.
+    /// </summary>
+    [Fact]
+    public void APackageIsInstalledChangedAndRemovedByItsId()
+    {
+        Registered("acme.math", "1.0.0");
+        Make("made/acme.math-1.1.0/package.json", """{ "abyssPackage": 1, "id": "acme.math", "version": "0.0.1" }""");
+        Make("made/acme.math-1.1.0/scripts/Code.cs", "namespace Acme.Math; // 1.1");
+        Registry.Export(Path.Combine(_root, "made", "acme.math-1.1.0"), "1.1.0");
+        Registered("acme.math", "2.0.0");
+        Registered("acme.user", "1.0.0", """ "dependencies": { "acme.math": "^1.0.0" } """);
+        PackagesViewModel window = Window(out ProjectViewModel project);
+        project.PutInTrash = path => Directory.Move(path, Path.Combine(_root, $"trash-{Guid.NewGuid():N}"));
+        window.Picked = "acme.demo";
+        int changed = 0;
+        window.Changed += () => changed++;
+
+        Assert.Equal(["acme.math", "acme.user"], window.PlanInstall("acme.user", "1.0.0").Select(each => each.Manifest.Id));
+        Assert.Equal(["acme.demo"], project.Packages.Select(package => package.Manifest.Id));
+        Assert.True(window.Registered("acme.math", "1.1.0"));
+        Assert.False(window.Registered("acme.math", "1.5.0"));
+        Assert.False(window.Registered("acme.none", "1.0.0"));
+
+        // What it needs at the newest version that takes.
+        Assert.True(window.Install("acme.user", "1.0.0"));
+        Assert.Equal(("Installed acme.user 1.0.0, with acme.math", false, "acme.demo", 1), (window.Note, window.Refused, window.Picked, changed));
+        Assert.Equal("1.1.0", Assert.Single(project.Packages, package => package.Manifest.Id == "acme.math").Manifest.Version);
+
+        // Within what acme.demo and acme.user need, nothing of the person's taken: changed at once.
+        Assert.True(window.Update("acme.math", "1.0.0"));
+        Assert.Equal(("Went back with acme.math 1.1.0 to 1.0.0: 2 files taken", false, "acme.demo", 2), (window.Note, window.Refused, window.Picked, changed));
+
+        // Outside it, and over a file of the person's, each is theirs to look over in the window.
+        Assert.False(window.Update("acme.math", "2.0.0"));
+        Assert.True(window.Refused);
+        Assert.Equal(
+            "acme.math was not changed to 2.0.0, and is as it was: acme.demo needs acme.math ^1.0.0, which 2.0.0 is not; update it in the Package Manager to look it over",
+            window.Note);
+        string code = Path.Combine(Game, "packages", "acme.math", "scripts", "Code.cs");
+        File.WriteAllText(code, "namespace Acme.Math; // mine");
+        Assert.False(window.Update("acme.math", "1.1.0"));
+        Assert.Equal(
+            "acme.math was not changed to 1.1.0, and is as it was: it would take 1 file changed here too, such as scripts/Code.cs; update it in the Package Manager to look it over",
+            window.Note);
+        Assert.False(window.Update("acme.math", "9.9.9"));
+        Assert.Equal("acme.math cannot be changed to 9.9.9: the registry has no acme.math 9.9.9", window.Note);
+        Assert.Equal(("1.0.0", "namespace Acme.Math; // mine", 2), (Assert.Single(project.Packages, package => package.Manifest.Id == "acme.math").Manifest.Version, File.ReadAllText(code), changed));
+        Assert.Null(window.UpdatePlan);
+
+        // What uses it, and what the registry could not give back, said before it goes.
+        Make("game/scripts/Player.cs", "using Acme.Math;");
+        (PackageUsers users, string? loses) = Assert.NotNull(window.LookOverRemoval("acme.math"));
+        Assert.Equal(["scripts/Player.cs"], users.Scripts);
+        Assert.Equal("It has been changed here since it was installed, and the registry's 1.0.0 has none of the changes", loses);
+        Assert.Equal("The registry has no acme.demo 1.2.0, so nothing can install it again: Export it first to keep it", window.LookOverRemoval("acme.demo")?.Loses);
+        Assert.Null(window.LookOverRemoval("acme.none"));
+        Assert.Null(window.RemoveUsers);
+
+        Assert.True(window.Remove("acme.math"));
+        Assert.Equal(($"Removed acme.math 1.0.0, into the {project.TrashName}", "acme.demo", 3), (window.Note, window.Picked, changed));
+        Assert.Equal(["acme.demo", "acme.user"], project.Packages.Select(package => package.Manifest.Id));
+        Assert.False(window.Remove("acme.math"));
+    }
+
+    /// <summary>
+    /// Who the editor trusts that signed a version the registry has is said by the trusted key's name, and the
+    /// engine's own package at the version the editor carries as the editor's; one nobody trusted signed, or that
+    /// the registry has not, is nobody's.
+    /// </summary>
+    [Fact]
+    public void WhoSignedAVersionIsSaidOnlyWhereTheEditorTrustsIt()
+    {
+        Make("editor/packages/abyss.rocks/package.json", """{ "abyssPackage": 1, "id": "abyss.rocks", "version": "1.1.0" }""");
+        Make("editor/packages/abyss.rocks/scripts/Rock.cs", "namespace Abyss.Rocks;");
+        Assert.Empty(EnginePackages.Offer(Path.Combine(_root, "editor", "packages"), Registry).Refused);
+        Registered("abyss.rocks", "1.0.0");
+        Registered("acme.rocks", "1.0.0");
+        Registered("acme.rocks", "1.1.0");
+        TestSigning.Sign(Registry.ArchiveOf("acme.rocks", "1.1.0"));
+        PackagesViewModel window = Window(out _);
+        window.EnginePackagesFolder = Path.Combine(_root, "editor", "packages");
+
+        Assert.Equal("abyss.test", window.TrustedSigner("acme.rocks", "1.1.0"));
+        Assert.Null(window.TrustedSigner("acme.rocks", "1.0.0"));
+        Assert.Equal("the editor", window.TrustedSigner("abyss.rocks", "1.1.0"));
+        Assert.Null(window.TrustedSigner("abyss.rocks", "1.0.0"));
+        Assert.Null(window.TrustedSigner("acme.rocks", "9.0.0"));
+
+        using var other = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        TestSigning.Sign(Registry.ArchiveOf("acme.rocks", "1.1.0"), other);
+        Assert.Null(window.TrustedSigner("acme.rocks", "1.1.0"));
+    }
+
+    /// <summary>
     /// A new package is made in the game's packages, its manifest at 0.1.0 with its description and store category, a
     /// README.md and its folders empty, and picked; an id that is none, one the game has, a description the store
     /// would refuse and a category not a package's are refused. Export says what the store would refuse of a package.

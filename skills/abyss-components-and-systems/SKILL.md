@@ -16,7 +16,7 @@ A game's state is entities carrying components (plain structs). Behavior is syst
 - Check your work with `dotnet build` in the game's folder: the ABYSS diagnostics appear there. It works once an editor has run on the computer.
 - The editor rebuilds and reloads the scripts when its window regains focus after a save, or on **File ▸ Refresh** (Ctrl+R). The scene stays as it was and components keep their values by field name. To rename a field without losing saved values, add `[FormerlySerializedAs("OldName")]`.
 - Every Play loads the C# afresh: statics are back at their initializers and plugin fields start empty. Never carry state between Plays in statics.
-- With the editor open on the game, its MCP server `abyss` (named in `.mcp.json`) shows what the code did: `editor_state` says whether the scripts built, with their errors; `logs` gives what the game and the editor logged; `hierarchy` and `inspect` give the scene's entities and their values, the playing world's during Play; `screenshot` gives the Game view. Check a change with them once the editor has reloaded the scripts. They only read.
+- With the editor open on the game, its MCP server `abyss` (named in `.mcp.json`) shows what the code did: `editor_state` says whether the scripts are being built, and whether they built, with their errors; `logs` gives what the game and the editor logged; `hierarchy` and `inspect` give the scene's entities and their values, the playing world's during Play; `screenshot` gives the Game view. Check a change with them once the editor has reloaded the scripts. Its tools that change the scene, such as `add_component` and `set_field`, are in the abyss-editing-scenes skill.
 
 ## Components
 

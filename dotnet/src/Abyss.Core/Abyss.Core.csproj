@@ -15,6 +15,8 @@
     <InternalsVisibleTo Include="Abyss.Core.Tests" />
     <!-- The editor's and a build's own work, which shares what Core knows of packages and packs. -->
     <InternalsVisibleTo Include="Abyss.Tooling" />
+    <!-- The editor, which gives an entity what a scene file would as changes it can undo. -->
+    <InternalsVisibleTo Include="Abyss.Editor.ViewModels" />
   </ItemGroup>
 
   <ItemGroup>

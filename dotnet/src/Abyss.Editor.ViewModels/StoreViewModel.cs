@@ -310,7 +310,7 @@ public sealed class StoreViewModel
         }
 
         bool acquire = Account.Token is not null && !item.ByEngine && !item.Owned;
-        Run(item.Id, item.Name, version, acquire, got =>
+        Run(item.Id, item.Name, version, acquire, acquiresNeeded: true, got =>
         {
             if (!got)
             {
@@ -348,7 +348,14 @@ public sealed class StoreViewModel
     /// registry, in the background, to update the game's copy to from there; <paramref name="then"/> is told whether
     /// it was, on the interface thread.
     /// </summary>
-    public void Download(string id, string version, Action<bool> then)
+    /// <param name="id">The package.</param>
+    /// <param name="version">Its version.</param>
+    /// <param name="then">Told whether it was downloaded.</param>
+    /// <param name="acquires">
+    /// Whether a free package it needs that the account does not own yet is added to its My Assets; else the
+    /// download stops there, saying so.
+    /// </param>
+    public void Download(string id, string version, Action<bool> then, bool acquires = true)
     {
         ArgumentNullException.ThrowIfNull(then);
         if (Getting is not null)
@@ -356,7 +363,7 @@ public sealed class StoreViewModel
             return;
         }
 
-        Run(id, _online.TryGetValue(id, out StoreItem? known) ? known.Name : id, version, acquire: false, got =>
+        Run(id, _online.TryGetValue(id, out StoreItem? known) ? known.Name : id, version, acquire: false, acquiresNeeded: acquires, got =>
         {
             Note = got ? null : Note;
             then(got);
@@ -374,25 +381,36 @@ public sealed class StoreViewModel
     /// Asks the website, in the background, of each of the game's packages: the versions it lists, for Updates.
     /// Signed out, it says of the engine's and the other Public ones; a package it has not is left out.
     /// </summary>
-    public void Watch(IEnumerable<string> ids)
+    /// <returns>Done once the website has answered of each, and what it said is taken in at <see cref="Pump"/>.</returns>
+    public Task Watch(IEnumerable<string> ids)
     {
         AbyssSite site = Account.Site;
         string? token = Account.Token;
+        List<Task> answered = [];
         foreach (string id in ids.Distinct(StringComparer.Ordinal))
         {
+            var taken = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            answered.Add(taken.Task);
             _ = Task.Run(async () =>
             {
                 try
                 {
                     StoreItem read = await site.PackageAsync(id, token, CancellationToken.None).ConfigureAwait(false);
-                    _landed.Enqueue(() => _online[id] = read);
+                    _landed.Enqueue(() =>
+                    {
+                        _online[id] = read;
+                        taken.TrySetResult();
+                    });
                 }
                 catch (SiteException unread)
                 {
                     Log.Write(LogSeverity.Info, Source, $"{site.Address.Host} said nothing of {id}'s versions: {unread.Message}");
+                    taken.TrySetResult();
                 }
             });
         }
+
+        return Task.WhenAll(answered);
     }
 
     /// <summary>How large a package's icon is read, in pixels a side: as large as the window draws one.</summary>
@@ -453,7 +471,8 @@ public sealed class StoreViewModel
     public string? AssetsProblem { get; private set; }
 
     /// <summary>Reads, in the background, every package the account owns, for My Assets; nothing signed out.</summary>
-    public void ReadAssets()
+    /// <returns>Done once what the website said is taken in at <see cref="Pump"/>, or was not to be asked.</returns>
+    public Task ReadAssets()
     {
         long asked = ++_assetsAsked;
         if (Account.Token is not { } token)
@@ -461,12 +480,13 @@ public sealed class StoreViewModel
             _assets.Clear();
             AssetsLoading = false;
             AssetsProblem = null;
-            return;
+            return Task.CompletedTask;
         }
 
         AbyssSite site = Account.Site;
         AssetsLoading = true;
         AssetsProblem = null;
+        var taken = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _ = Task.Run(async () =>
         {
             try
@@ -487,6 +507,8 @@ public sealed class StoreViewModel
                         _assets.AddRange(owned);
                         AssetsLoading = false;
                     }
+
+                    taken.TrySetResult();
                 });
             }
             catch (SiteException unread)
@@ -498,17 +520,22 @@ public sealed class StoreViewModel
                         AssetsLoading = false;
                         AssetsProblem = unread.Message;
                     }
+
+                    taken.TrySetResult();
                 });
             }
         });
+
+        return taken.Task;
     }
 
     /// <summary>
     /// A package got in the background: added to My Assets first where <paramref name="acquire"/> says, downloaded
-    /// with what it needs, and put into the registry on the interface thread; said in <see cref="Note"/>, and
+    /// with what it needs - each free one the account does not own added too where
+    /// <paramref name="acquiresNeeded"/> says, else refused - and put into the registry on the interface thread; said in <see cref="Note"/>, and
     /// <paramref name="after"/> told whether it was.
     /// </summary>
-    private void Run(string id, string name, string version, bool acquire, Action<bool> after)
+    private void Run(string id, string name, string version, bool acquire, bool acquiresNeeded, Action<bool> after)
     {
         Getting = id;
         Note = $"Getting {name} {version}…";
@@ -526,7 +553,7 @@ public sealed class StoreViewModel
                     await site.AcquireAsync(id, token, CancellationToken.None).ConfigureAwait(false);
                 }
 
-                IReadOnlyList<Fetched> fetched = await FetchAsync(site, token, id, version, registered, signers).ConfigureAwait(false);
+                IReadOnlyList<Fetched> fetched = await FetchAsync(site, token, id, version, registered, signers, acquiresNeeded).ConfigureAwait(false);
                 _landed.Enqueue(() =>
                 {
                     bool added = AddAll(name, version, fetched);
@@ -642,7 +669,7 @@ public sealed class StoreViewModel
     /// the website resolves each to a version and signs its file's link; a free one the account does not own yet,
     /// needed, is added to its My Assets.
     /// </summary>
-    private async Task<IReadOnlyList<Fetched>> FetchAsync(AbyssSite site, string? token, string id, string version, Dictionary<string, IReadOnlyList<RegisteredVersion>> registered, IReadOnlyList<PackageSigner> signers)
+    private async Task<IReadOnlyList<Fetched>> FetchAsync(AbyssSite site, string? token, string id, string version, Dictionary<string, IReadOnlyList<RegisteredVersion>> registered, IReadOnlyList<PackageSigner> signers, bool acquires)
     {
         Directory.CreateDirectory(Downloads);
         var fetched = new List<Fetched>();
@@ -666,6 +693,11 @@ public sealed class StoreViewModel
             ResolvedDownload resolved = await site.ResolveAsync(next.Id, next.Version, next.Range, token, CancellationToken.None).ConfigureAwait(false);
             if (resolved.Refusal == "NotOwned" && token is not null && next.Id != id)
             {
+                if (!acquires)
+                {
+                    throw new StoreRefusedException($"{id} needs {next.Id}, which the account does not own: get it in the Package Manager first.");
+                }
+
                 StoreItem needed = await site.PackageAsync(next.Id, token, CancellationToken.None).ConfigureAwait(false);
                 if (needed.Price is { } price)
                 {

@@ -96,12 +96,13 @@ internal static partial class Program
     /// A model's prefab is never written, which is said.
     /// </summary>
     /// <remarks>Never when it could not be written: what was to come after a save is what the save was for.</remarks>
-    private static void SaveDocument(Host host, Documents documents, Notice notice, DocumentStage open, Action? then = null) =>
+    private static void SaveDocument(Host host, Documents documents, Notice notice, DocumentStage open, Action? then = null, Action<string>? failed = null) =>
         host.Post(_ =>
         {
             if (open.ReadOnly)
             {
                 notice.Say($"{open.Name} is a model, whose prefab its import makes, so nothing here is written: change it in its import settings, or make a prefab of an instance of it");
+                failed?.Invoke($"{open.Name} is a model's prefab, which its import makes, so nothing of it is written");
                 return;
             }
 
@@ -114,6 +115,7 @@ internal static partial class Program
             catch (Exception error)
             {
                 Failed(notice, $"'{open.Name}' could not be saved: {error.Message}");
+                failed?.Invoke($"{open.Name} could not be saved: {error.Message}");
                 return;
             }
 
@@ -132,8 +134,9 @@ internal static partial class Program
         SceneBackups? backups,
         string path,
         Action<string> opened,
-        Action emptied) =>
-        host.Post(_ => OpenBackedUp(host, editor, scene, notice, backups, path, opened, emptied));
+        Action emptied,
+        Action<string>? failed = null) =>
+        host.Post(_ => OpenBackedUp(host, editor, scene, notice, backups, path, opened, emptied, failed));
 
     /// <summary>The name of the backup of the scene in <paramref name="file"/>, null for one no file holds; see <see cref="SceneBackups.KeyOf"/>.</summary>
     internal static string BackupKey(EditorViewModel editor, string? file) => SceneBackups.KeyOf(
@@ -154,6 +157,7 @@ internal static partial class Program
     /// <param name="path">The scene's file, whole.</param>
     /// <param name="opened">Called with <paramref name="path"/> once it is open.</param>
     /// <param name="emptied">Called where it could not be built once the open scene had gone.</param>
+    /// <param name="failed">Told why, where it was not opened.</param>
     internal static void OpenBackedUp(
         IEngineGateway post,
         EditorViewModel editor,
@@ -162,11 +166,12 @@ internal static partial class Program
         SceneBackups? backups,
         string path,
         Action<string> opened,
-        Action emptied)
+        Action emptied,
+        Action<string>? failed = null)
     {
         if (backups is null)
         {
-            OpenRead(editor, scene, notice, path, opened, emptied);
+            OpenRead(editor, scene, notice, path, opened, emptied, failed);
             return;
         }
 
@@ -179,10 +184,10 @@ internal static partial class Program
                 () => post.Post(_ =>
                 {
                     backups.Discard(backup);
-                    OpenRead(editor, scene, notice, path, opened, emptied);
+                    OpenRead(editor, scene, notice, path, opened, emptied, failed);
                 })))
         {
-            OpenRead(editor, scene, notice, path, opened, emptied);
+            OpenRead(editor, scene, notice, path, opened, emptied, failed);
         }
     }
 
@@ -275,7 +280,8 @@ internal static partial class Program
         Notice notice,
         string path,
         Action<string> opened,
-        Action emptied)
+        Action emptied,
+        Action<string>? failed = null)
     {
         SceneDocument document;
         try
@@ -285,10 +291,11 @@ internal static partial class Program
         catch (Exception error)
         {
             Failed(notice, $"'{Path.GetFileName(path)}' could not be opened: {error.Message}");
+            failed?.Invoke($"{Path.GetFileName(path)} could not be opened: {error.Message}");
             return;
         }
 
-        OpenSceneDocument(editor, scene, notice, document, path, opened, emptied);
+        OpenSceneDocument(editor, scene, notice, document, path, opened, emptied, failed);
     }
 
     /// <summary>
@@ -304,7 +311,8 @@ internal static partial class Program
         SceneDocument document,
         string path,
         Action<string> opened,
-        Action emptied)
+        Action emptied,
+        Action<string>? failed = null)
     {
         editor.History.Clear();
 
@@ -318,6 +326,7 @@ internal static partial class Program
         {
             emptied();
             Failed(notice, $"'{Path.GetFileName(path)}' could not be opened, so an empty scene is open: {error.Message}");
+            failed?.Invoke($"{Path.GetFileName(path)} could not be opened, so an empty scene is open: {error.Message}");
         }
     }
 
@@ -374,7 +383,8 @@ internal static partial class Program
         Scene scene,
         Notice notice,
         string path,
-        Action? then = null) =>
+        Action? then = null,
+        Action<string>? failed = null) =>
         host.Post(_ =>
         {
             try
@@ -389,6 +399,7 @@ internal static partial class Program
             catch (Exception error)
             {
                 Failed(notice, $"'{Path.GetFileName(path)}' could not be saved: {error.Message}");
+                failed?.Invoke($"{Path.GetFileName(path)} could not be saved: {error.Message}");
                 return;
             }
 
@@ -422,6 +433,13 @@ internal static partial class Program
     /// <summary>The folder a dialog should start in, or null to let the platform decide.</summary>
     private static string? Beside(string? path) =>
         path is { Length: > 0 } ? Path.GetDirectoryName(path) : Host.AssetRoot;
+
+    /// <summary>Whether two paths name one file, as the system compares names: regardless of case on Windows and macOS.</summary>
+    private static bool SameFile(string path, string? other) =>
+        other is not null && string.Equals(
+            Path.GetFullPath(path),
+            Path.GetFullPath(other),
+            OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     /// <summary>
     /// Where the open scene's file is after the Project panel changed the project's files: where

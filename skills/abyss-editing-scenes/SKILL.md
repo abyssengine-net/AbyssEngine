@@ -1,6 +1,6 @@
 ---
 name: abyss-editing-scenes
-description: "Read and edit AbyssEngine scene and prefab files by hand, the JSON in a game's assets/**/*.scene and *.prefab, which starts with an abyssScene version. Use when asked to add, change, move or delete entities or components in a scene file, set component fields, fix asset or prefab references, place a prefab instance, write prefab overrides, removed components or variants, resolve a merge conflict in a .scene or .prefab, or explain what such a file holds. Covers the format (assets list, entities, parent positions, transform, components by name, enums, entity and asset references, ids, version 14), the .abyss sidecar that holds a file's identity, when the editor is the better tool, keeping the editor from writing over a hand edit, and validating the result. Keywords: AbyssEngine, Abyss Engine, .scene, .prefab, scene file, prefab file, JSON, entity, component, prefab instance, override, variant, nested prefab, sidecar, guid, edit by hand, Bevy, C#."
+description: "Read and edit AbyssEngine scene and prefab files by hand, the JSON in a game's assets/**/*.scene and *.prefab, which starts with an abyssScene version. Use when asked to add, change, move or delete entities or components in a scene file, set component fields, fix asset or prefab references, place a prefab instance, write prefab overrides, removed components or variants, resolve a merge conflict in a .scene or .prefab, or explain what such a file holds. Covers the format (assets list, entities, parent positions, transform, components by name, enums, entity and asset references, ids, version 14), the .abyss sidecar that holds a file's identity, changing the open scene through the editor's MCP tools instead, keeping the editor from writing over a hand edit, and validating the result. Keywords: AbyssEngine, Abyss Engine, .scene, .prefab, scene file, prefab file, JSON, entity, component, prefab instance, override, variant, nested prefab, sidecar, guid, edit by hand, Bevy, C#."
 license: MIT OR Apache-2.0
 ---
 
@@ -8,9 +8,19 @@ license: MIT OR Apache-2.0
 
 A `.scene` and a `.prefab` are the same JSON document: a version, the assets its entities use, and the entities. The editor writes them; the engine reads them strictly, refusing a malformed file outright and noting, without failing, what it cannot honor. The format in full, with every key, value form and message, is in [references/scene-format.md](references/scene-format.md). Read it before writing more than a field value.
 
-## By hand, or in the editor
+## Through the editor, by hand, or by the user
 
-Edit the file when the change is mechanical and exact: one field across many entities or files, entities placed from numbers or data, a path fixed after a file moved outside the editor, a merge conflict, a review of a diff, or a project with no editor running.
+While the editor has the game open and its MCP server `abyss` (named in `.mcp.json`) is connected, change the open scene, or the prefab open on its own, through the server's tools rather than its file:
+
+- `editor_state` says what is open by its `kind`: a `scene`, or a `prefab`, `ui document` or `model` open on its own in its place. The tools only read the last two.
+- `hierarchy` and `inspect` give each entity's id and its components' values, written as the file writes them; `components` lists what `add_component` can add.
+- `set_field`, `add_component` and `remove_component` change components. Fields are given as the file writes them: `{"intensity": 2000}`, an enum or a color copied from `inspect`, a file by its path under `assets/`, another entity by its id from `hierarchy`.
+- `create_entity` makes what the **Entity** menu makes, by its path such as `3D Object/Cube`, or an instance of a prefab or a model; `delete_entities`, `rename_entity` and `move_entity` do what the Hierarchy does.
+- `save_scene` writes the file; `open_scene` opens another scene once the open one has no unsaved changes.
+
+Each change is one step of the editor's undo, the editor never writes over it, and ids, asset keys and sidecars are the editor's to keep. A refusal says why: answer it, or tell the user what the editor needs from them. Changes made while the game plays are undone at Stop.
+
+Edit the file when the editor is not open on the game, and when the change is mechanical and exact across files the editor doesn't have open: one field across many entities or files, entities placed from numbers or data, a path fixed after a file moved outside the editor, a merge conflict, or a review of a diff.
 
 Leave these to the editor, or ask the user to do them there:
 

@@ -599,13 +599,11 @@ internal sealed partial class Panels
             return;
         }
 
-        MadeItems("3D Object", NewEntity.Objects, make, enabled);
-        MadeItems("2D Object", NewEntity.Sprites, make, enabled);
-        MadeItems("Light", NewEntity.Lights, make, enabled);
-        MadeItems("Audio", NewEntity.Audio, make, enabled);
-        MadeItems("Effects", NewEntity.Effects, make, enabled);
-        MadeItems("UI", NewEntity.Interfaces, make, enabled);
-        MadeItems("Camera", NewEntity.Cameras, make, enabled);
+        foreach ((string menu, IReadOnlyList<NewEntity> items) in NewEntity.Menus)
+        {
+            MadeItems(menu, items, make, enabled);
+        }
+
         PluginMadeItems(make, enabled);
     }
 

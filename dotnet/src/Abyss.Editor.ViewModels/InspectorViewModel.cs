@@ -1133,14 +1133,84 @@ public sealed class InspectorViewModel : IComponentHost
 
     private Removal RemovalHere(IReadOnlyList<ComponentViewModel> components)
     {
-        var taking = new HashSet<string>(components.Select(component => component.Name), StringComparer.Ordinal);
+        (string? refused, List<ComponentViewModel> along) = Removing(
+            components,
+            _components,
+            static component => component.Name,
+            static component => component.Computed,
+            static component => component.RequiredBy);
+        return refused is null ? new Removal(true, string.Empty, components, along) : new Removal(false, refused, [], []);
+    }
+
+    /// <summary>
+    /// The change that takes the component <paramref name="component"/> off <paramref name="entity"/> as Remove
+    /// Component does, with what Bevy worked out for it alone, for one who names the entity by id - an AI agent
+    /// - rather than inspecting it: what it carries read from the world, not from what the panel shows. Engine
+    /// thread; nothing is asked of the world until the change is done.
+    /// </summary>
+    /// <param name="world">The world the entity is in, inside its frame.</param>
+    /// <param name="entity">The entity.</param>
+    /// <param name="component">The component, by the engine's name.</param>
+    /// <exception cref="InvalidOperationException">It does not carry the component, or something else on it depends on it, saying so.</exception>
+    public RemoveComponentChange Removing(World world, ulong entity, string component)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentException.ThrowIfNullOrEmpty(component);
+
+        ComponentId[] ids = world.ComponentsOf(entity);
+        Dictionary<ComponentId, ComponentId[]> requires = ids.ToDictionary(id => id, world.Requires);
+        List<CarriedComponent> carried = [.. ids.Select(id => new CarriedComponent(
+            id,
+            world.NameOf(id),
+            (world.TraitsOf(id) & ComponentTraits.Computed) != 0,
+            [.. ids.Where(other => requires[other].Contains(id)).Select(world.NameOf)]))];
+        if (carried.Find(each => each.Name == component) is not { } taken || IsEntityPart(component))
+        {
+            throw new InvalidOperationException($"it has no {component} to remove");
+        }
+
+        (string? refused, List<CarriedComponent> along) = Removing(
+            [taken],
+            carried,
+            static each => each.Name,
+            static each => each.Computed,
+            static each => each.RequiredBy);
+        if (refused is not null)
+        {
+            throw new InvalidOperationException($"{component} cannot be removed: {refused.TrimEnd('.')}");
+        }
+
+        return new RemoveComponentChange(
+            entity,
+            [taken.Id],
+            [.. along.Select(each => each.Id)],
+            HeaderOf(component),
+            (ulong)Interlocked.Increment(ref _kept));
+    }
+
+    /// <summary>A component an entity carries, as <see cref="Removing(World, ulong, string)"/> reads it from the world.</summary>
+    private sealed record CarriedComponent(ComponentId Id, string Name, bool Computed, IReadOnlyList<string> RequiredBy);
+
+    /// <summary>
+    /// What taking <paramref name="taking"/> off an entity carrying <paramref name="carried"/> takes with it: refused,
+    /// saying why, where something else on it that is not worked out depends on one of them; else what came along,
+    /// to a fixed point - something worked out that only what is going requires goes too.
+    /// </summary>
+    private static (string? Refused, List<T> Along) Removing<T>(
+        IReadOnlyList<T> taking,
+        IReadOnlyList<T> carried,
+        Func<T, string> name,
+        Func<T, bool> computed,
+        Func<T, IReadOnlyList<string>> requiredBy)
+    {
+        var going = new HashSet<string>(taking.Select(name), StringComparer.Ordinal);
         var dependents = new SortedSet<string>(StringComparer.Ordinal);
 
-        foreach (ComponentViewModel component in components)
+        foreach (T component in taking)
         {
-            foreach (string requirer in component.RequiredBy)
+            foreach (string requirer in requiredBy(component))
             {
-                if (!taking.Contains(requirer) && Named(requirer) is { Computed: false })
+                if (!going.Contains(requirer) && carried.FirstOrDefault(each => name(each) == requirer) is { } found && !computed(found))
                 {
                     dependents.Add(requirer);
                 }
@@ -1153,32 +1223,32 @@ public sealed class InspectorViewModel : IComponentHost
                 ? dependents.First()
                 : $"{string.Join(", ", dependents.Take(dependents.Count - 1))} and {dependents.Last()}";
             string verb = dependents.Count == 1 ? "depends" : "depend";
-            return new Removal(false, $"{names} {verb} on it.", [], []);
+            return ($"{names} {verb} on it.", []);
         }
 
-        // What came along, to a fixed point: something required only by what is going goes too.
-        var along = new List<ComponentViewModel>();
+        var along = new List<T>();
         bool grew = true;
 
         while (grew)
         {
             grew = false;
 
-            foreach (ComponentViewModel component in _components)
+            foreach (T component in carried)
             {
-                if (!component.Computed || taking.Contains(component.Name) || IsEntityPart(component.Name) ||
-                    component.RequiredBy.Count == 0 || !component.RequiredBy.All(taking.Contains))
+                IReadOnlyList<string> requirers = requiredBy(component);
+                if (!computed(component) || going.Contains(name(component)) || IsEntityPart(name(component)) ||
+                    requirers.Count == 0 || !requirers.All(going.Contains))
                 {
                     continue;
                 }
 
-                taking.Add(component.Name);
+                going.Add(name(component));
                 along.Add(component);
                 grew = true;
             }
         }
 
-        return new Removal(true, string.Empty, components, along);
+        return (null, along);
     }
 
     /// <summary>

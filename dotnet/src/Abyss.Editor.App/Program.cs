@@ -1093,6 +1093,95 @@ internal static partial class Program
         // holds, which Save asks where to write.
         editor.Questions.MakeScene = template => NewScene(host, editor, scene, notice, template, () => sceneFile = null);
 
+        // A save asked for by an AI agent, as File > Save does one: what is open on its own to its file, the
+        // scene to its own or to the file the agent names, never asking where, as nobody is there to answer.
+        editor.SceneFiles.SaveRequested += request =>
+        {
+            if (Files.Busy)
+            {
+                request.Refuse("the developer has one of the editor's file windows open: once it is closed, try again");
+            }
+            else if (editor.Stage is { } open)
+            {
+                if (request.Path is not null)
+                {
+                    request.Refuse($"{open.Name} is open on its own, and is saved to its own file: save without a path");
+                }
+                else
+                {
+                    SaveDocument(host, documents, notice, open, () => request.Done($"saved {open.Name}"), request.Refuse);
+                }
+            }
+            else if (play.IsPlaying)
+            {
+                request.Refuse("the game is playing: what is open is the game's, and Stop puts the scene back; stop it first");
+            }
+            else if ((request.Path ?? sceneFile) is not { Length: > 0 } path)
+            {
+                request.Refuse("the scene has never been saved: give the path to save it to, such as assets/scenes/level.scene");
+            }
+            else if (request.Path is not null && File.Exists(path) && !SameFile(path, sceneFile))
+            {
+                request.Refuse($"{Path.GetFileName(path)} is another scene's file, which a save would write over: give a new path, or open that scene");
+            }
+            else
+            {
+                SaveScene(host, editor, scene, notice, path, () =>
+                {
+                    sceneFile = path;
+                    request.Done($"saved {Path.GetFileName(path)}");
+                }, request.Refuse);
+            }
+        };
+
+        // A scene opened for an AI agent as File > Open opens one, and never over changes not saved: the agent is
+        // told to save them first, rather than the developer asked out of nowhere whether to keep them.
+        editor.SceneFiles.OpenRequested += request =>
+        {
+            string path = request.Path!;
+            if (Files.Busy)
+            {
+                request.Refuse("the developer has one of the editor's file windows open: once it is closed, try again");
+            }
+            else if (play.IsPlaying)
+            {
+                request.Refuse("the game is playing: what is open is the game's, and Stop puts the scene back; stop it first");
+            }
+            else if (editor.Stage is { } open && editor.History.Unsaved)
+            {
+                request.Refuse($"{open.Name}, open on its own, has changes not saved: save them first");
+            }
+            else
+            {
+                LeaveDocument(Opening(path), () =>
+                {
+                    if (editor.History.Unsaved)
+                    {
+                        request.Refuse($"{editor.OpenSceneName} has changes not saved: save them first");
+                        return;
+                    }
+
+                    OpenFile(host, editor, scene, notice, backups, path, chosen =>
+                    {
+                        Opened(chosen);
+                        request.Done($"opened {Path.GetFileName(chosen)}");
+                    }, Untitled, request.Refuse);
+
+                    // Posted after the opening, so it runs once that has: a backup of the file newer than it is
+                    // asked about first, and the scene opens only if the developer says so.
+                    host.Post(_ =>
+                    {
+                        if (!request.Answered)
+                        {
+                            request.Refuse(editor.Asking is { } asked
+                                ? $"the editor asks the developer first, and opens it only if they say so: {asked}"
+                                : $"{Path.GetFileName(path)} was not opened");
+                        }
+                    });
+                });
+            }
+        };
+
         if (launch.Scene is { Length: > 0 } starting)
         {
             splash?.Say($"Opening {Path.GetFileName(starting)}…");
@@ -1823,6 +1912,10 @@ internal static partial class Program
                 buildAgain = false;
                 Refresh(scripts);
             }
+
+            // Building, or about to be: a package changed a moment ago may yet bring C# the platform has not said.
+            editor.ScriptsBuilding = scripts.Building
+                || (packagesChanged is { } since && System.Diagnostics.Stopwatch.GetElapsedTime(since) < PackagesSettle);
 
             // The game's C#, then the end of the frame. Its Rust runs on Bevy's frames around this.
             long gameStarted = System.Diagnostics.Stopwatch.GetTimestamp();

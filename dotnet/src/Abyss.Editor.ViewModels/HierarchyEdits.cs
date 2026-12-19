@@ -531,8 +531,20 @@ public sealed class HierarchyEdits
         }
 
         Unpick(rows);
-        Changed?.Invoke(ManyChange.Of([.. rows.Select(each => new DeleteChange(each.Id, each.Label, ++_kept, new DeletedEntity()))], "delete"));
+        Changed?.Invoke(Deleting([.. rows.Select(each => (each.Id, each.Label))]));
         return true;
+    }
+
+    /// <summary>
+    /// The change that deletes <paramref name="entities"/>, each by its id and what a menu calls it, as one step
+    /// that undo puts back: what Delete does to rows, for one who names entities by id - an AI agent - and
+    /// checks them by its own rules. Nothing is asked of the world until the change is done.
+    /// </summary>
+    public Change Deleting(IReadOnlyList<(ulong Entity, string Title)> entities)
+    {
+        ArgumentNullException.ThrowIfNull(entities);
+        ArgumentOutOfRangeException.ThrowIfZero(entities.Count);
+        return ManyChange.Of([.. entities.Select(each => new DeleteChange(each.Entity, each.Title, ++_kept, new DeletedEntity()))], "delete");
     }
 
     /// <summary>

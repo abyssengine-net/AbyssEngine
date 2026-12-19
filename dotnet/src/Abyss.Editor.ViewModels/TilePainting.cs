@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Abyss.Core;
+using Abyss.Native;
 
 namespace Abyss.Editor.ViewModels;
 
@@ -190,8 +191,24 @@ public sealed class WorldTileSurface(World world) : ITileSurface
     /// <inheritdoc/>
     public TileTarget? Target(ulong entity)
     {
-        if (world.ComponentByName(Component) is not { } id || world.LayoutOf(id) is not { } layout
-            || !Array.Exists(world.ComponentsOf(entity), carried => carried == id))
+        if (world.ComponentByName(Component) is not { } id || world.LayoutOf(id) is not { } layout)
+        {
+            return null;
+        }
+
+        // The entity picked is still picked for a frame once it has gone: once another scene is opened, or
+        // Stop takes away what was made while the game played.
+        ComponentId[] carried;
+        try
+        {
+            carried = world.ComponentsOf(entity);
+        }
+        catch (AbyssException gone) when (gone.Status == AbyssStatus.EntityNotFound)
+        {
+            return null;
+        }
+
+        if (!Array.Exists(carried, each => each == id))
         {
             return null;
         }

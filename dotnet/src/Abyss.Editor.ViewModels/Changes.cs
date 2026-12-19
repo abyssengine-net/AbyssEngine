@@ -451,8 +451,9 @@ public sealed class MovedFrom
 /// <param name="To">Its parent (zero for none) and the sibling it goes before (zero for last).</param>
 /// <param name="Made">The entity it made, learned when it is done; see <see cref="MadeEntity"/>.</param>
 /// <param name="At">
-/// Where a top-level entity is made instead of <see cref="NewEntity.Position"/>: the middle of the
-/// Scene panel's view at the time, so a redo makes it there again; null for its own place.
+/// Where it is made, as <see cref="NewEntity.Written"/> takes it: for a top-level entity the middle of the
+/// Scene panel's view at the time, so a redo makes it there again, or where an agent said; under a parent,
+/// where an agent said; null for its own place.
 /// </param>
 public sealed record CreateChange(NewEntity What, string Called, Placement To, MadeEntity Made, Vector3? At = null) : Change
 {
