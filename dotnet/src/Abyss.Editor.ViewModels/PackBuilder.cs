@@ -317,13 +317,13 @@ public sealed partial class PackBuilder
         Log.Write(
             LogSeverity.Info,
             Source,
-            $"built {built.File}: {written.Entries:N0} entries, {written.Stored / 1048576.0:F1} MB of {written.Length / 1048576.0:F1} MB{Compressed(built.Packs.FirstOrDefault())}");
+            $"built {built.File}: {written.Entries:N0} entries, {Sizes(written)}{Compressed(built.Packs.FirstOrDefault())}");
         foreach (PackMade pack in built.Packs.Skip(1))
         {
             Log.Write(
                 LogSeverity.Info,
                 Source,
-                $"built {pack.File}, {pack.Group}'s{(pack.AddOn ? ", an add-on" : string.Empty)}: {pack.Written.Entries:N0} entries, {pack.Written.Stored / 1048576.0:F1} MB of {pack.Written.Length / 1048576.0:F1} MB{Compressed(pack)}");
+                $"built {pack.File}, {pack.Group}'s{(pack.AddOn ? ", an add-on" : string.Empty)}: {pack.Written.Entries:N0} entries, {Sizes(pack.Written)}{Compressed(pack)}");
         }
 
         foreach (string note in built.Notes)
@@ -331,6 +331,13 @@ public sealed partial class PackBuilder
             Log.Write(LogSeverity.Warning, Source, note);
         }
     }
+
+    /// <summary>
+    /// A pack's size, then its entries' before compression, each in the unit that suits it: a small
+    /// game's pack is some kilobytes, which megabytes to one place would write as 0.0.
+    /// </summary>
+    private static string Sizes(PackWritten written) =>
+        $"{ImportViewModel.Bytes((ulong)written.Stored)} of {ImportViewModel.Bytes((ulong)written.Length)}";
 
     /// <summary>What a pack's entries were compressed with, as the log says it after its size.</summary>
     private static string Compressed(PackMade? pack) => pack?.Codec switch
