@@ -1310,6 +1310,12 @@ public sealed class EditorViewModel
     /// </remarks>
     public bool SceneUnsaved { get; set; }
 
+    /// <summary>
+    /// The errors of the last build of the game's scripts, as the compiler wrote them; empty while the last
+    /// one built, or none has. Told by whoever builds them.
+    /// </summary>
+    public IReadOnlyList<string> ScriptErrors { get; set; } = [];
+
     /// <summary>What the open scene is called, as its heading reads; <c>Untitled</c> before the first capture has it.</summary>
     public string OpenSceneName => Hierarchy.HeadingOf(OpenScene)?.Name is { Length: > 0 } name ? name : "Untitled";
 
@@ -1358,6 +1364,9 @@ public sealed class EditorViewModel
 
     /// <summary>What the engine, the editor and the game have said.</summary>
     public LogViewModel Logs { get; } = new();
+
+    /// <summary>What AI agents do with the editor, and where they reach it; see <see cref="AgentActivity"/>.</summary>
+    public AgentActivity Agents { get; } = new();
 
     /// <summary>The Profiler: where each frame's time went; see <see cref="ProfilerViewModel"/>.</summary>
     public ProfilerViewModel Profiler { get; } = new();
@@ -2257,7 +2266,7 @@ public sealed class EditorViewModel
     /// Bounded by how many there are, as a walk up the hierarchy is: Bevy never gives an id out
     /// twice, so no chain comes back on itself, and this makes sure.
     /// </remarks>
-    internal ulong Now(ulong entity)
+    public ulong Now(ulong entity)
     {
         for (int step = 0; entity != 0 && step <= _remade.Count && _remade.TryGetValue(entity, out ulong now); step++)
         {

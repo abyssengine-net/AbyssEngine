@@ -34,7 +34,8 @@
             { "path": "editor/profiler", "title": "The Profiler" },
             { "path": "editor/logs-and-crash-reports", "title": "Logs and crash reports" },
             { "path": "editor/version-control", "title": "Version Control" },
-            { "path": "editor/online-projects", "title": "Online projects" }
+            { "path": "editor/online-projects", "title": "Online projects" },
+            { "path": "editor/ai-agents", "title": "AI agents" }
           ]
         },
         {

@@ -1037,7 +1037,7 @@ public sealed class InspectorViewModel : IComponentHost
     }
 
     /// <summary>Whether a component is the entity's own - its name, whether it is switched off, its place in the tree and in a scene.</summary>
-    internal static bool IsEntityPart(string component) => EntityParts.Contains(component);
+    public static bool IsEntityPart(string component) => EntityParts.Contains(component);
 
     /// <summary>The names of what the entity carries, or with several picked, what they all carry.</summary>
     internal HashSet<string> Carried()

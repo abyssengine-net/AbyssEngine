@@ -16,6 +16,7 @@ A game's state is entities carrying components (plain structs). Behavior is syst
 - Check your work with `dotnet build` in the game's folder: the ABYSS diagnostics appear there. It works once an editor has run on the computer.
 - The editor rebuilds and reloads the scripts when its window regains focus after a save, or on **File ▸ Refresh** (Ctrl+R). The scene stays as it was and components keep their values by field name. To rename a field without losing saved values, add `[FormerlySerializedAs("OldName")]`.
 - Every Play loads the C# afresh: statics are back at their initializers and plugin fields start empty. Never carry state between Plays in statics.
+- With the editor open on the game, its MCP server `abyss` (named in `.mcp.json`) shows what the code did: `editor_state` says whether the scripts built, with their errors; `logs` gives what the game and the editor logged; `hierarchy` and `inspect` give the scene's entities and their values, the playing world's during Play; `screenshot` gives the Game view. Check a change with them once the editor has reloaded the scripts. They only read.
 
 ## Components
 
@@ -222,4 +223,5 @@ A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; n
 - [Components from Rust and Bevy](https://abyssengine.net/docs/manual/scripting/rust-components): layouts, `FieldView<T>`, enums, adding Bevy components.
 - [Rust in a game](https://abyssengine.net/docs/manual/concepts/rust): the crate, plugins, Rust components, limits.
 - [Your first project](https://abyssengine.net/docs/manual/getting-started/first-project): the project folder and editing code with the editor open.
+- [AI agents](https://abyssengine.net/docs/manual/editor/ai-agents): the editor's tools for agents, and connecting to them.
 - Scripting API: [World](https://abyssengine.net/docs/api/abyss.core.world), [Schedule](https://abyssengine.net/docs/api/abyss.core.schedule), [SystemContext](https://abyssengine.net/docs/api/abyss.core.systemcontext), [Chunk](https://abyssengine.net/docs/api/abyss.core.chunk), [CommandBuffer](https://abyssengine.net/docs/api/abyss.core.commandbuffer), [StructuralAccess](https://abyssengine.net/docs/api/abyss.core.structuralaccess), [IPlugin](https://abyssengine.net/docs/api/abyss.core.iplugin), [AbyssSystemAttribute](https://abyssengine.net/docs/api/abyss.core.abysssystemattribute), [AbyssComponentAttribute](https://abyssengine.net/docs/api/abyss.core.abysscomponentattribute), [Transform](https://abyssengine.net/docs/api/abyss.core.transform).

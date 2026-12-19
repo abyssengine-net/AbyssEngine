@@ -193,6 +193,9 @@ public sealed class LogViewModel
     /// <summary>How many lines the panel holds, shown or not.</summary>
     public int Count => _lines.Count;
 
+    /// <summary>Every line the panel holds, shown or not, oldest first: by their sequence numbers. Engine thread, as the panel.</summary>
+    public IReadOnlyList<LogLineViewModel> Lines => _lines;
+
     /// <summary>How many of them are information.</summary>
     public int InfoCount => _counts[Slot(LogSeverity.Info)];
 

@@ -232,7 +232,12 @@ public sealed partial class PanelsTests
         IReadOnlyList<NativeItem> bar = panels.NativeMenuBar();
         NativeItem help = bar[^1];
         Assert.Equal(("Help", true), (help.Title, help.IsHelp));
-        Assert.Equal(["Manual", "Scripting API", string.Empty, "Report a Bug", "Show Log Folder"], help.Items!.Select(item => item.Title));
+        Assert.Equal(["Manual", "Scripting API", string.Empty, "Report a Bug", "Show Log Folder", "Copy Agent Address"], help.Items!.Select(item => item.Title));
+
+        // Where agents reach the editor, once it answers them.
+        Assert.False(Native(bar, "Help", "Copy Agent Address").Enabled!());
+        editor.Agents.Address = new AgentAddress(47213, "k7f2c9a1b3d4");
+        Assert.True(Native(bar, "Help", "Copy Agent Address").Enabled!());
 
         List<string> opened = [];
         editor.CrashReport.Browse += browsed.Add;

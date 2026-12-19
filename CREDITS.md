@@ -137,3 +137,4 @@ notices.
 | `Microsoft.CodeAnalysis.CSharp.Workspaces` (Roslyn), with `System.Composition` and `Humanizer.Core` | MIT |
 | `System.CommandLine` | MIT |
 | `Markdig` | BSD-2-Clause |
+| `ModelContextProtocol.AspNetCore` (the Model Context Protocol SDK), with `ModelContextProtocol.Core` and `Microsoft.Extensions.AI.Abstractions` | Apache-2.0, MIT |

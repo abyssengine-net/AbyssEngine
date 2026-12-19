@@ -10,6 +10,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Abyss.Core/Abyss.Core.csproj" />
+    <Project Path="src/Abyss.Editor.Agents/Abyss.Editor.Agents.csproj" />
     <Project Path="src/Abyss.Editor.Gui/Abyss.Editor.Gui.csproj" />
     <Project Path="src/Abyss.DearImGui/Abyss.DearImGui.csproj" />
     <Project Path="src/Abyss.Editor.App/Abyss.Editor.App.csproj" />
@@ -30,6 +31,7 @@
     <Project Path="tests/Abyss.Physics3D.Tests/Abyss.Physics3D.Tests.csproj" />
     <Project Path="tests/Abyss.Purchases.Tests/Abyss.Purchases.Tests.csproj" />
     <Project Path="tests/Abyss.DearImGui.Tests/Abyss.DearImGui.Tests.csproj" />
+    <Project Path="tests/Abyss.Editor.Agents.Tests/Abyss.Editor.Agents.Tests.csproj" />
     <Project Path="tests/Abyss.Editor.App.Tests/Abyss.Editor.App.Tests.csproj" />
     <Project Path="tests/Abyss.Editor.Gui.Tests/Abyss.Editor.Gui.Tests.csproj" />
     <Project Path="tests/Abyss.Editor.ViewModels.Tests/Abyss.Editor.ViewModels.Tests.csproj" />

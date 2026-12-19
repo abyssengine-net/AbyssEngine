@@ -2019,7 +2019,12 @@ internal sealed partial class Panels
         // The account at the right end; what the line says stops short of it.
         string account = AccountLabel();
         float accountLeft = ImGui.GetWindowWidth() - ImGui.GetStyle().WindowPadding.X - ImGui.CalcTextSize(account).X;
-        ImGui.PushClipRect(corner, corner + new Vector2(accountLeft - 16f, StatusHeight), true);
+
+        // An AI agent at work with the editor, left of the account, so whoever sits at it knows why it changes.
+        float? robotLeft = _editor.Agents.Busy(Environment.TickCount64)
+            ? accountLeft - 16f - ImGui.CalcTextSize(Icons.Robot).X
+            : null;
+        ImGui.PushClipRect(corner, corner + new Vector2((robotLeft ?? accountLeft) - 16f, StatusHeight), true);
 
         // Textures importing come first, turning, with how far along they are: Importing 2 of 5;
         // then models importing, then sound clips; and shaders' variants compiling when nothing
@@ -2068,6 +2073,17 @@ internal sealed partial class Panels
 
         ImGui.TextUnformatted(_editor.Status);
         ImGui.PopClipRect();
+        if (robotLeft is { } robot)
+        {
+            ImGui.SameLine();
+            ImGui.SetCursorPosX(robot);
+            ImGui.TextUnformatted(Icons.Robot);
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip))
+            {
+                Tooltips.Show($"Agent: {_editor.Agents.Tool}");
+            }
+        }
+
         AccountMenu(account, accountLeft);
 
         // A click on the line opens the Logs panel. What is said here is in the log too, so the

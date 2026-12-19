@@ -184,6 +184,77 @@ public sealed class ScreenshotViewModelTests : IDisposable
     }
 
     /// <summary>
+    /// One an agent asks for is the Game view's own size, saved where it says, and said nowhere: what became
+    /// of it is told to the agent alone - kept, not kept, or refused, saying why.
+    /// </summary>
+    [Fact]
+    public async Task OneForAnAgentIsToldToItAndSaidNowhere()
+    {
+        ScreenshotViewModel shots = Shots();
+        string path = Path.Combine(_game, "agent.png");
+
+        Task<string?> kept = shots.TakeFor(path);
+        ScreenshotRequest request = shots.NextRequest()!;
+        Assert.Equal((0u, 0u, 1u, path, false), (request.Width, request.Height, request.Supersample, request.Path, request.Copy));
+        shots.Started(request, 1);
+        Assert.False(kept.IsCompleted);
+        shots.Finished(1, kept: true);
+        Assert.Null(await kept);
+
+        Task<string?> lost = shots.TakeFor(path);
+        shots.Started(shots.NextRequest()!, 2);
+        shots.Finished(2, kept: false);
+        Assert.Equal("the screenshot was not kept, and the editor's log says why", await lost);
+
+        Task<string?> refused = shots.TakeFor(path);
+        shots.Refused(shots.NextRequest()!, "there is no Game view to take a picture of");
+        Assert.Equal("there is no Game view to take a picture of", await refused);
+
+        Assert.Empty(_said);
+    }
+
+    /// <summary>
+    /// One whose agent gave up waiting is never handed to the engine where it was not yet; and taken after,
+    /// it is deleted, as nobody reads it. A file kept for a plain screenshot is never touched.
+    /// </summary>
+    [Fact]
+    public async Task OneWhoseAgentGaveUpIsNotTakenOrIsDeleted()
+    {
+        ScreenshotViewModel shots = Shots();
+        string waiting = Path.Combine(_game, "waiting.png");
+        string taking = Path.Combine(_game, "taking.png");
+
+        using (var giveUp = new CancellationTokenSource())
+        {
+            Task<string?> never = shots.TakeFor(waiting, giveUp.Token);
+            await giveUp.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => never);
+            Assert.Null(shots.NextRequest());
+        }
+
+        using (var giveUp = new CancellationTokenSource())
+        {
+            Task<string?> late = shots.TakeFor(taking, giveUp.Token);
+            shots.Started(shots.NextRequest()!, 1);
+            await giveUp.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => late);
+
+            // The engine writes the file as it finishes, after the agent gave up.
+            File.WriteAllBytes(taking, [1, 2, 3]);
+            shots.Finished(1, kept: true);
+            Assert.False(File.Exists(taking));
+        }
+
+        shots.Take();
+        ScreenshotRequest plain = shots.NextRequest()!;
+        Directory.CreateDirectory(Path.GetDirectoryName(plain.Path)!);
+        File.WriteAllBytes(plain.Path!, [1, 2, 3]);
+        shots.Started(plain, 2);
+        shots.Finished(2, kept: true);
+        Assert.True(File.Exists(plain.Path));
+    }
+
+    /// <summary>
     /// With no game open nothing is asked for, and the status line says so; and a game Player names
     /// nothing has its folder named after its own, as its executable is.
     /// </summary>

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Abyss.Editor.Agents</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!--
+    The editor as AI agents reach it: a Model Context Protocol server on 127.0.0.1 whose tools read
+    and drive what the editor has open. Its own project, as the only one that needs ASP.NET Core and
+    the protocol's SDK, with no UI library, over the view models.
+
+    ASP.NET Core rather than a listener of the editor's own: the SDK's Streamable HTTP transport is
+    hosted only there, and the protocol's checks around it (versions, headers, errors) are in the
+    SDK's ASP.NET Core package, kept by its authors as the protocol moves.
+  -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.5.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Abyss.Editor.ViewModels\Abyss.Editor.ViewModels.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Abyss.Editor.Agents.Tests" />
+  </ItemGroup>
+
+</Project>

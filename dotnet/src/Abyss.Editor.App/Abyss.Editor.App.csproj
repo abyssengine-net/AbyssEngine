@@ -95,6 +95,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Abyss.Core\Abyss.Core.csproj" />
+    <ProjectReference Include="..\Abyss.Editor.Agents\Abyss.Editor.Agents.csproj" />
     <ProjectReference Include="..\Abyss.Editor.Gui\Abyss.Editor.Gui.csproj" />
     <ProjectReference Include="..\Abyss.Editor.ViewModels\Abyss.Editor.ViewModels.csproj" />
 

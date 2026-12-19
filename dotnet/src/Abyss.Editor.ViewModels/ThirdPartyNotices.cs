@@ -397,7 +397,7 @@ public static class ThirdPartyNotices
 
     /// <summary>
     /// What an editor carries of other people's, for its own file (<see cref="ComposeEditor"/>): the .NET
-    /// runtime it runs on, where it carries one; every crate linked into the engine's library but the
+    /// runtimes it runs on, where it carries them; every crate linked into the engine's library but the
     /// engine's own, whose vendored ASTC encoder is listed apart; Dear ImGui and what its binding is made
     /// from; its NuGet packages, the texts of those whose packages ship none carried here, and the
     /// library in one of them, nativefiledialog-extended in NativeFileDialogNET's; its packages' native
@@ -406,16 +406,20 @@ public static class ThirdPartyNotices
     /// <param name="cargo">What <c>cargo metadata</c> says of the engine's library, <c>abyss-ffi</c>, with its default features, as the editor builds it.</param>
     /// <param name="nuget">The editor's NuGet packages, as its restore keeps them (<see cref="NuGetAssets.Read"/>).</param>
     /// <param name="editor">The editor's folder: its packages and its fonts.</param>
-    /// <param name="runtime">The .NET runtime it carries (<see cref="DotNetRuntime"/>), or null for an editor an installed .NET runs.</param>
+    /// <param name="runtimes">
+    /// The runtimes it carries (<see cref="DotNetRuntime"/>, <see cref="AspNetCoreRuntime"/>), or none for an
+    /// editor an installed .NET runs.
+    /// </param>
     /// <param name="target">The editor's target, which <paramref name="cargo"/> was asked about, whose conditions say which dependencies are built; null to take every one as built.</param>
     /// <exception cref="FormatException"><paramref name="cargo"/> is not what <c>cargo metadata</c> writes.</exception>
-    public static IReadOnlyList<ThirdPartyNotice> ForEditor(string cargo, IReadOnlyList<NuGetPackage> nuget, string editor, ThirdPartyNotice? runtime, RustCfg? target = null)
+    public static IReadOnlyList<ThirdPartyNotice> ForEditor(string cargo, IReadOnlyList<NuGetPackage> nuget, string editor, IReadOnlyList<ThirdPartyNotice> runtimes, RustCfg? target = null)
     {
         ArgumentNullException.ThrowIfNull(cargo);
         ArgumentNullException.ThrowIfNull(nuget);
         ArgumentException.ThrowIfNullOrEmpty(editor);
+        ArgumentNullException.ThrowIfNull(runtimes);
 
-        List<ThirdPartyNotice> notices = runtime is null ? [] : [runtime];
+        List<ThirdPartyNotice> notices = [.. runtimes];
         notices.AddRange(FromCargo(cargo, target, engine: false));
         notices.Add(AstcEncoder);
         notices.AddRange(DearImGui);
@@ -468,15 +472,39 @@ public static class ThirdPartyNotices
     /// <param name="packages">The NuGet packages folder.</param>
     /// <param name="runtime">The runtime it was built for: <c>win-x64</c>.</param>
     /// <param name="version">Its version, as the editor's <c>deps.json</c> names its runtime pack.</param>
-    public static ThirdPartyNotice? DotNetRuntime(string packages, string runtime, string version)
+    public static ThirdPartyNotice? DotNetRuntime(string packages, string runtime, string version) =>
+        RuntimePack(packages, "microsoft.netcore.app.runtime", runtime, version, ".NET runtime", "https://github.com/dotnet/runtime");
+
+    /// <summary>
+    /// ASP.NET Core's runtime, which a self-contained editor carries beside .NET's for the server AI agents
+    /// reach it through: its license and the notices of what it carries, as its runtime pack ships them; null
+    /// where the pack is not there.
+    /// </summary>
+    /// <param name="packages">The NuGet packages folder.</param>
+    /// <param name="runtime">The runtime it was built for: <c>win-x64</c>.</param>
+    /// <param name="version">Its version, as the editor's <c>deps.json</c> names its runtime pack.</param>
+    public static ThirdPartyNotice? AspNetCoreRuntime(string packages, string runtime, string version) =>
+        RuntimePack(packages, "microsoft.aspnetcore.app.runtime", runtime, version, "ASP.NET Core runtime", "https://github.com/dotnet/aspnetcore");
+
+    private static ThirdPartyNotice? RuntimePack(string packages, string pack, string runtime, string version, string name, string page)
     {
         ArgumentNullException.ThrowIfNull(packages);
         ArgumentException.ThrowIfNullOrEmpty(runtime);
         ArgumentException.ThrowIfNullOrEmpty(version);
 
-        string folder = Path.Combine(packages, $"microsoft.netcore.app.runtime.{runtime}", version);
-        List<string> texts = [.. ((string[])["LICENSE.TXT", "THIRD-PARTY-NOTICES.TXT"]).Select(name => ReadFile(Path.Combine(folder, name))).OfType<string>()];
-        return texts.Count == 0 ? null : new ThirdPartyNotice(".NET runtime", version, "MIT", "https://github.com/dotnet/runtime", texts);
+        // LICENSE.TXT in .NET's pack and LICENSE.txt in ASP.NET Core's: found whatever their case, which a
+        // Linux disk tells apart.
+        string folder = Path.Combine(packages, $"{pack}.{runtime}", version);
+        string[] files = Directory.Exists(folder) ? Directory.GetFiles(folder) : [];
+        List<string> texts =
+        [
+            .. ((string[])["LICENSE.TXT", "THIRD-PARTY-NOTICES.TXT"])
+                .Select(wanted => files.FirstOrDefault(file => string.Equals(Path.GetFileName(file), wanted, StringComparison.OrdinalIgnoreCase)))
+                .OfType<string>()
+                .Select(ReadFile)
+                .OfType<string>(),
+        ];
+        return texts.Count == 0 ? null : new ThirdPartyNotice(name, version, "MIT", page, texts);
     }
 
     /// <summary>

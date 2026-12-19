@@ -48,30 +48,39 @@ if (cargo.ExitCode != 0)
 string assets = Path.Combine(repository, "dotnet", "src", "Abyss.Editor.App", "obj", NuGetAssets.FileName);
 IReadOnlyList<NuGetPackage> nuget = NuGetAssets.Read(File.ReadAllText(assets));
 
-// The .NET runtime it carries, where it is self-contained: its runtime pack, as its deps.json names it.
+// The .NET runtimes it carries, where it is self-contained: .NET's and ASP.NET Core's runtime packs, as its
+// deps.json names them.
 string packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } set
     ? set
     : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
-ThirdPartyNotice? runtime = null;
+List<ThirdPartyNotice> runtimes = [];
 string deps = Path.Combine(editor, "AbyssEditor.deps.json");
 if (File.Exists(deps))
 {
     using JsonDocument read = JsonDocument.Parse(File.ReadAllText(deps));
-    string prefix = $"runtimepack.Microsoft.NETCore.App.Runtime.{ThirdPartyNotices.Runtime}/";
-    string? pack = read.RootElement.GetProperty("libraries").EnumerateObject().Select(library => library.Name).FirstOrDefault(name => name.StartsWith(prefix, StringComparison.Ordinal));
-    if (pack is not null)
+    List<string> libraries = [.. read.RootElement.GetProperty("libraries").EnumerateObject().Select(library => library.Name)];
+    (string Framework, Func<string, string, string, ThirdPartyNotice?> Notice)[] carried =
+    [
+        ("Microsoft.NETCore.App", ThirdPartyNotices.DotNetRuntime),
+        ("Microsoft.AspNetCore.App", ThirdPartyNotices.AspNetCoreRuntime),
+    ];
+    foreach ((string framework, Func<string, string, string, ThirdPartyNotice?> notice) in carried)
     {
-        runtime = ThirdPartyNotices.DotNetRuntime(packages, ThirdPartyNotices.Runtime, pack[prefix.Length..])
-            ?? throw new InvalidOperationException($"the editor carries .NET {pack[prefix.Length..]}, whose runtime pack is not in {packages}");
+        string prefix = $"runtimepack.{framework}.Runtime.{ThirdPartyNotices.Runtime}/";
+        if (libraries.FirstOrDefault(name => name.StartsWith(prefix, StringComparison.Ordinal)) is { } pack)
+        {
+            runtimes.Add(notice(packages, ThirdPartyNotices.Runtime, pack[prefix.Length..])
+                ?? throw new InvalidOperationException($"the editor carries {framework} {pack[prefix.Length..]}, whose runtime pack is not in {packages}"));
+        }
     }
 }
 
 // Which of the crates' dependencies are built for this machine: those whose conditions hold for it.
 RustCfg target = RustCfg.Of(ThirdPartyNotices.Target, Path.Combine(Path.GetDirectoryName(Cargo()) ?? string.Empty, OperatingSystem.IsWindows() ? "rustc.exe" : "rustc"), repository);
-IReadOnlyList<ThirdPartyNotice> notices = ThirdPartyNotices.ForEditor(metadata, nuget, editor, runtime, target);
+IReadOnlyList<ThirdPartyNotice> notices = ThirdPartyNotices.ForEditor(metadata, nuget, editor, runtimes, target);
 string file = Path.Combine(editor, ThirdPartyNotices.FileName);
 File.WriteAllText(file, ThirdPartyNotices.ComposeEditor(notices), new UTF8Encoding(false));
-Console.WriteLine($"{notices.Count} notices into {file}{(runtime is null ? ", and no .NET runtime, which it does not carry" : string.Empty)}");
+Console.WriteLine($"{notices.Count} notices into {file}{(runtimes.Count == 0 ? ", and no .NET runtime, which it does not carry" : string.Empty)}");
 return 0;
 
 static string Here([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;

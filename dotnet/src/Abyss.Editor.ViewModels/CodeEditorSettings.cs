@@ -75,11 +75,7 @@ public static class CodeEditorSettings
     /// <summary>rust-analyzer, which a game with Rust of its own wants.</summary>
     public const string Rust = "rust-lang.rust-analyzer";
 
-    private static readonly JsonDocumentOptions Read = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
-
-    private static readonly JsonSerializerOptions Written = new() { WriteIndented = true, IndentSize = 4 };
-
-    /// <summary>As <see cref="Written"/>, its quotes and apostrophes as they are, so the CSS in a description reads as written.</summary>
+    /// <summary>Indented as <see cref="JsonFiles"/> writes, its quotes and apostrophes as they are, so the CSS in a description reads as written.</summary>
     private static readonly JsonSerializerOptions WrittenPlainly = new()
     {
         WriteIndented = true,
@@ -94,8 +90,8 @@ public static class CodeEditorSettings
         ArgumentException.ThrowIfNullOrEmpty(home);
 
         string folder = Path.Combine(home, Folder);
-        Merge(Path.Combine(folder, "settings.json"), root => [.. Associate(root), .. UseCssData(root)]);
-        Merge(Path.Combine(folder, "extensions.json"), root => Recommend(root, Directory.Exists(Path.Combine(home, "rust"))));
+        JsonFiles.Merge(Path.Combine(folder, "settings.json"), Folder + "/settings.json", root => [.. Associate(root), .. UseCssData(root)]);
+        JsonFiles.Merge(Path.Combine(folder, "extensions.json"), Folder + "/extensions.json", root => Recommend(root, Directory.Exists(Path.Combine(home, "rust"))));
         WriteCssData(Path.Combine(folder, CssData));
     }
 
@@ -220,59 +216,5 @@ public static class CodeEditorSettings
         }
 
         return added;
-    }
-
-    /// <summary>Reads the file at <paramref name="path"/>, or none, lets <paramref name="fill"/> add to it, and writes it where it added anything.</summary>
-    private static void Merge(string path, Func<JsonObject, List<string>> fill)
-    {
-        string name = $"{Folder}/{Path.GetFileName(path)}";
-        try
-        {
-            string? text = File.Exists(path) ? File.ReadAllText(path) : null;
-            JsonObject root;
-            try
-            {
-                root = text is null ? [] : JsonNode.Parse(text, documentOptions: Read) as JsonObject ?? throw new JsonException("it holds no object");
-            }
-            catch (JsonException unread)
-            {
-                Log.Write(LogSeverity.Warning, Source, $"{name} is left as it is: it could not be read ({unread.Message})");
-                return;
-            }
-
-            List<string> added = fill(root);
-            if (added.Count == 0)
-            {
-                return;
-            }
-
-            if (text is not null && HasComments(text))
-            {
-                Log.Write(LogSeverity.Info, Source, $"{name} has comments, which writing it again would lose, so it is left as it is: add {string.Join(", ", added)} to it yourself");
-                return;
-            }
-
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, root.ToJsonString(Written).ReplaceLineEndings("\n") + "\n");
-        }
-        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
-        {
-            Log.Write(LogSeverity.Warning, Source, $"{name} could not be written: {refused.Message}");
-        }
-    }
-
-    /// <summary>Whether JSON text holds a comment, as VS Code's files may.</summary>
-    private static bool HasComments(string text)
-    {
-        var reader = new Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(text), new JsonReaderOptions { CommentHandling = JsonCommentHandling.Allow, AllowTrailingCommas = true });
-        while (reader.Read())
-        {
-            if (reader.TokenType == JsonTokenType.Comment)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

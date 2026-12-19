@@ -289,6 +289,7 @@ internal sealed partial class Panels
                 NativeItem.Separator,
                 new() { Title = "Report a Bug", Symbol = "ladybug", Act = _editor.CrashReport.ReportBug },
                 new() { Title = "Show Log Folder", Symbol = "doc.text.magnifyingglass", Act = _editor.CrashReport.ShowLogFolder },
+                new() { Title = "Copy Agent Address", Symbol = "link", Enabled = () => _editor.Agents.Address is not null, Act = CopyAgentAddress },
             ],
         };
 

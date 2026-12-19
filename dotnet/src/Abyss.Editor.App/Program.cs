@@ -1,6 +1,7 @@
 using System.Reflection;
 using Abyss.Core;
 using Abyss.Core.Scenes;
+using Abyss.Editor.Agents;
 using Abyss.Editor.Gui;
 using Abyss.Editor.ViewModels;
 using Abyss.Native;
@@ -216,6 +217,7 @@ internal static partial class Program
         var host = new Host();
         var editor = new EditorViewModel(host);
         scripts.KeyedSettings = () => editor.SettingsPages.KeyedFiles;
+        editor.ScriptErrors = built is { Built: false } ? built.Errors : [];
 
         // What builds the game's executable, beside its pack: the game's own project; see GameBuilder.
         editor.Build.Publisher = game;
@@ -423,6 +425,7 @@ internal static partial class Program
                 Log.Write(LogSeverity.Info, GameSource, $"{scripts.Name}: {line}");
             }
 
+            editor.ScriptErrors = finished.Built ? [] : finished.Errors;
             if (!finished.Built)
             {
                 Log.Write(
@@ -1354,11 +1357,13 @@ internal static partial class Program
         editor.Questions.Stamp(ask: true, Quit);
 
         // And VS Code told that the engine's files are JSON, what the engine adds to CSS, and which
-        // extensions the game wants; and the game's agents given this engine's skills.
+        // extensions the game wants; and the game's agents given this engine's skills, and the editor to reach.
+        Task<AgentServer?>? agents = null;
         if (editor.Project.Home.Length > 0)
         {
             CodeEditorSettings.Write(editor.Project.Home);
             AgentSkills.Write(editor.Project.Home);
+            agents = AnswerAgents(editor, host);
         }
 
         // Until the editor is quit, or a panic in the engine leaves the world nothing can be trusted to.
@@ -1859,6 +1864,7 @@ internal static partial class Program
         // downloads with it.
         editor.Build.Stop();
         editor.BuildSettings.StopInstalling();
+        StopAnswering(agents);
         s_android.Dispose();
         s_ios.Dispose();
         SaveViews();

@@ -414,6 +414,9 @@ public static class Icons
     /// <summary>Phosphor's <c>repeat</c>, for a sound clip's preview looping.</summary>
     public const string Repeat = "\uE3F6";
 
+    /// <summary>Phosphor's <c>robot</c>, for an AI agent at work with the editor, on the status line, and Help's Copy Agent Address.</summary>
+    public const string Robot = "\uE762";
+
     /// <summary>Phosphor's <c>scissors</c>, for cutting.</summary>
     public const string Scissors = "\uEAE0";
 

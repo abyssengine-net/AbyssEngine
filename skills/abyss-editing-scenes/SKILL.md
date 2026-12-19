@@ -22,7 +22,7 @@ Leave these to the editor, or ask the user to do them there:
 
 ## Before you edit
 
-1. **Keep the editor from writing over you.** The editor does not read a `.scene` again when it changes on disk. The open scene stays as it was in memory, and its next save, Ctrl+S or **Save** when it asks about unsaved changes, writes that over your edit. A `*` after the scene's name means unsaved changes. Ask the user to save or discard them first, or edit a scene that is not open; afterwards the scene must be opened again to see the edit. The same goes for a prefab open on its own (Prefab Mode). A `.prefab` that is not open on its own is safe: when it changes on disk, the open scene's instances of it are built again, after Stop while the game plays.
+1. **Keep the editor from writing over you.** The editor does not read a `.scene` again when it changes on disk. The open scene stays as it was in memory, and its next save, Ctrl+S or **Save** when it asks about unsaved changes, writes that over your edit. A `*` after the scene's name means unsaved changes; with the editor's MCP server `abyss` connected, `editor_state` says which scene is open and whether it has unsaved changes. Ask the user to save or discard them first, or edit a scene that is not open; afterwards the scene must be opened again to see the edit. The same goes for a prefab open on its own (Prefab Mode). A `.prefab` that is not open on its own is safe: when it changes on disk, the open scene's instances of it are built again, after Stop while the game plays.
 2. **Read the whole file**, and each prefab it places, from the `path` in its `assets` entry. Ids, parent positions and asset keys are all cross-references inside the file.
 3. **Take names from code or from files the editor wrote**, never guess. A game's or package's C# component is its full name, `MyGame.Swing`, with fields as declared; Bevy's, the engine's and any Rust component go by their short name, `DirectionalLight`, and Bevy's fields are snake_case. Copy the shape of an enum, a color or a reference from a file that already holds one.
 
@@ -50,7 +50,7 @@ Leave these to the editor, or ask the user to do them there:
 5. For a prefab, look at the Logs panel as the open scene's instances rebuild: `an instance was built again of its prefab, which had changed`, or `N instances were built again...`, after any notes. An unreadable prefab rebuilds nothing and says nothing there, so if nothing changed, double-click the prefab to open it on its own and read the error.
 6. While a game plays, each load logs `loaded <path>: N entities` and its notes as `<path>: <note>` under `scene`, or `<path> could not be loaded: <reason>` as an Error.
 
-Everything the Logs panel shows is also written to a file, one per editor run, the newest five kept: `%LOCALAPPDATA%\AbyssEngine\Logs\editor-<UTC time it began>.log` on Windows, `~/Library/Logs/AbyssEngine` on macOS, `~/.local/share/AbyssEngine/Logs` on Linux. Read the newest one to see what the editor said. Each line is `<UTC time> <SEVERITY> <source>: <message>`. A built game writes its own to `logs/` in the player's data folder.
+Everything the Logs panel shows is also written to a file, one per editor run, the newest five kept: `%LOCALAPPDATA%\AbyssEngine\Logs\editor-<UTC time it began>.log` on Windows, `~/Library/Logs/AbyssEngine` on macOS, `~/.local/share/AbyssEngine/Logs` on Linux. Read the newest one to see what the editor said, or call `logs` on the `abyss` server. Each line is `<UTC time> <SEVERITY> <source>: <message>`. A built game writes its own to `logs/` in the player's data folder.
 
 The messages and their causes are listed at the end of the reference.
 
@@ -141,4 +141,5 @@ The instance has an id of its own; its `transform` places the lamp's top. The fi
 - [The Project panel](https://abyssengine.net/docs/manual/editor/project-panel): renaming a script renames its component in every scene and prefab
 - [Version Control](https://abyssengine.net/docs/manual/editor/version-control): sidecars committed with their files
 - [The editor's windows](https://abyssengine.net/docs/manual/getting-started/editor): the Logs panel
+- [AI agents](https://abyssengine.net/docs/manual/editor/ai-agents): the editor's tools for agents: the open scene, its entities as loaded, the log
 - [Build and run your game](https://abyssengine.net/docs/manual/getting-started/build): Scenes In Build, and a build that stops on a file it cannot read

@@ -441,6 +441,12 @@ internal sealed partial class Panels
             }
 
             Placed(_menuItems, "Help/Show Log Folder");
+            if (Menus.Item("Copy Agent Address", Icons.Robot, enabled: _editor.Agents.Address is not null))
+            {
+                CopyAgentAddress();
+            }
+
+            Placed(_menuItems, "Help/Copy Agent Address");
             ImGui.Separator();
             if (Menus.Item("About", Icons.Info))
             {
@@ -464,6 +470,18 @@ internal sealed partial class Panels
         AccountState.SigningIn => $"{Icons.UserCircle} Signing In…",
         _ => $"{Icons.SignIn} Sign In",
     };
+
+    /// <summary>
+    /// Help > Copy Agent Address: where AI agents reach this editor, for an agent that reads neither of the
+    /// game's files that name it (<see cref="AgentAddress.AgentsFile"/>, <see cref="AgentAddress.CodeFile"/>).
+    /// </summary>
+    private void CopyAgentAddress()
+    {
+        if (_editor.Agents.Address is { } address)
+        {
+            ImGui.SetClipboardText(address.Url);
+        }
+    }
 
     /// <summary>
     /// The editor signed in to the website, at the right end of the line along the bottom, at <paramref name="left"/>:

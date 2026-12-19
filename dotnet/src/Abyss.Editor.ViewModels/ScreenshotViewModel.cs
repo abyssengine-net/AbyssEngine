@@ -32,7 +32,11 @@ public enum ScreenshotFormat
 /// <param name="Supersample">How many times as wide and as high it is drawn before it is scaled down.</param>
 /// <param name="Path">The file it is saved as, a PNG or a JPEG by its extension; null for one only copied.</param>
 /// <param name="Copy">Whether it is put on the clipboard.</param>
-public sealed record ScreenshotRequest(uint Width, uint Height, uint Supersample, string? Path, bool Copy);
+public sealed record ScreenshotRequest(uint Width, uint Height, uint Supersample, string? Path, bool Copy)
+{
+    /// <summary>Told what became of it, for one asked for by <see cref="ScreenshotViewModel.TakeFor"/>: null once kept, else why not. Null for one the status line tells of.</summary>
+    internal TaskCompletionSource<string?>? Told { get; init; }
+}
 
 /// <summary>
 /// The Game panel's screenshots: taken with its camera button or F12, at the Game view's size or one
@@ -164,8 +168,46 @@ public sealed class ScreenshotViewModel
         return true;
     }
 
-    /// <summary>The oldest screenshot asked for and not yet handed to the engine, taken off the list; null for none.</summary>
-    public ScreenshotRequest? NextRequest() => _asked.TryDequeue(out ScreenshotRequest? request) ? request : null;
+    /// <summary>
+    /// Asks for a screenshot of the Game view at its own size, saved as the PNG <paramref name="path"/> and said
+    /// nowhere: for an agent, which reads the file. Taken a few frames on, as <see cref="Take"/>'s; engine thread.
+    /// </summary>
+    /// <param name="path">The PNG it is saved as.</param>
+    /// <param name="cancellationToken">
+    /// Gives up waiting: one not yet handed to the engine is not taken, and one taken after is deleted, as
+    /// nobody reads it.
+    /// </param>
+    /// <returns>Null once it is taken and kept; else why not.</returns>
+    public Task<string?> TakeFor(string path, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        var told = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (cancellationToken.CanBeCanceled)
+        {
+            CancellationTokenRegistration giving = cancellationToken.Register(() => told.TrySetCanceled(cancellationToken));
+            _ = told.Task.ContinueWith(_ => giving.Dispose(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        }
+
+        _asked.Enqueue(new ScreenshotRequest(0, 0, 1, path, Copy: false) { Told = told });
+        return told.Task;
+    }
+
+    /// <summary>
+    /// The oldest screenshot asked for and not yet handed to the engine, taken off the list; null for none.
+    /// One whose asker gave up waiting is passed over.
+    /// </summary>
+    public ScreenshotRequest? NextRequest()
+    {
+        while (_asked.TryDequeue(out ScreenshotRequest? request))
+        {
+            if (request.Told is not { Task.IsCompleted: true })
+            {
+                return request;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>The engine took <paramref name="request"/> on as screenshot <paramref name="id"/>.</summary>
     public void Started(ScreenshotRequest request, uint id)
@@ -179,6 +221,12 @@ public sealed class ScreenshotViewModel
     {
         ArgumentNullException.ThrowIfNull(request);
         Forget(request);
+        if (request.Told is { } told)
+        {
+            told.TrySetResult(why);
+            return;
+        }
+
         Log.Write(LogSeverity.Warning, Source, $"No screenshot: {why}");
         _say($"No screenshot: {why}");
     }
@@ -192,6 +240,16 @@ public sealed class ScreenshotViewModel
         }
 
         Forget(request);
+        if (request.Told is { } told)
+        {
+            if (!told.TrySetResult(kept ? null : "the screenshot was not kept, and the editor's log says why") && kept && request.Path is { } path)
+            {
+                Gone(path);
+            }
+
+            return;
+        }
+
         _say(!kept ? "The screenshot was not kept: the Logs panel says why"
             : request.Path is null ? "Screenshot copied"
             : request.Copy ? $"Screenshot saved and copied: {Path.GetFileName(request.Path)}"
@@ -252,6 +310,19 @@ public sealed class ScreenshotViewModel
         if (request.Path is { } path)
         {
             _named.Remove(path);
+        }
+    }
+
+    /// <summary>Deletes a picture its asker stopped waiting for: nobody else knows of it.</summary>
+    private static void Gone(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
+        {
+            Log.Write(LogSeverity.Warning, Source, $"A screenshot nobody waits for any more could not be deleted: {kept.Message}");
         }
     }
 }

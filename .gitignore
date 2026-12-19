@@ -41,9 +41,11 @@ artifacts/
 /dotnet/samples/*/*.slnx
 /dotnet/samples/*/Directory.Solution.targets
 
-# The engine's skills the editor writes into a game it opens, from skills/
+# The engine's skills the editor writes into a game it opens, from skills/, and where its AI agents
+# reach the editor, picked on this computer
 /dotnet/samples/*/.agents/
 /dotnet/samples/*/.claude/
+/dotnet/samples/*/.mcp.json
 
 # Benchmark output
 BenchmarkDotNet.Artifacts/
