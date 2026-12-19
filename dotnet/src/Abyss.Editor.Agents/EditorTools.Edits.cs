@@ -65,9 +65,12 @@ public sealed partial class EditorTools
                     ulong id = Found(entities, entity);
                     string given = component?.Trim() ?? string.Empty;
                     IReadOnlyList<AddableComponent> addable = world.AddableComponents();
-                    string named = world.ComponentByName(given.Length > 0 ? given : "?") is { } known ? world.NameOf(known) : given;
+                    ComponentId? known = given.Length > 0 ? world.ComponentByName(given) : null;
+                    string named = known is { } found ? world.NameOf(found) : given;
                     string name = addable.Select(each => each.Name).FirstOrDefault(each => each == given || each == named)
-                        ?? throw new McpException($"{given} is not a component the Inspector adds: the components tool lists those");
+                        ?? throw (known is null
+                            ? NoComponent(world, given, "the components tool lists those the Inspector adds")
+                            : new McpException($"{given} is not a component the Inspector adds: the components tool lists those"));
                     ComponentId type = world.ComponentByName(name) ?? throw new McpException($"{name} is not a component of this world");
                     if (entities.Carries(id, type))
                     {
@@ -310,13 +313,29 @@ public sealed partial class EditorTools
         return entities.Has(id) ? id : null;
     };
 
+    /// <summary>
+    /// The refusal of a component name there is none of, naming the components meant where it is the end of their
+    /// full names: a package's and the game's are named with their namespace, <c>Abyss.Physics3D.Rigidbody3D</c>.
+    /// </summary>
+    private static McpException NoComponent(World world, string given, string otherwise)
+    {
+        string[] meant = given.Length == 0 ? [] : [.. world.AddableComponents()
+            .Select(each => each.Name)
+            .Where(name => name.EndsWith($".{given}", StringComparison.OrdinalIgnoreCase) || string.Equals(name, given, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)];
+        return new McpException(meant.Length > 0
+            ? $"there is no component called {given}: did you mean {string.Join(" or ", meant)}?"
+            : $"there is no component called {given}: {otherwise}");
+    }
+
     /// <summary>The component <paramref name="component"/> names, where an agent sets its fields: not one of an entity's own parts, nor what the engine works out.</summary>
     private static ComponentId Settable(World world, string? component)
     {
         string given = component?.Trim() ?? string.Empty;
         if (given.Length == 0 || world.ComponentByName(given) is not { } type)
         {
-            throw new McpException($"there is no component called {given}: inspect writes the entity's");
+            throw NoComponent(world, given, "inspect writes the entity's");
         }
 
         string name = world.NameOf(type);

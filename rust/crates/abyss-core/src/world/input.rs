@@ -149,6 +149,55 @@ impl AbyssWorld {
         Ok(())
     }
 
+    /// The keyboard and mouse played into the game alone; see [`crate::input::PlayedInput`].
+    fn played(&mut self) -> AbyssResult<&mut crate::input::PlayedInput> {
+        Ok(self
+            .try_bevy_world_mut()?
+            .get_resource_or_init::<crate::input::PlayedInput>()
+            .into_inner())
+    }
+
+    /// Plays the key numbered `key` going down or up into the game alone, read as the next frame
+    /// begins whatever has the keyboard; see [`crate::input::PlayedInput`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidInputActions`] for a number that is no key's.
+    pub fn play_key(&mut self, key: u32, down: bool) -> AbyssResult<()> {
+        let key = crate::input::Key::ALL.get(key as usize).copied().ok_or_else(|| {
+            AbyssError::InvalidInputActions(format!("there is no key numbered {key}"))
+        })?;
+        self.played()?.key(key, down);
+        Ok(())
+    }
+
+    /// Plays a mouse button, by its bit, going down or up into the game alone.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidInputActions`] for a number that is not one button's bit.
+    pub fn play_mouse_button(&mut self, button: u32, down: bool) -> AbyssResult<()> {
+        self.played()?.button(button, down)
+    }
+
+    /// Plays the mouse moving by `x` and `y` pixels into the game alone, down positive.
+    pub fn play_mouse_motion(&mut self, x: f32, y: f32) -> AbyssResult<()> {
+        self.played()?.moved(bevy_math::Vec2::new(x, y));
+        Ok(())
+    }
+
+    /// Plays the wheel turning by `x` and `y` lines into the game alone.
+    pub fn play_scroll(&mut self, x: f32, y: f32) -> AbyssResult<()> {
+        self.played()?.scrolled(bevy_math::Vec2::new(x, y));
+        Ok(())
+    }
+
+    /// Lets go of every key and mouse button played into the game.
+    pub fn let_go_of_played(&mut self) -> AbyssResult<()> {
+        self.played()?.let_go();
+        Ok(())
+    }
+
     /// Connects a gamepad that is not there, a pad from the next frame, made by `vendor` where it
     /// says one; returns its entity's bits.
     pub fn inject_pad(&mut self, vendor: Option<u16>) -> AbyssResult<u64> {

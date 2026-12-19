@@ -296,6 +296,24 @@ internal static partial class Program
         Task<ComponentRenamed>? renaming = null;
         bool buildAgain = false;
 
+        // Builds of the scripts an AI agent asked for: those waiting for one to start, as one running as it asked
+        // may have started before the change it asks to be built; and those the running one answers.
+        List<EditorRequest> scriptsAsked = [];
+        List<EditorRequest> scriptsBuilding = [];
+
+        // Answers each build an AI agent asked for that the one finished answers, with what came of it.
+        void AnswerScripts(string said)
+        {
+            foreach (EditorRequest asked in scriptsBuilding)
+            {
+                asked.Done(said);
+            }
+
+            scriptsBuilding.Clear();
+        }
+
+        editor.ScriptsRequested += request => host.Post(_ => scriptsAsked.Add(request));
+
         // The components renamed since the game's scripts last loaded, by their old names and new.
         List<(string Was, string Now)> renamedSinceLoad = [];
 
@@ -440,6 +458,7 @@ internal static partial class Program
 
                 unplayable = Unplayable(scripts.Name);
                 Failed(notice, $"{scripts.Name} did not build: its errors are in Logs, and what was loaded stays");
+                AnswerScripts($"{scripts.Name} did not build: {finished.Errors.Count} errors, and what was loaded stays");
                 return;
             }
 
@@ -453,6 +472,7 @@ internal static partial class Program
             {
                 waiting = finished;
                 notice.Say($"{scripts.Name} built, and its scripts are loaded when the game stops");
+                AnswerScripts($"{scripts.Name} built in {finished.Took.TotalSeconds:F1} s, and its scripts are loaded when the game stops");
                 return;
             }
 
@@ -515,14 +535,11 @@ internal static partial class Program
                 }
             }
 
-            Said(
-                notice,
-                reloaded.Loaded
-                    ? $"reloaded {scripts.Name}'s scripts, built in {finished.Took.TotalSeconds:F1} s"
-                    : $"{scripts.Name}'s scripts could not be loaded, so what was loaded stays",
-                notes,
-                GameSource,
-                reloaded.Told);
+            string said = reloaded.Loaded
+                ? $"reloaded {scripts.Name}'s scripts, built in {finished.Took.TotalSeconds:F1} s"
+                : $"{scripts.Name}'s scripts could not be loaded, so what was loaded stays";
+            Said(notice, said, notes, GameSource, reloaded.Told);
+            AnswerScripts(notes.Count > 0 ? $"{said}; {string.Join("; ", notes)}" : said);
         }
 
         // Builds the game's scripts, saying so, unless a build is running.
@@ -740,24 +757,27 @@ internal static partial class Program
             beforePlay = editor.History.Mark();
         }
 
-        editor.Play.PlayRequested += () => host.Post(_ =>
+        // Play, Stop, Pause and Step, by their buttons or asked by an AI agent, whom what came of it answers.
+        void StartPlaying(PlayRequest? asked)
         {
             // What plays is the scene set aside, which a document open on its own gives back first.
             if (editor.Stage is not null)
             {
-                LeaveDocument("before playing", () => editor.Play.Play.Execute());
+                LeaveDocument("before playing", () => host.Post(_ => StartPlaying(asked)));
                 return;
             }
 
             if (unplayable is not null)
             {
                 Failed(notice, unplayable);
+                asked?.Refuse(unplayable);
                 return;
             }
 
             if (editor.SettingsPages.Unsettled is { } unsettled)
             {
                 Failed(notice, unsettled);
+                asked?.Refuse(unsettled);
                 return;
             }
 
@@ -765,16 +785,18 @@ internal static partial class Program
             List<string> notes = [];
             play.Play(notes);
             editor.Play.Report(play.State);
-            Said(notice, $"playing {playing}: the scene is put back on Stop, and a material file changed stays changed", notes);
-        });
+            string said = $"playing {playing}: the scene is put back on Stop, and a material file changed stays changed";
+            Said(notice, said, notes);
+            AnswerPlay(asked, play.IsPlaying, said, notes);
+        }
 
-        editor.Play.StopRequested += () => host.Post(_ =>
+        void StopPlaying(PlayRequest? asked)
         {
             // What Stop puts back is the scene set aside, which a document opened as the game played
             // gives back first.
             if (editor.Stage is not null)
             {
-                LeaveDocument("before stopping", () => editor.Play.Play.Execute());
+                LeaveDocument("before stopping", () => host.Post(_ => StopPlaying(asked)));
                 return;
             }
 
@@ -782,6 +804,7 @@ internal static partial class Program
             // editor: its clock, its settings, its strings and its add-ons.
             if (play.Stop() is not { } restored)
             {
+                asked?.Refuse("the game is not playing");
                 return;
             }
 
@@ -803,7 +826,9 @@ internal static partial class Program
             }
 
             editor.Play.Report(play.State);
-            Said(notice, Stopped(restored), []);
+            string said = Stopped(restored);
+            Said(notice, said, []);
+            asked?.Done(said);
 
             // What was built while the game played is loaded now it has stopped.
             if (waiting is { } built)
@@ -814,33 +839,42 @@ internal static partial class Program
 
             // And a prefab that changed while it played is what its instances are built of now.
             Brought(editor, play, scene);
-        });
+        }
 
-        editor.Play.PauseRequested += paused => host.Post(_ =>
+        void Hold(bool paused, PlayRequest? asked)
         {
+            if (!play.IsPlaying)
+            {
+                asked?.Refuse("the game is not playing: play it first");
+                return;
+            }
+
             play.Pause(paused);
             editor.Play.Report(play.State);
-        });
+            asked?.Done(paused ? "paused" : "playing again");
+        }
 
-        editor.Play.StepRequested += () => host.Post(_ =>
+        void StepOnce(PlayRequest? asked)
         {
             // A step of a game playing goes on with a document open; one starting it goes back to the
             // scene first.
             if (editor.Stage is not null && !play.IsPlaying)
             {
-                LeaveDocument("before playing", () => editor.Play.Step.Execute());
+                LeaveDocument("before playing", () => host.Post(_ => StepOnce(asked)));
                 return;
             }
 
             if (unplayable is not null)
             {
                 Failed(notice, unplayable);
+                asked?.Refuse(unplayable);
                 return;
             }
 
             if (!editor.Play.IsPlaying && editor.SettingsPages.Unsettled is { } unsettled)
             {
                 Failed(notice, unsettled);
+                asked?.Refuse(unsettled);
                 return;
             }
 
@@ -854,9 +888,53 @@ internal static partial class Program
             play.Step(notes);
             editor.Play.Report(play.State);
 
+            string said = $"playing {playing}, one frame at a time";
             if (notes.Count > 0)
             {
-                Said(notice, $"playing {playing}, one frame at a time", notes);
+                Said(notice, said, notes);
+            }
+
+            AnswerPlay(asked, play.IsPlaying, said, notes);
+        }
+
+        editor.Play.PlayRequested += () => host.Post(_ => StartPlaying(null));
+        editor.Play.StopRequested += () => host.Post(_ => StopPlaying(null));
+        editor.Play.PauseRequested += paused => host.Post(_ => Hold(paused, null));
+        editor.Play.StepRequested += () => host.Post(_ => StepOnce(null));
+
+        // Asked by an AI agent: done as the buttons do it, but never over a file open on its own with changes not
+        // saved, which the developer would be asked about out of nowhere; the agent is told to save them first.
+        editor.Play.Asked += request => host.Post(_ =>
+        {
+            if (Files.Busy)
+            {
+                request.Refuse("the developer has one of the editor's file windows open: once it is closed, try again");
+            }
+            else if (editor.Stage is { } open && editor.History.Unsaved && request.Action is not (PlayAction.Pause or PlayAction.Resume))
+            {
+                request.Refuse($"{open.Name}, open on its own, has changes not saved: save them first");
+            }
+            else if (request.Action == PlayAction.Play && play.IsPlaying)
+            {
+                request.Refuse("the game is playing already");
+            }
+            else
+            {
+                switch (request.Action)
+                {
+                    case PlayAction.Play:
+                        StartPlaying(request);
+                        break;
+                    case PlayAction.Stop:
+                        StopPlaying(request);
+                        break;
+                    case PlayAction.Pause or PlayAction.Resume:
+                        Hold(request.Action == PlayAction.Pause, request);
+                        break;
+                    default:
+                        StepOnce(request);
+                        break;
+                }
             }
         });
 
@@ -1882,6 +1960,9 @@ internal static partial class Program
             // After the interface is built, so a frame's panels all describe the same world.
             host.Drain(world);
 
+            // And what goes on over frames, such as an AI agent's input, before the game's frame reads it.
+            editor.EveryFrame.Frame(world, TimeSpan.FromSeconds(delta));
+
             // Coming back to the editor with the game's C# changed builds it, and what a build made
             // is loaded here, between the interface and the game's frame. So does a package changed
             // in the Package Manager a moment ago, as soon as the platform says what it changed.
@@ -1913,8 +1994,18 @@ internal static partial class Program
                 Refresh(scripts);
             }
 
+            // A build an AI agent asked for, as File > Refresh asks one, once none is running.
+            if (scriptsAsked.Count > 0 && !scripts.Building)
+            {
+                Reread(editor);
+                Refresh(scripts);
+                scriptsBuilding.AddRange(scriptsAsked);
+                scriptsAsked.Clear();
+            }
+
             // Building, or about to be: a package changed a moment ago may yet bring C# the platform has not said.
             editor.ScriptsBuilding = scripts.Building
+                || scriptsAsked.Count > 0
                 || (packagesChanged is { } since && System.Diagnostics.Stopwatch.GetElapsedTime(since) < PackagesSettle);
 
             // The game's C#, then the end of the frame. Its Rust runs on Bevy's frames around this.
@@ -2222,6 +2313,22 @@ internal static partial class Program
     {
         Log.Write(LogSeverity.Error, LogSource, what);
         notice.Say(what);
+    }
+
+    /// <summary>
+    /// Answers an AI agent's request to play, where there is one: what was said, with its notes, where the game
+    /// plays now; why not where it does not, which the notes say.
+    /// </summary>
+    private static void AnswerPlay(PlayRequest? asked, bool playing, string said, IReadOnlyList<string> notes)
+    {
+        if (playing)
+        {
+            asked?.Done(notes.Count > 0 ? $"{said}; {string.Join("; ", notes)}" : said);
+        }
+        else
+        {
+            asked?.Refuse(notes.Count > 0 ? string.Join("; ", notes) : "the game did not start: the log says why");
+        }
     }
 
     /// <summary>

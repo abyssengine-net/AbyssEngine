@@ -33,6 +33,8 @@ use bevy_ecs::world::World;
 use bevy_input::mouse::{MouseScrollPixelsPerLine, MouseScrollUnit, MouseWheel};
 use bevy_math::Vec2;
 
+use crate::error::{AbyssError, AbyssResult};
+
 pub mod actions;
 
 /// Writes [`Key`] and all that names keys with it from one table - each key, its number where a
@@ -408,8 +410,20 @@ pub fn capture(world: &mut World) -> InputState {
 /// cursor in its window, so the same; a game an editor plays in its Game panel only while that
 /// panel has them, as the [`actions::InputGate`] says, and nothing of them otherwise - not the keys
 /// typed into the editor's fields - its cursor where it is over the game's picture, in the game's
-/// logical pixels, read from the window the picture is in.
+/// logical pixels, read from the window the picture is in. With what is played into the game
+/// ([`PlayedInput`]) whatever has them.
 pub fn capture_for_game(world: &mut World) -> InputState {
+    let mut state = capture_gated(world);
+    if let Some(played) = world.get_resource::<PlayedInput>() {
+        let played = played.frame;
+        let pixels = pixels_per_line(world);
+        played.add_to(&mut state, pixels);
+    }
+    state
+}
+
+/// [`capture_for_game`] of the real keyboard and mouse alone, before what is played into the game.
+fn capture_gated(world: &mut World) -> InputState {
     let gate = world
         .get_resource::<actions::InputActions>()
         .map(actions::InputActions::gate)
@@ -461,10 +475,9 @@ pub fn capture_for_step(world: &mut World) -> InputState {
     let Some(steps) = world.get_resource::<StepInput>() else {
         return state;
     };
-    if !game_has_keyboard(world) {
-        return state;
-    }
-    let seen = &steps.step;
+    // The real keyboard and mouse only while the game has them; what is played into it whatever has them.
+    let real = if game_has_keyboard(world) { steps.step } else { Happened::default() };
+    let seen = &real.with(&steps.played_step);
     state.keys_pressed = seen.keys_pressed;
     state.keys_released = seen.keys_released;
     state.mouse_pressed = seen.mouse_pressed;
@@ -488,6 +501,11 @@ pub struct StepInput {
     since: Happened,
     /// What the step running, or the last one taken, sees.
     step: Happened,
+    /// [`Self::since`] of what was played into the game ([`PlayedInput`]), kept apart: a step reads it
+    /// whatever has the real keyboard and mouse.
+    played_since: Happened,
+    /// [`Self::step`] of what was played into the game.
+    played_step: Happened,
 }
 
 /// What went down and up, and how far the mouse moved and the wheel turned, over some frames.
@@ -499,6 +517,43 @@ struct Happened {
     mouse_released: u32,
     motion: [f32; 2],
     scroll: Scrolled,
+}
+
+impl Happened {
+    /// What happened in `self` and in `other` together.
+    fn with(mut self, other: &Happened) -> Happened {
+        for (into, from) in self.keys_pressed.iter_mut().zip(other.keys_pressed) {
+            *into |= from;
+        }
+        for (into, from) in self.keys_released.iter_mut().zip(other.keys_released) {
+            *into |= from;
+        }
+        self.mouse_pressed |= other.mouse_pressed;
+        self.mouse_released |= other.mouse_released;
+        self.motion[0] += other.motion[0];
+        self.motion[1] += other.motion[1];
+        self.scroll = self.scroll.with(&other.scroll);
+        self
+    }
+
+    /// Adds a frame of what was played into the game.
+    fn add_played(&mut self, frame: &Played) {
+        for (into, from) in self.keys_pressed.iter_mut().zip(frame.keys_pressed) {
+            *into |= from;
+        }
+        for (into, from) in self.keys_released.iter_mut().zip(frame.keys_released) {
+            *into |= from;
+        }
+        self.mouse_pressed |= frame.mouse_pressed;
+        self.mouse_released |= frame.mouse_released;
+        self.motion[0] += frame.motion.x;
+        self.motion[1] += frame.motion.y;
+        if frame.scroll != Vec2::ZERO {
+            self.scroll.lines += frame.scroll;
+            self.scroll.counted += frame.scroll;
+            self.scroll.any_lines = true;
+        }
+    }
 }
 
 /// How far the wheel turned over some frames, kept in the unit each turn came in.
@@ -537,6 +592,17 @@ impl Scrolled {
         self.counted += actions::lines(turn, scale, per_line);
     }
 
+    /// The turns of `self` and of `other` together.
+    fn with(self, other: &Scrolled) -> Scrolled {
+        Scrolled {
+            lines: self.lines + other.lines,
+            pixels: self.pixels + other.pixels,
+            counted: self.counted + other.counted,
+            any_lines: self.any_lines || other.any_lines,
+            any_pixels: self.any_pixels || other.any_pixels,
+        }
+    }
+
     /// The turns as a state says them, with [`InputState::scroll_unit`]: in pixels when every one
     /// came in pixels, and otherwise in lines.
     fn said(&self) -> (Vec2, u32) {
@@ -560,8 +626,12 @@ fn gather_for_step(
     per_line: Option<Res<MouseScrollPixelsPerLine>>,
     windows: Query<&bevy_window::Window>,
     actions: Option<Res<actions::InputActions>>,
+    played: Option<Res<PlayedInput>>,
     mut turns: Local<MessageCursor<MouseWheel>>,
 ) {
+    if let Some(played) = played {
+        steps.played_since.add_played(&played.frame);
+    }
     if actions.is_some_and(|actions| !actions.gate().keyboard_mouse) {
         // Passed over, so the turns made while the game had no mouse never reach a step later.
         if let Some(wheel) = wheel {
@@ -599,6 +669,7 @@ impl StepInput {
     /// Hands what was gathered to the step beginning.
     fn begin(&mut self) {
         self.step = core::mem::take(&mut self.since);
+        self.played_step = core::mem::take(&mut self.played_since);
     }
 }
 
@@ -627,13 +698,177 @@ pub(crate) fn install(app: &mut bevy_app::App) {
 
     actions::install(app);
     app.init_resource::<StepInput>();
+    app.init_resource::<PlayedInput>();
     // Before the frame's actions are worked out, and so before all that reads them: it reads what
-    // they say of who has the keys, and they say it the same before as after.
+    // they say of who has the keys, and they say it the same before as after. What was played into
+    // the game since the frame before is the frame's before either reads it.
     app.add_systems(
         bevy_app::PreUpdate,
-        gather_for_step.after(bevy_input::InputSystems).before(actions::InputActionSystems),
+        (roll_played, gather_for_step)
+            .chain()
+            .after(bevy_input::InputSystems)
+            .before(actions::InputActionSystems),
     );
     app.add_systems(bevy_app::FixedFirst, begin_fixed_step);
+}
+
+/// A keyboard and mouse that are not there, which only the game reads: what an editor plays into the
+/// game it plays for an AI agent, whatever has the real ones.
+///
+/// Written between frames, and what is held then read as the next frame begins - by the game's
+/// actions ([`actions::InputActions`]), its keyboard and mouse state ([`capture_for_game`]) and its
+/// fixed steps' ([`capture_for_step`]) - as a real keyboard's would be, through any gate an editor
+/// keeps on the real ones. Never written into Bevy's input, so nothing else in the world reads it: not
+/// an editor's own interface and shortcuts, which read the window's keys, nor the game's interface,
+/// which Bevy's input drives. A key pressed and let go of between two frames is not seen: a press is
+/// held for a frame at least.
+#[derive(Resource, Default)]
+pub struct PlayedInput {
+    /// Keys held, by [`Key`]'s number.
+    keys: [u64; KEY_WORDS],
+    /// Mouse buttons held; see [`mouse_button`].
+    mouse: u32,
+    /// How far the mouse moved since the frame began, down positive.
+    motion: Vec2,
+    /// How far the wheel turned since the frame began, in lines.
+    scroll: Vec2,
+    /// What the frame reads.
+    frame: Played,
+}
+
+/// What a frame reads of [`PlayedInput`].
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Played {
+    /// Keys held.
+    pub keys_held: [u64; KEY_WORDS],
+    /// Keys that went down this frame.
+    pub keys_pressed: [u64; KEY_WORDS],
+    /// Keys that came up this frame.
+    pub keys_released: [u64; KEY_WORDS],
+    /// Mouse buttons held.
+    pub mouse_held: u32,
+    /// Mouse buttons that went down this frame.
+    pub mouse_pressed: u32,
+    /// Mouse buttons that came up this frame.
+    pub mouse_released: u32,
+    /// How far the mouse moved this frame, down positive.
+    pub motion: Vec2,
+    /// How far the wheel turned this frame, in lines.
+    pub scroll: Vec2,
+}
+
+impl PlayedInput {
+    /// `key` going down or up.
+    pub fn key(&mut self, key: Key, down: bool) {
+        let index = key as usize;
+        let bit = 1u64 << (index % 64);
+        if down {
+            self.keys[index / 64] |= bit;
+        } else {
+            self.keys[index / 64] &= !bit;
+        }
+    }
+
+    /// A mouse button, one of [`mouse_button`]'s bits, going down or up.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidInputActions`] for a number that is not one button's bit.
+    pub fn button(&mut self, button: u32, down: bool) -> AbyssResult<()> {
+        use mouse_button::{BACK, FORWARD, LEFT, MIDDLE, RIGHT};
+        if !matches!(button, LEFT | RIGHT | MIDDLE | BACK | FORWARD) {
+            return Err(AbyssError::InvalidInputActions(format!("{button} is no mouse button")));
+        }
+        if down {
+            self.mouse |= button;
+        } else {
+            self.mouse &= !button;
+        }
+        Ok(())
+    }
+
+    /// The mouse moving by `delta`, down positive as the screen's pixels are.
+    pub fn moved(&mut self, delta: Vec2) {
+        self.motion += delta;
+    }
+
+    /// The wheel turning by `lines`.
+    pub fn scrolled(&mut self, lines: Vec2) {
+        self.scroll += lines;
+    }
+
+    /// Lets go of every key and button held.
+    pub fn let_go(&mut self) {
+        self.keys = [0; KEY_WORDS];
+        self.mouse = 0;
+    }
+
+    /// What the frame reads.
+    pub fn frame(&self) -> &Played {
+        &self.frame
+    }
+
+    /// A frame begins: what is held now, what went down and up since the frame before, and how far
+    /// the mouse and the wheel went, is what it reads.
+    fn roll(&mut self) {
+        let was = self.frame;
+        let mut frame = Played {
+            keys_held: self.keys,
+            mouse_held: self.mouse,
+            mouse_pressed: self.mouse & !was.mouse_held,
+            mouse_released: was.mouse_held & !self.mouse,
+            motion: core::mem::take(&mut self.motion),
+            scroll: core::mem::take(&mut self.scroll),
+            ..Played::default()
+        };
+        for word in 0..KEY_WORDS {
+            frame.keys_pressed[word] = self.keys[word] & !was.keys_held[word];
+            frame.keys_released[word] = was.keys_held[word] & !self.keys[word];
+        }
+        self.frame = frame;
+    }
+}
+
+impl Played {
+    /// Adds what the frame reads to `state`: the wheel's lines as the state counts its turns, in
+    /// pixels where they came in pixels, `pixels` to a line.
+    fn add_to(&self, state: &mut InputState, pixels: f32) {
+        for (into, from) in state.keys_held.iter_mut().zip(self.keys_held) {
+            *into |= from;
+        }
+        for (into, from) in state.keys_pressed.iter_mut().zip(self.keys_pressed) {
+            *into |= from;
+        }
+        for (into, from) in state.keys_released.iter_mut().zip(self.keys_released) {
+            *into |= from;
+        }
+        state.mouse_held |= self.mouse_held;
+        state.mouse_pressed |= self.mouse_pressed;
+        state.mouse_released |= self.mouse_released;
+        state.motion_x += self.motion.x;
+        state.motion_y += self.motion.y;
+        let scroll = if state.scroll_unit == 1 { self.scroll * pixels } else { self.scroll };
+        state.scroll_x += scroll.x;
+        state.scroll_y += scroll.y;
+    }
+}
+
+/// [`PlayedInput::roll`] as each frame begins.
+fn roll_played(mut played: ResMut<PlayedInput>) {
+    played.roll();
+}
+
+/// How many of the pixels the wheel's turns come in make a line, on the primary window: Bevy's ratio,
+/// in logical pixels, by the window's scale, as a trackpad's pixels are physical ones (see
+/// [`actions::lines`]).
+fn pixels_per_line(world: &mut World) -> f32 {
+    let per_line = world.get_resource::<MouseScrollPixelsPerLine>().copied().unwrap_or_default();
+    let scale = world
+        .query_filtered::<&bevy_window::Window, bevy_ecs::prelude::With<bevy_window::PrimaryWindow>>()
+        .iter(world)
+        .next()
+        .map_or(1.0, bevy_window::Window::scale_factor);
+    scale * per_line
 }
 
 fn mouse_bits<'a>(buttons: impl Iterator<Item = &'a bevy_input::mouse::MouseButton>) -> u32 {

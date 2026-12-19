@@ -612,6 +612,46 @@ public sealed unsafe partial class World
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_scroll(_handle, x, y));
     }
 
+    /// <summary>
+    /// Plays a key going down or up into the game alone, as an editor plays it for an AI agent: read as the next
+    /// frame begins by the game's actions and its keyboard state, whatever has the keyboard, and by nothing else
+    /// in the world - not the editor's own interface or shortcuts. A key let go of before a frame began is not seen.
+    /// </summary>
+    internal void PlayKey(Key key, bool down)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_play_key(_handle, (uint)key, down ? 1u : 0u));
+    }
+
+    /// <summary>Plays a mouse button going down or up into the game alone; see <see cref="PlayKey"/>.</summary>
+    /// <exception cref="AbyssException"><paramref name="button"/> is not one button.</exception>
+    internal void PlayMouseButton(MouseButtons button, bool down)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_play_mouse_button(_handle, (uint)button, down ? 1u : 0u));
+    }
+
+    /// <summary>Plays the mouse moving by <paramref name="x"/> and <paramref name="y"/> pixels into the game alone, down positive.</summary>
+    internal void PlayMouseMotion(float x, float y)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_play_mouse_motion(_handle, x, y));
+    }
+
+    /// <summary>Plays the mouse's wheel turning by <paramref name="x"/> and <paramref name="y"/> lines into the game alone.</summary>
+    internal void PlayScroll(float x, float y)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_play_scroll(_handle, x, y));
+    }
+
+    /// <summary>Lets go of every key and mouse button played into the game.</summary>
+    internal void LetGoOfPlayed()
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_play_let_go(_handle));
+    }
+
     /// <summary>Connects a gamepad that is not there, a pad from the next frame.</summary>
     /// <param name="vendor">Its maker's number, as USB numbers them - 0x054C for one of Sony's - or zero for none.</param>
     public SimulatedGamepad SimulateGamepad(ushort vendor = 0)

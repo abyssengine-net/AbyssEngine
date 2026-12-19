@@ -17,6 +17,8 @@
     <InternalsVisibleTo Include="Abyss.Tooling" />
     <!-- The editor, which gives an entity what a scene file would as changes it can undo. -->
     <InternalsVisibleTo Include="Abyss.Editor.ViewModels" />
+    <!-- The editor's AI agent tools, which play input into the game alone. -->
+    <InternalsVisibleTo Include="Abyss.Editor.Agents" />
   </ItemGroup>
 
   <ItemGroup>

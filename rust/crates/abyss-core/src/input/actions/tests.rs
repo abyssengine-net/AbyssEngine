@@ -1681,3 +1681,95 @@ fn a_finger_on_the_screen_is_the_mouse_where_it_touches() {
     frame(&mut world);
     assert_eq!(world.bevy_world().resource::<InputActions>().game_devices().cursor, None);
 }
+
+/// A key played into the game moves its action and its keyboard state on the next frame whatever has
+/// the keyboard, while Bevy's keyboard, and the window's keys an editor's shortcuts read, never have it.
+#[test]
+fn a_key_played_reaches_the_game_alone_whatever_has_the_keyboard() {
+    use bevy_input::{ButtonInput, keyboard::KeyCode};
+
+    let mut world = world_using(only("Button", vec![bind(json!({"key": "Space"}))]));
+    world.bevy_world_mut().resource_mut::<InputActions>().set_gate(gate(false, true));
+
+    world.play_key(Key::Space as u32, true).unwrap();
+    assert_eq!(states(&mut world)[0].flags, 0, "not before the frame");
+    assert_eq!(frame(&mut world)[0].flags, action_flags::HELD | action_flags::PRESSED);
+    let state = crate::input::capture_for_game(world.bevy_world_mut());
+    assert!(state.held(Key::Space) && state.pressed(Key::Space));
+    assert!(!world.bevy_world().resource::<ButtonInput<KeyCode>>().pressed(KeyCode::Space));
+    assert!(world.read_window_keys().is_empty());
+
+    assert_eq!(frame(&mut world)[0].flags, action_flags::HELD);
+    let state = crate::input::capture_for_game(world.bevy_world_mut());
+    assert!(state.held(Key::Space) && !state.pressed(Key::Space));
+
+    world.play_key(Key::Space as u32, false).unwrap();
+    assert_eq!(frame(&mut world)[0].flags, action_flags::RELEASED);
+    let state = crate::input::capture_for_game(world.bevy_world_mut());
+    assert!(state.released(Key::Space) && !state.held(Key::Space));
+    assert!(world.play_key(9999, true).is_err());
+}
+
+/// A fixed step takes a press played into the game once, whatever the frames, as it takes a real one;
+/// and with the keyboard not the game's.
+#[test]
+fn a_step_takes_a_played_press_once() {
+    let mut world = world_using(only("Button", vec![bind(json!({"key": "Space"}))]));
+    world.bevy_world_mut().resource_mut::<InputActions>().set_gate(gate(false, true));
+    let begin_step = |world: &mut AbyssWorld| {
+        world.bevy_world_mut().run_schedule(bevy_app::FixedFirst);
+        let keys = crate::input::capture_for_step(world.bevy_world_mut());
+        let actions =
+            world.bevy_world_mut().resource_mut::<InputActions>().step_states(0).unwrap()[0];
+        (keys.pressed(Key::Space), keys.held(Key::Space), actions.flags)
+    };
+
+    world.play_key(Key::Space as u32, true).unwrap();
+    frame(&mut world);
+    frame(&mut world);
+    let pressed = action_flags::HELD | action_flags::PRESSED;
+    assert_eq!(begin_step(&mut world), (true, true, pressed), "pressed two frames ago");
+    assert_eq!(begin_step(&mut world), (false, true, action_flags::HELD), "taken once");
+
+    world.let_go_of_played().unwrap();
+    frame(&mut world);
+    let state = crate::input::capture_for_step(world.bevy_world_mut());
+    assert!(!state.released(Key::Space), "not before its step begins");
+    assert_eq!(begin_step(&mut world), (false, false, action_flags::RELEASED));
+}
+
+/// The mouse played into the game moves, scrolls and clicks its actions and its state, each turn and
+/// move read by one frame, with the mouse not the game's; a number that is no button is refused.
+#[test]
+fn the_mouse_played_reaches_the_game_alone() {
+    let mut world = world_using(vec![map(
+        "Player",
+        0,
+        true,
+        vec![
+            action("Look", "Vector2", vec![bind(json!({"mouse": "Motion"}))]),
+            action("Scroll", "Vector2", vec![bind(json!({"mouse": "Scroll"}))]),
+            action("Fire", "Button", vec![bind(json!({"mouse": "Left"}))]),
+        ],
+    )]);
+    world.bevy_world_mut().resource_mut::<InputActions>().set_gate(gate(false, true));
+
+    world.play_mouse_button(mouse_button::LEFT, true).unwrap();
+    world.play_mouse_motion(3.0, 0.0).unwrap();
+    world.play_scroll(0.0, 1.0).unwrap();
+    let states = frame(&mut world);
+    assert_eq!((states[0].x, states[1].y), (3.0, 1.0));
+    assert_eq!(states[2].flags, action_flags::HELD | action_flags::PRESSED);
+    let state = crate::input::capture_for_game(world.bevy_world_mut());
+    assert_eq!(
+        (state.mouse_held, state.mouse_pressed, state.motion_x, state.scroll_y),
+        (mouse_button::LEFT, mouse_button::LEFT, 3.0, 1.0)
+    );
+
+    let states = frame(&mut world);
+    assert_eq!((states[0].x, states[1].y, states[2].flags), (0.0, 0.0, action_flags::HELD));
+
+    assert!(world.play_mouse_button(7, true).is_err());
+    world.let_go_of_played().unwrap();
+    assert_eq!(frame(&mut world)[2].flags, action_flags::RELEASED);
+}

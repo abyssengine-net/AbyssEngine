@@ -642,6 +642,95 @@ pub unsafe extern "C" fn abyss_input_inject_scroll(
     })
 }
 
+/// Plays the key numbered `key` going down (`down` not zero) or up into the game alone: read as
+/// the next frame begins, whatever has the keyboard, and by nothing else in the world; see
+/// `abyss_core::input::PlayedInput`. What an editor plays for an AI agent.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_play_key(
+    world: *mut AbyssWorldHandle,
+    key: u32,
+    down: u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.play_key(key, down != 0)
+    })
+}
+
+/// Plays a mouse button, by its bit in `abyss_core::input::mouse_button`, going down or up into
+/// the game alone.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_play_mouse_button(
+    world: *mut AbyssWorldHandle,
+    button: u32,
+    down: u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.play_mouse_button(button, down != 0)
+    })
+}
+
+/// Plays the mouse moving by `x` and `y` pixels into the game alone, down positive.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_play_mouse_motion(
+    world: *mut AbyssWorldHandle,
+    x: f32,
+    y: f32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.play_mouse_motion(x, y)
+    })
+}
+
+/// Plays the wheel turning by `x` and `y` lines into the game alone.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_play_scroll(
+    world: *mut AbyssWorldHandle,
+    x: f32,
+    y: f32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.play_scroll(x, y)
+    })
+}
+
+/// Lets go of every key and mouse button played into the game.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_play_let_go(world: *mut AbyssWorldHandle) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.let_go_of_played()
+    })
+}
+
 /// Connects a gamepad that is not there, a pad from the next frame made by `vendor` - its maker's
 /// number as USB numbers them, zero for none - and writes its entity's bits into `out_pad`.
 ///

@@ -1382,6 +1382,8 @@ pub struct InputActions {
     held_back: ([u64; KEY_WORDS], u32),
     /// What the game reads this frame, made from what the devices say; kept to be filled again.
     gated: Devices,
+    /// What is played into the game this frame ([`super::PlayedInput`]), which it reads whatever the gate says.
+    played: super::Played,
     /// What the devices said the frame before, which a key going down is heard against.
     previous: Devices,
     /// Whether a text field has the keyboard, and the map that hears it then; see
@@ -1680,6 +1682,20 @@ impl InputActions {
         if self.gate.pads {
             gated.pads.extend_from_slice(&devices.pads);
         }
+
+        // What is played into the game is its own whatever has the real ones.
+        let played = &self.played;
+        for (into, held) in gated.keys.iter_mut().zip(played.keys_held) {
+            *into |= held;
+        }
+        gated.mouse |= played.mouse_held;
+        gated.motion += played.motion;
+        gated.scroll += played.scroll;
+    }
+
+    /// Says what is played into the game this frame, which it reads with the devices it is given.
+    pub fn set_played(&mut self, played: super::Played) {
+        self.played = played;
     }
 
     /// Notes the device player zero used this frame, of what the game is given, against the frame
@@ -1910,6 +1926,7 @@ fn evaluate(
     windows: Query<(Entity, &bevy_window::Window, Has<bevy_window::PrimaryWindow>)>,
     pads: Query<&Gamepad>,
     time: Option<Res<bevy_time::Time>>,
+    played: Option<Res<super::PlayedInput>>,
     mut devices: Local<Devices>,
     mut tapped: Local<Option<Vec2>>,
     mut turns: Local<MessageCursor<MouseWheel>>,
@@ -1994,6 +2011,7 @@ fn evaluate(
     }
 
     let delta = time.map_or(0.0, |time| time.delta_secs());
+    actions.set_played(played.map_or_else(super::Played::default, |played| *played.frame()));
     actions.advance(&devices, delta);
 }
 

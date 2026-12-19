@@ -108,7 +108,8 @@ public sealed class EditorEditToolsTests : IDisposable
         Assert.Equal("Undo Agent: add PointLight", editor.History.UndoName);
 
         await Refused("Лампа has a PointLight already: set_field sets its fields", tools.AddComponent(lamp, "PointLight"));
-        await Refused("Teapot is not a component the Inspector adds: the components tool lists those", tools.AddComponent(lamp, "Teapot"));
+        await Refused("GlobalTransform is not a component the Inspector adds: the components tool lists those", tools.AddComponent(lamp, "GlobalTransform"));
+        await Refused("there is no component called Teapot: the components tool lists those the Inspector adds", tools.AddComponent(lamp, "Teapot"));
 
         JsonNode removed = Parse(await tools.RemoveComponent(lamp, "PointLight"));
         Assert.DoesNotContain("PointLight", Components(removed));
@@ -119,6 +120,23 @@ public sealed class EditorEditToolsTests : IDisposable
         Assert.Contains("PointLight", Components(Parse(await tools.Inspect(lamp))));
         editor.History.Undo.Execute();
         Assert.DoesNotContain("PointLight", Components(Parse(await tools.Inspect(lamp))));
+    }
+
+    /// <summary>
+    /// A component named without its namespace, as a package's and the game's are named, is refused naming the one
+    /// meant, by every tool that takes a component's name.
+    /// </summary>
+    [Fact]
+    public async Task AComponentNamedWithoutItsNamespaceIsRefusedNamingIt()
+    {
+        (EditorTools tools, _, IReadOnlyList<ulong> ids) = Editor();
+        _worlds[^1].RegisterComponent<Wick>("Lantern.Wick");
+
+        await Refused("there is no component called Wick: did you mean Lantern.Wick?", tools.SetField(ids[3], "Wick", Json("{}")));
+        await Refused("there is no component called wick: did you mean Lantern.Wick?", tools.AddComponent(ids[3], "wick"));
+        await Refused("there is no component called Wick: did you mean Lantern.Wick?", tools.FindEntities(["Transform", "Wick"]));
+        await Refused("there is no component called pointlight: did you mean PointLight?", tools.FindEntities(["pointlight"]));
+        Assert.Contains("Lantern.Wick", Components(Parse(await tools.AddComponent(ids[3], "Lantern.Wick"))));
     }
 
     /// <summary>
@@ -455,4 +473,7 @@ public sealed class EditorEditToolsTests : IDisposable
     private static List<string?> Paths(JsonNode listed) => [.. listed["entities"]!.AsArray().Select(row => (string?)row!["path"])];
 
     private static List<string?> Components(JsonNode row) => [.. row["components"]!.AsArray().Select(name => (string?)name)];
+
+    /// <summary>A component of the game's, which its build names with the game's namespace.</summary>
+    private readonly record struct Wick(float Length);
 }

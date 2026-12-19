@@ -109,6 +109,31 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_input_inject_scroll(nint world, float x, float y);
 
+    /// <summary>Plays a key going down or up into the game alone, whatever has the keyboard; read as the next frame begins.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_play_key(nint world, uint key, uint down);
+
+    /// <summary>Plays a mouse button, by its bit, going down or up into the game alone.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_play_mouse_button(nint world, uint button, uint down);
+
+    /// <summary>Plays the mouse moving into the game alone, down positive.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_play_mouse_motion(nint world, float x, float y);
+
+    /// <summary>Plays the mouse's wheel turning into the game alone, in lines.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_play_scroll(nint world, float x, float y);
+
+    /// <summary>Lets go of every key and mouse button played into the game.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_play_let_go(nint world);
+
     /// <summary>Connects a gamepad that is not there, made by a maker where it says one (zero for none), and says its entity.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

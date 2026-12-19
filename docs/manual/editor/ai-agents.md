@@ -1,6 +1,6 @@
 # AI agents
 
-While the editor has your game open, AI coding agents such as Claude Code, Codex, Cursor and GitHub Copilot can work in it. They see the open scene's entities and their components, the log and the Game view, and they edit the scene and the game's packages the way you do. An agent that sees what your game does can check its own work. The editor answers agents with the Model Context Protocol (MCP), on your computer only.
+While the editor has your game open, AI coding agents such as Claude Code, Codex, Cursor and GitHub Copilot can work in it. They see the open scene's entities and their components, the log and the Game view; they edit the scene and the game's packages, build the scripts, and play the game the way you do. An agent that sees what your game does can check its own work. The editor answers agents with the Model Context Protocol (MCP), on your computer only.
 
 ## Connect an agent
 
@@ -54,6 +54,23 @@ The editor refuses a change, and tells the agent why, where it would ask you fir
 - While a UI document or a model's prefab is open on its own, an agent changes nothing in it.
 
 An agent installs only the engine's own packages and the packages your account owns. It never buys a package or adds one to your account. A package must be signed by someone the editor trusts and made for this version of the engine. The agent doesn't install a version that would replace files you changed in the package or break another package; it doesn't remove a package your game still uses, or one the registry couldn't give back. Do those in the Package Manager, where you see what would happen. After a package change, the game's scripts build again.
+
+## What agents can try
+
+| Tool | What it does |
+| --- | --- |
+| `play`, `stop` | Plays the game or stops it, as the **Play** button does. |
+| `pause`, `step` | Holds the game on its frame or lets it go on, or moves it on frame by frame, as the **Pause** and **Step** buttons do. |
+| `send_input` | Plays keys, mouse buttons, mouse moves, the wheel, and a gamepad's buttons and sticks into the game over its frames, as a player would. It can sample values as it plays, such as the player's height through a jump. |
+| `click_ui` | Clicks an element of the UI the game shows, as a player's click would. |
+| `find_entities` | The entities that have every component named, with their values. While the game plays, the ones the game spawned too. |
+| `reload_scripts` | Builds the game's scripts and loads them, as **File ▸ Refresh** does, and gives the build's errors. |
+
+Each answers with what the log said meanwhile, which is where your game says what went wrong. So an agent can work as you do: change the code or the scene, build the scripts, play, press keys, see what happened, stop and try again. Told that a jump feels too floaty, it can measure the jump, change the code, and measure it again.
+
+Input an agent plays reaches the game whether or not the Game panel has the focus, and only the game: the editor's panels and shortcuts never see it. Your own keyboard and mouse still reach the game only while the Game panel has the focus. Whatever the agent's input holds down is let go of when the input ends, or when the game stops or is paused.
+
+The editor doesn't play the game for an agent while one of its file windows is open, or while a prefab or UI document open on its own has changes you haven't saved. It doesn't play a game whose scripts don't build, as it doesn't for you.
 
 While an agent works with the editor, a robot shows on the status line, left of your account. Hover over it to see the tool the agent called last.
 

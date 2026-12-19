@@ -79,4 +79,55 @@ public sealed class PlayViewModel
 
     /// <summary>Raised when <see cref="IsPlaying"/> changes: the game started or stopped.</summary>
     public event Action? PlayingChanged;
+
+    /// <summary>
+    /// Raised with each change to the game's playing asked for outside the buttons - by an AI agent - for whatever
+    /// plays the game to do as it does the buttons' requests, and answer; see <see cref="Ask"/>.
+    /// </summary>
+    public event Action<PlayRequest>? Asked;
+
+    /// <summary>Asks for <paramref name="action"/>, as its button would. Any thread; answered once it is done, or refused.</summary>
+    /// <returns>What was done, as the status line says it; faulted with an <see cref="InvalidOperationException"/> saying why not.</returns>
+    public Task<string> Ask(PlayAction action)
+    {
+        var request = new PlayRequest(action);
+        if (Asked is { } answerer)
+        {
+            answerer(request);
+        }
+        else
+        {
+            request.Refuse("this editor plays no game");
+        }
+
+        return request.Answer;
+    }
+}
+
+/// <summary>What is asked of the game's playing: what each of Play, Pause and Step does.</summary>
+public enum PlayAction
+{
+    /// <summary>Plays the game.</summary>
+    Play,
+
+    /// <summary>Stops the game, the scene put back.</summary>
+    Stop,
+
+    /// <summary>Holds the game on the frame it is on.</summary>
+    Pause,
+
+    /// <summary>Lets a held game go on.</summary>
+    Resume,
+
+    /// <summary>Moves the game on by one frame and holds it there, playing it first where it is not.</summary>
+    Step,
+}
+
+/// <summary>A change to the game's playing, asked of the editor, which answers it once: done, or refused saying why.</summary>
+public sealed class PlayRequest : EditorRequest
+{
+    internal PlayRequest(PlayAction action) => Action = action;
+
+    /// <summary>What is asked.</summary>
+    public PlayAction Action { get; }
 }

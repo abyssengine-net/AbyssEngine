@@ -1322,6 +1322,32 @@ public sealed class EditorViewModel
     /// </summary>
     public bool ScriptsBuilding { get; set; }
 
+    /// <summary>Raised with each build of the game's scripts asked for outside the menus - by an AI agent - for whoever builds them to do and answer; see <see cref="BuildScripts"/>.</summary>
+    public event Action<EditorRequest>? ScriptsRequested;
+
+    /// <summary>
+    /// Asks for the game's scripts to be built and loaded, as File > Refresh does. Any thread; answered once the
+    /// build has finished - built or not, which <see cref="ScriptErrors"/> says then - or refused.
+    /// </summary>
+    /// <returns>What came of it, as the status line says it; faulted with an <see cref="InvalidOperationException"/> saying why not.</returns>
+    public Task<string> BuildScripts()
+    {
+        var request = new EditorRequest();
+        if (ScriptsRequested is { } builder)
+        {
+            builder(request);
+        }
+        else
+        {
+            request.Refuse("this editor has no game whose scripts it builds");
+        }
+
+        return request.Answer;
+    }
+
+    /// <summary>Work done once each frame until it is done, such as an AI agent's input; see <see cref="ViewModels.EveryFrame"/>.</summary>
+    public EveryFrame EveryFrame { get; } = new();
+
     /// <summary>What the open scene is called, as its heading reads; <c>Untitled</c> before the first capture has it.</summary>
     public string OpenSceneName => Hierarchy.HeadingOf(OpenScene)?.Name is { Length: > 0 } name ? name : "Untitled";
 

@@ -50,24 +50,10 @@ public sealed class SceneFiles
 }
 
 /// <summary>A scene to save or open, asked of the editor, which answers it once: done, or refused saying why.</summary>
-public sealed class SceneFileRequest
+public sealed class SceneFileRequest : EditorRequest
 {
-    private readonly TaskCompletionSource<string> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
     internal SceneFileRequest(string? path) => Path = path;
 
     /// <summary>The scene file asked for, whole; null for a save to the open scene's own.</summary>
     public string? Path { get; }
-
-    /// <summary>The answer: what was done, or faulted with why not.</summary>
-    public Task<string> Answer => _answer.Task;
-
-    /// <summary>Whether it was answered.</summary>
-    public bool Answered => _answer.Task.IsCompleted;
-
-    /// <summary>Answers that it was done, saying what; once, the first answer standing.</summary>
-    public void Done(string said) => _answer.TrySetResult(said);
-
-    /// <summary>Answers that it was not done, saying why; once, the first answer standing.</summary>
-    public void Refuse(string why) => _answer.TrySetException(new InvalidOperationException(why));
 }
