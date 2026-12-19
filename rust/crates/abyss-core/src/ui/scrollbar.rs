@@ -406,7 +406,7 @@ fn bar_under(
 }
 
 /// What the engine's backend and a press read of a scrolling element.
-type Scrolling<'a> = (
+pub(crate) type Scrolling<'a> = (
     &'a ComputedNode,
     &'a Node,
     &'a UiGlobalTransform,
@@ -464,7 +464,7 @@ fn pick_bars(
 
 /// The bar of the scrolling element `entity` the pointer at `position` is on, as a press or a drag
 /// on it says, and whether on its thumb.
-fn bar_pressed(
+pub(crate) fn bar_pressed(
     entity: Entity,
     position: Vec2,
     camera: Entity,
@@ -477,7 +477,7 @@ fn bar_pressed(
 }
 
 /// How far `node` scrolls each way, in logical pixels.
-fn range_of(node: &ComputedNode) -> Vec2 {
+pub(crate) fn range_of(node: &ComputedNode) -> Vec2 {
     (node.content_size - node.size).max(Vec2::ZERO) * node.inverse_scale_factor
 }
 

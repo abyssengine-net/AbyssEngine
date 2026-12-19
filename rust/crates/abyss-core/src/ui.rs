@@ -59,6 +59,8 @@ pub mod controls;
 #[cfg(feature = "ui")]
 pub mod document;
 #[cfg(feature = "ui")]
+mod drag_scroll;
+#[cfg(feature = "ui")]
 pub mod dropdown;
 pub mod entry;
 #[cfg(feature = "ui")]
@@ -287,6 +289,8 @@ pub(crate) fn install(app: &mut App) {
     origin::install(app);
     // A bar on each element whose content scrolls, drawn over it and dragged; see [`scrollbar`].
     scrollbar::install(app);
+    // A scroll area's content dragged by a finger or the mouse, and flung; see `drag_scroll`.
+    drag_scroll::install(app);
     canvas::install(app);
     app.register_type::<UiClasses>();
     app.register_type::<UiPreviewClasses>();

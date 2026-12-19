@@ -882,18 +882,23 @@ fn in_sight(computed: &ComputedNode, transform: &UiGlobalTransform, clip: &Calcu
     })
 }
 
-/// Scrolls what focus moves to into view where it is inside a scroll view, however it got there -
-/// a direction, Tab, a click or the game's code - as Bevy says it gained focus; so a direction goes
-/// on from it where it can be seen.
+/// Scrolls what focus moves to into view where it is inside a scroll view - by a direction, Tab or
+/// the game's code - as Bevy says it gained focus; so a direction goes on from it where it can be
+/// seen. Not what a press in a scroll view focused, which Bevy says it gained as any other
+/// (bevy_input_focus 0.20.1, `src/tab_navigation.rs:400`): the press is on what can be seen
+/// already, and may be a finger starting to drag the list, which would move under it
+/// (`super::drag_scroll`). A direction goes on from it all the same.
 pub(crate) fn show_focused(
     gained: On<FocusGained>,
     mut commands: Commands,
     parents: Query<&ChildOf>,
     scrolls: Query<(), With<ScrollArea>>,
+    holds: Option<Res<super::drag_scroll::Holds>>,
 ) {
     // Heard again by everything above it, as it bubbles up; once is enough.
     let element = gained.original_event_target();
     if gained.event_target() == element
+        && !holds.is_some_and(|holds| holds.pressing(element))
         && parents.iter_ancestors(element).any(|above| scrolls.contains(above))
     {
         commands.trigger(ScrollIntoView { entity: element });

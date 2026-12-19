@@ -44,6 +44,16 @@ struct Gesture {
 #[derive(Resource, Default)]
 pub(crate) struct Gestures(HashMap<(PointerId, PointerButton), Gesture>);
 
+impl Gestures {
+    /// Forgets the controls the primary button's press of `pointer` came up through, so its release
+    /// clicks none: a scroll area took the press (`super::drag_scroll`).
+    pub(crate) fn forget(&mut self, pointer: PointerId) {
+        if let Some(gesture) = self.0.get_mut(&(pointer, PointerButton::Primary)) {
+            gesture.controls.clear();
+        }
+    }
+}
+
 /// What a press can click: a button, a checkbox and a dropdown's field.
 type Control = Or<(With<Button>, With<Checkbox>, With<UiDropdown>)>;
 

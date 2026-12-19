@@ -99,7 +99,7 @@ To place one document inside another, drag its `.ui` file onto the Hierarchy or 
 | --- | --- |
 | **Button** | Pressed by a click, or by **Submit** while it has focus. |
 | **Checkbox** | Turns on or off when clicked. While on, `:checked` selects it. |
-| **Scroll Area** | Scrolls its content with the mouse wheel, and to a focused element. Set its Node's overflow to **Scroll**. |
+| **Scroll Area** | Scrolls its content with the mouse wheel, and when a finger or the mouse drags it. A press that moves scrolls the content and doesn't press what it started on; one that starts on a slider or a text field moves that instead. Let go while the content is moving and it keeps going, slowing to a stop; a press stops it. Keys and a gamepad scroll what they focus into view. Set its Node's overflow to **Scroll**. |
 | **UI Scrollbar** | How the scrollbar of an element whose overflow is **Scroll** looks: its thumb's and track's colors, and its width. The bar shows while the content is bigger than the element. Drag the thumb, or click the track to move a page. |
 
 ### Slider
