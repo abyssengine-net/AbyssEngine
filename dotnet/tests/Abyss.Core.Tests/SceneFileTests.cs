@@ -623,6 +623,36 @@ public sealed class SceneFileTests
     }
 
     /// <summary>
+    /// A sprite in a world that draws is saved without the square mesh and the material Bevy gives every sprite
+    /// to draw it with (bevy_sprite_render 0.20.1, <c>src/sprite_mesh/mod.rs:47-80</c>), and nothing is said of
+    /// them: a load gives them back from the sprite.
+    /// </summary>
+    [Fact]
+    public void ASpriteIsSavedWithoutWhatBevyDrawsItWith()
+    {
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(Root), Rendering = new RenderSetup { Gpu = false } });
+        SceneDocument made = SceneJson.Parse("""
+            {
+              "abyssScene": 1,
+              "entities": [{ "name": "Hero", "transform": {}, "components": { "Sprite": {} } }]
+            }
+            """);
+        ulong hero = SceneFile.Apply(world, made).Entities[0];
+        for (int frame = 0; frame < 3; frame++)
+        {
+            world.RunBevyFrame();
+        }
+
+        Assert.Contains("Mesh2d", world.ComponentsOf(hero).Select(world.NameOf));
+
+        SceneCapture captured = SceneFile.Capture(world, [hero]);
+        Assert.Empty(captured.Notes);
+        SceneEntity written = Assert.Single(captured.Document.Entities);
+        Assert.Contains(written.Components, component => component.Name == "Sprite");
+        Assert.DoesNotContain(written.Components, component => component.Name.StartsWith("Mesh", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// A material that came from a model travels as a path too, and carries none of its numbers.
     /// </summary>
     /// <remarks>

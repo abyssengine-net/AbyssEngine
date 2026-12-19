@@ -22,6 +22,14 @@ public static IReadOnlySet<string> Derived { get; }
 
 The components a scene leaves for the engine to recompute: `GlobalTransform`, derived every frame from the transforms. A load brings it back with the transform, which requires it (bevy\_transform 0.20.1, `src/components/transform.rs:75`).
 
+### SpriteDrawing
+
+```csharp
+public static IReadOnlySet<string> SpriteDrawing { get; }
+```
+
+What Bevy draws a sprite with, which it gives every sprite itself as the sprite is added or changed (bevy\_sprite\_render 0.20.1, `src/sprite_mesh/mod.rs:47-80`): a square mesh, and its own material or the one the engine makes in its place from the sprite's material file. A capture leaves them out of an entity carrying a `Sprite`, as a load gives them back from it; a 2D mesh a game made keeps its own.
+
 ### Assigned
 
 ```csharp

@@ -23,6 +23,15 @@ public sealed class SceneDocument
     public static IReadOnlySet<string> Derived { get; } =
         new HashSet<string>(StringComparer.Ordinal) { "GlobalTransform" };
 
+    /// <summary>
+    /// What Bevy draws a sprite with, which it gives every sprite itself as the sprite is added or changed
+    /// (bevy_sprite_render 0.20.1, <c>src/sprite_mesh/mod.rs:47-80</c>): a square mesh, and its own material or
+    /// the one the engine makes in its place from the sprite's material file. A capture leaves them out of an
+    /// entity carrying a <c>Sprite</c>, as a load gives them back from it; a 2D mesh a game made keeps its own.
+    /// </summary>
+    public static IReadOnlySet<string> SpriteDrawing { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { "Mesh2d", "MeshMaterial2d<SpriteMeshMaterial>", "MeshMaterial2d<ShadedSprite>" };
+
     /// <summary>The components a load supplies itself, and a capture therefore leaves out.</summary>
     /// <remarks>
     /// <c>InScene</c>, a scene entity meaningless outside its run, which the load gives every entity it

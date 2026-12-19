@@ -891,6 +891,12 @@ public static partial class SceneFile
         // By name, so a file does not change because Bevy handed the ids out in another order.
         sorted.Sort(static (first, second) => string.CompareOrdinal(first.Name, second.Name));
 
+        // What Bevy draws a sprite with is Bevy's to give it again, not the entity's to keep.
+        if (sorted.Exists(static component => component.Name == "Sprite"))
+        {
+            sorted.RemoveAll(static component => SceneDocument.SpriteDrawing.Contains(component.Name));
+        }
+
         var described = new List<SceneComponent>(sorted.Count);
         var implied = new HashSet<string>(StringComparer.Ordinal);
         var same = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
