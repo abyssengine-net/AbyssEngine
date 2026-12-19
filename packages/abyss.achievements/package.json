@@ -3,12 +3,12 @@
   "id": "abyss.achievements",
   "displayName": "Achievements",
   "namespace": "Abyss.Achievements",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Achievements: the game's achievements, listed in Project Settings, unlocked and counted one way whichever service keeps them, such as Steam, with Test Achievements in the editor.",
   "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
   "copyright": "© Null Software LLC, 2026",
   "license": "MIT OR Apache-2.0",
-  "engine": "^0.20.0",
+  "engine": "^0.21.0",
   "category": "tools/utilities",
   "keywords": ["achievements", "trophies", "progress", "steam", "unlock"]
 }
