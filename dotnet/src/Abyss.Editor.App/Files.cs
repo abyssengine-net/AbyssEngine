@@ -24,6 +24,12 @@ namespace Abyss.Editor.App;
 /// apartment-threaded, which fails on a thread already in the multi-threaded apartment, as pool
 /// threads are, and a new thread can only be set before it starts.
 /// </para>
+/// <para>
+/// On a Mac the thread hands the dialog to the main thread and waits for its answer
+/// (<see cref="MainQueue"/>): AppKit makes a panel's window on the main thread alone, and from any
+/// other throws an exception nothing catches ("NSWindow should only be instantiated on the main
+/// thread"), which ended the editor at every dialog.
+/// </para>
 /// </remarks>
 internal static class Files
 {
@@ -140,7 +146,7 @@ internal static class Files
 
             try
             {
-                answer = show();
+                answer = OperatingSystem.IsMacOS() ? MainQueue.Run(show) : show();
             }
             catch (Exception error)
             {
