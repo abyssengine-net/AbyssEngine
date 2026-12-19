@@ -380,7 +380,9 @@ public sealed class PackBuilderTests : IDisposable
 
         List<LogEntry> said = [];
         reader.Read(said);
-        Assert.Contains(said, entry => entry.Source == "pack" && entry.Severity == LogSeverity.Info && entry.Message.StartsWith($"built {Packed}: 13 entries", StringComparison.Ordinal));
+        // Its sizes in kilobytes, as small a pack as this is, not megabytes rounded to nothing.
+        Assert.Contains(said, entry => entry.Source == "pack" && entry.Severity == LogSeverity.Info
+            && System.Text.RegularExpressions.Regex.IsMatch(entry.Message, $@"^built {System.Text.RegularExpressions.Regex.Escape(Packed)}: 13 entries, \d+(\.\d)? KB of \d+(\.\d)? KB, LZ4$"));
         Assert.Contains(said, entry => entry.Source == "pack" && entry.Severity == LogSeverity.Warning && entry.Message.StartsWith("notes.txt", StringComparison.Ordinal));
     }
 
