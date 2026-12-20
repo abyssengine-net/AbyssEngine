@@ -5,8 +5,9 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The engine's Line: its points, a line each, with Edit Points over the section to place them in the
-/// Scene view; whether it loops and whether its points are in the world; how wide it is and its color
+/// The engine's Line: whether it is drawn along the Spline on its entity, and how smoothly; or its
+/// points, a line each, with Edit Points over the section to place them in the Scene view, whether it
+/// loops and whether its points are in the world; how wide it is and its color
 /// along it, a curve and a gradient as a Trail's; how its corners and ends are rounded; and how it is
 /// drawn, as a Trail is.
 /// </summary>
@@ -24,6 +25,9 @@ public sealed class LineEditor : ComponentEditor
     /// <summary>Where a Line keeps its material among its choices, as a Trail keeps its.</summary>
     public const string Material = "material";
 
+    /// <summary>The field that draws a Line along the curve of the Spline on its entity, in place of its points.</summary>
+    public const string AlongSpline = "along_spline";
+
     /// <inheritdoc/>
     public override string Title => "Line";
 
@@ -40,6 +44,11 @@ public sealed class LineEditor : ComponentEditor
 
         FieldViewModel? flat = rows.FieldOf(Component, "flat").Field;
         bool Flat() => flat is { Values: [{ } value, ..] } && value.Value != 0;
+
+        // Along a spline its points, Loop and World Space are not drawn; first, so ticking it moves
+        // nothing under the pointer.
+        FieldViewModel? along = rows.FieldOf(Component, AlongSpline).Field;
+        bool Along() => along is { Values: [{ } value, ..] } && value.Value != 0;
         ChoiceViewModel? lying = rows.ChoiceOf(Component, "texture_mode");
         bool Tiled() => lying?.Value == "\"Tile\"";
 
@@ -49,9 +58,11 @@ public sealed class LineEditor : ComponentEditor
 
         InspectorRow?[] made =
         [
-            rows.ChoiceOf(Component, Points) is { } points ? new LinePointsRow("Points", points) : null,
-            Field("looping", "Loop"),
-            Field("world_space", "World Space"),
+            Field(AlongSpline, "Along Spline"),
+            While(Field("smoothness", "Smoothness"), Along),
+            While(rows.ChoiceOf(Component, Points) is { } points ? new LinePointsRow("Points", points) : null, () => !Along()),
+            While(Field("looping", "Loop"), () => !Along()),
+            While(Field("world_space", "World Space"), () => !Along()),
             Field("width", "Width"),
             Part("width_over_line") is { } width ? new ParticleNumberRow("Width over Line", "width_over_line", width, "%.2f") : null,
             Part("color_over_line") is { } color ? new ParticleColorRow("Color over Line", "color_over_line", color) : null,
@@ -74,6 +85,12 @@ public sealed class LineEditor : ComponentEditor
 
         return made.Any(row => row is null) ? null : [.. made.OfType<InspectorRow>()];
     }
+
+    /// <inheritdoc/>
+    /// <remarks>Edit Points is offered while one of the Lines picked is drawn through its points, not along a spline.</remarks>
+    protected internal override bool EditsInScene(IReadOnlyList<ComponentViewModel> members) =>
+        members.FirstOrDefault(member => member.Name == Component)?.Fields.FirstOrDefault(field => field.Name == AlongSpline) is not { } along
+        || along.Values.Any(value => value.Value == 0);
 }
 
 /// <summary>A Line's points as a list, one to a line - its X, its Y and its Z - added after the last and taken away, two at least.</summary>

@@ -1,12 +1,12 @@
 # Splines
 
-A Spline is a smooth path through points called knots: a moving platform's route, an enemy's patrol, a rail or a race track. You draw it in the Scene view. A Spline Follower moves something along it with no code, and your code can read where a point a distance along it is.
+A Spline is a smooth path through points called knots: a moving platform's route, an enemy's patrol, a rail or a race track. You draw it in the Scene view. A Spline Follower moves something along it with no code, a Line can draw it in the game, and your code can read where a point a distance along it is.
 
 ## Make a spline
 
 Choose **Entity ▸ Spline ▸ Spline** for one lying on the ground in a 3D game, or **Spline 2D** for one in a 2D game. A new spline has three knots, 4 units from end to end.
 
-The Scene view draws every spline's curve, brighter when it's selected. Splines don't show in the Game view or in a built game.
+The Scene view draws every spline's curve, brighter when it's selected. Splines don't show in the Game view or in a built game unless a Line draws them (see [Draw a spline in the game](#draw-a-spline-in-the-game)).
 
 ## Spline
 
@@ -56,6 +56,10 @@ To ease it somewhere, tween its Distance:
 world.Tween(platform, Fields.SplineFollower.Distance, to: 8f, seconds: 2f, ease: Ease.InOutCubic);
 ```
 
+## Draw a spline in the game
+
+A spline itself is only drawn in the Scene view. To see it in the game, such as a rope, a rail or a track, add a [Line](../effects/line.md) to the spline's entity and tick **Along Spline**. The line follows the curve as the knots move, closed when the spline is. Its **Smoothness** sets how many points each span is drawn with.
+
 ## Splines from code
 
 Your C# reads a spline through `world.Splines`, in world space. Distances are in world units: they stop at the ends of an open spline and go round a closed one.
@@ -79,4 +83,4 @@ Rust systems use `GameSplines` from `abyss_ffi`, with `at`, `length`, `nearest`,
 ## See also
 
 - [Tweens](tweens.md), to ease a number over time, such as a distance along a spline.
-- [Line](../effects/line.md), a ribbon through a list of points.
+- [Line](../effects/line.md), a ribbon through a list of points or along a spline.

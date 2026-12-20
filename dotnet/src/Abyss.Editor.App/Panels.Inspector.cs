@@ -1615,7 +1615,7 @@ internal sealed partial class Panels
         _inspectorPlaces[$"named:{section.Title}"] = (headed, headed + new Vector2(NameEnd(room + section.Header), ImGui.GetFrameHeight()));
 
         // A component a plugin edits in the Scene view: its button first, Edit Collider.
-        if (open && _editables.FirstOrDefault(editable => editable.Component == lead.Id) is { Button: not null } editable)
+        if (open && section.EditsInScene && _editables.FirstOrDefault(editable => editable.Component == lead.Id) is { Button: not null } editable)
         {
             DrawEditInScene(editable, section.Header);
         }

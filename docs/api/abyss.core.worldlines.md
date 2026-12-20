@@ -10,7 +10,7 @@ public readonly struct WorldLines
 
 ## Remarks
 
-A Line's points are in its entity's own space, moved, turned and scaled with it, or with its World Space ticked in the world's, where code that sets them each frame - a laser between two things - wants them. Its mesh is made again only as they, or the entity, change.
+A Line's points are in its entity's own space, moved, turned and scaled with it, or with its World Space ticked in the world's, where code that sets them each frame - a laser between two things - wants them. Its mesh is made again only as they, or the entity, change. A Line with Along Spline ticked keeps its points but is drawn along the curve of the `Spline` on its entity, made again as that changes; set the spline's knots ([`SetKnots`](abyss.core.worldsplines.md#setknots)) to move it.
 
 ## Constructors
 
@@ -26,7 +26,7 @@ Lines, as a game drives them from its code: an entity's `Line` given its points,
 
 - `world`: The world they are in.
 
-A Line's points are in its entity's own space, moved, turned and scaled with it, or with its World Space ticked in the world's, where code that sets them each frame - a laser between two things - wants them. Its mesh is made again only as they, or the entity, change.
+A Line's points are in its entity's own space, moved, turned and scaled with it, or with its World Space ticked in the world's, where code that sets them each frame - a laser between two things - wants them. Its mesh is made again only as they, or the entity, change. A Line with Along Spline ticked keeps its points but is drawn along the curve of the `Spline` on its entity, made again as that changes; set the spline's knots ([`SetKnots`](abyss.core.worldsplines.md#setknots)) to move it.
 
 ## Methods
 

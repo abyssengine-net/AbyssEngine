@@ -86,6 +86,14 @@ public abstract class ComponentEditor
     /// </summary>
     /// <param name="members">What it takes on that the entity carries, the component it is for first.</param>
     protected internal virtual string? Detail(IReadOnlyList<ComponentViewModel> members) => null;
+
+    /// <summary>
+    /// Whether its section offers editing in the Scene view, the button over its rows, for what the
+    /// entities picked carry now: always, unless what it edits there is not drawn, as a Line's points
+    /// along a spline.
+    /// </summary>
+    /// <param name="members">What it takes on that the entity carries, the component it is for first.</param>
+    protected internal virtual bool EditsInScene(IReadOnlyList<ComponentViewModel> members) => true;
 }
 
 /// <summary>Which editor takes on which component.</summary>

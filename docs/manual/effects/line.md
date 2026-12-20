@@ -12,6 +12,8 @@ Click **+** on the **Points** row to add a point, and **×** on a point to remov
 
 | Property | Description |
 | --- | --- |
+| **Along Spline** | Draws the line along the [Spline](../animation/splines.md) on the same entity, in place of its points (see [Along a spline](#along-a-spline)). |
+| **Smoothness** | With **Along Spline**, how many points each span between two knots is drawn with, from 1 (straight from knot to knot) to 64. |
 | **Points** | Where the line goes, in order. |
 | **Loop** | Joins the last point back to the first, for a ring or a fence. |
 | **World Space** | Keeps the points in world space, for points your code sets each frame. Off, they move with the entity. |
@@ -34,6 +36,12 @@ Click **+** on the **Points** row to add a point, and **×** on a point to remov
 
 Click the line between two points to add a point there, and Ctrl+click a dot to delete it.
 
+## Along a spline
+
+A line can draw a smooth curve in the game, such as a rope, a rail or a track. Add a Line to an entity with a [Spline](../animation/splines.md) and tick **Along Spline**. The line follows the spline's curve, and changes as you or your code move its knots.
+
+Along a spline, the line is closed when the spline is, and moves with the entity. Its **Points**, **Loop** and **World Space** are hidden and not used, and there is no **Edit Points**: shape it with **Edit Spline** instead. Raise **Smoothness** if a wide line looks faceted on tight bends. With no Spline on the entity, nothing is drawn.
+
 ## Lines from code
 
 Your C# sets and reads a Line's points through `world.Lines`. For a laser between two things, tick **World Space** and set two points each frame.
@@ -45,6 +53,8 @@ Vector3[] points = world.Lines.Points(beam);     // in entity or world space
 ```
 
 Rust systems use `GameLines` from `abyss_ffi`, with `points`, `set_points` and `set_point`.
+
+A line along a spline keeps its points but doesn't draw them. To reshape it from code, set the spline's knots with `world.Splines.SetKnots`.
 
 ## In the Scripting API
 

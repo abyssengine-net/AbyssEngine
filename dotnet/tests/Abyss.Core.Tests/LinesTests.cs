@@ -63,7 +63,7 @@ public sealed class LinesTests : IDisposable
     /// The engine edits a Line's points itself, its button Edit Points, as its <c>points</c> choice:
     /// flat, a dot each on its XY plane and a line between each two, round back to its first with
     /// Loop, deletable while more than two; in 3D picked one at a time, a point each and a line in 3D
-    /// between each two; in World Space in the world's units.
+    /// between each two; in World Space in the world's units. Drawn along a spline, none.
     /// </summary>
     [Fact]
     public void TheEngineSaysALinesHandles()
@@ -91,6 +91,9 @@ public sealed class LinesTests : IDisposable
         Assert.Equal([Vector3.Zero, Vector3.UnitX], handles.Points);
         Assert.Equal([(Vector3.Zero, Vector3.UnitX)], handles.Spans);
         Assert.Empty(handles.Dots);
+
+        (World railed, ulong rail, _) = Made("""{ "Line": { "along_spline": true, "smoothness": 8 }, "Spline": {} }""");
+        Assert.False(railed.SceneHandles(rail, editable.Component, railed.SceneEditBytes(rail, editable.Component)!, new SceneEditHandles()), "drawn along its Spline, not its points");
     }
 
     /// <summary>

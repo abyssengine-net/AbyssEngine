@@ -9,6 +9,14 @@
 //! its width and color from first point to last; how its corners and ends are rounded; and how it
 //! is drawn.
 //!
+//! # Along a spline
+//!
+//! With Along Spline it is drawn along the curve of the [`Spline`] on its entity in place of its
+//! own points, which it keeps: Smoothness points to each span between two knots, the curve read
+//! where it is ([`crate::spline::shape_of`]), closed as the Spline is and moved with its entity,
+//! whatever Loop and World Space say. With no Spline there it draws nothing. It is drawn again as
+//! the Spline changes, as it is as it changes itself.
+//!
 //! # Drawn like a Trail
 //!
 //! Its ribbon is one mesh, built by what draws a Trail and a Particle Emitter's trails
@@ -42,6 +50,7 @@ use crate::particles::trails::{
     RibbonAlignment, RibbonFacing, RibbonPoint, RibbonShape, RibbonTexture, TrailTextureMode,
 };
 use crate::particles::{EmitterMaterial, ParticleBlending, ParticleColor, ParticleNumber};
+use crate::spline::Spline;
 use crate::{AbyssError, AbyssResult};
 
 #[cfg(test)]
@@ -66,6 +75,12 @@ pub struct Line {
     /// Whether its points are where they are in the world, rather than in its entity's space.
     #[reflect(@Tooltip("Its points stay where they are in the world however its entity moves, as for points code sets each frame. Off, they move, turn and scale with it."))]
     pub world_space: bool,
+    /// Whether it is drawn along the curve of the Spline on its entity, in place of its points.
+    #[reflect(@Tooltip("Drawn along the curve of the Spline on its entity in place of its points, closed as the Spline is and moved with its entity. With no Spline there, nothing is drawn."))]
+    pub along_spline: bool,
+    /// Along Spline: how many points each span between two knots is drawn with.
+    #[reflect(@Tooltip("How many points each span between two knots is drawn with: 1 draws it straight from knot to knot, 64 at most."))]
+    pub smoothness: u32,
     /// How wide it is, in units, times Width over Line.
     #[reflect(@Tooltip("How wide it is, in units, times Width over Line."))]
     pub width: f32,
@@ -112,12 +127,15 @@ pub struct Line {
 }
 
 impl Default for Line {
-    /// Two points, from its entity a unit along X, a fifth of a unit wide, solid white.
+    /// Two points, from its entity a unit along X, a fifth of a unit wide, solid white; along a
+    /// spline, sixteen points to a span.
     fn default() -> Self {
         Self {
             points: vec![Vec3::ZERO, Vec3::X],
             looping: false,
             world_space: false,
+            along_spline: false,
+            smoothness: 16,
             width: 0.2,
             width_over_line: ParticleNumber::Constant(1.0),
             color_over_line: ParticleColor::Constant(Color::WHITE),
@@ -136,19 +154,58 @@ impl Default for Line {
     }
 }
 
-/// The ribbon `line` draws through its points, in the world, its entity where `world_from_local`
-/// says: each point as wide and of the color Width over Line and Color over Line say for how far
-/// along it is, from its first point to its last; its numbers between two picked by `lot`, its own.
-pub fn ribbon_of(line: &Line, world_from_local: &Affine3A, lot: f32) -> Vec<RibbonPoint> {
-    let points: Vec<Vec3> = line
-        .points
-        .iter()
-        .map(
-            |&point| {
-                if line.world_space { point } else { world_from_local.transform_point3(point) }
-            },
-        )
-        .collect();
+/// The most points each span of a spline is drawn with by a Line along it, whatever is asked: as
+/// many as a corner is rounded with at most.
+pub const MOST_SMOOTHNESS: u32 = 64;
+
+/// The points `line` goes through, in the world, its entity where `world_from_local` says: its own;
+/// or with Along Spline the curve of `spline`, its entity's, Smoothness points to each span, a closed
+/// one's first not again at its end. None along no spline.
+pub fn path_of(line: &Line, spline: Option<&Spline>, world_from_local: &Affine3A) -> Vec<Vec3> {
+    if !line.along_spline {
+        return line
+            .points
+            .iter()
+            .map(
+                |&point| {
+                    if line.world_space { point } else { world_from_local.transform_point3(point) }
+                },
+            )
+            .collect();
+    }
+
+    let Some(spline) = spline else {
+        return Vec::new();
+    };
+    let steps = line.smoothness.clamp(1, MOST_SMOOTHNESS) as usize;
+    let mut points = crate::spline::shape_of(&spline.knots, spline.closed, steps);
+    if closes(line, Some(spline)) {
+        points.pop();
+    }
+    points.into_iter().map(|point| world_from_local.transform_point3(point)).collect()
+}
+
+/// Whether the ribbon `line` draws goes on from its last point back to its first: with Loop, or
+/// along a closed `spline` of two knots or more.
+pub fn closes(line: &Line, spline: Option<&Spline>) -> bool {
+    if line.along_spline {
+        spline.is_some_and(|spline| spline.closed && spline.knots.len() > 1)
+    } else {
+        line.looping
+    }
+}
+
+/// The ribbon `line` draws through its points, or along `spline` as [`path_of`] says, in the world,
+/// its entity where `world_from_local` says: each point as wide and of the color Width over Line and
+/// Color over Line say for how far along it is, from its first point to its last; its numbers between
+/// two picked by `lot`, its own.
+pub fn ribbon_of(
+    line: &Line,
+    spline: Option<&Spline>,
+    world_from_local: &Affine3A,
+    lot: f32,
+) -> Vec<RibbonPoint> {
+    let points = path_of(line, spline, world_from_local);
     if points.len() < 2 {
         return Vec::new();
     }
@@ -167,13 +224,19 @@ pub fn ribbon_of(line: &Line, world_from_local: &Affine3A, lot: f32) -> Vec<Ribb
         .collect()
 }
 
-/// The mesh of the ribbon `line`, on `entity`, draws through its points, its entity where
-/// `world_from_local` says, from where the mesh stands at `at`: flat, facing the camera or lying in
-/// its entity's plane, its corners and ends as it says, closed with Loop. None with fewer than two
-/// points.
-pub fn mesh_of(line: &Line, entity: Entity, world_from_local: &Affine3A, at: Vec3) -> Option<Mesh> {
-    let ribbon =
-        ribbon_of(line, world_from_local, crate::particles::trails::lot_of(entity.to_bits()));
+/// The mesh of the ribbon `line`, on `entity`, draws through its points, or along `spline` as
+/// [`path_of`] says, its entity where `world_from_local` says, from where the mesh stands at `at`:
+/// flat, facing the camera or lying in its entity's plane, its corners and ends as it says, closed as
+/// [`closes`] says. None with fewer than two points.
+pub fn mesh_of(
+    line: &Line,
+    spline: Option<&Spline>,
+    entity: Entity,
+    world_from_local: &Affine3A,
+    at: Vec3,
+) -> Option<Mesh> {
+    let lot = crate::particles::trails::lot_of(entity.to_bits());
+    let ribbon = ribbon_of(line, spline, world_from_local, lot);
     if ribbon.is_empty() {
         return None;
     }
@@ -188,7 +251,7 @@ pub fn mesh_of(line: &Line, entity: Entity, world_from_local: &Affine3A, at: Vec
     let shape = RibbonShape {
         corners: line.corner_vertices,
         caps: line.end_cap_vertices,
-        closed: line.looping,
+        closed: closes(line, spline),
     };
     Some(crate::particles::trails::ribbon_mesh(
         std::slice::from_ref(&ribbon),

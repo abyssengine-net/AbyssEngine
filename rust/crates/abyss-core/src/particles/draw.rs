@@ -807,11 +807,12 @@ type Trailed = (
     Option<&'static RenderLayers>,
 );
 
-/// What drawing a Line reads of it: what it says, where it is, whether it is shown, and on which
-/// layers, each told apart as it changes.
+/// What drawing a Line reads of it: what it says, the Spline beside it it may be drawn along, where
+/// it is, whether it is shown, and on which layers, each told apart as it changes.
 type Lined = (
     Entity,
     Ref<'static, crate::line::Line>,
+    Option<Ref<'static, crate::spline::Spline>>,
     Ref<'static, GlobalTransform>,
     Option<&'static InheritedVisibility>,
     Option<&'static RenderLayers>,
@@ -820,7 +821,8 @@ type Lined = (
 /// Makes each emitter's mesh again from its particles where it stands, and with a Trails module its
 /// trails' on a mesh of their own, shown as it is; makes what draws an emitter that has none, and
 /// takes away what drew one that is gone. And each Trail's ribbon, on a mesh of its own, the same
-/// way; and each Line's, made again only as the Line or its entity changes.
+/// way; and each Line's, made again only as the Line, its entity or the Spline it is drawn along
+/// changes.
 #[allow(clippy::too_many_arguments)]
 fn draw(
     mut commands: Commands,
@@ -834,10 +836,12 @@ fn draw(
     emitters: Query<Emitted, (GamesOrPrepared, Without<ParticleSurface>)>,
     trailing: Query<Trailed, (GamesOrPrepared, Without<ParticleSurface>)>,
     lined: Query<Lined, (GamesOrPrepared, Without<ParticleSurface>)>,
+    mut unsplined: RemovedComponents<crate::spline::Spline>,
     mut places: Places,
 ) {
     let ParticleSurfaces { surfaces, trails, alone, lines } = &mut *surfaces;
     let changed = files.changed();
+    let unsplined: bevy_ecs::entity::EntityHashSet = unsplined.read().collect();
 
     // What drew a Line that is gone, or one now drawn the other way, goes.
     lines.retain(|entity, surface| {
@@ -989,13 +993,22 @@ fn draw(
         );
     }
 
-    // Each Line's ribbon, made again only as it or its entity changes.
-    for (entity, line, transform, visible, layers) in &lined {
+    // Each Line's ribbon, made again only as it, its entity or the Spline it is drawn along changes,
+    // that Spline taken away too.
+    for (entity, line, spline, transform, visible, layers) in &lined {
         let at = transform.translation();
         let world_from_local = transform.affine();
         let visible = visible.is_none_or(|visible| visible.get());
-        let changed = line.is_changed() || transform.is_changed() || !lines.contains_key(&entity);
-        let ribbon = |_: &Assets<Mesh>| crate::line::mesh_of(&line, entity, &world_from_local, at);
+        let resplined = line.along_spline
+            && (spline.as_ref().is_some_and(|spline| spline.is_changed())
+                || unsplined.contains(&entity));
+        let changed = line.is_changed()
+            || transform.is_changed()
+            || resplined
+            || !lines.contains_key(&entity);
+        let spline = spline.as_deref();
+        let ribbon =
+            |_: &Assets<Mesh>| crate::line::mesh_of(&line, spline, entity, &world_from_local, at);
         let drawn = Drawn {
             flat: line.flat,
             blending: blending_for(line.blending),

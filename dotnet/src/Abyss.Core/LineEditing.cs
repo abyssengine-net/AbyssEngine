@@ -18,7 +18,7 @@ namespace Abyss.Core;
 /// deleted with Ctrl, like a 2D collider's. In 3D they are selected one at a time, each a dot until
 /// selected, the selected one moved by the Move tool's handle, with points added between two and
 /// deleted with Ctrl. In World Space they are at their world positions. There are always at least
-/// two.
+/// two. A Line drawn along a spline has none to edit: its spline's knots are, with Edit Spline.
 /// </para>
 /// </remarks>
 public sealed partial class World
@@ -65,7 +65,10 @@ public sealed partial class World
         return Encoding.UTF8.GetBytes(points);
     }
 
-    /// <summary>Says the handles of the Line on <paramref name="entity"/>, its points as <paramref name="bytes"/> hold them: false where they hold none.</summary>
+    /// <summary>
+    /// Says the handles of the Line on <paramref name="entity"/>, its points as <paramref name="bytes"/>
+    /// hold them: false where they hold none, or where it is drawn along a spline and its points are not.
+    /// </summary>
     private bool LineHandles(ulong entity, ComponentId component, ReadOnlySpan<byte> bytes, SceneEditHandles handles)
     {
         if (LinePointsOf(bytes) is not { } points || LayoutOf(component) is not { } layout)
@@ -77,6 +80,11 @@ public sealed partial class World
         ReadComponent(entity, component, held);
         bool Flag(string name) => layout.Fields.FirstOrDefault(field => field.Name == name && field.Kind == FieldKind.Bool) is { } field
             && held[field.Offset] != 0;
+
+        if (Flag("along_spline"))
+        {
+            return false;
+        }
 
         bool closed = Flag("looping") && points.Count > 2;
         handles.Color = LineDots;

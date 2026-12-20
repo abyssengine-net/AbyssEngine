@@ -38,7 +38,7 @@ fn coverage(points: &[Vec3], looping: bool) -> (f32, f32, usize) {
         flat: true,
         ..Line::default()
     };
-    let mesh = mesh_of(&line, entity(), &Affine3A::IDENTITY, Vec3::ZERO).unwrap();
+    let mesh = mesh_of(&line, None, entity(), &Affine3A::IDENTITY, Vec3::ZERO).unwrap();
     let places = positions(&mesh);
     let Some(bevy_mesh::Indices::U32(indices)) = mesh.indices() else {
         panic!("indices");
@@ -124,13 +124,13 @@ fn its_points_are_its_entitys_or_the_worlds() {
         width_over_line: ParticleNumber::RandomBetween { min: 0.0, max: 1.0 },
         ..Line::default()
     };
-    let ribbon = ribbon_of(&line, &placed, 0.5);
+    let ribbon = ribbon_of(&line, None, &placed, 0.5);
     let places: Vec<Vec3> = ribbon.iter().map(|point| point.position).collect();
     assert!(places[1].abs_diff_eq(Vec3::new(5.0, 1.0, 0.0), 1e-5), "{places:?}");
     assert!(ribbon.iter().all(|point| (point.width - 1.0).abs() < 1e-5), "its lot's width");
 
     let world = Line { world_space: true, ..line.clone() };
-    assert_eq!(ribbon_of(&world, &placed, 0.5)[1].position, Vec3::X);
+    assert_eq!(ribbon_of(&world, None, &placed, 0.5)[1].position, Vec3::X);
 
     let tapering = Line {
         width_over_line: ParticleNumber::Curve(crate::particles::ParticleCurve {
@@ -141,10 +141,12 @@ fn its_points_are_its_entitys_or_the_worlds() {
         }),
         ..line.clone()
     };
-    let widths: Vec<f32> =
-        ribbon_of(&tapering, &Affine3A::IDENTITY, 0.5).iter().map(|point| point.width).collect();
+    let widths: Vec<f32> = ribbon_of(&tapering, None, &Affine3A::IDENTITY, 0.5)
+        .iter()
+        .map(|point| point.width)
+        .collect();
     assert!((widths[0] - 2.0).abs() < 1e-5 && widths[2].abs() < 1e-5, "{widths:?}");
-    assert!(ribbon_of(&Line { points: vec![Vec3::ZERO], ..line }, &placed, 0.5).is_empty());
+    assert!(ribbon_of(&Line { points: vec![Vec3::ZERO], ..line }, None, &placed, 0.5).is_empty());
 }
 
 /// Its mesh faces the camera, lies in its entity's XZ plane turned as it is, or is flat; its corners
@@ -157,7 +159,7 @@ fn its_mesh_rounds_its_corners_and_ends_and_closes_with_loop() {
         width: 1.0,
         ..Line::default()
     };
-    let at = |line: &Line| mesh_of(line, entity(), &Affine3A::IDENTITY, Vec3::ZERO).unwrap();
+    let at = |line: &Line| mesh_of(line, None, entity(), &Affine3A::IDENTITY, Vec3::ZERO).unwrap();
     assert_eq!(counted(&at(&bent)), (6, 4), "a pair a point, two triangles a piece");
     let drawing = |mesh: &Mesh| match mesh.attribute(crate::particles::draw::DRAWING) {
         Some(VertexAttributeValues::Float32x4(drawn)) => drawn[0],
@@ -173,7 +175,7 @@ fn its_mesh_rounds_its_corners_and_ends_and_closes_with_loop() {
     // Turned with its entity, its plane's up goes with it.
     let lying = Line { alignment: RibbonAlignment::Local, ..bent.clone() };
     let turned = Affine3A::from_rotation_x(core::f32::consts::FRAC_PI_2);
-    let mesh = mesh_of(&lying, entity(), &turned, Vec3::ZERO).unwrap();
+    let mesh = mesh_of(&lying, None, entity(), &turned, Vec3::ZERO).unwrap();
     let up = drawing(&mesh);
     assert_eq!(up[0], LYING_RIBBON_DRAWING);
     assert!(Vec3::new(up[1], up[2], up[3]).abs_diff_eq(Vec3::Z, 1e-5), "{up:?}");
@@ -222,7 +224,7 @@ fn flat_every_triangle_faces_the_camera() {
         flat: true,
         ..Line::default()
     };
-    let mesh = mesh_of(&zigzag, entity(), &Affine3A::IDENTITY, Vec3::ZERO).unwrap();
+    let mesh = mesh_of(&zigzag, None, entity(), &Affine3A::IDENTITY, Vec3::ZERO).unwrap();
     let places = positions(&mesh);
     let Some(bevy_mesh::Indices::U32(indices)) = mesh.indices() else {
         panic!("indices");
@@ -248,7 +250,7 @@ fn its_corners_are_round_however_they_are_seen() {
         corner_vertices: 8,
         ..Line::default()
     };
-    let at = |line: &Line| mesh_of(line, entity(), &Affine3A::IDENTITY, Vec3::ZERO).unwrap();
+    let at = |line: &Line| mesh_of(line, None, entity(), &Affine3A::IDENTITY, Vec3::ZERO).unwrap();
     let drawn = |mesh: &Mesh| match mesh.attribute(crate::particles::draw::DRAWING) {
         Some(VertexAttributeValues::Float32x4(drawn)) => drawn.clone(),
         _ => panic!("drawing"),
@@ -387,6 +389,69 @@ fn its_corners_are_round_however_they_are_seen() {
     assert!(round.iter().all(|way| way[1].abs() < 1e-5), "{round:?}");
     assert!(round.iter().any(|way| way[2].abs() > 0.98), "{round:?}");
     assert!(drawn(&lying).iter().all(|drawing| drawing[0] == LYING_RIBBON_DRAWING));
+}
+
+/// Along Spline, it goes along the curve of its entity's Spline in place of its own points:
+/// Smoothness points to each span, through each knot, moved with its entity whatever World Space
+/// says; 1 point a span at fewest and 64 at most; closed as the Spline is whatever Loop says, a
+/// closed one's first point not again at its end, so its seam is a corner as the others and it has
+/// no ends. With no Spline it draws nothing.
+#[test]
+fn along_a_spline_it_goes_along_its_curve() {
+    use crate::spline::{KnotMode, Spline, SplineKnot};
+
+    let corner = |x: f32, y: f32| SplineKnot {
+        mode: KnotMode::Corner,
+        ..SplineKnot::at(Vec3::new(x, y, 0.0))
+    };
+    let bent =
+        Spline { knots: vec![corner(0.0, 0.0), corner(2.0, 0.0), corner(2.0, 2.0)], closed: false };
+    let placed = Affine3A::from_rotation_translation(
+        Quat::from_rotation_z(core::f32::consts::FRAC_PI_2),
+        Vec3::new(5.0, 0.0, 0.0),
+    );
+    let line = Line {
+        points: vec![Vec3::new(9.0, 9.0, 9.0), Vec3::ZERO],
+        world_space: true,
+        looping: true,
+        along_spline: true,
+        smoothness: 4,
+        ..Line::default()
+    };
+
+    let path = path_of(&line, Some(&bent), &placed);
+    assert_eq!(path.len(), 2 * 4 + 1, "four points a span and the last knot");
+    for (index, knot) in
+        [(0, Vec3::ZERO), (4, Vec3::new(2.0, 0.0, 0.0)), (8, Vec3::new(2.0, 2.0, 0.0))]
+    {
+        let there = placed.transform_point3(knot);
+        assert!(path[index].abs_diff_eq(there, 1e-5), "{index}: {:?} for {there:?}", path[index]);
+    }
+    let on_its_l = |point: &Vec3| {
+        let local = placed.inverse().transform_point3(*point);
+        local.y.abs() < 1e-5 || (local.x - 2.0).abs() < 1e-5
+    };
+    assert!(path.iter().all(on_its_l), "straight between Corner knots: {path:?}");
+    assert!(!closes(&line, Some(&bent)), "open as its Spline is, whatever Loop says");
+
+    let straight = Line { smoothness: 0, ..line.clone() };
+    assert_eq!(path_of(&straight, Some(&bent), &placed).len(), 3, "its knots alone at fewest");
+    let finest = Line { smoothness: 1000, ..line.clone() };
+    assert_eq!(path_of(&finest, Some(&bent), &placed).len(), 2 * MOST_SMOOTHNESS as usize + 1);
+    assert!(path_of(&line, None, &placed).is_empty());
+    assert!(mesh_of(&line, None, entity(), &placed, Vec3::ZERO).is_none(), "no Spline, nothing");
+
+    // A square closed, a point a knot: drawn as a square Line of the same points with Loop is.
+    let square = Spline {
+        knots: vec![corner(0.0, 0.0), corner(1.0, 0.0), corner(1.0, 1.0), corner(0.0, 1.0)],
+        closed: true,
+    };
+    let ring = Line { looping: false, smoothness: 1, width: 1.0, end_cap_vertices: 4, ..line };
+    let path = path_of(&ring, Some(&square), &Affine3A::IDENTITY);
+    assert_eq!(path, vec![Vec3::ZERO, Vec3::X, Vec3::new(1.0, 1.0, 0.0), Vec3::Y]);
+    assert!(closes(&ring, Some(&square)));
+    let mesh = mesh_of(&ring, Some(&square), entity(), &Affine3A::IDENTITY, Vec3::ZERO).unwrap();
+    assert_eq!(counted(&mesh), (10, 8), "closed, with no ends");
 }
 
 /// Its points are a choice, read and written whole, each \[x, y, z\]; code sets them all, or one by its

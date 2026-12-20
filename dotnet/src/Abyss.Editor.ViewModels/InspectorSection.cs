@@ -48,6 +48,12 @@ public sealed record InspectorSection(
     /// A script's component says its <see cref="Namespace"/>.
     /// </summary>
     public string? Detail => Editor?.Detail(Components) ?? Namespace;
+
+    /// <summary>
+    /// Whether it offers editing in the Scene view now, where its component is edited there; see
+    /// <see cref="ComponentEditor.EditsInScene"/>. Asked as it is read, so it follows the fields.
+    /// </summary>
+    public bool EditsInScene => Editor?.EditsInScene(Components) ?? true;
 }
 
 /// <summary>A section of what an instance took off of what its prefab gives the entity, as the Inspector draws it struck through.</summary>

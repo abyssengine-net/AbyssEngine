@@ -44,12 +44,14 @@ public sealed class LineEditorTests
             Snapshots.Field("looping", 0, 0d, FieldKind.Bool),
             Snapshots.Field("world_space", 1, 0d, FieldKind.Bool),
             Snapshots.Field("flat", 2, Number("flat", 0d), FieldKind.Bool),
+            Snapshots.Field(LineEditor.AlongSpline, 3, Number(LineEditor.AlongSpline, 0d), FieldKind.Bool),
             Snapshots.Field("width", 4, 0.2d),
             Snapshots.Field("tile_length", 8, 1d),
             Snapshots.Field("corner_vertices", 12, 0d, FieldKind.U32),
             Snapshots.Field("end_cap_vertices", 16, 0d, FieldKind.U32),
             Snapshots.Field("sorting_layer", 20, 0d, FieldKind.U32),
-            Snapshots.Field("order_in_layer", 24, 0d, FieldKind.I32)) with
+            Snapshots.Field("order_in_layer", 24, 0d, FieldKind.I32),
+            Snapshots.Field("smoothness", 28, 16d, FieldKind.U32)) with
         {
             Choices =
             [
@@ -78,25 +80,34 @@ public sealed class LineEditorTests
     private static List<string> Shown(InspectorViewModel inspector) =>
         [.. Rows(inspector).Where(row => row is not ShownWhileRow { Shown: false }).Select(row => row.Code)];
 
+    /// <summary>Its points' row, shown while it is not drawn along a spline.</summary>
+    private static LinePointsRow Points(InspectorViewModel inspector) =>
+        Rows(inspector).Select(row => row is ShownWhileRow shown ? shown.Inner : row).OfType<LinePointsRow>().Single();
+
     /// <summary>
-    /// In 3D: its points, Loop and World Space, its numbers, its width along it a curve and its color a
-    /// gradient, its corners and ends, Alignment, Texture Mode, its material, its texture - solid until
-    /// given one - and blending, and Flat. Flat: neither Alignment nor its material, and its sorting.
+    /// In 3D: Along Spline, its points, Loop and World Space, its numbers, its width along it a curve
+    /// and its color a gradient, its corners and ends, Alignment, Texture Mode, its material, its
+    /// texture - solid until given one - and blending, and Flat. Flat: neither Alignment nor its
+    /// material, and its sorting. Along a spline: Smoothness, and neither its points, Loop nor World
+    /// Space.
     /// </summary>
     [Fact]
     public void ItShowsWhatEachWayOfDrawingItUses()
     {
         InspectorViewModel inspector = Inspecting();
         Assert.Equal(
-            [LineEditor.Points, "looping", "world_space", "width", "width_over_line", "color_over_line", "corner_vertices", "end_cap_vertices", "alignment", "texture_mode", LineEditor.Material, LineEditor.Texture, "blending", "flat"],
+            [LineEditor.AlongSpline, LineEditor.Points, "looping", "world_space", "width", "width_over_line", "color_over_line", "corner_vertices", "end_cap_vertices", "alignment", "texture_mode", LineEditor.Material, LineEditor.Texture, "blending", "flat"],
             Shown(inspector));
+        Assert.Equal(
+            [LineEditor.AlongSpline, "smoothness", "width"],
+            Shown(Inspecting(new() { [LineEditor.AlongSpline] = "1" })).Take(3));
         IEnumerable<InspectorRow> rows = Rows(inspector).Select(row => row is ShownWhileRow shown ? shown.Inner : row);
         Assert.Single(rows.OfType<ParticleNumberRow>(), row => row.Code == "width_over_line");
         Assert.Single(rows.OfType<ParticleColorRow>(), row => row.Code == "color_over_line");
         Assert.Equal("Solid", rows.OfType<SpriteImageRow>().Single().Empty);
 
         Assert.Equal(
-            [LineEditor.Points, "looping", "world_space", "width", "width_over_line", "color_over_line", "corner_vertices", "end_cap_vertices", "texture_mode", LineEditor.Texture, "blending", "flat", "sorting_layer", "order_in_layer"],
+            [LineEditor.AlongSpline, LineEditor.Points, "looping", "world_space", "width", "width_over_line", "color_over_line", "corner_vertices", "end_cap_vertices", "texture_mode", LineEditor.Texture, "blending", "flat", "sorting_layer", "order_in_layer"],
             Shown(Inspecting(new() { ["flat"] = "1", [LineEditor.Material] = """{"material":"effects/beam.mat"}""" })));
         Assert.Contains("tile_length", Shown(Inspecting(new() { ["texture_mode"] = "\"Tile\"" })));
     }
@@ -121,7 +132,7 @@ public sealed class LineEditorTests
                 }
             }
         };
-        LinePointsRow row = Rows(inspector).OfType<LinePointsRow>().Single();
+        LinePointsRow row = Points(inspector);
         Assert.Equal([Vector3.Zero, Vector3.UnitX, new Vector3(1f, 2f, 0f)], row.Points);
         Assert.True(row.Removable);
 
@@ -132,8 +143,24 @@ public sealed class LineEditorTests
         row.Remove(1);
         Assert.Equal([new Vector3(-1f, 0f, 3f), new Vector3(1f, 2f, 0f), new Vector3(1f, 4f, 0f)], Read(written[^1].After));
 
-        LinePointsRow two = Rows(Inspecting()).OfType<LinePointsRow>().Single();
+        LinePointsRow two = Points(Inspecting());
         Assert.False(two.Removable);
+    }
+
+    /// <summary>
+    /// Edit Points is offered over a Line drawn through its points, and not over one drawn along a
+    /// spline, whose points are not drawn; it is again as Along Spline is unticked.
+    /// </summary>
+    [Fact]
+    public void EditPointsIsOfferedOnlyWhileItIsDrawnThroughItsPoints()
+    {
+        InspectorSection Section(InspectorViewModel inspector) => inspector.Sections.Single(section => section.Title == "Line");
+        Assert.True(Section(Inspecting()).EditsInScene);
+
+        InspectorViewModel along = Inspecting(new() { [LineEditor.AlongSpline] = "1" });
+        Assert.False(Section(along).EditsInScene);
+        along.Apply(Snapshots.Of(2, [Snapshots.Entity(1)], selected: 1, components: [Line()]));
+        Assert.True(Section(along).EditsInScene, "unticked, as the next capture says");
     }
 
     private static List<Vector3> Read(string json) => World.LinePointsOf(Encoding.UTF8.GetBytes(json))!;

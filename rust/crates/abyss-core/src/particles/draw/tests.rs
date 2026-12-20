@@ -755,3 +755,81 @@ fn a_line_is_drawn_on_a_mesh_of_its_own_made_again_only_as_it_changes() {
     let bevy = world.bevy_world_mut();
     assert_eq!(bevy.query::<&ParticleSurface>().iter(bevy).count(), 0, "gone with its Line");
 }
+
+/// A Line along a Spline is drawn along its curve, made again as the Spline's knots move and never
+/// while they are still; not as a Spline it is not drawn along changes; hidden as its Spline is
+/// taken away, and shown again as one is put back.
+#[test]
+fn a_line_along_a_spline_is_made_again_as_the_spline_changes() {
+    use crate::line::Line;
+    use crate::spline::Spline;
+
+    let mut world = drawing_world();
+    let entity = world
+        .bevy_world_mut()
+        .spawn((
+            Spline::default(),
+            Line { along_spline: true, ..Line::default() },
+            Transform::default(),
+            GlobalTransform::default(),
+            InheritedVisibility::VISIBLE,
+        ))
+        .id();
+    // How many times the frame just run changed the Line's mesh.
+    let made = |world: &mut crate::world::AbyssWorld| {
+        world.update_bevy().unwrap();
+        world.tick();
+        let bevy = world.bevy_world_mut();
+        let mesh =
+            bevy.query_filtered::<&Mesh3d, With<ParticleSurface>>().single(bevy).unwrap().0.id();
+        bevy.resource::<bevy_ecs::message::Messages<bevy_asset::AssetEvent<Mesh>>>()
+            .iter_current_update_messages()
+            .filter(|event| event.is_modified(mesh))
+            .count()
+    };
+    let reach = |world: &mut crate::world::AbyssWorld| {
+        let bevy = world.bevy_world_mut();
+        let mesh =
+            bevy.query_filtered::<&Mesh3d, With<ParticleSurface>>().single(bevy).unwrap().0.clone();
+        let drawn = bevy.resource::<Assets<Mesh>>().get(&mesh).unwrap();
+        let Some(bevy_mesh::VertexAttributeValues::Float32x3(places)) =
+            drawn.attribute(Mesh::ATTRIBUTE_POSITION)
+        else {
+            panic!("positions");
+        };
+        places.iter().map(|place| place[0]).fold(f32::MIN, f32::max)
+    };
+    let shown = |world: &mut crate::world::AbyssWorld| {
+        let bevy = world.bevy_world_mut();
+        *bevy.query_filtered::<&Visibility, With<ParticleSurface>>().single(bevy).unwrap()
+            == Visibility::Visible
+    };
+
+    made(&mut world);
+    made(&mut world);
+    assert!((reach(&mut world) - 4.0).abs() < 1e-4, "along its Spline, not its own two points");
+    assert_eq!((made(&mut world), made(&mut world)), (0, 0), "still, never made again");
+
+    world.bevy_world_mut().get_mut::<Spline>(entity).unwrap().knots[2].position.x = 6.0;
+    assert!(made(&mut world) >= 1, "a knot moved");
+    assert!((reach(&mut world) - 6.0).abs() < 1e-4);
+    assert_eq!(made(&mut world), 0);
+
+    world.bevy_world_mut().get_mut::<Line>(entity).unwrap().along_spline = false;
+    made(&mut world);
+    world.bevy_world_mut().get_mut::<Spline>(entity).unwrap().knots[2].position.x = 8.0;
+    assert_eq!(made(&mut world), 0, "not drawn along it");
+    world.bevy_world_mut().get_mut::<Line>(entity).unwrap().along_spline = true;
+    assert!(made(&mut world) >= 1);
+    assert!((reach(&mut world) - 8.0).abs() < 1e-4);
+
+    world.bevy_world_mut().entity_mut(entity).remove::<Spline>();
+    made(&mut world);
+    made(&mut world);
+    assert!(!shown(&mut world), "its Spline taken away, nothing to draw along");
+    world.bevy_world_mut().entity_mut(entity).insert(Spline::default());
+    made(&mut world);
+    made(&mut world);
+    assert!(shown(&mut world), "a Spline put back");
+    assert!((reach(&mut world) - 4.0).abs() < 1e-4);
+}
