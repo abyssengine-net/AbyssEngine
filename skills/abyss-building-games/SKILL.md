@@ -120,6 +120,13 @@ The editor's page for it is Edit ▸ Project Settings… ▸ Player.
 - The Android version code is `versionCode`, or else major×10000 + minor×100 + patch. A minor or patch of 100 or more needs `versionCode` set. Without `releaseKey`, the APK is signed with the computer's debug key: phones install it, Google Play refuses it.
 - With an online project and a signed-in account, an App Bundle or an App Store `.ipa` takes its version code or build number from abyssengine.net: Player's if higher than the last build's, else the next. A cloud build asks with its own token. Player's file is not changed; the build log says which number was used.
 
+## Build through the open editor
+
+- With the editor open on the game and its MCP server `abyss` (named in `.mcp.json`) connected, `build` builds a Build Profile, named by its `id` or name (none for the one Build Settings shows), as Build Settings' Build does. It answers once the build has ended: `built`, `output` (the executable, page or app, under the game's folder), `errors` as the compiler and the platform's tools wrote them, and `warnings`.
+- It builds the files as saved, so call `save_scene` first. It never uploads to Google Play or App Store Connect, whatever the profile says. It is refused, with what is missing, where the editor cannot build the profile now: ask the user to install Web or Android Build Support from Build Settings.
+- A build takes minutes, and the first after an engine update compiles the engine too. If the call is cut short, the build goes on: `editor_state`'s `build` says how far it has come, and how it ended. Do not start another meanwhile.
+- To fix a failed build, read `errors`, fix the cause, and call `build` again. For C# errors, `reload_scripts` is faster to check the fix.
+
 ## Build from the command line
 
 ```shell
@@ -178,6 +185,7 @@ if ($LASTEXITCODE -ne 0) { throw "build failed" }
 ## Manual
 
 - [Build and run your game](https://abyssengine.net/docs/manual/getting-started/build): Build Settings, platforms, what a build writes, Player settings, web and Android builds, Google Play, build servers, the command line, the engine's SDK.
+- [AI agents](https://abyssengine.net/docs/manual/editor/ai-agents): the editor's tools for agents, `build` among them.
 - [Install the Hub](https://abyssengine.net/docs/manual/getting-started/install): engine versions and the tools games are built with on each platform.
 - [Your first project](https://abyssengine.net/docs/manual/getting-started/first-project): templates, what each folder holds, what to commit, `dotnet build` and `dotnet run`.
 - [Calling JavaScript](https://abyssengine.net/docs/manual/web/javascript): the `web` folder, page scripts, making your own page, `#if ABYSS_WEB`.

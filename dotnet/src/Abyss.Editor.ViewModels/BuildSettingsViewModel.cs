@@ -360,7 +360,19 @@ public sealed class BuildSettingsViewModel
     /// platform shown one the editor builds for - the builder's, or another this system builds, the
     /// web on Windows and Linux - with what it needs installed.
     /// </summary>
-    public bool CanBuild => HasGame && !_builder.Busy && !_pack.Busy && _project.Files?.Busy != true && WhyNot is null && !NeedsWebBuildSupport && AndroidMissing.Count == 0 && IOSMissing.Count == 0 && Unsettled() is null;
+    public bool CanBuild => CannotBuild is null;
+
+    /// <summary>Why Build cannot start one now - <c>A build is under way</c> - as its tooltip says it; null where it can (<see cref="CanBuild"/>).</summary>
+    public string? CannotBuild =>
+        WhyNot
+        ?? (!HasGame ? "No game is open: the editor's own scene has nothing to build"
+        : _builder.Busy ? "A build is under way"
+        : _pack.Busy ? "The packs are being built"
+        : _project.Files?.Busy == true ? "Files are being imported, and a build packs what they import"
+        : NeedsWebBuildSupport ? "Building for the web needs Web Build Support: install it first"
+        : AndroidMissing.Count > 0 ? $"Building for Android needs {string.Join("; ", AndroidMissing)}"
+        : IOSMissing.Count > 0 ? $"Building for iOS needs, on this Mac, {string.Join("; ", IOSMissing)}"
+        : Unsettled());
 
     /// <summary>
     /// Why this editor cannot build the profile shown - <c>Building for macOS needs the editor running on a
@@ -400,11 +412,12 @@ public sealed class BuildSettingsViewModel
     /// </summary>
     public IReadOnlyList<string> AndroidMissing => Platform == GamePlatform.Android ? _androidMissing ??= AndroidToolsMissing() : [];
 
-    private static IReadOnlyList<string> AndroidToolsMissing()
+    /// <summary>What <see cref="AndroidMissing"/> asks: <see cref="AndroidBuildSupport.Find(out IReadOnlyList{string})"/>'s list unless a test says.</summary>
+    public Func<IReadOnlyList<string>> AndroidToolsMissing { get; set; } = () =>
     {
         AndroidBuildSupport.Find(out IReadOnlyList<string> missing);
         return missing;
-    }
+    };
 
     /// <summary>Whether the platform shown is Android and anything Install Android Build Support installs is not here.</summary>
     public bool NeedsAndroidBuildSupport => Platform == GamePlatform.Android && !AndroidPlan.Nothing;
@@ -770,7 +783,12 @@ public sealed class BuildSettingsViewModel
     }
 
     /// <summary>Starts building the profile shown, into its folder, <c>builds/win64</c>; and, with <paramref name="andRun"/>, starts it once it is built.</summary>
-    public void Build(bool andRun)
+    /// <param name="andRun">Whether to start the game once it is built: Build And Run.</param>
+    /// <param name="upload">
+    /// Whether an App Bundle or an iOS app goes to the store where the profile says to upload it; false keeps it in
+    /// its folder, as an AI agent's build does, since sending a game to its players is the developer's to do.
+    /// </param>
+    public void Build(bool andRun, bool upload = true)
     {
         if (!CanBuild)
         {
@@ -779,8 +797,16 @@ public sealed class BuildSettingsViewModel
 
         _andRun = andRun;
         _ended = null;
-        Log.Write(LogSeverity.Info, Source, andRun ? $"Build And Run, into {Destination}" : $"Build, into {Destination}");
-        _builder.Profile = _shown.Copy(_shown.Id, _shown.Name);
+        BuildProfile building = _shown.Copy(_shown.Id, _shown.Name);
+        bool kept = !upload && (building.AndroidUpload || building.IOSUpload);
+        if (kept)
+        {
+            building.AndroidUpload = false;
+            building.IOSUpload = false;
+        }
+
+        Log.Write(LogSeverity.Info, Source, $"{(andRun ? "Build And Run" : "Build")}, into {Destination}{(kept ? ", not uploaded" : string.Empty)}");
+        _builder.Profile = building;
         _builder.ForRunning = andRun;
         _builder.StartDefault();
     }

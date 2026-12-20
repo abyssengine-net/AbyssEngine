@@ -23,7 +23,7 @@ The editor must be open with your game for an agent to reach it. If you start th
 
 | Tool | What it gives the agent |
 | --- | --- |
-| `editor_state` | The game, the open scene, or the prefab, UI document or model open on its own in its place, and whether it has unsaved changes, whether the game is playing, the selected entity, whether the scripts are being built, whether they built and their errors, and how many errors and warnings the log holds. |
+| `editor_state` | The game, the open scene, or the prefab, UI document or model open on its own in its place, and whether it has unsaved changes, whether the game is playing, the selected entity, whether the scripts are being built, whether they built and their errors, the game's build under way or how the last one ended, and how many errors and warnings the log holds. |
 | `hierarchy` | The entities of the open scenes, with their paths, components and scenes. While a prefab is open on its own, its entities. While the game plays, the playing world's entities. |
 | `inspect` | One entity's components and their values, written as a scene file writes them. |
 | `components` | The components an entity can be given, as **Add Component** lists them. |
@@ -74,6 +74,18 @@ Each answers with what the log said meanwhile, which is where your game says wha
 Input an agent plays reaches the game whether or not the Game panel has the focus, and only the game: the editor's panels and shortcuts never see it. Your own keyboard and mouse still reach the game only while the Game panel has the focus. Whatever the agent's input holds down is let go of when the input ends, or when the game stops or is paused.
 
 The editor doesn't play the game for an agent while one of its file windows is open, or while a prefab or UI document open on its own has changes you haven't saved. It doesn't play a game whose scripts don't build, as it doesn't for you.
+
+## What agents can build
+
+| Tool | What it does |
+| --- | --- |
+| `build` | Builds the game for a Build Profile, as **Build** in **File ▸ Build Settings…** does, and gives what it made, or what the compiler and the platform's tools said went wrong. |
+
+Build Settings shows the profile the agent builds, and the build shows its progress there and on the status line, as yours does. Click **Stop** in Build Settings to stop it. The agent builds your files as they're saved.
+
+An agent's build never uploads to Google Play or App Store Connect, whatever the profile says: what it makes stays in the profile's folder. Where the editor can't build a profile yet, such as Android without Android Build Support, the agent is told what's missing, and installing it is up to you.
+
+Some agents give up waiting on a call before a build ends. The build goes on, and `editor_state` says how it ended.
 
 While an agent works with the editor, a robot shows on the status line, left of your account. Hover over it to see the tool the agent called last.
 

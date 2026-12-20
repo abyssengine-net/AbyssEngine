@@ -210,6 +210,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
 
         build.Build(andRun: false);
         Assert.False(build.CanBuild);
+        Assert.Equal("A build is under way", build.CannotBuild);
         Assert.Equal("Building pack · waiting for imports", build.Working);
         Assert.Equal(0f, build.Fraction);
 
@@ -331,6 +332,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
 
         build.Show(build.Profiles.First(profile => profile.Platform == (GamePlatform.Desktop.First(platform => platform != editor.Build.Platform && !platform.Builds)).Name));
         Assert.False(build.CanBuild);
+        Assert.Equal(build.WhyNot, build.CannotBuild);
         build.Build(andRun: false);
         Assert.False(editor.Build.Busy);
         Assert.Equal(GamePlatform.Windows, editor.Build.Platform);
@@ -375,6 +377,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         build.Show(build.Profiles.First(profile => profile.Platform == ios.Name));
         Assert.Equal(ios.Builds ? 1 : 0, build.IOSMissing.Count);
         Assert.False(build.CanBuild);
+        Assert.Equal(ios.Builds ? "Building for iOS needs, on this Mac, Xcode, from the App Store, with its iOS platform (Xcode > Settings > Components)" : ios.WhyNot, build.CannotBuild);
         build.Build(andRun: false);
         Assert.False(editor.Build.Busy);
         Assert.Equal($"{GameBuilder.BuildsFolder}/ios", build.Destination);
@@ -416,6 +419,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         build.Show(build.Profiles.First(profile => profile.Platform == GamePlatform.Web.Name));
         Assert.True(build.NeedsWebBuildSupport);
         Assert.False(build.CanBuild);
+        Assert.Equal("Building for the web needs Web Build Support: install it first", build.CannotBuild);
         build.Build(andRun: false);
         Assert.False(editor.Build.Busy);
 
@@ -505,6 +509,63 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         Assert.Equal([false], again);
     }
 
+    /// <summary>
+    /// Android picked on a computer without its tools is not built, and Build says what it needs, each as the window
+    /// lists it; asked again once the window opens again, as after Install.
+    /// </summary>
+    [Fact]
+    public void AndroidWithoutItsToolsSaysWhatItNeeds()
+    {
+        EditorViewModel editor = Editor();
+        BuildSettingsViewModel build = editor.BuildSettings;
+        string[] missing = ["the Android NDK 27 or newer, which Install Android Build Support installs", "Gradle 8.7 or newer, which Install Android Build Support installs"];
+        build.AndroidToolsMissing = () => missing;
+        build.Show(build.Profiles.First(profile => profile.Platform == GamePlatform.Android.Name));
+        if (build.WhyNot is not null)
+        {
+            return;
+        }
+
+        Assert.Equal(missing, build.AndroidMissing);
+        Assert.Equal($"Building for Android needs {missing[0]}; {missing[1]}", build.CannotBuild);
+        build.Build(andRun: false);
+        Assert.False(editor.Build.Busy);
+
+        missing = [];
+        build.Reload();
+        Assert.Empty(build.AndroidMissing);
+    }
+
+    /// <summary>
+    /// A build that is not to upload builds the profile shown with its uploads off, and says so, the profile itself as
+    /// it was: sending a game to its players is the developer's to do, not an agent's.
+    /// </summary>
+    [Fact]
+    public void ABuildNotToUploadLeavesTheProfilesUploadsOff()
+    {
+        EditorViewModel editor = Editor();
+        BuildSettingsViewModel build = editor.BuildSettings;
+        build.Shown.AndroidUpload = true;
+        build.Shown.IOSUpload = true;
+        LogReader reader = LogReader.FromNow();
+
+        build.Build(andRun: false, upload: false);
+        Assert.Equal((false, false), (editor.Build.Profile.AndroidUpload, editor.Build.Profile.IOSUpload));
+        Assert.Equal((true, true), (build.Shown.AndroidUpload, build.Shown.IOSUpload));
+        Finish(editor);
+        Assert.True(build.Succeeded, build.Outcome);
+
+        build.Build(andRun: false);
+        Assert.Equal((true, true), (editor.Build.Profile.AndroidUpload, editor.Build.Profile.IOSUpload));
+        Finish(editor);
+
+        List<LogEntry> said = [];
+        reader.Read(said);
+        Assert.Equal(
+            ["Build, into builds/win64, not uploaded", "Build, into builds/win64"],
+            said.Where(entry => entry.Source == "build" && entry.Message.StartsWith("Build,", StringComparison.Ordinal)).Select(entry => entry.Message));
+    }
+
     /// <summary>An Install Web Build Support that fails says why, and leaves Build waiting for one that does not.</summary>
     [Fact]
     public void AnInstallThatFailsSaysWhy()
@@ -530,6 +591,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         EditorViewModel none = Editor(game: false);
         Assert.False(none.BuildSettings.HasGame);
         Assert.False(none.BuildSettings.CanBuild);
+        Assert.Equal("No game is open: the editor's own scene has nothing to build", none.BuildSettings.CannotBuild);
         none.BuildSettings.Build(andRun: false);
         Assert.False(none.Build.Busy);
 

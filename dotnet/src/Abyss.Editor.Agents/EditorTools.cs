@@ -75,7 +75,7 @@ public sealed partial class EditorTools
 
     /// <summary>The <c>editor_state</c> tool.</summary>
     [McpServerTool(Name = "editor_state", Title = "Editor state", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("What the AbyssEngine editor has open now: the game, the open scene (or the prefab, UI document or model open on its own in its place, which its kind says) and whether it has unsaved changes, whether the game is playing, the selected entity, whether the game's C# scripts are being built and whether they built (with their errors), and how many errors and warnings the log holds. Call it first.")]
+    [Description("What the AbyssEngine editor has open now: the game, the open scene (or the prefab, UI document or model open on its own in its place, which its kind says) and whether it has unsaved changes, whether the game is playing, the selected entity, whether the game's C# scripts are being built and whether they built (with their errors), the game's build under way and how far it has come or how the last one ended, and how many errors and warnings the log holds. Call it first.")]
     public Task<string> EditorState(CancellationToken cancellationToken) =>
         Call(nameof(EditorState), token => _engine.Ask(world => State(world).ToJsonString(Written), token), cancellationToken);
 
@@ -212,6 +212,7 @@ public sealed partial class EditorTools
                 ["built"] = errors.Count == 0,
                 ["errors"] = new JsonArray([.. errors.Take(20).Select(error => (JsonNode?)error)]),
             },
+            ["build"] = GameBuild(),
             ["logs"] = new JsonObject
             {
                 ["errors"] = _editor.Logs.ErrorCount,

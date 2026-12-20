@@ -1026,12 +1026,7 @@ internal sealed partial class Panels
             BuildPlaced("stop");
             return;
         }
-        string? why = build.WhyNot
-            ?? (build.CanBuild ? null
-            : !build.HasGame ? "No game is open: the editor's own scene has nothing to build"
-            : build.NeedsWebBuildSupport ? "Building for the web needs Web Build Support: install it first"
-            : build.Unsettled() is { } unsettled ? unsettled
-            : "A build is under way");
+        string? why = build.CannotBuild;
 
         // What this computer cannot build, the website's machines may: the website says what it does not. While the
         // game's files are being sent, or a game downloaded, the button stops it.

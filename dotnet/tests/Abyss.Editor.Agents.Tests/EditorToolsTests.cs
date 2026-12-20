@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Abyss.Core;
 using Abyss.Core.Scenes;
@@ -54,7 +55,7 @@ public sealed class EditorToolsTests : IDisposable
 
         Assert.Equal(
             [
-                "add_component", "click_ui", "components", "create_entity", "delete_entities", "editor_state", "find_entities", "hierarchy", "inspect",
+                "add_component", "build", "click_ui", "components", "create_entity", "delete_entities", "editor_state", "find_entities", "hierarchy", "inspect",
                 "inspect_asset", "install_package", "logs", "move_entity", "open_scene", "packages", "pause", "play", "reload_scripts", "remove_component",
                 "remove_package", "rename_entity", "save_scene", "screenshot", "select", "send_input", "set_asset", "set_field", "step", "stop",
             ],
@@ -63,6 +64,10 @@ public sealed class EditorToolsTests : IDisposable
         Assert.Equal(["components", "editor_state", "find_entities", "hierarchy", "inspect", "inspect_asset", "logs", "packages", "screenshot"], Named(said => said.ReadOnlyHint == true));
         Assert.Equal(["delete_entities", "remove_component", "remove_package"], Named(said => said.DestructiveHint == true));
         Assert.Equal(["install_package", "packages"], Named(said => said.OpenWorldHint == true));
+
+        // What reports a build's progress is the server's to give, not the agent's.
+        JsonElement build = all.Single(tool => tool.ProtocolTool.Name == "build").ProtocolTool.InputSchema;
+        Assert.Equal(["profile"], build.GetProperty("properties").EnumerateObject().Select(property => property.Name));
     }
 
     /// <summary>
