@@ -2,7 +2,7 @@
 
 Class in `Abyss.Steam`, from `Abyss.Steam`.
 
-Steam as the game plays: the player, the language they play it in, Steam's overlay, and the game's stats and DLC of Project Settings \> Steam by their keys. The world's service: `world.Services.Get<Steam>()`. The game's achievements are `PlayerAchievements`', and its leaderboards `PlayerLeaderboards`', which Steam keeps in a build.
+Steam as the game plays: the player, the language they play it in, Steam's overlay, what the friends list shows them doing, and the game's stats and DLC of Project Settings \> Steam by their keys. The world's service: `world.Services.Get<Steam>()`. The game's achievements are `PlayerAchievements`', and its leaderboards `PlayerLeaderboards`', which Steam keeps in a build.
 
 ```csharp
 public sealed class Steam
@@ -129,6 +129,27 @@ Whether the player owns `dlc` and has it installed; false where the game isn't c
 **Parameters**
 
 - `dlc`: The DLC: `SteamDlc.Soundtrack`.
+
+### ShowPresence
+
+```csharp
+public void ShowPresence(SteamPresenceKey presence, params ReadOnlySpan<SteamPresenceValue> values)
+```
+
+Shows the player's friends what they are doing, under their name in the friends list: `presence`'s token in the game's rich presence localization in Steamworks, in each friend's language, with `values` where its text names them, `%level%`. A value the last call gave and this one doesn't is taken away; nothing where all is as the last call left it, so one made every frame costs nothing.
+
+**Parameters**
+
+- `presence`: What the player is doing: `SteamPresence.AtLevel`.
+- `values`: What its text shows: `("level", 3)`.
+
+### ClearPresence
+
+```csharp
+public void ClearPresence()
+```
+
+Shows the player's friends nothing of what they are doing, only the game's name: in its menus. Nothing where nothing is shown.
 
 ### Store
 

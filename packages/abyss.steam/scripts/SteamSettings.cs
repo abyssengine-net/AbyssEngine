@@ -6,8 +6,8 @@ namespace Abyss.Steam;
 
 /// <summary>
 /// The game on Steam, Project Settings > Steam: its App ID, whether a build is always started by Steam, the
-/// stats and DLC it has there, each a key in the game's code, and what Steam knows each achievement by and
-/// counts its steps in. Kept in <c>settings/steam.json</c>, which a built game carries.
+/// stats, DLC and rich presence it has there, each a key in the game's code, and what Steam knows each
+/// achievement by and counts its steps in. Kept in <c>settings/steam.json</c>, which a built game carries.
 /// </summary>
 /// <remarks>
 /// The achievements themselves are Project Settings > Achievements', which Steam keeps by each one's ID as
@@ -38,6 +38,14 @@ public sealed partial class SteamSettings
     public List<SteamDlcDefinition> Dlc { get; set; } = [];
 
     /// <summary>
+    /// What the friends list shows the player doing, each a key of <c>SteamPresence</c> in the game's code: a token
+    /// of the game's rich presence localization in Steamworks, whose text each friend reads in their language.
+    /// </summary>
+    [Keys("SteamPresence", typeof(SteamPresenceKey))]
+    [Tooltip("What the friends list shows the player doing: each a token of your rich presence file in Steamworks, and a key of SteamPresence in your code.")]
+    public List<SteamPresenceDefinition> RichPresence { get; set; } = [];
+
+    /// <summary>
     /// What Steam knows an achievement by, where its API Name in Steamworks isn't the achievement's ID, and the
     /// stat its steps are counted in, its Progress Stat in Steamworks, which <see cref="PlayerAchievements.SetProgress"/>
     /// sets. One not listed is known by its ID, and unlocked by its last step with no count kept on Steam.
@@ -52,6 +60,12 @@ public sealed partial class SteamSettings
     /// <summary>The DLC named <paramref name="dlc"/>, or null where none is.</summary>
     public SteamDlcDefinition? Of(SteamDlcKey dlc) =>
         Dlc.FirstOrDefault(defined => string.Equals(defined.Name, dlc.Name, StringComparison.Ordinal));
+
+    /// <summary>The token of the rich presence named <paramref name="presence"/>, <c>#AtLevel</c>, or null where <see cref="RichPresence"/> has none of that name.</summary>
+    public string? TokenOf(SteamPresenceKey presence) =>
+        RichPresence.FirstOrDefault(defined => string.Equals(defined.Name, presence.Name, StringComparison.Ordinal)) is { } listed
+            ? listed.Token.Length > 0 ? listed.Token : "#" + listed.Name
+            : null;
 
     /// <summary>What Steam knows <paramref name="achievement"/> by, its API Name in Steamworks: the one <see cref="Achievements"/> gives it, or its ID.</summary>
     /// <param name="achievement">The achievement, as Project Settings > Achievements lists it.</param>
@@ -80,6 +94,14 @@ public readonly record struct SteamStatKey(string Name)
 /// <summary>A DLC of Project Settings > Steam as code names it: <c>SteamDlc.Soundtrack</c>.</summary>
 /// <param name="Name">Its name, as the list has it.</param>
 public readonly record struct SteamDlcKey(string Name)
+{
+    /// <summary>Its name.</summary>
+    public override string ToString() => Name ?? string.Empty;
+}
+
+/// <summary>A rich presence of Project Settings > Steam as code names it: <c>SteamPresence.AtLevel</c>.</summary>
+/// <param name="Name">Its name, as the list has it.</param>
+public readonly record struct SteamPresenceKey(string Name)
 {
     /// <summary>Its name.</summary>
     public override string ToString() => Name ?? string.Empty;
@@ -118,6 +140,20 @@ public sealed partial class SteamDlcDefinition
     public uint AppId { get; set; }
 }
 
+/// <summary>A rich presence of the game, as Project Settings > Steam lists it.</summary>
+public sealed partial class SteamPresenceDefinition
+{
+    /// <summary>What code calls it: <c>AtLevel</c>, for <c>SteamPresence.AtLevel</c>.</summary>
+    [KeyName]
+    [Tooltip("What your code calls it: AtLevel is SteamPresence.AtLevel.")]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Its token in the game's rich presence localization in Steamworks, <c>#AtLevel</c>; blank where that is <c>#</c> and its name.</summary>
+    [Unique]
+    [Tooltip("Its token in your rich presence file in Steamworks, #AtLevel. Blank: # and its name.")]
+    public string Token { get; set; } = string.Empty;
+}
+
 /// <summary>What Steam knows an achievement by, and the stat its steps are counted in, as Project Settings > Steam lists it.</summary>
 public sealed partial class SteamAchievement
 {
@@ -149,7 +185,7 @@ public enum SteamStatKind
     AverageRate,
 }
 
-/// <summary>What Project Settings > Steam checks beyond its attributes: an App ID, API names Steam takes, and stats that can count steps.</summary>
+/// <summary>What Project Settings > Steam checks beyond its attributes: an App ID, API names and tokens Steam takes, and stats that can count steps.</summary>
 internal sealed class SteamRules : SettingsRules<SteamSettings>
 {
     private const string TooLong = "Steam takes an API Name of 127 bytes at most.";
@@ -176,6 +212,18 @@ internal sealed class SteamRules : SettingsRules<SteamSettings>
             else if (dlc.AppId == settings.AppId)
             {
                 problems.Add(dlc, nameof(SteamDlcDefinition.AppId), "This is the game's own App ID. Each DLC has its own.");
+            }
+        }
+
+        foreach (SteamPresenceDefinition presence in settings.RichPresence.Where(presence => presence.Token.Length > 0))
+        {
+            if (presence.Token[0] != '#' || presence.Token.Length == 1 || presence.Token.Any(char.IsWhiteSpace))
+            {
+                problems.Add(presence, nameof(SteamPresenceDefinition.Token), "A token is # and a name with no spaces, as your rich presence file writes it: #AtLevel.");
+            }
+            else if (!SteamPresenceLimits.Fits(presence.Token, SteamPresenceLimits.ValueMax))
+            {
+                problems.Add(presence, nameof(SteamPresenceDefinition.Token), "Steam takes a token of 255 bytes at most.");
             }
         }
 

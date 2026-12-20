@@ -5,8 +5,8 @@ using Abyss.Core;
 namespace Abyss.Steam;
 
 /// <summary>
-/// Steam as the game plays: the player, the language they play it in, Steam's overlay, and the game's
-/// stats and DLC of Project Settings > Steam by their keys. The world's service:
+/// Steam as the game plays: the player, the language they play it in, Steam's overlay, what the friends list
+/// shows them doing, and the game's stats and DLC of Project Settings > Steam by their keys. The world's service:
 /// <c>world.Services.Get&lt;Steam&gt;()</c>. The game's achievements are <see cref="PlayerAchievements"/>', and
 /// its leaderboards <c>PlayerLeaderboards</c>', which Steam keeps in a build.
 /// </summary>
@@ -49,6 +49,7 @@ public sealed class Steam
     private readonly Dictionary<string, double> _stats = new(StringComparer.Ordinal);
     private readonly Dictionary<uint, bool> _dlc = [];
     private readonly HashSet<string> _said = new(StringComparer.Ordinal);
+    private readonly List<SteamPresenceValue> _presence = [];
 
     private bool _open;
     private bool _loaded;
@@ -56,6 +57,7 @@ public sealed class Steam
     private bool _unlocking;
     private TimeSpan _connectedAt;
     private TimeSpan? _storedAt;
+    private string? _presenceToken;
 
     /// <summary>
     /// Steam for a game of <paramref name="settings"/> and <paramref name="achievements"/>, through <paramref name="client"/>,
@@ -94,6 +96,23 @@ public sealed class Steam
 
     /// <summary>The game's leaderboards on Steam, which keep them in a build.</summary>
     internal SteamLeaderboards Leaderboards { get; }
+
+    /// <summary>Project Settings > Steam, as the game plays.</summary>
+    internal SteamSettings Settings => _settings;
+
+    /// <summary>Whether Steam has the player's achievements and stats, asked of it where it hasn't said.</summary>
+    internal bool StatsLoaded
+    {
+        get
+        {
+            if (Connected && !_loaded)
+            {
+                Probe();
+            }
+
+            return _loaded;
+        }
+    }
 
     /// <summary>
     /// Shows the player Steam's popup of their progress toward <paramref name="achievement"/>:
@@ -258,6 +277,77 @@ public sealed class Steam
     }
 
     /// <summary>
+    /// Shows the player's friends what they are doing, under their name in the friends list: <paramref name="presence"/>'s
+    /// token in the game's rich presence localization in Steamworks, in each friend's language, with
+    /// <paramref name="values"/> where its text names them, <c>%level%</c>. A value the last call gave and this one
+    /// doesn't is taken away; nothing where all is as the last call left it, so one made every frame costs nothing.
+    /// </summary>
+    /// <param name="presence">What the player is doing: <c>SteamPresence.AtLevel</c>.</param>
+    /// <param name="values">What its text shows: <c>("level", 3)</c>.</param>
+    public void ShowPresence(SteamPresenceKey presence, params ReadOnlySpan<SteamPresenceValue> values)
+    {
+        if (!Connected)
+        {
+            return;
+        }
+
+        if (_settings.TokenOf(presence) is not { } token)
+        {
+            Say(LogSeverity.Error, $"SteamPresence.{presence} is not in Project Settings > Steam");
+            return;
+        }
+
+        if (string.Equals(token, _presenceToken, StringComparison.Ordinal) && Shown(values))
+        {
+            return;
+        }
+
+        if (Refused(values) is { } why)
+        {
+            Say(LogSeverity.Error, $"SteamPresence.{presence} was not shown: {why}");
+            return;
+        }
+
+        // The values first, so a friend is never shown the new text with the last one's values.
+        foreach (SteamPresenceValue kept in _presence)
+        {
+            if (!Names(values, kept.Name))
+            {
+                Present(kept.Name, string.Empty);
+            }
+        }
+
+        foreach (SteamPresenceValue value in values)
+        {
+            if (!_presence.Contains(value))
+            {
+                Present(value.Name, value.Text);
+            }
+        }
+
+        if (!string.Equals(token, _presenceToken, StringComparison.Ordinal))
+        {
+            Present(SteamPresenceLimits.Display, token);
+        }
+
+        _presenceToken = token;
+        _presence.Clear();
+        _presence.AddRange(values);
+    }
+
+    /// <summary>Shows the player's friends nothing of what they are doing, only the game's name: in its menus. Nothing where nothing is shown.</summary>
+    public void ClearPresence()
+    {
+        if (Connected && (_presenceToken is not null || _presence.Count > 0))
+        {
+            _client.ClearPresence();
+        }
+
+        _presenceToken = null;
+        _presence.Clear();
+    }
+
+    /// <summary>
     /// Sends what changed to Steam now, where anything did: at the end of a round or a level, where the game
     /// wants a stat's achievement to show at once. The package sends on its own too, so this is never needed.
     /// </summary>
@@ -402,6 +492,84 @@ public sealed class Steam
         }
     }
 
+    /// <summary>
+    /// The app's achievements as Steam has them, in Steamworks' order: each one's API name, its name in the game's
+    /// language, and whether the player has it. None until Steam has loaded them.
+    /// </summary>
+    internal List<(string ApiName, string Name, bool Unlocked)> AchievementsOnSteam()
+    {
+        var listed = new List<(string ApiName, string Name, bool Unlocked)>();
+        if (!Connected)
+        {
+            return listed;
+        }
+
+        int count = _client.AchievementCount();
+        for (int index = 0; index < count; index++)
+        {
+            string name = _client.AchievementName(index);
+            if (name.Length > 0)
+            {
+                listed.Add((name, _client.AchievementText(name, "name"), _client.Achievement(name, out bool unlocked) && unlocked));
+            }
+        }
+
+        return listed;
+    }
+
+    /// <summary>The value of <paramref name="stat"/> as Steam has it now; null where Steam has no such stat.</summary>
+    internal double? StatOnSteam(SteamStatDefinition stat)
+    {
+        if (!Connected || stat.ApiName.Length == 0)
+        {
+            return null;
+        }
+
+        return stat.Kind == SteamStatKind.Int
+            ? _client.IntStat(stat.ApiName, out int whole) ? whole : null
+            : _client.FloatStat(stat.ApiName, out float part) ? part : null;
+    }
+
+    /// <summary>The player's rich presence as Steam has it, each key and its value.</summary>
+    internal IReadOnlyList<KeyValuePair<string, string>> PresenceOnSteam() => Connected ? _client.PresenceOf(Player.Id) : [];
+
+    /// <summary>Locks the achievement of <paramref name="apiName"/> again on Steam, sent at the end of the frame: the editor's, to try it once more.</summary>
+    internal void Lock(string apiName)
+    {
+        if (!Connected || !_client.Lock(apiName))
+        {
+            return;
+        }
+
+        _unlocked.Remove(apiName);
+        _locked.Add(apiName);
+        _progress.Remove(apiName);
+        _unlocking = true;
+        Log.Write(LogSeverity.Info, Source, $"achievement {apiName} locked again");
+    }
+
+    /// <summary>Sets each of the player's stats back to its default and locks every achievement on Steam: the editor's, to play as if for the first time.</summary>
+    internal void ResetAll()
+    {
+        if (!Connected)
+        {
+            return;
+        }
+
+        if (!_client.ResetAll())
+        {
+            Log.Write(LogSeverity.Warning, Source, "Steam did not reset the player's stats and achievements");
+            return;
+        }
+
+        _unlocked.Clear();
+        _locked.Clear();
+        _stats.Clear();
+        _progress.Clear();
+        _changed = false;
+        Log.Write(LogSeverity.Info, Source, "the player's stats and achievements were reset on Steam");
+    }
+
     /// <summary>Sends what changed, and lets go of Steam: as the game stops.</summary>
     internal void Stop()
     {
@@ -409,6 +577,9 @@ public sealed class Steam
         {
             _client.Store();
         }
+
+        // In the editor the process outlives Play, and Steam would go on showing what it did.
+        ClearPresence();
 
         Leaderboards.Stop();
         if (_open)
@@ -482,6 +653,90 @@ public sealed class Steam
         }
     }
 
+    /// <summary>Whether <paramref name="values"/> are those shown last, in whatever order: what was shown holds no name twice.</summary>
+    private bool Shown(ReadOnlySpan<SteamPresenceValue> values)
+    {
+        if (values.Length != _presence.Count)
+        {
+            return false;
+        }
+
+        foreach (SteamPresenceValue value in values)
+        {
+            if (!_presence.Contains(value))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Why Steam would not take <paramref name="values"/> as a rich presence's; null where it would.</summary>
+    private static string? Refused(ReadOnlySpan<SteamPresenceValue> values)
+    {
+        if (values.Length >= SteamPresenceLimits.Keys)
+        {
+            return $"Steam keeps {SteamPresenceLimits.Keys} values at most, the text's own among them, and it was given {values.Length}";
+        }
+
+        for (int at = 0; at < values.Length; at++)
+        {
+            string name = values[at].Name;
+            if (name.Length == 0)
+            {
+                return "a value has no name";
+            }
+
+            if (string.Equals(name, SteamPresenceLimits.Display, StringComparison.OrdinalIgnoreCase))
+            {
+                return $"{SteamPresenceLimits.Display} is the text's own, which the presence names";
+            }
+
+            if (!SteamPresenceLimits.Fits(name, SteamPresenceLimits.KeyMax))
+            {
+                return $"the name {name} is longer than the {SteamPresenceLimits.KeyMax - 1} bytes Steam takes";
+            }
+
+            if (!SteamPresenceLimits.Fits(values[at].Text, SteamPresenceLimits.ValueMax))
+            {
+                return $"{name} is longer than the {SteamPresenceLimits.ValueMax - 1} bytes Steam takes";
+            }
+
+            for (int other = 0; other < at; other++)
+            {
+                // Steam's keys are its own, whatever their case.
+                if (string.Equals(values[other].Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return $"{name} is given twice";
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static bool Names(ReadOnlySpan<SteamPresenceValue> values, string name)
+    {
+        foreach (SteamPresenceValue value in values)
+        {
+            if (string.Equals(value.Name, name, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void Present(string key, string value)
+    {
+        if (!_client.SetPresence(key, value))
+        {
+            Say(LogSeverity.Warning, $"Steam did not take the rich presence {key}");
+        }
+    }
+
     /// <summary>Steam posted that it has the player's achievements and stats: what was kept of them is read again.</summary>
     private void Loaded()
     {
@@ -504,13 +759,17 @@ public sealed class Steam
         }
     }
 
-    /// <summary>Whether Steam has loaded the player's achievements and stats, asked of the first the lists name, where Steam says nothing of it.</summary>
+    /// <summary>
+    /// Whether Steam has loaded the player's achievements and stats, where Steam says nothing of it: asked of the first
+    /// the lists name, or by whether Steam lists any of the app's achievements, which it does once it has them.
+    /// </summary>
     private void Probe()
     {
         bool known = _achievements.Achievements.Select(_settings.ApiNameOf).FirstOrDefault(name => name.Length > 0) is { } achievement
             ? _client.Achievement(achievement, out _)
             : _settings.Stats.FirstOrDefault(stat => stat.ApiName.Length > 0) is { } stat
-                && (stat.Kind == SteamStatKind.Int ? _client.IntStat(stat.ApiName, out _) : _client.FloatStat(stat.ApiName, out _));
+                ? stat.Kind == SteamStatKind.Int ? _client.IntStat(stat.ApiName, out _) : _client.FloatStat(stat.ApiName, out _)
+                : _client.AchievementCount() > 0;
         if (known)
         {
             Loaded();

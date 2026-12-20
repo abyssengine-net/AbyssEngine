@@ -5590,7 +5590,7 @@
           "page": "abyss.steam.steam",
           "title": "Steam",
           "kind": "Class",
-          "summary": "Steam as the game plays: the player, the language they play it in, Steam's overlay, and the game's stats and DLC of Project Settings > Steam by their keys."
+          "summary": "Steam as the game plays: the player, the language they play it in, Steam's overlay, what the friends list shows them doing, and the game's stats and DLC of Project Settings > Steam by their keys."
         },
         {
           "page": "abyss.steam.steamachievement",
@@ -5614,7 +5614,7 @@
           "page": "abyss.steam.steameditorplugin",
           "title": "SteamEditorPlugin",
           "kind": "Class",
-          "summary": "The editor's mark on the games it starts: the App ID in its environment, which a game Build And Run starts takes with it, so that game plays as it is, as one Steam started does, rather than being opened again by Steam from the player's library."
+          "summary": "The editor's part of Steam: the App ID in its environment, which a game Build And Run starts takes with it, so that game plays as it is, as one Steam started does, rather than being opened again by Steam from the player's library; and its window, Window > Steam > Player, of what Steam has of the player as the game plays."
         },
         {
           "page": "abyss.steam.steamplayer",
@@ -5629,10 +5629,28 @@
           "summary": "Steam as a plugin: the Steam service, connected as the game starts - at Play in the editor, which Stop lets go of - and its events taken each frame, and Steam given to PlayerAchievements and PlayerLeaderboards to keep the game's achievements and leaderboards."
         },
         {
+          "page": "abyss.steam.steampresencedefinition",
+          "title": "SteamPresenceDefinition",
+          "kind": "Class",
+          "summary": "A rich presence of the game, as Project Settings > Steam lists it."
+        },
+        {
+          "page": "abyss.steam.steampresencekey",
+          "title": "SteamPresenceKey",
+          "kind": "Record struct",
+          "summary": "A rich presence of Project Settings > Steam as code names it: SteamPresence.AtLevel."
+        },
+        {
+          "page": "abyss.steam.steampresencevalue",
+          "title": "SteamPresenceValue",
+          "kind": "Struct",
+          "summary": "A value rich presence shows: %level% in a token's text in Steamworks gives way to the value named level."
+        },
+        {
           "page": "abyss.steam.steamsettings",
           "title": "SteamSettings",
           "kind": "Class",
-          "summary": "The game on Steam, Project Settings > Steam: its App ID, whether a build is always started by Steam, the stats and DLC it has there, each a key in the game's code, and what Steam knows each achievement by and counts its steps in."
+          "summary": "The game on Steam, Project Settings > Steam: its App ID, whether a build is always started by Steam, the stats, DLC and rich presence it has there, each a key in the game's code, and what Steam knows each achievement by and counts its steps in."
         },
         {
           "page": "abyss.steam.steamstatdefinition",

@@ -84,6 +84,18 @@ internal sealed class FakeSteam : ISteamClient
     /// <summary>Whether an upload Steam answers is said to have failed.</summary>
     public bool UploadsFail { get; set; }
 
+    /// <summary>What the player reads of each achievement, its name in the game's language, by API name.</summary>
+    public Dictionary<string, string> AchievementNames { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The player's rich presence as Steam has it, each key and its value, in the order each was first set.</summary>
+    public List<KeyValuePair<string, string>> Presence { get; } = [];
+
+    /// <summary>Whether Steam takes the rich presence set.</summary>
+    public bool TakesPresence { get; set; } = true;
+
+    /// <summary>Whether Steam resets the player's stats and achievements where asked.</summary>
+    public bool Resets { get; set; } = true;
+
     private readonly List<SteamEvent> _answers = [];
     private readonly List<ulong> _requested = [];
     private ulong _nextCall = 1000;
@@ -309,6 +321,88 @@ internal sealed class FakeSteam : ISteamClient
     }
 
     public string NameOf(ulong player) => Names.TryGetValue(player, out string? name) ? name : "[unknown]";
+
+    public int AchievementCount() => Loaded ? Achievements.Count : 0;
+
+    public string AchievementName(int index) =>
+        Loaded && index >= 0 && index < Achievements.Count ? Achievements.Keys.ElementAt(index) : string.Empty;
+
+    public string AchievementText(string apiName, string attribute) =>
+        attribute == "name" && AchievementNames.TryGetValue(apiName, out string? name) ? name : string.Empty;
+
+    public bool Lock(string apiName)
+    {
+        if (!Loaded || !Achievements.ContainsKey(apiName))
+        {
+            return false;
+        }
+
+        Achievements[apiName] = false;
+        Calls.Add($"lock {apiName}");
+        return true;
+    }
+
+    public bool ResetAll()
+    {
+        if (!Loaded || !Resets)
+        {
+            return false;
+        }
+
+        foreach (string name in Achievements.Keys.ToList())
+        {
+            Achievements[name] = false;
+        }
+
+        foreach (string name in Ints.Keys.ToList())
+        {
+            Ints[name] = 0;
+        }
+
+        foreach (string name in Floats.Keys.ToList())
+        {
+            Floats[name] = 0;
+        }
+
+        Calls.Add("reset");
+        return true;
+    }
+
+    public bool SetPresence(string key, string value)
+    {
+        if (!TakesPresence)
+        {
+            return false;
+        }
+
+        Calls.Add($"presence {key} {value}");
+        int at = Presence.FindIndex(kept => string.Equals(kept.Key, key, StringComparison.OrdinalIgnoreCase));
+        if (value.Length == 0)
+        {
+            if (at >= 0)
+            {
+                Presence.RemoveAt(at);
+            }
+        }
+        else if (at >= 0)
+        {
+            Presence[at] = new(key, value);
+        }
+        else
+        {
+            Presence.Add(new(key, value));
+        }
+
+        return true;
+    }
+
+    public void ClearPresence()
+    {
+        Calls.Add("clear presence");
+        Presence.Clear();
+    }
+
+    public IReadOnlyList<KeyValuePair<string, string>> PresenceOf(ulong player) => player == Me ? [.. Presence] : [];
 
     private FakeBoard? Board(ulong leaderboard) => Leaderboards.Values.FirstOrDefault(board => board.Handle == leaderboard);
 

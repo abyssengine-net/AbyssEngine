@@ -1,6 +1,6 @@
 # Steam
 
-The **Steam** package connects a game sold on Steam to the Steam client, on Windows, Linux and macOS. The game is started through Steam, Steam keeps its [achievements](../achievements/achievements.md) and [leaderboards](../leaderboards/leaderboards.md), and its code reaches the player's stats and DLC by keys, their Steam name and language, and the Steam overlay.
+The **Steam** package connects a game sold on Steam to the Steam client, on Windows, Linux and macOS. The game is started through Steam, Steam keeps its [achievements](../achievements/achievements.md) and [leaderboards](../leaderboards/leaderboards.md), and its code reaches the player's stats and DLC by keys, what the friends list shows them doing, their Steam name and language, and the Steam overlay.
 
 ## Set it up
 
@@ -16,9 +16,10 @@ Steam connects only for an account that owns the game, and Steam's library has t
 | **Start Through Steam** | A build opened outside Steam closes, and Steam opens it again. On by default. |
 | **Stats** | The game's stats, each with a **Name**, an **API Name** and its **Type** in Steamworks: **Int**, **Float** or **Average Rate**. |
 | **DLC** | The game's DLC, each with a **Name** and its own **App ID**. |
+| **Rich Presence** | What the friends list shows the player doing, each with a **Name** and its **Token** in your rich presence file (see [Rich presence](#rich-presence)). |
 | **Achievements** | What Steam knows an achievement by, where its **API Name** in Steamworks isn't the achievement's ID, and the **Progress Stat** that counts its steps. |
 
-The lists give your code keys, as `SteamStats.Kills` and `SteamDlc.Soundtrack`. A key you remove from a list stops the build where code still uses it.
+The lists give your code keys, as `SteamStats.Kills`, `SteamDlc.Soundtrack` and `SteamPresence.AtLevel`. A key you remove from a list stops the build where code still uses it.
 
 ## Achievements
 
@@ -92,6 +93,37 @@ steam.DlcInstalled += dlc =>
 };
 ```
 
+## Rich presence
+
+Rich presence is what the friends list shows the player doing, such as "Level 3, Hard", in each friend's language. Steam takes its text from the game's rich presence file, which you upload in the game's Steamworks settings under **Community ▸ Rich Presence**. The file gives each token its text in each language, in which `%level%` gives way to a value the game sets:
+
+```text
+"lang"
+{
+	"english"
+	{
+		"tokens"
+		{
+			"#AtLevel"	"Level %level%, %difficulty%"
+			"#InMenu"	"In the menus"
+		}
+	}
+}
+```
+
+List each token in **Project Settings ▸ Steam ▸ Rich Presence**. Its **Name** is its key in your code, and its **Token** is `#` and its name unless you give another. Show it with its values:
+
+```csharp
+steam.ShowPresence(SteamPresence.AtLevel, ("level", level), ("difficulty", "Hard"));
+steam.ClearPresence();
+```
+
+`ShowPresence` sends only what changed, so you can call it every frame. A value the last call gave and this one doesn't is taken away. `ClearPresence` leaves only the game's name, such as in its menus. Steam takes up to 29 values, each name up to 63 bytes and each value up to 255. Values beyond that are an error in the log, and nothing is sent.
+
+A friend reads a value as it is: a number such as `1234`, or a word as the game wrote it. To translate a word, make it a token of its own and name it in the text: `"#AtLevel" "Level %level%, {#Difficulty_%difficulty%}"`, with `"#Difficulty_Hard" "Hard"` in each language.
+
+Valve's [rich presence tester](https://steamcommunity.com/dev/testrichpresence) shows the text your account's presence gives, and the [Player window](#the-player-window) shows its values while you play.
+
 ## The player and the overlay
 
 `Player` is the player's Steam ID and name. `Language` is the language they play the game in on Steam, as a code such as `pt-BR`.
@@ -104,7 +136,11 @@ The game plays on without Steam when Steam isn't running, the project has no App
 
 ## Playing in the editor
 
-Play connects as the project's App ID, and Stop disconnects. Achievements go to [Test Achievements](../achievements/achievements.md#test-achievements) and scores to [Test Leaderboards](../leaderboards/leaderboards.md#test-leaderboards), so Play never unlocks an achievement or sends a score on your Steam account. Try leaderboards on Steam in a build that **Build And Run** starts. Stats you change while testing are your account's, as Steamworks keeps them.
+Play connects as the project's App ID, and Stop disconnects. Achievements go to [Test Achievements](../achievements/achievements.md#test-achievements) and scores to [Test Leaderboards](../leaderboards/leaderboards.md#test-leaderboards), so Play never unlocks an achievement or sends a score on your Steam account. Try them on Steam in a build that **Build And Run** starts. Stats you change while testing are your account's, as Steamworks keeps them, and so is the rich presence Play shows, which Stop takes away.
+
+### The Player window
+
+**Window ▸ Steam ▸ Player** shows what Steam has of your account for the game while Play is on: the game's achievements as Steamworks lists them, the stats of your list, and your rich presence. Steam has no way to lock an achievement again, which trying it again needs. **Lock** locks one again, such as one a build unlocked, and **Reset All** sets back every stat and locks every achievement, as for a new player.
 
 ## Builds
 
@@ -131,7 +167,8 @@ Steam Cloud keeps the player's saves across their computers. In Steamworks, turn
 
 ## In the Scripting API
 
-- [Steam](../../api/abyss.steam.steam.md): stats, DLC, the player and the overlay.
+- [Steam](../../api/abyss.steam.steam.md): stats, DLC, rich presence, the player and the overlay.
+- [SteamPresenceValue](../../api/abyss.steam.steampresencevalue.md): a value a rich presence shows.
 - [SteamSettings](../../api/abyss.steam.steamsettings.md): Project Settings ▸ Steam.
 
 ## See also

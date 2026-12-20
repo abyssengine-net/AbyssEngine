@@ -5,7 +5,7 @@ using Abyss.Core;
 using Abyss.Leaderboards;
 using Abyss.Steam;
 
-// The package's C#: Steam as the game plays, and the editor's mark on the games it starts.
+// The package's C#: Steam as the game plays, and the editor's: its mark on the games it starts, and its window.
 [assembly: AbyssPlugin<SteamPlugin>]
 [assembly: AbyssPlugin<SteamEditorPlugin>]
 
@@ -96,9 +96,10 @@ public sealed class SteamPlugin : IPlugin
 }
 
 /// <summary>
-/// The editor's mark on the games it starts: the App ID in its environment, which a game Build And Run
-/// starts takes with it, so that game plays as it is, as one Steam started does, rather than being opened
-/// again by Steam from the player's library.
+/// The editor's part of Steam: the App ID in its environment, which a game Build And Run starts takes with
+/// it, so that game plays as it is, as one Steam started does, rather than being opened again by Steam from
+/// the player's library; and its window, Window > Steam > Player, of what Steam has of the player as the
+/// game plays.
 /// </summary>
 [EditorOnly]
 public sealed class SteamEditorPlugin : IPlugin
@@ -107,6 +108,7 @@ public sealed class SteamEditorPlugin : IPlugin
     public void Build(Schedule schedule)
     {
         ArgumentNullException.ThrowIfNull(schedule);
+        schedule.EditorWindow(SteamWindow.Path, SteamWindow.Draw);
         try
         {
             if (schedule.World.Settings<SteamSettings>() is { AppId: > 0 } settings)

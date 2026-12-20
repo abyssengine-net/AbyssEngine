@@ -2,7 +2,7 @@
 
 Class in `Abyss.Steam`, from `Abyss.Steam`.
 
-The game on Steam, Project Settings \> Steam: its App ID, whether a build is always started by Steam, the stats and DLC it has there, each a key in the game's code, and what Steam knows each achievement by and counts its steps in. Kept in `settings/steam.json`, which a built game carries.
+The game on Steam, Project Settings \> Steam: its App ID, whether a build is always started by Steam, the stats, DLC and rich presence it has there, each a key in the game's code, and what Steam knows each achievement by and counts its steps in. Kept in `settings/steam.json`, which a built game carries.
 
 ```csharp
 public sealed class SteamSettings
@@ -46,6 +46,14 @@ public List<SteamDlcDefinition> Dlc { get; set; }
 
 The game's DLC, each a key of `SteamDlc` in the game's code.
 
+### RichPresence
+
+```csharp
+public List<SteamPresenceDefinition> RichPresence { get; set; }
+```
+
+What the friends list shows the player doing, each a key of `SteamPresence` in the game's code: a token of the game's rich presence localization in Steamworks, whose text each friend reads in their language.
+
 ### Achievements
 
 ```csharp
@@ -79,6 +87,18 @@ The DLC named `dlc`, or null where none is.
 **Parameters**
 
 - `dlc`
+
+### TokenOf
+
+```csharp
+public string? TokenOf(SteamPresenceKey presence)
+```
+
+The token of the rich presence named `presence`, `#AtLevel`, or null where [`SteamSettings.RichPresence`](abyss.steam.steamsettings.md#richpresence) has none of that name.
+
+**Parameters**
+
+- `presence`
 
 ### ApiNameOf
 

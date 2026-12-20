@@ -66,6 +66,30 @@ internal interface ISteamClient
     /// <summary>Whether the player owns the DLC of <paramref name="appId"/>, and it is installed.</summary>
     bool HasDlc(uint appId);
 
+    /// <summary>How many achievements the app has in Steamworks, as <c>GetNumAchievements</c>; zero until Steam has loaded them.</summary>
+    int AchievementCount();
+
+    /// <summary>The API name of the achievement at <paramref name="index"/>, from zero up to <see cref="AchievementCount"/>.</summary>
+    string AchievementName(int index);
+
+    /// <summary>What the player reads of the achievement in the game's language, its <c>name</c> or its <c>desc</c>, as <c>GetAchievementDisplayAttribute</c>.</summary>
+    string AchievementText(string apiName, string attribute);
+
+    /// <summary>Locks the achievement again, sent with the next <see cref="Store"/>, as <c>ClearAchievement</c>; false where Steam did not.</summary>
+    bool Lock(string apiName);
+
+    /// <summary>Sets every stat back to its default and locks every achievement, as <c>ResetAllStats</c> with achievements, which sends it to Steam itself.</summary>
+    bool ResetAll();
+
+    /// <summary>Sets the player's rich presence of <paramref name="key"/> to <paramref name="value"/>, as <c>SetRichPresence</c>; an empty value takes the key away. False where Steam did not take it.</summary>
+    bool SetPresence(string key, string value);
+
+    /// <summary>Takes away all of the player's rich presence, as <c>ClearRichPresence</c>.</summary>
+    void ClearPresence();
+
+    /// <summary>The rich presence of the player of <paramref name="player"/> as Steam has it, each key and its value.</summary>
+    IReadOnlyList<KeyValuePair<string, string>> PresenceOf(ulong player);
+
     /// <summary>
     /// Asks Steam for the leaderboard of <paramref name="name"/>, made with <paramref name="sort"/> and <paramref name="display"/>
     /// where the app has none, as <c>FindOrCreateLeaderboard</c>; the call, answered with <see cref="SteamEvent.LeaderboardFound"/>,

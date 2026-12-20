@@ -82,6 +82,16 @@ internal sealed unsafe class NativeSteam : ISteamClient
     private delegate* unmanaged[Cdecl]<nint, ulong, int> _entryCount;
     private delegate* unmanaged[Cdecl]<nint, ulong, byte, byte> _requestUserInformation;
     private delegate* unmanaged[Cdecl]<nint, ulong, byte*> _friendName;
+    private delegate* unmanaged[Cdecl]<nint, uint> _achievementCount;
+    private delegate* unmanaged[Cdecl]<nint, uint, byte*> _achievementName;
+    private delegate* unmanaged[Cdecl]<nint, byte*, byte*, byte*> _achievementAttribute;
+    private delegate* unmanaged[Cdecl]<nint, byte*, byte> _clearAchievement;
+    private delegate* unmanaged[Cdecl]<nint, byte, byte> _resetAllStats;
+    private delegate* unmanaged[Cdecl]<nint, byte*, byte*, byte> _setRichPresence;
+    private delegate* unmanaged[Cdecl]<nint, void> _clearRichPresence;
+    private delegate* unmanaged[Cdecl]<nint, ulong, byte*, byte*> _friendRichPresence;
+    private delegate* unmanaged[Cdecl]<nint, ulong, int> _friendRichPresenceCount;
+    private delegate* unmanaged[Cdecl]<nint, ulong, int, byte*> _friendRichPresenceKey;
 
     private int _pipe;
     private nint _user;
@@ -368,6 +378,99 @@ internal sealed unsafe class NativeSteam : ISteamClient
     /// <inheritdoc/>
     public string NameOf(ulong player) => Connected ? Utf8(_friendName(_friends, player)) : string.Empty;
 
+    /// <inheritdoc/>
+    public int AchievementCount() => Connected ? (int)Math.Min(_achievementCount(_stats), int.MaxValue) : 0;
+
+    /// <inheritdoc/>
+    public string AchievementName(int index) => Connected && index >= 0 ? Utf8(_achievementName(_stats, (uint)index)) : string.Empty;
+
+    /// <inheritdoc/>
+    public string AchievementText(string apiName, string attribute)
+    {
+        if (!Connected)
+        {
+            return string.Empty;
+        }
+
+        fixed (byte* name = Name(apiName))
+        fixed (byte* key = Name(attribute))
+        {
+            return Utf8(_achievementAttribute(_stats, name, key));
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool Lock(string apiName)
+    {
+        if (!Connected)
+        {
+            return false;
+        }
+
+        fixed (byte* name = Name(apiName))
+        {
+            return _clearAchievement(_stats, name) != 0;
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool ResetAll() => Connected && _resetAllStats(_stats, 1) != 0;
+
+    /// <inheritdoc/>
+    public bool SetPresence(string key, string value)
+    {
+        if (!Connected)
+        {
+            return false;
+        }
+
+        // A value is made anew each time it changes, so it is not kept as a key is.
+        int length = Encoding.UTF8.GetByteCount(value);
+        Span<byte> text = length < 1024 ? stackalloc byte[length + 1] : new byte[length + 1];
+        Encoding.UTF8.GetBytes(value, text);
+        text[length] = 0;
+        fixed (byte* named = Name(key))
+        fixed (byte* valued = text)
+        {
+            return _setRichPresence(_friends, named, valued) != 0;
+        }
+    }
+
+    /// <inheritdoc/>
+    public void ClearPresence()
+    {
+        if (Connected)
+        {
+            _clearRichPresence(_friends);
+        }
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<KeyValuePair<string, string>> PresenceOf(ulong player)
+    {
+        if (!Connected)
+        {
+            return [];
+        }
+
+        int count = _friendRichPresenceCount(_friends, player);
+        var presence = new List<KeyValuePair<string, string>>(Math.Max(count, 0));
+        for (int index = 0; index < count; index++)
+        {
+            // Copied before the next call, as each answer is a buffer of Steam's own it writes again.
+            string key = Utf8(_friendRichPresenceKey(_friends, player, index));
+            if (key.Length > 0)
+            {
+                fixed (byte* named = Name(key))
+                {
+                    presence.Add(new(key, Utf8(_friendRichPresence(_friends, player, named))));
+                }
+            }
+        }
+
+        return presence;
+    }
+
     /// <summary>
     /// The answer to a call that a <c>SteamAPICallCompleted_t</c> says Steam has, read from Steam as the struct it names: one of the
     /// package's calls, else null. A download's scores are read here, at once, as Steam keeps them only until it answers the next.
@@ -496,6 +599,16 @@ internal sealed unsafe class NativeSteam : ISteamClient
         _entryCount = (delegate* unmanaged[Cdecl]<nint, ulong, int>)Entry("SteamAPI_ISteamUserStats_GetLeaderboardEntryCount");
         _requestUserInformation = (delegate* unmanaged[Cdecl]<nint, ulong, byte, byte>)Entry("SteamAPI_ISteamFriends_RequestUserInformation");
         _friendName = (delegate* unmanaged[Cdecl]<nint, ulong, byte*>)Entry("SteamAPI_ISteamFriends_GetFriendPersonaName");
+        _achievementCount = (delegate* unmanaged[Cdecl]<nint, uint>)Entry("SteamAPI_ISteamUserStats_GetNumAchievements");
+        _achievementName = (delegate* unmanaged[Cdecl]<nint, uint, byte*>)Entry("SteamAPI_ISteamUserStats_GetAchievementName");
+        _achievementAttribute = (delegate* unmanaged[Cdecl]<nint, byte*, byte*, byte*>)Entry("SteamAPI_ISteamUserStats_GetAchievementDisplayAttribute");
+        _clearAchievement = (delegate* unmanaged[Cdecl]<nint, byte*, byte>)Entry("SteamAPI_ISteamUserStats_ClearAchievement");
+        _resetAllStats = (delegate* unmanaged[Cdecl]<nint, byte, byte>)Entry("SteamAPI_ISteamUserStats_ResetAllStats");
+        _setRichPresence = (delegate* unmanaged[Cdecl]<nint, byte*, byte*, byte>)Entry("SteamAPI_ISteamFriends_SetRichPresence");
+        _clearRichPresence = (delegate* unmanaged[Cdecl]<nint, void>)Entry("SteamAPI_ISteamFriends_ClearRichPresence");
+        _friendRichPresence = (delegate* unmanaged[Cdecl]<nint, ulong, byte*, byte*>)Entry("SteamAPI_ISteamFriends_GetFriendRichPresence");
+        _friendRichPresenceCount = (delegate* unmanaged[Cdecl]<nint, ulong, int>)Entry("SteamAPI_ISteamFriends_GetFriendRichPresenceKeyCount");
+        _friendRichPresenceKey = (delegate* unmanaged[Cdecl]<nint, ulong, int, byte*>)Entry("SteamAPI_ISteamFriends_GetFriendRichPresenceKeyByIndex");
 
         if (absent.Count > 0)
         {

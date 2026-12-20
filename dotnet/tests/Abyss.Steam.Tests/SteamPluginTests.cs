@@ -241,10 +241,11 @@ public sealed class SteamPluginTests : IDisposable
     }
 
     /// <summary>
-    /// The lists give the game keys, SteamStats and SteamDlc, by each one's name; each stat needs an API Name
-    /// Steam takes that no other has, each DLC an App ID of its own, the game an App ID, and each achievement
-    /// listed one of Project Settings > Achievements, listed once, with an API Name Steam takes that no other
-    /// has where it has one, and counted in a stat that can count where it is; one listed alone is fine.
+    /// The lists give the game keys, SteamStats, SteamDlc and SteamPresence, by each one's name; each stat needs an
+    /// API Name Steam takes that no other has, each DLC an App ID of its own, the game an App ID, each rich presence
+    /// a token no other has, # and a name Steam takes, where it has one, and each achievement listed one of Project
+    /// Settings > Achievements, listed once, with an API Name Steam takes that no other has where it has one, and
+    /// counted in a stat that can count where it is; one listed alone is fine.
     /// </summary>
     [Fact]
     public void TheListsGiveKeysAndTheSettingsAreChecked()
@@ -252,6 +253,7 @@ public sealed class SteamPluginTests : IDisposable
         Assert.Equal(
             [
                 ("steam", "Dlc", "Name", "SteamDlc", typeof(SteamDlcKey)),
+                ("steam", "RichPresence", "Name", "SteamPresence", typeof(SteamPresenceKey)),
                 ("steam", "Stats", "Name", "SteamStats", typeof(SteamStatKey)),
             ],
             typeof(SteamSettings).Assembly.GetCustomAttributes(typeof(SettingsKeysAttribute), false).Cast<SettingsKeysAttribute>()
@@ -266,8 +268,10 @@ public sealed class SteamPluginTests : IDisposable
                        {"Name": "Speed", "ApiName": "TOO_LONG", "Kind": "AverageRate"}],
              "Dlc": [{"Name": "Soundtrack", "AppId": 0}, {"Name": "Art", "AppId": 480}, {"Name": "Maps", "AppId": 110902}, {"Name": "Skins", "AppId": 110902}],
              "Achievements": [{"Achievement": "Collector", "ProgressStat": "Kills"}, {"Achievement": "Collector", "ApiName": "ACH_SAME", "ProgressStat": "Speed"},
-                              {"Achievement": "Renamed", "ApiName": "ACH_SAME", "ProgressStat": "Gone"}, {"Achievement": "FirstWin", "ApiName": "TOO_LONG"}, {"Achievement": "Missing"}]}}
-            """.Replace("TOO_LONG", tooLong, StringComparison.Ordinal));
+                              {"Achievement": "Renamed", "ApiName": "ACH_SAME", "ProgressStat": "Gone"}, {"Achievement": "FirstWin", "ApiName": "TOO_LONG"}, {"Achievement": "Missing"}],
+             "RichPresence": [{"Name": "AtLevel"}, {"Name": "InMenu"}, {"Name": "Paused", "Token": "Status_Paused"}, {"Name": "Lost", "Token": "#Lost Game"},
+                              {"Name": "Won", "Token": "#"}, {"Name": "Long", "Token": "#LONG_TOKEN"}, {"Name": "Same", "Token": "#Twice"}, {"Name": "Again", "Token": "#Twice"}]}}
+            """.Replace("TOO_LONG", tooLong, StringComparison.Ordinal).Replace("LONG_TOKEN", new string('T', 255), StringComparison.Ordinal));
         Assert.Equal(
             [
                 ("Achievements/0/Achievement", "Another item has \"Collector\" too."),
@@ -283,6 +287,12 @@ public sealed class SteamPluginTests : IDisposable
                 ("Dlc/1/AppId", "This is the game's own App ID. Each DLC has its own."),
                 ("Dlc/2/AppId", "Another item has 110902 too."),
                 ("Dlc/3/AppId", "Another item has 110902 too."),
+                ("RichPresence/2/Token", "A token is # and a name with no spaces, as your rich presence file writes it: #AtLevel."),
+                ("RichPresence/3/Token", "A token is # and a name with no spaces, as your rich presence file writes it: #AtLevel."),
+                ("RichPresence/4/Token", "A token is # and a name with no spaces, as your rich presence file writes it: #AtLevel."),
+                ("RichPresence/5/Token", "Steam takes a token of 255 bytes at most."),
+                ("RichPresence/6/Token", "Another item has \"#Twice\" too."),
+                ("RichPresence/7/Token", "Another item has \"#Twice\" too."),
                 ("Stats/0/ApiName", "Another item has \"NumKills\" too."),
                 ("Stats/1/ApiName", "Another item has \"NumKills\" too."),
                 ("Stats/2/ApiName", "Steam takes an API Name of 127 bytes at most."),
