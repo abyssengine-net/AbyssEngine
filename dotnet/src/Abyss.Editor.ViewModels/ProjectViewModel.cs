@@ -1782,6 +1782,29 @@ public sealed class ProjectViewModel
     public IReadOnlyList<string> Videos =>
         AssetsWhere(entry => entry.IsVideo);
 
+    /// <summary>
+    /// Every image a material file's texture slot takes, by its path under the assets: each image but a Cubemap
+    /// and a 3D texture, each localized image, then each render texture.
+    /// </summary>
+    public IReadOnlyList<string> MaterialImages => [.. FlatImages, .. LocalizedOf(LocalizedKind.Image), .. RenderTextures];
+
+    /// <summary>Every file a field naming an asset takes, by its path under the assets, as its slot offers them.</summary>
+    /// <param name="asset">What kind of asset the field names.</param>
+    /// <param name="dataType">For a data asset's, the full name of its kind.</param>
+    /// <param name="fileKind">For a package's own kind of file, its ending, its dot included; null for any.</param>
+    public IReadOnlyList<string> Referable(FieldAsset asset, string? dataType = null, string? fileKind = null) => asset switch
+    {
+        FieldAsset.Data => DataAssets(dataType ?? string.Empty),
+        FieldAsset.File => FilesEnding(fileKind),
+        FieldAsset.Audio => [.. AudioClips, .. LocalizedOf(LocalizedKind.Sound), .. ImportedSoundParts],
+        FieldAsset.Controller => Controllers,
+        FieldAsset.Ui => UiDocuments,
+        FieldAsset.Scene => Scenes,
+        FieldAsset.RenderTexture => RenderTextures,
+        FieldAsset.Video => Videos,
+        _ => Prefabs,
+    };
+
     /// <summary>Each video's length and the time it was written as its sound tracks were last read, by its path under the assets.</summary>
     private readonly Dictionary<string, (long Length, DateTime Written)> _videosRead = new(StringComparer.OrdinalIgnoreCase);
 
@@ -2734,8 +2757,10 @@ public sealed class ProjectViewModel
     }
 
     /// <summary>Where the file the engine names by <paramref name="assetPath"/> is from the project's folder: the other way from <see cref="AssetPathOf(string)"/>.</summary>
-    private string ItemPathOf(string assetPath)
+    /// <param name="assetPath">The file or folder under the asset root, a package's after its id.</param>
+    public string ItemPathOf(string assetPath)
     {
+        ArgumentNullException.ThrowIfNull(assetPath);
         (string? package, string inside) = PackagePath.Split(assetPath);
         return package is null ? $"{_assets}/{inside}" : $"{GamePackages.FolderName}/{package}/{GameAssetsFolder}/{inside}";
     }
@@ -3516,6 +3541,44 @@ public sealed class ProjectViewModel
 
     /// <summary>The game's turns, as the world last listed them: <c>Component.Field</c>, each keyed by the angles of <see cref="CurveFields"/>.</summary>
     public IReadOnlyList<string> CurveTurns { get; set; } = [];
+
+    /// <summary>
+    /// What the inspector edits a file or folder under the asset root through, by its path from the project's
+    /// folder, <c>assets/art/rock.png</c>: the view model it shows of it now, picked alone or among several;
+    /// otherwise one made as picking it makes one. Null where there is no such file or folder.
+    /// </summary>
+    /// <remarks>
+    /// The one shown is the one given, as its settings are what Apply writes: another written past it would be
+    /// written back over with what it still holds.
+    /// </remarks>
+    /// <param name="path">The file or folder, from the project's folder, with forward slashes.</param>
+    public InspectedFileViewModel? InspectionOf(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        if (_database.Root.Length == 0 || _home.Length == 0 || AssetPathOf(path) is not { } asset)
+        {
+            return null;
+        }
+
+        InspectedFileViewModel? shown = _inspected switch
+        {
+            ImportViewModel import when import.Path == asset => import,
+            AudioClipViewModel clip when clip.Asset == asset => clip,
+            FolderInspectionViewModel folder when folder.AssetPath == asset => folder,
+            SeveralImports several => several.Files.FirstOrDefault(file => file.Path == asset),
+            _ => null,
+        };
+
+        if (shown is not null)
+        {
+            return shown;
+        }
+
+        string whole = Path.Combine(_home, path);
+        return Directory.Exists(whole) ? new FolderInspectionViewModel(_database, path, asset, _home)
+            : File.Exists(whole) ? Inspect(_byPath.GetValueOrDefault(path) ?? new AssetEntryViewModel(path, asset))
+            : null;
+    }
 
     /// <summary>
     /// What the inspector shows of a file: a script, wherever it is, or what an asset says about how

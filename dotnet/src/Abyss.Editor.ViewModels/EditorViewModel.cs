@@ -1461,6 +1461,22 @@ public sealed class EditorViewModel
         return null;
     }
 
+    /// <summary>
+    /// Does a change of an asset's file an AI agent asked for - a material's, a data asset's - as the Inspector does
+    /// its own: written, and remembered as one undo step named for the agent. Whatever is open in the scene's place,
+    /// as the file is no part of it. Interface thread.
+    /// </summary>
+    /// <param name="change">What the agent asked for.</param>
+    public void DoAssetForAgent(Change change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+
+        // The Inspector showing the file holds what it last asked the world for, as a value typed stays until the
+        // world reports it back; the world is about to report the agent's.
+        Inspector.Release();
+        Commit(new ManyChange([change], $"{AgentStep}{change.Name}"));
+    }
+
     /// <summary>What the name of each undo step an agent made starts with: <c>Agent: </c>.</summary>
     public const string AgentStep = "Agent: ";
 

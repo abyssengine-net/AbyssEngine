@@ -30,6 +30,7 @@ The editor must be open with your game for an agent to reach it. If you start th
 | `logs` | Lines of the log: what the editor, your game and its script builds said. |
 | `screenshot` | A picture of the Game view. The Game panel must be open and the editor's window not minimized. |
 | `packages` | The game's packages with any newer versions, and the packages the agent can install. |
+| `inspect_asset` | A file or folder of the game's assets as the Inspector shows it: a texture's, a model's or a sound clip's import settings with what each can be set to, a texture's settings for each platform, a material's shader, values and textures, a data asset's fields, and whether it is addressable, its address, key, labels and group. |
 
 ## What agents can change
 
@@ -43,8 +44,9 @@ The editor must be open with your game for an agent to reach it. If you start th
 | `select` | Selects an entity, so you see it in the Hierarchy, the Inspector and the Scene view. |
 | `save_scene`, `open_scene` | Saves the open scene, prefab or UI document, or opens another scene, as the **File** menu does. |
 | `install_package`, `remove_package` | Installs a package, changes it to another version, or removes it, as the Package Manager does. |
+| `set_asset` | Changes a texture's, a model's or a sound clip's import settings and applies them, as **Apply** does; makes a file or folder addressable, with its address, labels and group; and sets a material's shader, values and textures, or a data asset's fields. |
 
-Each change is one step of the editor's undo, named for the agent, such as **Undo Agent: create Cube**. Undo takes it back as it takes back yours. While the game plays, **Stop** takes back an agent's changes along with everything else changed during play, and the agent is told so.
+Each change to the scene, a material or a data asset is one step of the editor's undo, named for the agent, such as **Undo Agent: create Cube**. Undo takes it back as it takes back yours. Import settings and addresses are written to the file's sidecar at once, as the Inspector writes yours, and Undo doesn't take them back. While the game plays, **Stop** takes back an agent's changes along with everything else changed during play, and the agent is told so.
 
 The editor refuses a change, and tells the agent why, where it would ask you first:
 
@@ -52,6 +54,7 @@ The editor refuses a change, and tells the agent why, where it would ask you fir
 - `open_scene` doesn't drop unsaved changes. Save them, or have the agent save them first.
 - While the Animation window records or shows its clip on the scene, an agent doesn't set values, as they would be keyed into the clip.
 - While a UI document or a model's prefab is open on its own, an agent changes nothing in it.
+- While the Inspector shows an asset with changes you haven't applied, an agent doesn't change that asset.
 
 An agent installs only the engine's own packages and the packages your account owns. It never buys a package or adds one to your account. A package must be signed by someone the editor trusts and made for this version of the engine. The agent doesn't install a version that would replace files you changed in the package or break another package; it doesn't remove a package your game still uses, or one the registry couldn't give back. Do those in the Package Manager, where you see what would happen. After a package change, the game's scripts build again.
 

@@ -55,12 +55,12 @@ public sealed class EditorToolsTests : IDisposable
         Assert.Equal(
             [
                 "add_component", "click_ui", "components", "create_entity", "delete_entities", "editor_state", "find_entities", "hierarchy", "inspect",
-                "install_package", "logs", "move_entity", "open_scene", "packages", "pause", "play", "reload_scripts", "remove_component", "remove_package",
-                "rename_entity", "save_scene", "screenshot", "select", "send_input", "set_field", "step", "stop",
+                "inspect_asset", "install_package", "logs", "move_entity", "open_scene", "packages", "pause", "play", "reload_scripts", "remove_component",
+                "remove_package", "rename_entity", "save_scene", "screenshot", "select", "send_input", "set_asset", "set_field", "step", "stop",
             ],
             all.Select(tool => tool.ProtocolTool.Name).Order(StringComparer.Ordinal));
         Assert.All(all, tool => Assert.False(string.IsNullOrWhiteSpace(tool.ProtocolTool.Description)));
-        Assert.Equal(["components", "editor_state", "find_entities", "hierarchy", "inspect", "logs", "packages", "screenshot"], Named(said => said.ReadOnlyHint == true));
+        Assert.Equal(["components", "editor_state", "find_entities", "hierarchy", "inspect", "inspect_asset", "logs", "packages", "screenshot"], Named(said => said.ReadOnlyHint == true));
         Assert.Equal(["delete_entities", "remove_component", "remove_package"], Named(said => said.DestructiveHint == true));
         Assert.Equal(["install_package", "packages"], Named(said => said.OpenWorldHint == true));
     }

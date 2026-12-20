@@ -421,7 +421,7 @@ internal sealed partial class Panels
                 : System.IO.Path.GetFileNameWithoutExtension(texture.Path);
 
             bool localized = texture.Filled && LocalizedAsset.Is(texture.Path);
-            IReadOnlyList<string> images = [.. _editor.Project.FlatImages, .. _editor.Project.LocalizedOf(LocalizedKind.Image), .. _editor.Project.RenderTextures];
+            IReadOnlyList<string> images = _editor.Project.MaterialImages;
             bool drawn = texture.Filled && RenderTextureFile.Is(texture.Path);
             if (AssetSlot(texture.Name, width, localized ? Icons.Globe : drawn ? Icons.MonitorPlay : Icons.Image, missing ? WarningColor : localized ? LocalizedColor : null, shown, DraggedImageOrLocalized ?? DraggedRenderTexture, images, empty: "None", held: texture.Filled && !missing ? texture.Path : null) is { } picked)
             {
@@ -604,7 +604,7 @@ internal sealed partial class Panels
 
         ImGui.BeginDisabled(field.ReadOnly);
         string? dragged = data ? DraggedData(field.DataType) : file ? DraggedFile(field.FileKind) : clip ? DraggedAudio : controller ? DraggedController : ui ? DraggedUiDocument : scene ? DraggedScene : texture ? DraggedRenderTexture : video ? DraggedVideo : DraggedPrefab;
-        IReadOnlyList<string> choices = data ? project.DataAssets(field.DataType ?? string.Empty) : file ? project.FilesEnding(field.FileKind) : clip ? [.. project.AudioClips, .. project.LocalizedOf(LocalizedKind.Sound), .. project.ImportedSoundParts] : controller ? project.Controllers : ui ? project.UiDocuments : scene ? project.Scenes : texture ? project.RenderTextures : video ? project.Videos : project.Prefabs;
+        IReadOnlyList<string> choices = project.Referable(field.Asset, field.DataType, field.FileKind);
         if (clip && named is not null && LocalizedAsset.Is(named))
         {
             icon = Icons.Globe;

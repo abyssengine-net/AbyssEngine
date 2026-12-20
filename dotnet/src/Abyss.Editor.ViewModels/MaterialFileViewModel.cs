@@ -117,15 +117,7 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
             return false;
         }
 
-        return Rewrite(
-            file =>
-            {
-                // A package's beside its package's assets, acme.demo://shaders/glow.wesl, as the engine reads it.
-                string? named = shader == StandardName ? null : PackagePath.ShaderNamed(shader);
-                file["shader"] = named ?? MaterialFiles.Standard;
-                Identify(file, "shader", named);
-            },
-            $"{Name} shader");
+        return Rewrite(file => Run(file, shader, _identify), $"{Name} shader");
     }
 
     /// <summary>
@@ -148,27 +140,58 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
             ? slot[..^"_texture".Length]
             : slot;
 
-        return Rewrite(
-            file =>
-            {
-                if (file["textures"] is not JsonObject textures)
-                {
-                    textures = [];
-                    file["textures"] = textures;
-                }
+        return Rewrite(file => Fill(file, key, image, _identify), $"{Name} {slot}");
+    }
 
-                if (image is null)
-                {
-                    textures.Remove(key);
-                }
-                else
-                {
-                    textures[key] = image;
-                }
+    /// <summary>
+    /// Has a material file's document run a shader as <see cref="Shaders"/> names it, or Bevy's own surface as
+    /// <see cref="StandardName"/>, with the shader's identity beside it.
+    /// </summary>
+    /// <param name="file">The file's document.</param>
+    /// <param name="shader">The shader, by its path in its <c>shaders</c> folder, a package's after its id.</param>
+    /// <param name="identify">The identity of a file as the file names it; <see cref="AssetGuid.None"/> where none is known.</param>
+    public static void Run(JsonObject file, string shader, Func<string, AssetGuid> identify)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentException.ThrowIfNullOrEmpty(shader);
+        ArgumentNullException.ThrowIfNull(identify);
 
-                Identify(file, key, image);
-            },
-            $"{Name} {slot}");
+        // A package's beside its package's assets, acme.demo://shaders/glow.wesl, as the engine reads it.
+        string? named = shader == StandardName ? null : PackagePath.ShaderNamed(shader);
+        file["shader"] = named ?? MaterialFiles.Standard;
+        Identify(file, "shader", named, identify);
+    }
+
+    /// <summary>
+    /// Gives a slot of a material file's document an image, by its path under the asset root, with its identity
+    /// beside it, or empties it with null.
+    /// </summary>
+    /// <param name="file">The file's document.</param>
+    /// <param name="slot">The slot as the file names it: a game's shader's own name for it, or <c>base_color</c> and the rest of Bevy's own surface's.</param>
+    /// <param name="image">The image, or null to empty the slot.</param>
+    /// <param name="identify">The identity of a file as the file names it; <see cref="AssetGuid.None"/> where none is known.</param>
+    public static void Fill(JsonObject file, string slot, string? image, Func<string, AssetGuid> identify)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentException.ThrowIfNullOrEmpty(slot);
+        ArgumentNullException.ThrowIfNull(identify);
+
+        if (file["textures"] is not JsonObject textures)
+        {
+            textures = [];
+            file["textures"] = textures;
+        }
+
+        if (image is null)
+        {
+            textures.Remove(slot);
+        }
+        else
+        {
+            textures[slot] = image;
+        }
+
+        Identify(file, slot, image, identify);
     }
 
     /// <summary>Takes what a capture read of the file's material. Interface thread.</summary>
@@ -202,13 +225,13 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
     /// the slot's away where it names nothing or a file with no identity: an identity left from the
     /// file it named before would be found instead of the one picked.
     /// </summary>
-    private void Identify(JsonObject file, string slot, string? named)
+    private static void Identify(JsonObject file, string slot, string? named, Func<string, AssetGuid> identify)
     {
         file["abyssMaterial"] = MaterialFiles.Version;
 
         JsonObject ids = file["ids"] as JsonObject ?? [];
         ids.Remove(slot);
-        if (named is not null && _identify(named) is { Known: true } id)
+        if (named is not null && identify(named) is { Known: true } id)
         {
             ids[slot] = id.ToString();
         }
@@ -260,8 +283,10 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
     }
 
     /// <summary>A file's text written as the engine writes one: keys in order, two spaces a level, a value's numbers on one line.</summary>
-    internal static string Text(JsonObject file)
+    /// <param name="file">The file's document.</param>
+    public static string Text(JsonObject file)
     {
+        ArgumentNullException.ThrowIfNull(file);
         var text = new System.Text.StringBuilder();
         Write(text, file, 0);
         text.Append('\n');

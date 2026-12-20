@@ -39,7 +39,7 @@ Rules:
 - Delete a file and its sidecar together.
 - Duplicate an asset with the editor's Ctrl+D. If you copy a file together with its sidecar, two files share one `guid`. The editor then gives one of them a new identity and drops its address, and that may be the original. If you have to copy by hand, copy the file alone.
 - Don't write a sidecar for a new file. The editor writes one when it opens the project or notices the file. Until then the file has no identity and no key.
-- Change import settings, Addressable, labels and group in the editor's Inspector. The editor writes sidecars from what it holds in memory and may not notice a sidecar edited on disk while it runs. If you have to edit one by hand (to add `"address"`, say), close the editor first and change only `address`, `labels` and `group`.
+- Change import settings, Addressable, labels and group in the editor's Inspector, or, with the editor's MCP server `abyss` connected, with its `set_asset` tool: `inspect_asset` gives a file's settings by name, with what each can be set to, and its address row. The editor writes sidecars from what it holds in memory and may not notice a sidecar edited on disk while it runs. If you have to edit one by hand (to add `"address"`, say), close the editor first and change only `address`, `labels` and `group`.
 
 ## Scenes and prefabs
 
@@ -130,10 +130,12 @@ public sealed class ArenaPlugin : IPlugin
 
 ## Models, textures and materials
 
-- Import settings live in the sidecar's `import` block, which holds only what differs from the defaults. Change them in the Inspector and click **Apply**. The editor imports the file again in the background, and every instance follows. A built game can't import anything.
+- Import settings live in the sidecar's `import` block, which holds only what differs from the defaults. Change them in the Inspector and click **Apply**, or with `set_asset`. The editor imports the file again in the background, and every instance follows. A built game can't import anything.
 - **Models** are imported in meters with +Y up. A model's meshes go into one `.abymesh` file in `cache/`, and its nodes become its prefab. It is drawn with its own materials until a `.mat` file is put in a slot of its **Materials** tab. **Extract Materials** writes them out as `.mat` files in a `Materials` folder beside the model.
 - **Textures** get mipmaps, a Max Size of 2048, bilinear filtering, repeat wrapping and Normal Quality compression by default. Set **Texture Type** to **Normal Map** on every normal map, including an image a model names: that image is imported by its own settings, not by how the model uses it. Use **Single Channel**, or turn sRGB off, for masks and other data. Use **Sprite (2D and UI)** for 2D and interface images. Use Compression **None** where code reads exact pixels with `PixelsOf`.
 - A **material** `.mat` file is JSON with its `shader` (`standard` or a file in `shaders/`), `values`, `textures` and their `ids`. Edits in the Inspector are saved to the file as they are made, not with the scene. Everything drawn with a `.mat` shares it, so use `context.Assets.CopyMaterial` to give one entity its own. Changing a loaded material from code with `UpdateMaterial` or `Set` doesn't write the file.
+- A **data asset** `.asset` file is JSON with its kind's full name as `type` and its `fields` by name. The Inspector writes each edit to the file at once.
+- With the editor's MCP server `abyss` connected, `inspect_asset` reads a material's shader, values and textures, or a data asset's fields, with what each takes, and `set_asset` changes them as one step of the editor's undo. It refuses a value the shader or the kind doesn't take, so prefer it to editing the file by hand.
 - Load an asset's pieces by key: `LoadMaterial(Addresses.Materials.Red)`, `LoadImage(Addresses.Icons.Coin)`, `LoadMesh(Addresses.Models.Door.Meshes.Frame)`. Give them to entities with `context.Commands.SetMesh` and `SetMaterial`, declaring `AndSetMesh` and `AndSetMaterial`.
 
 ## Manual
