@@ -974,6 +974,49 @@ pub unsafe extern "C" fn abyss_display_keyboard(
     })
 }
 
+/// The text or number field being typed into, for a keyboard the engine does not show itself:
+/// the field's bits to `out_field`, zero where none has focus and in a game built without the
+/// interface, so the rest is left as it was; the keys it takes to `out_keys`, as
+/// `abyss_core::ui::entry::Keys` numbers them; how many times a keyboard was asked for to
+/// `out_asked`; and its left, top, width and height to `out_rect`. Not of the interface's module,
+/// so a game that asks it is not built with the interface for it. See
+/// `abyss_core::ui::keyboard::typing`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_field`, `out_keys` and `out_asked` must be valid for writing a
+/// `u64`, a `u32` and a `u32`, and `out_rect` for writing four `f32`s.
+#[unsafe(no_mangle)]
+#[leaf]
+pub unsafe extern "C" fn abyss_ui_typing(
+    world: *mut AbyssWorldHandle,
+    out_field: *mut u64,
+    out_keys: *mut u32,
+    out_asked: *mut u32,
+    out_rect: *mut f32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let typing = handle.world.ui_typing()?;
+        let field = typing.map_or(0, |typing| typing.field.to_bits());
+        // SAFETY: the caller guarantees `out_field` is valid for a write.
+        unsafe { write_out(out_field, field, "out_field") }?;
+        let Some(typing) = typing else {
+            return Ok(());
+        };
+        // SAFETY: the caller guarantees each out pointer is valid for its writes.
+        unsafe {
+            write_out(out_keys, typing.keys as u32, "out_keys")?;
+            write_out(out_asked, typing.asked, "out_asked")?;
+            for (at, side) in typing.rect.into_iter().enumerate() {
+                write_out(out_rect.wrapping_add(at), side, "out_rect")?;
+            }
+        }
+        Ok(())
+    })
+}
+
 /// The refresh rates the game's display shows, in hertz, highest first: as many as `capacity` to
 /// `out_rates`, how many there are to `out_count`, which may be more, and the one it shows now to
 /// `out_now`, 0 where it is not known. See `abyss_core::display::refresh_rates`.

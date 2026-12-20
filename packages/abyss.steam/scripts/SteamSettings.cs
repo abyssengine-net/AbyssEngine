@@ -27,6 +27,13 @@ public sealed partial class SteamSettings
     [Tooltip("A build opened outside Steam closes, and Steam opens it again. One the editor starts plays as it is.")]
     public bool StartThroughSteam { get; set; } = true;
 
+    /// <summary>
+    /// Whether Steam's floating keyboard comes up for a text or number field the player types into while Steam runs in Big
+    /// Picture, as on a Steam Deck in its Gaming Mode: off for a game that shows its own, by <see cref="GameUi.Typing"/>.
+    /// </summary>
+    [Tooltip("Steam's keyboard comes up for a text field in Big Picture, as on a Steam Deck. Off for a game showing its own.")]
+    public bool ShowKeyboard { get; set; } = true;
+
     /// <summary>The game's stats, each a key of <c>SteamStats</c> in the game's code.</summary>
     [Keys("SteamStats", typeof(SteamStatKey))]
     [Tooltip("The game's stats, as Steamworks has them: each a key of SteamStats in your code.")]

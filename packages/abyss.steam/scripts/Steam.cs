@@ -6,7 +6,8 @@ namespace Abyss.Steam;
 
 /// <summary>
 /// Steam as the game plays: the player, the language they play it in, Steam's overlay, what the friends list
-/// shows them doing, and the game's stats and DLC of Project Settings > Steam by their keys. The world's service:
+/// shows them doing, and the game's stats and DLC of Project Settings > Steam by their keys; and Steam's floating
+/// keyboard, which comes up by itself for a text field the player types into on a Steam Deck. The world's service:
 /// <c>world.Services.Get&lt;Steam&gt;()</c>. The game's achievements are <see cref="PlayerAchievements"/>', and
 /// its leaderboards <c>PlayerLeaderboards</c>', which Steam keeps in a build.
 /// </summary>
@@ -58,6 +59,8 @@ public sealed class Steam
     private TimeSpan _connectedAt;
     private TimeSpan? _storedAt;
     private string? _presenceToken;
+    private int? _asked;
+    private ulong _keyboardFor;
 
     /// <summary>
     /// Steam for a game of <paramref name="settings"/> and <paramref name="achievements"/>, through <paramref name="client"/>,
@@ -493,6 +496,48 @@ public sealed class Steam
     }
 
     /// <summary>
+    /// What a frame does for Steam's floating keyboard, after <see cref="Step"/>: shows it for the field being typed into,
+    /// read from <paramref name="typing"/>, each time a keyboard is asked for while Steam runs in Big Picture - on a Steam
+    /// Deck in its Gaming Mode, or a television - and takes it away as focus leaves the field. A press on the field it is
+    /// shown for, which places the caret, leaves it as it is. Nothing where Project Settings > Steam has Show Keyboard off.
+    /// </summary>
+    /// <param name="typing">The field being typed into, read only where the keyboard may be shown.</param>
+    internal void Type(Func<SteamTyping?> typing)
+    {
+        if (!Connected || !_settings.ShowKeyboard)
+        {
+            return;
+        }
+
+        if (typing() is not { } field)
+        {
+            _asked = null;
+            DismissKeyboard();
+            return;
+        }
+
+        if (field.Asked == _asked)
+        {
+            return;
+        }
+
+        _asked = field.Asked;
+        if (field.Field == _keyboardFor || !_client.BigPicture())
+        {
+            return;
+        }
+
+        if (_client.ShowKeyboard(field.Mode, field.X, field.Y, field.Width, field.Height))
+        {
+            _keyboardFor = field.Field;
+        }
+        else
+        {
+            Say(LogSeverity.Warning, "Steam did not show its keyboard for the text field typed into");
+        }
+    }
+
+    /// <summary>
     /// The app's achievements as Steam has them, in Steamworks' order: each one's API name, its name in the game's
     /// language, and whether the player has it. None until Steam has loaded them.
     /// </summary>
@@ -580,6 +625,13 @@ public sealed class Steam
 
         // In the editor the process outlives Play, and Steam would go on showing what it did.
         ClearPresence();
+        if (Connected)
+        {
+            DismissKeyboard();
+        }
+
+        _asked = null;
+        _keyboardFor = 0;
 
         Leaderboards.Stop();
         if (_open)
@@ -650,7 +702,23 @@ public sealed class Steam
             case SteamEvent.CallDone or SteamEvent.PersonaChanged:
                 Leaderboards.Take(posted);
                 break;
+
+            case SteamEvent.KeyboardClosed:
+                _keyboardFor = 0;
+                break;
         }
+    }
+
+    /// <summary>Takes Steam's floating keyboard away, where the package showed it.</summary>
+    private void DismissKeyboard()
+    {
+        if (_keyboardFor == 0)
+        {
+            return;
+        }
+
+        _keyboardFor = 0;
+        _client.DismissKeyboard();
     }
 
     /// <summary>Whether <paramref name="values"/> are those shown last, in whatever order: what was shown holds no name twice.</summary>

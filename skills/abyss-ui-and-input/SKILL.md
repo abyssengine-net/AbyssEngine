@@ -169,6 +169,7 @@ Hand-editing `settings/input.json` (an action added to the Player map's `actions
 
 ## Devices, cursor and touch
 
+- A phone, and a browser on a touch screen, show their own keyboard for a text or number field with focus. Elsewhere, to show the game's own (one typed on with a gamepad), read `world.Ui.Typing`: null while no field has focus, else `Element`, `Keys` (`UiKeys`: Text, Digits, Email and the rest), `X`, `Y`, `Width`, `Height` in the window's pixels, and `Asked`, which changes when the field gets focus and when it is pressed again; show the keyboard when `Asked` changes, hide it when `Typing` is null. The Steam package already shows Steam's keyboard on a Steam Deck.
 - `Key` names a physical position under its US-layout name (`Key.W` is the same place on every layout). For typed text, use a text field or `world.ReadText()`; a text field your own code draws turns on the input method that Japanese, Chinese and Korean are typed with by `world.SetInputMethod(window, caret)`, and shows `world.CompositionOf(window)` at its caret.
 - To read the keyboard and mouse directly: `InputState state = world.ReadInput();` then `state.IsDown(Key.W)`, `state.WasPressed(Key.Escape)` or `state.MousePressed.HasFlag(MouseButtons.Left)`. In the editor these read even when the Game panel lacks focus, while actions read only while it has focus. Prefer actions.
 - Gamepads are read only through actions, and every connected pad drives player 0. Buttons are named by position: `South` is A on one pad and Cross on another.

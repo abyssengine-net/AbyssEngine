@@ -2,7 +2,7 @@
 
 Class in `Abyss.Steam`, from `Abyss.Steam`.
 
-Steam as the game plays: the player, the language they play it in, Steam's overlay, what the friends list shows them doing, and the game's stats and DLC of Project Settings \> Steam by their keys. The world's service: `world.Services.Get<Steam>()`. The game's achievements are `PlayerAchievements`', and its leaderboards `PlayerLeaderboards`', which Steam keeps in a build.
+Steam as the game plays: the player, the language they play it in, Steam's overlay, what the friends list shows them doing, and the game's stats and DLC of Project Settings \> Steam by their keys; and Steam's floating keyboard, which comes up by itself for a text field the player types into on a Steam Deck. The world's service: `world.Services.Get<Steam>()`. The game's achievements are `PlayerAchievements`', and its leaderboards `PlayerLeaderboards`', which Steam keeps in a build.
 
 ```csharp
 public sealed class Steam

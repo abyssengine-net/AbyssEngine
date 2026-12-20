@@ -14,6 +14,7 @@ Steam connects only for an account that owns the game, and Steam's library has t
 | --- | --- |
 | **App ID** | The game's App ID in Steamworks. With none, the game plays without Steam. |
 | **Start Through Steam** | A build opened outside Steam closes, and Steam opens it again. On by default. |
+| **Show Keyboard** | Steam's keyboard comes up for a text field on a Steam Deck (see [Steam Deck keyboard](#steam-deck-keyboard)). On by default. |
 | **Stats** | The game's stats, each with a **Name**, an **API Name** and its **Type** in Steamworks: **Int**, **Float** or **Average Rate**. |
 | **DLC** | The game's DLC, each with a **Name** and its own **App ID**. |
 | **Rich Presence** | What the friends list shows the player doing, each with a **Name** and its **Token** in your rich presence file (see [Rich presence](#rich-presence)). |
@@ -129,6 +130,12 @@ Valve's [rich presence tester](https://steamcommunity.com/dev/testrichpresence) 
 `Player` is the player's Steam ID and name. `Language` is the language they play the game in on Steam, as a code such as `pt-BR`.
 
 Steam's overlay opens over a game that Steam started, with Shift+Tab. `OverlayChanged` is raised as it opens and closes, which is where a game pauses. `OverlayShown` gives the same as a value. Steam doesn't draw it over Play in the editor.
+
+## Steam Deck keyboard
+
+On a Steam Deck, and anywhere Steam runs in Big Picture, Steam's keyboard comes up when a [UI Text Field](../ui/documents.md#ui-text-field) or a number field gets focus, placed so the field stays in view. It types into the field, and its Enter closes it. An email field gets Steam's email keys, and a field of digits alone its number keys. A tap on the field moves the caret; once the keyboard is closed, a tap opens it again. It closes when the field loses focus. Steam shows it only over a game it started, as with the overlay.
+
+A game that shows its own keyboard turns off **Show Keyboard** and reads `World.Ui.Typing` (see [UI Text Field](../ui/documents.md#ui-text-field)).
 
 ## Without Steam
 

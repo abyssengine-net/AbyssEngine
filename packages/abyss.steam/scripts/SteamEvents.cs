@@ -89,6 +89,9 @@ internal static class SteamEvents
     /// <summary><c>SteamShutdown_t</c>, isteamutils.h: <c>k_iSteamUtilsCallbacks + 4</c>.</summary>
     public const int Shutdown = 704;
 
+    /// <summary><c>FloatingGamepadTextInputDismissed_t</c>, isteamutils.h: <c>k_iSteamUtilsCallbacks + 38</c>, a struct with no fields.</summary>
+    public const int KeyboardDismissed = 738;
+
     /// <summary><c>DlcInstalled_t</c>, isteamapps.h: <c>k_iSteamAppsCallbacks + 5</c>.</summary>
     public const int DlcInstalled = 1005;
 
@@ -192,6 +195,9 @@ internal static class SteamEvents
 
             case Shutdown:
                 return new SteamEvent.Closing();
+
+            case KeyboardDismissed:
+                return new SteamEvent.KeyboardClosed();
 
             case PersonaStateChange when Fits(data, pack, Persona):
                 return new SteamEvent.PersonaChanged(Long(data, Offsets(pack, Persona)[0]));

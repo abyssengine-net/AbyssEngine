@@ -238,6 +238,39 @@ public sealed class UiControlsTests : IDisposable
         Assert.False(view.Resume.Password);
     }
 
+    /// <summary>
+    /// The field being typed into is the one with focus, with the keys it takes, where it is drawn, and a number that
+    /// changes as focus comes to a field and stays while it keeps it; nothing while a button has focus.
+    /// </summary>
+    [Fact]
+    public void TheFieldBeingTypedIntoIsTheFocusedOne()
+    {
+        World world = Game();
+        View view = Shown(world, modal: false, document: Ages);
+        Assert.Null(world.Ui.Typing);
+
+        view.Age.Focus();
+        Frame(world);
+        UiTyping age = world.Ui.Typing ?? throw new InvalidOperationException("no field typed into");
+        Assert.Equal(view.Age.Entity, age.Element.Entity);
+        Assert.Equal(UiKeys.Digits, age.Keys);
+        Assert.True(age.Width > 0f && age.Height > 0f, $"laid out: {age.Width} by {age.Height}");
+        Frame(world);
+        Assert.Equal(age.Asked, world.Ui.Typing?.Asked);
+        Assert.Same(age.Element, world.Ui.Typing?.Element);
+
+        view.Pin.Focus();
+        Frame(world);
+        UiTyping pin = world.Ui.Typing ?? throw new InvalidOperationException("no field typed into");
+        Assert.Equal((view.Pin.Entity, UiKeys.Pin), (pin.Element.Entity, pin.Keys));
+        Assert.NotEqual(age.Asked, pin.Asked);
+        Assert.True(pin.Y > age.Y, "below the age");
+
+        view.Resume.Focus();
+        Frame(world);
+        Assert.Null(world.Ui.Typing);
+    }
+
     /// <summary>A text field says its document's text, which code reads and writes.</summary>
     [Fact]
     public void ATextFieldsTextIsReadAndWritten()

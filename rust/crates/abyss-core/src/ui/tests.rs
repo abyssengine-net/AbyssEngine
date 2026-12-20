@@ -3884,6 +3884,59 @@ mod controls {
         }
     }
 
+    /// A keyboard the engine does not show itself is told the field that has focus, the keys it
+    /// takes and where it is drawn, in the window's pixels, and a number that changes as focus
+    /// comes to a field and as the field that has it is pressed again: once for a press that
+    /// brings it focus, and not again each frame it keeps it. Nothing once focus leaves for what
+    /// is no field; no place for a field on a panel in the world, drawn on a texture.
+    #[test]
+    fn another_keyboard_is_told_the_field_and_each_ask() {
+        use bevy_input_focus::{FocusCause, InputFocus};
+
+        use crate::ui::keyboard::{Keys, typing};
+
+        let (mut world, menu) = menu(false, false);
+        assert_eq!(typing(world.bevy_world()), None, "no field has focus");
+        let email = UiTextField { content: UiTextContent::Email, ..UiTextField::default() };
+        let field = focused_field(&mut world, email);
+        let first = typing(world.bevy_world()).expect("the field has focus");
+        assert_eq!((first.field, first.keys), (field, Keys::Email));
+        // 200 by 30 in the document's units, which the reference resolution scales by 2/3 here.
+        assert_eq!(first.rect, [0.0, 0.0, 133.0, 20.0], "at its document's top-left, as drawn");
+
+        let focus = |world: &mut AbyssWorld, on: Entity| {
+            world.bevy_world_mut().resource_mut::<InputFocus>().set(on, FocusCause::Navigated);
+            frames(world, 1);
+        };
+        focus(&mut world, menu.play);
+        assert_eq!(typing(world.bevy_world()), None, "a button has focus");
+        focus(&mut world, field);
+        let back = typing(world.bevy_world()).unwrap().asked;
+        assert_eq!(back, first.asked.wrapping_add(1), "focus come back asks again");
+        frames(&mut world, 2);
+        assert_eq!(typing(world.bevy_world()).unwrap().asked, back, "not each frame it keeps it");
+
+        press_on(&mut world, field);
+        let pressed = typing(world.bevy_world()).unwrap().asked;
+        assert_eq!(pressed, back.wrapping_add(1), "pressed again, a closed keyboard asked back");
+        focus(&mut world, menu.play);
+        press_on(&mut world, field);
+        assert_eq!(typing(world.bevy_world()).map(|typing| typing.field), Some(field));
+        let brought = typing(world.bevy_world()).unwrap().asked;
+        assert_eq!(brought, pressed.wrapping_add(1), "a press bringing focus is one ask");
+
+        let bevy = world.bevy_world_mut();
+        let panel = bevy.spawn(crate::ui::panel::UiPanel::default()).id();
+        let root = bevy.spawn(Node::default()).id();
+        let on_panel = bevy.spawn((sized_node(200.0, 30.0), UiTextField::default(), ChildOf(root)));
+        let on_panel = on_panel.id();
+        show(bevy, root, panel).unwrap();
+        frames(&mut world, 2);
+        focus(&mut world, on_panel);
+        let told = typing(world.bevy_world()).unwrap();
+        assert_eq!((told.field, told.keys, told.rect), (on_panel, Keys::Text, [0.0; 4]));
+    }
+
     /// What a browser's page dresses its keyboard's field by: each kind of keys its own name, which
     /// `abyss-web.js` reads; a field's place on the page in the page's pixels, from its middle and
     /// size in the window's; and a caret given and read in the UTF-16 units a page counts.

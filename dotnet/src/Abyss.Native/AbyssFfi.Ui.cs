@@ -105,6 +105,12 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_focus(nint world, ulong entity, ulong* outFocused);
 
+    /// <summary>The text or number field being typed into, zero for none: its keys, how many times a keyboard was asked for, and its rect in four floats.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
+    public static partial int abyss_ui_typing(nint world, ulong* outField, uint* outKeys, uint* outAsked, float* outRect);
+
     /// <summary>Engages a panel in the world (zero only asks), and says which is engaged now.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

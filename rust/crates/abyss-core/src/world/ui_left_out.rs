@@ -93,4 +93,13 @@ impl AbyssWorld {
     pub fn set_ui_theme(&mut self, _json: &str) -> AbyssResult<()> {
         Ok(())
     }
+
+    /// No field to type into: what a keyboard of Steam's or the game's own asks each frame.
+    ///
+    /// # Errors
+    ///
+    /// None; a `Result` as the interface's own is.
+    pub fn ui_typing(&mut self) -> AbyssResult<Option<crate::ui::entry::Typing>> {
+        Ok(None)
+    }
 }

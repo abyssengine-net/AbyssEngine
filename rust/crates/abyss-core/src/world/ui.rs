@@ -288,6 +288,16 @@ impl AbyssWorld {
         Ok(crate::ui::focused(self.ui_world()?).map_or(0, Entity::to_bits))
     }
 
+    /// The text or number field being typed into, where one has focus; none in a world with no
+    /// interface. See [`crate::ui::keyboard::typing`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AppExited`] once the app has exited.
+    pub fn ui_typing(&mut self) -> AbyssResult<Option<crate::ui::entry::Typing>> {
+        Ok(crate::ui::keyboard::typing(self.try_bevy_world_mut()?))
+    }
+
     /// Engages the panel in the world `panel` names, or with zero only asks; the panel engaged
     /// now, as its bits, zero for none. See [`crate::ui::panel::engage`].
     ///

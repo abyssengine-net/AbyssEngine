@@ -46,6 +46,14 @@ public Vector2? Pointer { get; }
 
 Where the pointer is over the game's picture, in its documents' units - the reference resolution's - so an element moved there ([`UiElement.MoveTo`](abyss.core.uielement.md#moveto)) is under it; null while the mouse is not the game's or is off its picture.
 
+### Typing
+
+```csharp
+public UiTyping? Typing { get; }
+```
+
+The text or number field being typed into - the one with focus - or null for none: for a keyboard the engine does not show itself, such as Steam's floating one on a Steam Deck or the game's own drawn for a gamepad. A phone's keyboard, and a browser's on a touch screen, the engine shows by itself.
+
 ### Engaged
 
 ```csharp

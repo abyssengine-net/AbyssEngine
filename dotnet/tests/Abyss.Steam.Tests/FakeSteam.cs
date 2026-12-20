@@ -96,6 +96,15 @@ internal sealed class FakeSteam : ISteamClient
     /// <summary>Whether Steam resets the player's stats and achievements where asked.</summary>
     public bool Resets { get; set; } = true;
 
+    /// <summary>Whether Steam runs in Big Picture, as on a Steam Deck in its Gaming Mode.</summary>
+    public bool InBigPicture { get; set; } = true;
+
+    /// <summary>Whether Steam shows its floating keyboard where asked.</summary>
+    public bool ShowsKeyboard { get; set; } = true;
+
+    /// <summary>How many times the game asked whether Steam runs in Big Picture.</summary>
+    public int BigPictureAsked { get; private set; }
+
     private readonly List<SteamEvent> _answers = [];
     private readonly List<ulong> _requested = [];
     private ulong _nextCall = 1000;
@@ -321,6 +330,25 @@ internal sealed class FakeSteam : ISteamClient
     }
 
     public string NameOf(ulong player) => Names.TryGetValue(player, out string? name) ? name : "[unknown]";
+
+    public bool BigPicture()
+    {
+        BigPictureAsked++;
+        return InBigPicture;
+    }
+
+    public bool ShowKeyboard(int mode, int x, int y, int width, int height)
+    {
+        if (!ShowsKeyboard)
+        {
+            return false;
+        }
+
+        Calls.Add($"keyboard {mode} {x} {y} {width} {height}");
+        return true;
+    }
+
+    public void DismissKeyboard() => Calls.Add("dismiss keyboard");
 
     public int AchievementCount() => Loaded ? Achievements.Count : 0;
 

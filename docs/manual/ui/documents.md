@@ -132,6 +132,8 @@ On a phone, a field with focus opens the keyboard for its **Content**: a number 
 
 A web game on a phone or tablet does the same in the browser's keyboard. The browser opens it when the player taps a field, so a field your code focuses opens it only where the browser allows, and never on an iPhone. A field on a [UI panel in the world](#ui-panel) opens no keyboard in a browser.
 
+Elsewhere no keyboard opens by itself. To show your own, such as one the player types on with a gamepad, read `World.Ui.Typing`. It's null while no text or number field has focus. Otherwise it gives the field, the keys it takes, where it's drawn in the window's pixels, and `Asked`, a number that changes when the field gets focus and when the player presses it again. Show your keyboard when `Asked` changes, and hide it when `Typing` is null. On a Steam Deck, the [Steam package](../steam/steam.md#steam-deck-keyboard) shows Steam's own keyboard this way.
+
 While a text field has focus, the keyboard reaches only the **UI** input map, so W types a letter instead of moving the player. The mouse and gamepads still reach your other maps. A key still held when the field loses focus, such as the Enter that sent a chat line, is ignored by them until it's released.
 
 ### UI Number Field
@@ -243,6 +245,7 @@ An **Animator** on an element plays clips that animate it and its children. In t
 
 - [UiView](../../api/abyss.core.uiview.md) and [UiElement](../../api/abyss.core.uielement.md): a document's class, and one of its elements.
 - [GameUi](../../api/abyss.core.gameui.md): the documents a game shows, opened and closed from code.
+- [UiTyping](../../api/abyss.core.uityping.md): the field being typed into, for a keyboard of your own.
 - [UiSettings](../../api/abyss.core.uisettings.md): the theme and the reference resolution.
 
 ## See also

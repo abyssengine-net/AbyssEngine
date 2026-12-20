@@ -3948,6 +3948,12 @@
           "summary": "What an element of a shown UI document did."
         },
         {
+          "page": "abyss.core.uikeys",
+          "title": "UiKeys",
+          "kind": "Enum",
+          "summary": "The keys an on-screen keyboard shows for a field, by what the field takes; numbered as the engine numbers them."
+        },
+        {
           "page": "abyss.core.uilength",
           "title": "UiLength",
           "kind": "Record struct",
@@ -3994,6 +4000,12 @@
           "title": "UiTextHandler",
           "kind": "Struct",
           "summary": "What UiElement.SetText is given in place of a string: an interpolated string's pieces, written into a buffer it borrows as the compiler hands them over."
+        },
+        {
+          "page": "abyss.core.uityping",
+          "title": "UiTyping",
+          "kind": "Struct",
+          "summary": "The text or number field being typed into, as GameUi.Typing gives it: what a keyboard the engine does not show itself needs, such as Steam's floating one on a Steam Deck or the game's own drawn for a gamepad."
         },
         {
           "page": "abyss.core.uiview",
@@ -5590,7 +5602,7 @@
           "page": "abyss.steam.steam",
           "title": "Steam",
           "kind": "Class",
-          "summary": "Steam as the game plays: the player, the language they play it in, Steam's overlay, what the friends list shows them doing, and the game's stats and DLC of Project Settings > Steam by their keys."
+          "summary": "Steam as the game plays: the player, the language they play it in, Steam's overlay, what the friends list shows them doing, and the game's stats and DLC of Project Settings > Steam by their keys; and Steam's floating keyboard, which comes up by itself for a text field the player types into on a Steam Deck."
         },
         {
           "page": "abyss.steam.steamachievement",
@@ -5626,7 +5638,7 @@
           "page": "abyss.steam.steamplugin",
           "title": "SteamPlugin",
           "kind": "Class",
-          "summary": "Steam as a plugin: the Steam service, connected as the game starts - at Play in the editor, which Stop lets go of - and its events taken each frame, and Steam given to PlayerAchievements and PlayerLeaderboards to keep the game's achievements and leaderboards."
+          "summary": "Steam as a plugin: the Steam service, connected as the game starts - at Play in the editor, which Stop lets go of - and its events taken each frame, its floating keyboard shown for the field being typed into, and Steam given to PlayerAchievements and PlayerLeaderboards to keep the game's achievements and leaderboards."
         },
         {
           "page": "abyss.steam.steampresencedefinition",

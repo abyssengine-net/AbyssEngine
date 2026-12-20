@@ -131,6 +131,27 @@ internal interface ISteamClient
 
     /// <summary>The name on Steam of the player of <paramref name="player"/>, as far as Steam knows it.</summary>
     string NameOf(ulong player);
+
+    /// <summary>
+    /// Whether Steam and its overlay run in Big Picture, as <c>IsSteamInBigPictureMode</c>: on a Steam Deck in its Gaming
+    /// Mode, or a television, where the player most likely holds a gamepad.
+    /// </summary>
+    bool BigPicture();
+
+    /// <summary>
+    /// Shows Steam's floating keyboard over the game, which types into it as the system's keys, placed to leave the field
+    /// at <paramref name="x"/> and <paramref name="y"/>, <paramref name="width"/> by <paramref name="height"/> pixels of the
+    /// game's window, in view; as <c>ShowFloatingGamepadTextInput</c>. False where Steam did not show it.
+    /// </summary>
+    /// <param name="mode">Its keys: <see cref="SteamKeyboardMode"/>.</param>
+    /// <param name="x">The field's left, from the window's.</param>
+    /// <param name="y">The field's top, from the window's.</param>
+    /// <param name="width">The field's width.</param>
+    /// <param name="height">The field's height.</param>
+    bool ShowKeyboard(int mode, int x, int y, int width, int height);
+
+    /// <summary>Takes Steam's floating keyboard away, as <c>DismissFloatingGamepadTextInput</c>.</summary>
+    void DismissKeyboard();
 }
 
 /// <summary>What Steam posted, as the package reads each of its callbacks.</summary>
@@ -182,6 +203,22 @@ internal abstract record SteamEvent
 
     /// <summary>How an <see cref="ISteamClient.UploadScore"/> went: <c>LeaderboardScoreUploaded_t</c>.</summary>
     internal sealed record ScoreUploaded(bool Success, ulong Leaderboard, int Score, bool Changed, int Rank, int PreviousRank) : SteamEvent;
+
+    /// <summary>Steam's floating keyboard closed, by the player or by the game: <c>FloatingGamepadTextInputDismissed_t</c>.</summary>
+    internal sealed record KeyboardClosed : SteamEvent;
+}
+
+/// <summary>The keys Steam's floating keyboard shows: <c>EFloatingGamepadTextInputMode</c>, isteamutils.h.</summary>
+internal static class SteamKeyboardMode
+{
+    /// <summary><c>k_EFloatingGamepadTextInputModeModeSingleLine</c>: letters, Enter closing it.</summary>
+    public const int SingleLine = 0;
+
+    /// <summary><c>k_EFloatingGamepadTextInputModeModeEmail</c>: an email address's, Enter closing it.</summary>
+    public const int Email = 2;
+
+    /// <summary><c>k_EFloatingGamepadTextInputModeModeNumeric</c>: digits, Enter closing it.</summary>
+    public const int Numeric = 3;
 }
 
 /// <summary>A score on one of Steam's leaderboards, as a download gives it: <c>LeaderboardEntry_t</c>.</summary>

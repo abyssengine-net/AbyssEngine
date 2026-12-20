@@ -48,6 +48,50 @@ pub enum UiNumberContent {
     Decimal,
 }
 
+/// The keys an on-screen keyboard shows for a field, by what the field takes: numbered as the
+/// engine's C# numbers `UiKeys`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Keys {
+    /// Letters, for any text.
+    Text = 0,
+    /// Digits alone: a Digits field, and a whole number none below zero.
+    Digits = 1,
+    /// Digits and the decimal separator: a decimal none below zero.
+    Decimal = 2,
+    /// Digits and punctuation, a minus among it: a number that takes one below zero, as a pad of
+    /// digits has no minus.
+    Signed = 3,
+    /// A phone number's.
+    Phone = 4,
+    /// An email address's.
+    Email = 5,
+    /// A web address's.
+    Url = 6,
+    /// A password's letters, which suggest nothing and learn nothing typed.
+    Password = 7,
+    /// A PIN's digits alone, which learn nothing typed either.
+    Pin = 8,
+}
+
+/// The text or number field being typed into, for a keyboard the engine does not show itself:
+/// Steam's floating one on a Steam Deck, or a game's own. Here, outside the interface's module, so
+/// a game built without the interface says it has none (`crate::world`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Typing {
+    /// The field.
+    pub field: bevy_ecs::entity::Entity,
+    /// The keys it takes.
+    pub keys: Keys,
+    /// Where it is drawn: its left, top, width and height in physical pixels from the top-left of
+    /// what its document is drawn on, the window in a built game; all zero for a field on a panel
+    /// in the world, drawn on a texture there.
+    pub rect: [f32; 4],
+    /// A number that changes each time a keyboard is asked for: as focus comes to a field, and as
+    /// the field that has it is pressed again, as a player whose keyboard closed asks for it back.
+    pub asked: u32,
+}
+
 /// The first digit of each script's ten, the rest following it, as Unicode orders every set of
 /// decimal digits: what a keyboard or an input method types for a number in the languages that
 /// write their own.

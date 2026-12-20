@@ -103,6 +103,83 @@ public readonly record struct ImageRegion(float Left, float Top, float Right, fl
     public static ImageRegion At(float x, float y, float width, float height) => new(x, y, x + width, y + height);
 }
 
+/// <summary>The keys an on-screen keyboard shows for a field, by what the field takes; numbered as the engine numbers them.</summary>
+public enum UiKeys : uint
+{
+    /// <summary>Letters, for any text.</summary>
+    Text = 0,
+
+    /// <summary>Digits alone: a Digits field, and a whole number none below zero.</summary>
+    Digits = 1,
+
+    /// <summary>Digits and the decimal separator: a decimal none below zero.</summary>
+    Decimal = 2,
+
+    /// <summary>Digits and punctuation, a minus among it: a number that takes one below zero.</summary>
+    Signed = 3,
+
+    /// <summary>A phone number's.</summary>
+    Phone = 4,
+
+    /// <summary>An email address's.</summary>
+    Email = 5,
+
+    /// <summary>A web address's.</summary>
+    Url = 6,
+
+    /// <summary>A password's letters, which suggest nothing and learn nothing typed.</summary>
+    Password = 7,
+
+    /// <summary>A PIN's digits alone, which learn nothing typed either.</summary>
+    Pin = 8,
+}
+
+/// <summary>
+/// The text or number field being typed into, as <see cref="GameUi.Typing"/> gives it: what a keyboard the engine
+/// does not show itself needs, such as Steam's floating one on a Steam Deck or the game's own drawn for a gamepad.
+/// </summary>
+public readonly struct UiTyping
+{
+    internal UiTyping(UiElement element, UiKeys keys, int asked, float x, float y, float width, float height)
+    {
+        Element = element;
+        Keys = keys;
+        Asked = asked;
+        X = x;
+        Y = y;
+        Width = width;
+        Height = height;
+    }
+
+    /// <summary>The field.</summary>
+    public UiElement Element { get; }
+
+    /// <summary>The keys it takes.</summary>
+    public UiKeys Keys { get; }
+
+    /// <summary>
+    /// A number that changes each time a keyboard is asked for: as focus comes to a field, and as the field that has
+    /// it is pressed again, as a player whose keyboard closed asks for it back. A keyboard is shown where it differs
+    /// from the one it was last shown for.
+    /// </summary>
+    public int Asked { get; }
+
+    /// <summary>
+    /// Its left edge, in pixels from the left of the game's picture - the window in a built game - its physical
+    /// pixels, not its documents' units; 0, as the rest, for a field on a UI panel in the world.
+    /// </summary>
+    public float X { get; }
+
+    /// <summary>Its top edge, in pixels from the top of the game's picture, as <see cref="X"/> is.</summary>
+    public float Y { get; }
+
+    /// <summary>How wide it is, in pixels, as <see cref="X"/> is.</summary>
+    public float Width { get; }
+
+    /// <summary>How tall it is, in pixels, as <see cref="X"/> is.</summary>
+    public float Height { get; }
+}
+
 /// <summary>
 /// A game's interface as it plays: the documents its UI Documents show, each given the class the build made
 /// of it, and what their elements do, heard; see <see cref="World.Ui"/>.
@@ -130,6 +207,9 @@ public sealed unsafe class GameUi
 
     /// <summary>Whether the world has no interface at all: one with no assets, which shows nothing.</summary>
     private bool _none;
+
+    /// <summary>The field <see cref="Typing"/> last gave, kept so a field typed into for many frames is one element.</summary>
+    private UiElement? _typing;
 
     internal GameUi(World world) => World = world;
 
@@ -218,6 +298,30 @@ public sealed unsafe class GameUi
     /// while the mouse is not the game's or is off its picture.
     /// </summary>
     public System.Numerics.Vector2? Pointer => _none ? null : World.UiPointer();
+
+    /// <summary>
+    /// The text or number field being typed into - the one with focus - or null for none: for a keyboard the engine
+    /// does not show itself, such as Steam's floating one on a Steam Deck or the game's own drawn for a gamepad. A
+    /// phone's keyboard, and a browser's on a touch screen, the engine shows by itself.
+    /// </summary>
+    public UiTyping? Typing
+    {
+        get
+        {
+            (ulong entity, UiKeys keys, uint asked, float x, float y, float width, float height) = World.TypingNow();
+            if (entity == 0)
+            {
+                return null;
+            }
+
+            if (_typing is null || _typing.Entity != entity)
+            {
+                _typing = ElementOf(entity);
+            }
+
+            return new UiTyping(_typing, keys, unchecked((int)asked), x, y, width, height);
+        }
+    }
 
     /// <summary>
     /// Shows the document of identity <paramref name="document"/> as the game plays, on an entity of its own, as a
@@ -1230,6 +1334,18 @@ public sealed unsafe partial class World
         ulong focused;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_focus(_handle, entity, &focused));
         return focused;
+    }
+
+    /// <summary>The field being typed into, zero for none, with the keys it takes, how many times a keyboard was asked for, and its rect.</summary>
+    internal (ulong Field, UiKeys Keys, uint Asked, float X, float Y, float Width, float Height) TypingNow()
+    {
+        ThrowIfDisposed();
+        ulong field;
+        uint keys;
+        uint asked;
+        float* rect = stackalloc float[4];
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_typing(_handle, &field, &keys, &asked, rect));
+        return field == 0 ? default : (field, (UiKeys)keys, asked, rect[0], rect[1], rect[2], rect[3]);
     }
 
     /// <summary>Engages the panel <paramref name="panel"/>, or with zero only asks; which panel is engaged now.</summary>

@@ -41,11 +41,23 @@
 //! number field's focus instead, as a native app keeps its keyboard open, so a finger landing just
 //! beside a field does not close it ([`PressKeepsField`]). The keyboard closes with its Done key,
 //! the system's Back, a press on another control, or one on the game outside every document.
+//!
+//! # Another's keyboard
+//!
+//! A keyboard the engine does not show itself - Steam's floating one on a Steam Deck, or a game's
+//! own - is shown by what [`typing`] says: the field that has focus, the keys it takes, where it is
+//! drawn, so the keyboard leaves it in view, and a number that changes each time a keyboard is
+//! asked for ([`Typing::asked`]). One is asked for as focus comes to a field, and as the field that
+//! has it is pressed again, as a phone's keyboard is shown again for a field pressed while it is
+//! closed (`android`, `ios`).
 
 use bevy_ecs::prelude::*;
 use bevy_input_focus::{AcquireFocus, InputFocus};
+use bevy_picking::events::PointerPress;
 use bevy_ui::{ComputedNode, UiGlobalTransform};
 use bevy_window::{PrimaryWindow, Window};
+
+pub use super::entry::{Keys, Typing};
 
 use super::controls::TypedInto;
 use super::document::{DocumentPart, DocumentRoot};
@@ -112,7 +124,9 @@ const ABOVE: f32 = 12.0;
 pub(crate) fn install(app: &mut bevy_app::App) {
     app.init_resource::<ScreenKeyboard>();
     app.init_resource::<PressKeepsField>();
+    app.init_resource::<Asks>();
     app.add_observer(keep_field_on_press);
+    app.add_observer(note_press);
     // After Bevy lays the interface out, and before it clips what it laid out (bevy_ui 0.20.1,
     // `src/lib.rs:158-205`); after an element is turned about its own origin, which the move
     // carries with the rest (`super::origin`).
@@ -123,6 +137,8 @@ pub(crate) fn install(app: &mut bevy_app::App) {
             .after(super::origin::shift)
             .before(bevy_ui::UiSystems::PostLayout),
     );
+    // Once all that moves focus in a frame has: a press, a direction, the game's code.
+    app.add_systems(bevy_app::Last, count_asks);
     #[cfg(target_os = "android")]
     android::install(app);
     #[cfg(target_os = "ios")]
@@ -131,29 +147,60 @@ pub(crate) fn install(app: &mut bevy_app::App) {
     web::install(app);
 }
 
-/// The keys an on-screen keyboard shows for a field, by what the field takes.
-#[cfg(any(test, target_os = "ios", target_arch = "wasm32"))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Keys {
-    /// Letters, for any text.
-    Text,
-    /// Digits alone: a Digits field, and a whole number none below zero.
-    Digits,
-    /// Digits and the decimal separator: a decimal none below zero.
-    Decimal,
-    /// Digits and punctuation, a minus among it: a number that takes one below zero, as a pad of
-    /// digits has no minus.
-    Signed,
-    /// A phone number's.
-    Phone,
-    /// An email address's.
-    Email,
-    /// A web address's.
-    Url,
-    /// A password's letters, which suggest nothing and learn nothing typed.
-    Password,
-    /// A PIN's digits alone, which learn nothing typed either.
-    Pin,
+/// How many times a keyboard was asked for, [`Typing::asked`], and what [`count_asks`] goes by.
+#[derive(Resource, Default)]
+pub(crate) struct Asks {
+    count: u32,
+    /// The field that had focus as the asks were last counted.
+    focused: Option<Entity>,
+    /// A field pressed since then.
+    pressed: Option<Entity>,
+}
+
+/// Notes a press on a field, which asks for a keyboard again where the field has focus already.
+fn note_press(press: On<PointerPress>, fields: Query<(), TypedInto>, mut asks: ResMut<Asks>) {
+    if fields.contains(press.event_target()) {
+        asks.pressed = Some(press.event_target());
+    }
+}
+
+/// Counts a keyboard asked for: focus come to a field, or the field that has it pressed again. A
+/// press that brings focus to a field is one ask, not two.
+pub(crate) fn count_asks(
+    focus: Option<Res<InputFocus>>,
+    fields: Query<(), TypedInto>,
+    mut asks: ResMut<Asks>,
+) {
+    let now = focus.and_then(|focus| focus.get()).filter(|&field| fields.contains(field));
+    let pressed = asks.pressed.take();
+    let asked = if now == asks.focused { now.is_some() && pressed == now } else { now.is_some() };
+    asks.focused = now;
+    if asked {
+        asks.count = asks.count.wrapping_add(1);
+    }
+}
+
+/// The text or number field being typed into, where one has focus: see [`Typing`]. Reads one
+/// entity's data and two resources, so a leaf may call it (`crate::leaf`).
+pub fn typing(world: &World) -> Option<Typing> {
+    let field = world.get_resource::<InputFocus>()?.get()?;
+    let keys = keys_for(world, field)?;
+    let on_panel = world
+        .get::<DocumentPart>(field)
+        .and_then(|part| world.get::<DocumentRoot>(part.root))
+        .is_some_and(|root| world.get::<UiPanel>(root.owner).is_some());
+    // Where Bevy lays a node out is its middle, and its size, both in physical pixels of what the
+    // camera drawing it draws to (bevy_ui 0.20.1, `src/ui_node.rs:73-78`; `move_up` reads the
+    // same).
+    let rect = match (world.get::<UiGlobalTransform>(field), world.get::<ComputedNode>(field)) {
+        (Some(at), Some(node)) if !on_panel => {
+            let corner = at.translation - node.size() / 2.0;
+            [corner.x, corner.y, node.size().x, node.size().y]
+        }
+        _ => [0.0; 4],
+    };
+    let asked = world.get_resource::<Asks>().map_or(0, |asks| asks.count);
+    Some(Typing { field, keys, rect, asked })
 }
 
 #[cfg(any(test, target_arch = "wasm32"))]
@@ -206,7 +253,6 @@ pub(crate) fn units_at(text: &str, bytes: usize) -> usize {
 }
 
 /// The keys a field asks for; none for what is no field.
-#[cfg(any(test, target_os = "ios", target_arch = "wasm32"))]
 pub(crate) fn keys_for(world: &World, field: Entity) -> Option<Keys> {
     use super::controls::{UiNumberContent, UiNumberField, UiTextContent, UiTextField};
 

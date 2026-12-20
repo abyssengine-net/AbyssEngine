@@ -13,10 +13,10 @@ namespace Abyss.Steam;
 
 /// <summary>
 /// Steam as a plugin: the <see cref="Steam"/> service, connected as the game starts - at Play in the
-/// editor, which Stop lets go of - and its events taken each frame, and Steam given to
-/// <see cref="PlayerAchievements"/> and <see cref="PlayerLeaderboards"/> to keep the game's achievements and
-/// leaderboards. A built game opened outside Steam
-/// is opened again by Steam, and starts in the language the player plays it in there.
+/// editor, which Stop lets go of - and its events taken each frame, its floating keyboard shown for the field
+/// being typed into, and Steam given to <see cref="PlayerAchievements"/> and <see cref="PlayerLeaderboards"/> to
+/// keep the game's achievements and leaderboards. A built game opened outside Steam is opened again by Steam,
+/// and starts in the language the player plays it in there.
 /// </summary>
 /// <remarks>
 /// Built before the game's own plugins, so each finds the service as it builds, and Steam's language is
@@ -76,12 +76,14 @@ public sealed class SteamPlugin : IPlugin
             world.Localization.StartIn(language);
         }
 
+        Func<SteamTyping?> typing = () => SteamTyping.Of(world.Ui.Typing);
         schedule.AddFlow("Steam", async flow =>
         {
             while (true)
             {
                 await flow.NextFrame();
                 steam.Step();
+                steam.Type(typing);
             }
         });
     }

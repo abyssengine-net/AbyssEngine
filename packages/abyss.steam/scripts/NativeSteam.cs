@@ -30,6 +30,7 @@ internal sealed unsafe class NativeSteam : ISteamClient
     private const string FriendsVersion = "SteamAPI_SteamFriends_v018";
     private const string AppsVersion = "SteamAPI_SteamApps_v009";
     private const string StatsVersion = "SteamAPI_SteamUserStats_v013";
+    private const string UtilsVersion = "SteamAPI_SteamUtils_v011";
 
     /// <summary><c>SteamErrMsg</c>, steam_api.h: <c>char[1024]</c>.</summary>
     private const int ErrorLength = 1024;
@@ -61,6 +62,7 @@ internal sealed unsafe class NativeSteam : ISteamClient
     private delegate* unmanaged[Cdecl]<nint> _friendsOf;
     private delegate* unmanaged[Cdecl]<nint> _appsOf;
     private delegate* unmanaged[Cdecl]<nint> _statsOf;
+    private delegate* unmanaged[Cdecl]<nint> _utilsOf;
     private delegate* unmanaged[Cdecl]<nint, ulong> _steamId;
     private delegate* unmanaged[Cdecl]<nint, byte*> _personaName;
     private delegate* unmanaged[Cdecl]<nint, byte*> _gameLanguage;
@@ -92,12 +94,16 @@ internal sealed unsafe class NativeSteam : ISteamClient
     private delegate* unmanaged[Cdecl]<nint, ulong, byte*, byte*> _friendRichPresence;
     private delegate* unmanaged[Cdecl]<nint, ulong, int> _friendRichPresenceCount;
     private delegate* unmanaged[Cdecl]<nint, ulong, int, byte*> _friendRichPresenceKey;
+    private delegate* unmanaged[Cdecl]<nint, byte> _bigPicture;
+    private delegate* unmanaged[Cdecl]<nint, int, int, int, int, int, byte> _showKeyboard;
+    private delegate* unmanaged[Cdecl]<nint, byte> _dismissKeyboard;
 
     private int _pipe;
     private nint _user;
     private nint _friends;
     private nint _apps;
     private nint _stats;
+    private nint _utils;
 
     /// <summary>The library's name, by which each system's file is found: <c>steam_api64.dll</c> on Windows, <c>libsteam_api.so</c> and <c>libsteam_api.dylib</c> elsewhere.</summary>
     public static string Library => OperatingSystem.IsWindows() ? "steam_api64" : "steam_api";
@@ -142,7 +148,8 @@ internal sealed unsafe class NativeSteam : ISteamClient
         _friends = _friendsOf();
         _apps = _appsOf();
         _stats = _statsOf();
-        if (_user == 0 || _friends == 0 || _apps == 0 || _stats == 0)
+        _utils = _utilsOf();
+        if (_user == 0 || _friends == 0 || _apps == 0 || _stats == 0 || _utils == 0)
         {
             Disconnect();
             return "the Steam client has none of the interfaces of SDK 1.65 the package calls; Steam needs updating";
@@ -161,7 +168,7 @@ internal sealed unsafe class NativeSteam : ISteamClient
 
         _shutdown();
         _pipe = 0;
-        _user = _friends = _apps = _stats = 0;
+        _user = _friends = _apps = _stats = _utils = 0;
     }
 
     /// <inheritdoc/>
@@ -379,6 +386,22 @@ internal sealed unsafe class NativeSteam : ISteamClient
     public string NameOf(ulong player) => Connected ? Utf8(_friendName(_friends, player)) : string.Empty;
 
     /// <inheritdoc/>
+    public bool BigPicture() => Connected && _bigPicture(_utils) != 0;
+
+    /// <inheritdoc/>
+    public bool ShowKeyboard(int mode, int x, int y, int width, int height) =>
+        Connected && _showKeyboard(_utils, mode, x, y, width, height) != 0;
+
+    /// <inheritdoc/>
+    public void DismissKeyboard()
+    {
+        if (Connected)
+        {
+            _ = _dismissKeyboard(_utils);
+        }
+    }
+
+    /// <inheritdoc/>
     public int AchievementCount() => Connected ? (int)Math.Min(_achievementCount(_stats), int.MaxValue) : 0;
 
     /// <inheritdoc/>
@@ -578,6 +601,7 @@ internal sealed unsafe class NativeSteam : ISteamClient
         _friendsOf = (delegate* unmanaged[Cdecl]<nint>)Entry(FriendsVersion);
         _appsOf = (delegate* unmanaged[Cdecl]<nint>)Entry(AppsVersion);
         _statsOf = (delegate* unmanaged[Cdecl]<nint>)Entry(StatsVersion);
+        _utilsOf = (delegate* unmanaged[Cdecl]<nint>)Entry(UtilsVersion);
         _steamId = (delegate* unmanaged[Cdecl]<nint, ulong>)Entry("SteamAPI_ISteamUser_GetSteamID");
         _personaName = (delegate* unmanaged[Cdecl]<nint, byte*>)Entry("SteamAPI_ISteamFriends_GetPersonaName");
         _gameLanguage = (delegate* unmanaged[Cdecl]<nint, byte*>)Entry("SteamAPI_ISteamApps_GetCurrentGameLanguage");
@@ -609,6 +633,9 @@ internal sealed unsafe class NativeSteam : ISteamClient
         _friendRichPresence = (delegate* unmanaged[Cdecl]<nint, ulong, byte*, byte*>)Entry("SteamAPI_ISteamFriends_GetFriendRichPresence");
         _friendRichPresenceCount = (delegate* unmanaged[Cdecl]<nint, ulong, int>)Entry("SteamAPI_ISteamFriends_GetFriendRichPresenceKeyCount");
         _friendRichPresenceKey = (delegate* unmanaged[Cdecl]<nint, ulong, int, byte*>)Entry("SteamAPI_ISteamFriends_GetFriendRichPresenceKeyByIndex");
+        _bigPicture = (delegate* unmanaged[Cdecl]<nint, byte>)Entry("SteamAPI_ISteamUtils_IsSteamInBigPictureMode");
+        _showKeyboard = (delegate* unmanaged[Cdecl]<nint, int, int, int, int, int, byte>)Entry("SteamAPI_ISteamUtils_ShowFloatingGamepadTextInput");
+        _dismissKeyboard = (delegate* unmanaged[Cdecl]<nint, byte>)Entry("SteamAPI_ISteamUtils_DismissFloatingGamepadTextInput");
 
         if (absent.Count > 0)
         {

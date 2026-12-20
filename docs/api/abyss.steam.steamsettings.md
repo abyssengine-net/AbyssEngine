@@ -30,6 +30,14 @@ public bool StartThroughSteam { get; set; }
 
 Whether a build opened outside Steam closes and is opened again by Steam, so Steam always knows the player and shows its overlay. A build the editor starts, or one beside a `steam_appid.txt`, plays as it is.
 
+### ShowKeyboard
+
+```csharp
+public bool ShowKeyboard { get; set; }
+```
+
+Whether Steam's floating keyboard comes up for a text or number field the player types into while Steam runs in Big Picture, as on a Steam Deck in its Gaming Mode: off for a game that shows its own, by [`GameUi.Typing`](abyss.core.gameui.md#typing).
+
 ### Stats
 
 ```csharp
