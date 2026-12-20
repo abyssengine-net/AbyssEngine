@@ -84,6 +84,7 @@ public sealed class ManualViewModel
         ["Trail"] = "manual/effects/trail#trail",
         ["Line"] = "manual/effects/line#line",
         ["Spline"] = "manual/animation/splines#spline",
+        ["SplineFollower"] = "manual/animation/splines#spline-follower",
         ["Particle Force Field"] = "manual/effects/force-field#particle-force-field",
 
         ["Node"] = "manual/ui/documents#node",

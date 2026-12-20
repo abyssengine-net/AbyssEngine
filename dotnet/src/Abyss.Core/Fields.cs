@@ -24,6 +24,16 @@ public static class Fields
         public static Field<Vector3> Scale { get; } = Field<Vector3>.Of("Transform.scale.x\nTransform.scale.y\nTransform.scale.z");
     }
 
+    /// <summary>What moves an entity along a spline while the game plays.</summary>
+    public static class SplineFollower
+    {
+        /// <summary>How fast it goes along the spline, in units a second.</summary>
+        public static Field<float> Speed { get; } = Field<float>.Of("SplineFollower.speed");
+
+        /// <summary>How far along the spline it is, in units from the first knot.</summary>
+        public static Field<float> Distance { get; } = Field<float>.Of("SplineFollower.distance");
+    }
+
     /// <summary>A sprite.</summary>
     public static class Sprite
     {

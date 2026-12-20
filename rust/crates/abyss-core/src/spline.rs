@@ -38,6 +38,12 @@
 //! distance, its length and the distance nearest a point, in the world, and set and read its
 //! knots.
 //!
+//! # Following
+//!
+//! A [`SplineFollower`] moves its entity along a spline at an even speed while the game plays, with
+//! no code: stopping, going round again or turning back at an end, and turned the way it goes if
+//! asked; see [`follower`].
+//!
 //! # In the editor
 //!
 //! The Scene view draws every shown spline's curve, the selected ones brighter with the handles of
@@ -60,6 +66,9 @@ use bevy_transform::components::{GlobalTransform, Transform};
 
 use crate::hint::Tooltip;
 use crate::{AbyssError, AbyssResult};
+
+pub mod follower;
+pub use follower::{FaceAlong, FollowEnd, Followers, SplineFollower, follow};
 
 #[cfg(test)]
 mod tests;
@@ -695,13 +704,25 @@ fn draw(
 }
 
 /// Gives a world Splines: the component and its tables, kept up after Bevy has put each entity
-/// where it is; and in the editor their curves, drawn in the Scene view. Called with the assets.
+/// where it is; Spline Followers, moved along them before that; and in the editor their curves,
+/// drawn in the Scene view. Called with the assets.
 pub fn install(app: &mut App) {
     app.register_type::<Spline>()
         .register_type::<SplineKnot>()
         .register_type::<KnotMode>()
+        .register_type::<SplineFollower>()
+        .register_type::<FollowEnd>()
+        .register_type::<FaceAlong>()
         .init_resource::<SplineTables>()
-        .add_systems(PostUpdate, refresh.after(TransformSystems::Propagate));
+        .init_resource::<Followers>()
+        .add_systems(PostUpdate, refresh.after(TransformSystems::Propagate))
+        .add_systems(
+            PostUpdate,
+            follow
+                .after(crate::animation::AnimatorsSettled)
+                .after(crate::tween::advance)
+                .before(TransformSystems::Propagate),
+        );
 
     #[cfg(feature = "editor")]
     app.add_systems(PostUpdate, draw.after(refresh));

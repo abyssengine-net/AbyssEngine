@@ -1326,6 +1326,12 @@
           "summary": "A light shining every way from a point."
         },
         {
+          "page": "abyss.core.fields.splinefollower",
+          "title": "Fields.SplineFollower",
+          "kind": "Class",
+          "summary": "What moves an entity along a spline while the game plays."
+        },
+        {
           "page": "abyss.core.fields.spotlight",
           "title": "Fields.SpotLight",
           "kind": "Class",

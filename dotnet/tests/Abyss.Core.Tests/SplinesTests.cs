@@ -223,6 +223,47 @@ public sealed class SplinesTests : IDisposable
         Assert.Null(World.SplineKnotsOf("not json"u8));
     }
 
+    /// <summary>
+    /// A Spline Follower names its spline by its id in a file, an entity field of the engine's, and as
+    /// the game's frames run it is put where its Distance is along it, a Speed of 0 holding it there; a
+    /// tween of its Distance, by its key in <c>Fields</c>, takes it along.
+    /// </summary>
+    [Fact]
+    public void AFollowerIsPutAlongItsSplineAndATweenMovesIt()
+    {
+        World world = World.Create(new WorldSetup { Assets = new AssetSetup(_root) });
+        _worlds.Add(world);
+        SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse($$"""
+            {
+              "abyssScene": {{SceneDocument.CurrentVersion}},
+              "assets": [],
+              "entities": [
+                { "id": 1, "name": "Track", "transform": {}, "components": { "Spline": { "knots": [{{Knot(0f, 0f, 0f, "Corner")}}, {{Knot(4f, 0f, 0f, "Corner")}}, {{Knot(4f, 4f, 0f, "Corner")}}] } } },
+                { "id": 2, "name": "Cart", "transform": {}, "components": { "SplineFollower": { "spline": { "entity": 1 }, "speed": 0.0, "distance": 6.0, "end": "PingPong", "face_along": "Right" } } }
+              ]
+            }
+            """), world.CreateScene(), AssetDatabase.Empty, PrefabSource.None);
+        ulong cart = loaded.Named["Cart"];
+        Assert.Contains(world.HintsOf(world.ComponentByName("SplineFollower")!.Value), hint => hint is { Field: "spline", Entity: true });
+
+        world.RunBevyFrame();
+        Assert.True(world.TryRead(cart, out Transform there));
+        AssertNear(new Vector3(4f, 2f, 0f), there.Translation);
+        AssertNear(Vector3.UnitY, Vector3.Transform(Vector3.UnitX, there.Rotation));
+
+        TweenId back = world.Tween(cart, Fields.SplineFollower.Distance, to: 2f, seconds: 0.05f);
+        DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < deadline && world.StateOf(back) != TweenState.Done)
+        {
+            world.RunBevyFrame();
+            Thread.Sleep(2);
+        }
+
+        world.RunBevyFrame();
+        Assert.True(world.TryRead(cart, out Transform moved));
+        AssertNear(new Vector3(2f, 0f, 0f), moved.Translation);
+    }
+
     /// <summary>One knot as a scene file writes it.</summary>
     private static string Knot(float x, float y, float z, string mode = "Auto", float outX = 0f)
     {

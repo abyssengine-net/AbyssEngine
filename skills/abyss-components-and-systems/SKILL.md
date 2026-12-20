@@ -156,7 +156,8 @@ schedule.Add("Remove the dead", [health.Read()], static context =>
 
 ## Splines
 
-- A **Spline** (Entity > Spline) is a smooth path through knots, drawn and edited in the Scene view. `world.Splines.At(spline, distance)` gives a `SplinePoint` (`Position`, `Direction`, in world space), `Length(spline)` its length and `Nearest(spline, point)` the distance along it nearest a point; distances are world units, clamped on an open spline and wrapped on a closed one. To move along it at an even speed, keep a distance in your component, add `speed * context.DeltaTime` each frame and set the Translation from `At`: a spline is measured again only when it or its entity changes. `SetKnots(spline, [new(a), new(b)])` sets Auto knots in the entity's space; `Knots(spline)` reads them.
+- A **Spline** (Entity > Spline) is a smooth path through knots, drawn and edited in the Scene view. `world.Splines.At(spline, distance)` gives a `SplinePoint` (`Position`, `Direction`, in world space), `Length(spline)` its length and `Nearest(spline, point)` the distance along it nearest a point; distances are world units, clamped on an open spline and wrapped on a closed one; a spline is measured again only when it or its entity changes, so reading it every frame is cheap. `SetKnots(spline, [new(a), new(b)])` sets Auto knots in the entity's space; `Knots(spline)` reads them.
+- To move something along a spline, give it a **Spline Follower** rather than writing a system: Spline (the spline's entity), Speed (units a second, below 0 backward), Distance (written back as it moves), End (`Stop`, `Loop`, `PingPong`), Face Along (`Forward` -Z for 3D, `Right` X or `Up` Y for 2D sprites). It moves only while the game plays, before transforms propagate. Ease it with `world.Tween(platform, Fields.SplineFollower.Distance, to: 8f, seconds: 2f)`; never put it on the spline's own entity.
 
 ## Preferences, layers, random
 

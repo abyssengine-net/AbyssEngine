@@ -1,6 +1,6 @@
 # Splines
 
-A Spline is a smooth path through points called knots: a moving platform's route, an enemy's patrol, a rail or a race track. You draw it in the Scene view, and your code reads where a point a distance along it is.
+A Spline is a smooth path through points called knots: a moving platform's route, an enemy's patrol, a rail or a race track. You draw it in the Scene view. A Spline Follower moves something along it with no code, and your code can read where a point a distance along it is.
 
 ## Make a spline
 
@@ -36,6 +36,26 @@ When you change a knot to **Mirrored** or **Broken**, its handles start where th
 
 Click the curve to add a knot there, and Ctrl+click a knot to delete it. In a 2D Scene view the knots stay on the entity's XY plane.
 
+## Spline Follower
+
+A Spline Follower moves its entity along a spline at an even speed while the game plays, however the knots are spaced. Add it to the entity that moves, such as a platform, an enemy or a camera, and drag the entity with the Spline onto its **Spline** slot.
+
+| Property | Description |
+| --- | --- |
+| **Spline** | The entity whose Spline it follows. |
+| **Speed** | Units a second along the spline. Below 0 goes back toward the first knot. |
+| **Distance** | How far along the spline it is, in units from the first knot. It changes as it moves, and you can set it, tween it or key it in a clip. |
+| **End** | What it does at an end: **Stop** stays there, **Loop** goes on from the other end, **Ping Pong** turns back. |
+| **Face Along** | Turns it the way it goes. **Forward** points its -Z along the spline, as a model or a 3D camera looks. **Right** points its X and **Up** its Y, for a 2D sprite drawn facing that way. **None** leaves it as it is. |
+
+The follower doesn't move while you edit. When you press Play it goes to its **Distance** along the spline and moves from there. It sets its own position, under its parent if it has one, so don't put it on the spline's own entity.
+
+To ease it somewhere, tween its Distance:
+
+```csharp
+world.Tween(platform, Fields.SplineFollower.Distance, to: 8f, seconds: 2f, ease: Ease.InOutCubic);
+```
+
 ## Splines from code
 
 Your C# reads a spline through `world.Splines`, in world space. Distances are in world units: they stop at the ends of an open spline and go round a closed one.
@@ -47,7 +67,7 @@ float along = world.Splines.Nearest(track, position); // how far along is the po
 world.Splines.SetKnots(track, [new(a), new(b), new(c)]); // Auto knots, in the entity's space
 ```
 
-To move something along a spline at an even speed, add to its distance each frame and set its position from `At`. The spline is measured again only when it changes, so reading it every frame costs little.
+The spline is measured again only when it changes, so reading it every frame costs little.
 
 Rust systems use `GameSplines` from `abyss_ffi`, with `at`, `length`, `nearest`, `knots` and `set_knots`.
 
