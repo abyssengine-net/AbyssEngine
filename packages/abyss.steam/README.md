@@ -1,11 +1,13 @@
 # Steam
 
 Steam for AbyssEngine games sold there: on Windows, Linux and macOS, the game started through Steam,
-its achievements kept on Steam, its stats and DLC, the player's Steam name and language, and the
-Steam overlay.
+its achievements and leaderboards kept on Steam, its stats and DLC, the player's Steam name and
+language, and the Steam overlay.
 
 The game's achievements are those of Project Settings > Achievements, which Steam keeps in a build
-through the Achievements package, each known by its ID as its API Name in Steamworks. The App ID, the
+through the Achievements package, each known by its ID as its API Name in Steamworks. Its
+leaderboards are those of Project Settings > Leaderboards, kept through the Leaderboards package,
+each the Steamworks leaderboard named by its ID, made where Steamworks has none. The App ID, the
 stats, the DLC, and an achievement's own API Name and the stat that counts its steps, are listed in
 Project Settings > Steam as Steamworks has them, and the game's code names each by a key:
 
@@ -22,8 +24,8 @@ value sends nothing, and stats are sent to Steam at most once a minute, and as t
 not connected to Steam - one played without the Steam client, or a dedicated server - plays on, and
 each call does nothing.
 
-Play in the editor connects as the project's App ID, and Stop lets go; its achievements are kept by
-the editor's Test Achievements, never on the Steam account. A build opened outside Steam closes and
+Play in the editor connects as the project's App ID, and Stop lets go; its achievements and scores
+are kept by the editor's Test Achievements and Test Leaderboards, never on the Steam account. A build opened outside Steam closes and
 is opened again by Steam, unless Project Settings > Steam says otherwise; one the editor starts plays
 as it is. A build starts in the language the player plays it in on Steam, where the game has it and
 the player chose none in the game.

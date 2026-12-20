@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Steam package, tested: its scripts and those of Achievements, which it needs, compiled here
+    The Steam package, tested: its scripts and those of Achievements and Leaderboards, which it needs, compiled here
     with the engine's source generator, as a game's build compiles them, against a stand-in for Steam,
     so no test reaches the Steam client running on the computer; Valve's library beside the tests,
     which one test loads without connecting.
@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\..\packages\abyss.achievements\scripts\**\*.cs" Link="Achievements\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\..\packages\abyss.leaderboards\scripts\**\*.cs" Link="Leaderboards\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\..\packages\abyss.steam\scripts\**\*.cs" Link="Package\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 

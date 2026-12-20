@@ -7,8 +7,8 @@ namespace Abyss.Steam;
 /// <summary>
 /// Steam as the game plays: the player, the language they play it in, Steam's overlay, and the game's
 /// stats and DLC of Project Settings > Steam by their keys. The world's service:
-/// <c>world.Services.Get&lt;Steam&gt;()</c>. The game's achievements are <see cref="PlayerAchievements"/>',
-/// which Steam keeps in a build.
+/// <c>world.Services.Get&lt;Steam&gt;()</c>. The game's achievements are <see cref="PlayerAchievements"/>', and
+/// its leaderboards <c>PlayerLeaderboards</c>', which Steam keeps in a build.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -67,6 +67,7 @@ public sealed class Steam
         _settings = settings;
         _achievements = achievements;
         _clock = clock;
+        Leaderboards = new SteamLeaderboards(client, settings, clock, () => Connected, () => Player, Say);
     }
 
     /// <summary>Raised on the engine thread as Steam's overlay is shown, with true, and hidden, with false: where a game pauses.</summary>
@@ -90,6 +91,9 @@ public sealed class Steam
 
     /// <summary>Whether Steam's overlay is over the game: <see cref="OverlayChanged"/> as a value. Steam draws it only over a game it started.</summary>
     public bool OverlayShown { get; private set; }
+
+    /// <summary>The game's leaderboards on Steam, which keep them in a build.</summary>
+    internal SteamLeaderboards Leaderboards { get; }
 
     /// <summary>
     /// Shows the player Steam's popup of their progress toward <paramref name="achievement"/>:
@@ -380,6 +384,7 @@ public sealed class Steam
             return;
         }
 
+        Leaderboards.Step();
         TimeSpan now = _clock();
         if (!_loaded)
         {
@@ -405,6 +410,7 @@ public sealed class Steam
             _client.Store();
         }
 
+        Leaderboards.Stop();
         if (_open)
         {
             _client.Disconnect();
@@ -467,6 +473,11 @@ public sealed class Steam
             case SteamEvent.Closing:
                 Log.Write(LogSeverity.Warning, Source, "the Steam client is closing, so the game plays on without Steam");
                 Connected = false;
+                Leaderboards.Lost();
+                break;
+
+            case SteamEvent.CallDone or SteamEvent.PersonaChanged:
+                Leaderboards.Take(posted);
                 break;
         }
     }

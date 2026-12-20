@@ -19,7 +19,8 @@ namespace Abyss.Steam;
 /// </para>
 /// <para>
 /// Steam's events are read by manual dispatch (<c>SteamAPI_ManualDispatch_*</c>), as the package asks for
-/// them each frame, so Steam never calls into .NET. Every call is made on the engine thread.
+/// them each frame, so Steam never calls into .NET: the answers to its calls too, each read as Steam posts
+/// that it has one. Every call is made on the engine thread.
 /// </para>
 /// </remarks>
 internal sealed unsafe class NativeSteam : ISteamClient
@@ -33,9 +34,16 @@ internal sealed unsafe class NativeSteam : ISteamClient
     /// <summary><c>SteamErrMsg</c>, steam_api.h: <c>char[1024]</c>.</summary>
     private const int ErrorLength = 1024;
 
+    /// <summary>The most bytes of a call's result read: more than any struct of the calls the package makes, the largest of which is 32.</summary>
+    private const int ResultMax = 64;
+
+    /// <summary><c>k_ELeaderboardUploadScoreMethodKeepBest</c>, isteamuserstats.h: Steam keeps the player's best.</summary>
+    private const int KeepBest = 1;
+
     private readonly Dictionary<string, byte[]> _names = new(StringComparer.Ordinal);
     private readonly int _pack = SteamLayout.Here;
     private readonly int[] _message = SteamLayout.Offsets(SteamLayout.Here, SteamEvents.Message);
+    private readonly int _entrySize = SteamLayout.SizeOf(SteamLayout.Here, SteamEvents.Entry);
 
     private nint _library;
     private bool _asked;
@@ -48,6 +56,7 @@ internal sealed unsafe class NativeSteam : ISteamClient
     private delegate* unmanaged[Cdecl]<int, void> _runFrame;
     private delegate* unmanaged[Cdecl]<int, byte*, byte> _nextCallback;
     private delegate* unmanaged[Cdecl]<int, void> _freeLastCallback;
+    private delegate* unmanaged[Cdecl]<int, ulong, byte*, int, int, byte*, byte> _callResult;
     private delegate* unmanaged[Cdecl]<nint> _userOf;
     private delegate* unmanaged[Cdecl]<nint> _friendsOf;
     private delegate* unmanaged[Cdecl]<nint> _appsOf;
@@ -65,6 +74,14 @@ internal sealed unsafe class NativeSteam : ISteamClient
     private delegate* unmanaged[Cdecl]<nint, byte*, float, byte> _setStatFloat;
     private delegate* unmanaged[Cdecl]<nint, byte*, float, double, byte> _updateAvgRate;
     private delegate* unmanaged[Cdecl]<nint, byte> _storeStats;
+    private delegate* unmanaged[Cdecl]<nint, byte*, int, int, ulong> _findOrCreateLeaderboard;
+    private delegate* unmanaged[Cdecl]<nint, ulong, int> _leaderboardSort;
+    private delegate* unmanaged[Cdecl]<nint, ulong, int, int, int*, int, ulong> _uploadScore;
+    private delegate* unmanaged[Cdecl]<nint, ulong, int, int, int, ulong> _downloadEntries;
+    private delegate* unmanaged[Cdecl]<nint, ulong, int, byte*, int*, int, byte> _downloadedEntry;
+    private delegate* unmanaged[Cdecl]<nint, ulong, int> _entryCount;
+    private delegate* unmanaged[Cdecl]<nint, ulong, byte, byte> _requestUserInformation;
+    private delegate* unmanaged[Cdecl]<nint, ulong, byte*> _friendName;
 
     private int _pipe;
     private nint _user;
@@ -156,7 +173,20 @@ internal sealed unsafe class NativeSteam : ISteamClient
                 int callback = *(int*)(message + _message[1]);
                 byte* data = *(byte**)(message + _message[2]);
                 int size = *(int*)(message + _message[3]);
-                if (data != null && size > 0 && SteamEvents.Read(callback, new ReadOnlySpan<byte>(data, size), _pack) is { } read)
+                if (data == null || size <= 0)
+                {
+                    continue;
+                }
+
+                var posted = new ReadOnlySpan<byte>(data, size);
+                if (callback == SteamEvents.CallCompleted)
+                {
+                    if (Answer(posted) is { } answered)
+                    {
+                        into.Add(answered);
+                    }
+                }
+                else if (SteamEvents.Read(callback, posted, _pack) is { } read)
                 {
                     into.Add(read);
                 }
@@ -305,6 +335,88 @@ internal sealed unsafe class NativeSteam : ISteamClient
     /// <inheritdoc/>
     public bool HasDlc(uint appId) => Connected && _dlcInstalled(_apps, appId) != 0;
 
+    /// <inheritdoc/>
+    public ulong FindLeaderboard(string name, int sort, int display)
+    {
+        if (!Connected)
+        {
+            return 0;
+        }
+
+        fixed (byte* named = Name(name))
+        {
+            return _findOrCreateLeaderboard(_stats, named, sort, display);
+        }
+    }
+
+    /// <inheritdoc/>
+    public int SortOf(ulong leaderboard) => Connected ? _leaderboardSort(_stats, leaderboard) : 0;
+
+    /// <inheritdoc/>
+    public ulong UploadScore(ulong leaderboard, int score) => Connected ? _uploadScore(_stats, leaderboard, KeepBest, score, null, 0) : 0;
+
+    /// <inheritdoc/>
+    public ulong DownloadScores(ulong leaderboard, int request, int start, int end) =>
+        Connected ? _downloadEntries(_stats, leaderboard, request, start, end) : 0;
+
+    /// <inheritdoc/>
+    public int ScoreCount(ulong leaderboard) => Connected ? _entryCount(_stats, leaderboard) : 0;
+
+    /// <inheritdoc/>
+    public bool RequestName(ulong player) => Connected && _requestUserInformation(_friends, player, 1) != 0;
+
+    /// <inheritdoc/>
+    public string NameOf(ulong player) => Connected ? Utf8(_friendName(_friends, player)) : string.Empty;
+
+    /// <summary>
+    /// The answer to a call that a <c>SteamAPICallCompleted_t</c> says Steam has, read from Steam as the struct it names: one of the
+    /// package's calls, else null. A download's scores are read here, at once, as Steam keeps them only until it answers the next.
+    /// </summary>
+    private SteamEvent.CallDone? Answer(ReadOnlySpan<byte> posted)
+    {
+        if (SteamEvents.Completion(posted, _pack) is not (ulong call, int callback, int size)
+            || callback is not (SteamEvents.LeaderboardFound or SteamEvents.ScoresDownloaded or SteamEvents.ScoreUploaded))
+        {
+            return null;
+        }
+
+        if (size <= 0 || size > ResultMax)
+        {
+            return new SteamEvent.CallDone(call, null);
+        }
+
+        byte* result = stackalloc byte[ResultMax];
+        byte failed = 0;
+        if (_callResult(_pipe, call, result, size, callback, &failed) == 0 || failed != 0)
+        {
+            return new SteamEvent.CallDone(call, null);
+        }
+
+        SteamEvent? read = SteamEvents.Read(callback, new ReadOnlySpan<byte>(result, size), _pack);
+        if (read is SteamEvent.ScoresDownloaded downloaded)
+        {
+            read = downloaded with { Scores = Scores(downloaded.Entries, downloaded.Count) };
+        }
+
+        return new SteamEvent.CallDone(call, read);
+    }
+
+    /// <summary>The scores of a download, as many as Steam gives of the <paramref name="count"/> it says it has.</summary>
+    private List<SteamScore> Scores(ulong entries, int count)
+    {
+        var scores = new List<SteamScore>(Math.Max(count, 0));
+        byte* entry = stackalloc byte[ResultMax];
+        for (int index = 0; index < count; index++)
+        {
+            if (_downloadedEntry(_stats, entries, index, entry, null, 0) != 0)
+            {
+                scores.Add(SteamEvents.Score(new ReadOnlySpan<byte>(entry, _entrySize), _pack));
+            }
+        }
+
+        return scores;
+    }
+
     /// <summary>
     /// Sets the App ID the game connects as where Steam reads it (<c>SteamAppId</c> and <c>SteamGameId</c>, which
     /// Steam sets itself for a game it starts). On Windows Steam's library reads the process's environment
@@ -358,6 +470,7 @@ internal sealed unsafe class NativeSteam : ISteamClient
         _runFrame = (delegate* unmanaged[Cdecl]<int, void>)Entry("SteamAPI_ManualDispatch_RunFrame");
         _nextCallback = (delegate* unmanaged[Cdecl]<int, byte*, byte>)Entry("SteamAPI_ManualDispatch_GetNextCallback");
         _freeLastCallback = (delegate* unmanaged[Cdecl]<int, void>)Entry("SteamAPI_ManualDispatch_FreeLastCallback");
+        _callResult = (delegate* unmanaged[Cdecl]<int, ulong, byte*, int, int, byte*, byte>)Entry("SteamAPI_ManualDispatch_GetAPICallResult");
         _userOf = (delegate* unmanaged[Cdecl]<nint>)Entry(UserVersion);
         _friendsOf = (delegate* unmanaged[Cdecl]<nint>)Entry(FriendsVersion);
         _appsOf = (delegate* unmanaged[Cdecl]<nint>)Entry(AppsVersion);
@@ -375,6 +488,14 @@ internal sealed unsafe class NativeSteam : ISteamClient
         _setStatFloat = (delegate* unmanaged[Cdecl]<nint, byte*, float, byte>)Entry("SteamAPI_ISteamUserStats_SetStatFloat");
         _updateAvgRate = (delegate* unmanaged[Cdecl]<nint, byte*, float, double, byte>)Entry("SteamAPI_ISteamUserStats_UpdateAvgRateStat");
         _storeStats = (delegate* unmanaged[Cdecl]<nint, byte>)Entry("SteamAPI_ISteamUserStats_StoreStats");
+        _findOrCreateLeaderboard = (delegate* unmanaged[Cdecl]<nint, byte*, int, int, ulong>)Entry("SteamAPI_ISteamUserStats_FindOrCreateLeaderboard");
+        _leaderboardSort = (delegate* unmanaged[Cdecl]<nint, ulong, int>)Entry("SteamAPI_ISteamUserStats_GetLeaderboardSortMethod");
+        _uploadScore = (delegate* unmanaged[Cdecl]<nint, ulong, int, int, int*, int, ulong>)Entry("SteamAPI_ISteamUserStats_UploadLeaderboardScore");
+        _downloadEntries = (delegate* unmanaged[Cdecl]<nint, ulong, int, int, int, ulong>)Entry("SteamAPI_ISteamUserStats_DownloadLeaderboardEntries");
+        _downloadedEntry = (delegate* unmanaged[Cdecl]<nint, ulong, int, byte*, int*, int, byte>)Entry("SteamAPI_ISteamUserStats_GetDownloadedLeaderboardEntry");
+        _entryCount = (delegate* unmanaged[Cdecl]<nint, ulong, int>)Entry("SteamAPI_ISteamUserStats_GetLeaderboardEntryCount");
+        _requestUserInformation = (delegate* unmanaged[Cdecl]<nint, ulong, byte, byte>)Entry("SteamAPI_ISteamFriends_RequestUserInformation");
+        _friendName = (delegate* unmanaged[Cdecl]<nint, ulong, byte*>)Entry("SteamAPI_ISteamFriends_GetFriendPersonaName");
 
         if (absent.Count > 0)
         {

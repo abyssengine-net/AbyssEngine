@@ -1,11 +1,12 @@
 using Abyss.Achievements;
 using Abyss.Core;
+using Abyss.Leaderboards;
 
 namespace Abyss.Steam.Tests;
 
 /// <summary>
 /// The package in a world, as the editor and a built game run it: Play in the editor connects and Stop
-/// lets go, the achievements kept by the editor's own service; a build keeps them on Steam; a build opened
+/// lets go, the achievements and leaderboards kept by the editor's own services; a build keeps them on Steam; a build opened
 /// outside Steam quits for Steam to open it, and one Steam started plays in the player's Steam language;
 /// the editor marks the games it starts with the App ID; and Project Settings > Steam gives the game keys
 /// and checks what it lists.
@@ -14,6 +15,7 @@ namespace Abyss.Steam.Tests;
 public sealed class SteamPluginTests : IDisposable
 {
     private static readonly AchievementKey FirstWin = new("FirstWin");
+    private static readonly LeaderboardKey Feet = new("Feet");
 
     private readonly string? _appIdBefore = Environment.GetEnvironmentVariable(SteamPlugin.AppIdVariable);
     private readonly string _player = Path.Combine(Path.GetTempPath(), $"abyss-steam-{Guid.NewGuid():N}");
@@ -25,9 +27,13 @@ public sealed class SteamPluginTests : IDisposable
         _world = World.Create();
         _world.Preferences.UseFolder(_player);
         AchievementsSettings.Register(_world);
+        LeaderboardsSettings.Register(_world);
         SteamSettings.Register(_world);
         Assert.Empty(_world.UseSettings("achievements", """
             {"abyssSettings": 1, "fields": {"Achievements": [{"Name": "FirstWin", "Id": "ACH_WIN_ONE_GAME"}, {"Name": "Collector", "Id": "ACH_COLLECTOR", "Steps": 100}]}}
+            """));
+        Assert.Empty(_world.UseSettings("leaderboards", """
+            {"abyssSettings": 1, "fields": {"Leaderboards": [{"Name": "Feet", "Id": "Feet Traveled"}]}}
             """));
         Assert.Empty(_world.UseSettings("steam", """{"abyssSettings": 1, "fields": {"AppId": 480}}"""));
         _client.Achievements["ACH_WIN_ONE_GAME"] = false;
@@ -54,8 +60,10 @@ public sealed class SteamPluginTests : IDisposable
         _world.Application.Start(new PlayerSettings(), "Spacewar", inEditor: true);
         using var editor = new Schedule(_world);
         editor.AddPlugin(new TestAchievementsPlugin());
+        editor.AddPlugin(new TestLeaderboardsPlugin());
         using var playing = new Schedule(_world);
         playing.AddPlugin(new AchievementsPlugin());
+        playing.AddPlugin(new LeaderboardsPlugin());
         playing.AddPlugin(new SteamPlugin(() => _client));
         Steam steam = _world.Services.Get<Steam>();
         Assert.True(steam.Connected);
@@ -68,12 +76,16 @@ public sealed class SteamPluginTests : IDisposable
         Assert.Equal("Test Achievements", achievements.Service);
         achievements.Unlock(FirstWin);
         Assert.True(achievements.IsUnlocked(FirstWin));
+        PlayerLeaderboards leaderboards = _world.Services.Get<PlayerLeaderboards>();
+        Assert.Equal("Test Leaderboards", leaderboards.Service);
+        leaderboards.Submit(Feet, 1200);
         for (int frame = 0; frame < 3; frame++)
         {
             _world.StepAsync(1f / 60f);
         }
 
         Assert.DoesNotContain("unlock ACH_WIN_ONE_GAME", _client.Calls);
+        Assert.DoesNotContain(_client.Calls, call => call.StartsWith("find ", StringComparison.Ordinal));
 
         playing.Stop();
         Assert.False(steam.Connected);
@@ -93,6 +105,8 @@ public sealed class SteamPluginTests : IDisposable
         using (var playing = new Schedule(_world))
         {
             playing.AddPlugin(new AchievementsPlugin());
+        playing.AddPlugin(new LeaderboardsPlugin());
+            playing.AddPlugin(new LeaderboardsPlugin());
             playing.AddPlugin(new SteamPlugin(() => _client));
             Play(playing);
 
@@ -107,6 +121,8 @@ public sealed class SteamPluginTests : IDisposable
         using (var playing = new Schedule(_world))
         {
             playing.AddPlugin(new AchievementsPlugin());
+        playing.AddPlugin(new LeaderboardsPlugin());
+            playing.AddPlugin(new LeaderboardsPlugin());
             playing.AddPlugin(new SteamPlugin(() => refusing));
             Play(playing);
 
@@ -116,6 +132,38 @@ public sealed class SteamPluginTests : IDisposable
             Assert.True(achievements.IsUnlocked(FirstWin));
             Assert.Empty(refusing.Calls);
         }
+    }
+
+    /// <summary>
+    /// A build Steam started keeps its leaderboards on Steam: a score is sent by the frame's flow, and a load made
+    /// from another thread is answered as Steam answers it, between frames.
+    /// </summary>
+    [Fact]
+    public async Task ABuildKeepsItsLeaderboardsOnSteam()
+    {
+        Environment.SetEnvironmentVariable(SteamPlugin.AppIdVariable, "480");
+        _world.Application.Start(new PlayerSettings(), "Spacewar", inEditor: false);
+        using var playing = new Schedule(_world);
+        playing.AddPlugin(new AchievementsPlugin());
+        playing.AddPlugin(new LeaderboardsPlugin());
+        playing.AddPlugin(new SteamPlugin(() => _client));
+        Play(playing);
+
+        PlayerLeaderboards leaderboards = _world.Services.Get<PlayerLeaderboards>();
+        Assert.Equal("Steam", leaderboards.Service);
+        leaderboards.Submit(Feet, 1200);
+        Step(() => _client.Calls.Contains("upload Feet Traveled 1200"));
+        Assert.Equal(
+            [$"find Feet Traveled {SteamLeaderboardSort.Descending} {SteamLeaderboardDisplay.Numeric}", "upload Feet Traveled 1200"],
+            _client.Calls);
+
+        Task<LeaderboardResult> loading = Task.Run(() => leaderboards.Load(Feet, LeaderboardScope.Top, 10));
+        Step(() => loading.IsCompleted);
+        LeaderboardResult top = await loading;
+        Assert.Null(top.Failure);
+        Assert.Equal(new LeaderboardEntry(1, "Gabe", 1200, IsPlayer: true), Assert.Single(top.Entries));
+        Assert.Equal(top.Entries[0], top.Player);
+        Assert.Equal(1, top.Total);
     }
 
     /// <summary>
@@ -130,6 +178,7 @@ public sealed class SteamPluginTests : IDisposable
         _world.Application.Start(new PlayerSettings(), "Spacewar", inEditor: false);
         using var playing = new Schedule(_world);
         playing.AddPlugin(new AchievementsPlugin());
+        playing.AddPlugin(new LeaderboardsPlugin());
         playing.AddPlugin(new SteamPlugin(() => _client));
 
         Assert.Equal(480u, _client.RestartedAs);
@@ -150,6 +199,7 @@ public sealed class SteamPluginTests : IDisposable
         _world.Application.Start(new PlayerSettings(), "Spacewar", inEditor: false);
         using var playing = new Schedule(_world);
         playing.AddPlugin(new AchievementsPlugin());
+        playing.AddPlugin(new LeaderboardsPlugin());
         playing.AddPlugin(new SteamPlugin(() => _client));
 
         Assert.Null(_client.RestartedAs);

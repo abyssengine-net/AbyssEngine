@@ -40,6 +40,10 @@ public sealed class SteamLayoutTests
             Assert.Equal([0, 8, 9, 140, 144], SteamLayout.Offsets(pack, SteamEvents.Achievement));
             Assert.Equal([0], SteamLayout.Offsets(pack, SteamEvents.Dlc));
             Assert.Equal([0, 4, 8, 16], SteamLayout.Offsets(pack, SteamEvents.Message));
+            Assert.Equal([0, 8], SteamLayout.Offsets(pack, SteamEvents.Persona));
+            Assert.Equal([0, 8, 12], SteamLayout.Offsets(pack, SteamEvents.Completed));
+            Assert.Equal([0, 8], SteamLayout.Offsets(pack, SteamEvents.Found));
+            Assert.Equal([0, 8, 16], SteamLayout.Offsets(pack, SteamEvents.Downloaded));
         }
 
         Assert.Equal(20, SteamLayout.SizeOf(4, SteamEvents.Message));
@@ -58,6 +62,58 @@ public sealed class SteamLayoutTests
         Assert.Equal([0, 8, 16, 20, 24, 28], SteamLayout.Offsets(8, uploaded));
         Assert.Equal(28, SteamLayout.SizeOf(4, uploaded));
         Assert.Equal(32, SteamLayout.SizeOf(8, uploaded));
+    }
+
+    /// <summary>
+    /// Where the leaderboards' structs differ with the packing: <c>LeaderboardScoreUploaded_t</c>'s handle after a byte, and
+    /// <c>LeaderboardEntry_t</c>'s <c>UGCHandle_t</c> after its three <c>int32</c>s, at 20 packed small and at 24 packed large;
+    /// the others are alike, ending at a size rounded to their widest field.
+    /// </summary>
+    [Fact]
+    public void TheLeaderboardsStructsAreLaidOutForEachPacking()
+    {
+        Assert.Equal([0, 4, 12, 16, 20, 24], SteamLayout.Offsets(4, SteamEvents.Uploaded));
+        Assert.Equal([0, 8, 16, 20, 24, 28], SteamLayout.Offsets(8, SteamEvents.Uploaded));
+        Assert.Equal([0, 8, 12, 16, 20], SteamLayout.Offsets(4, SteamEvents.Entry));
+        Assert.Equal([0, 8, 12, 16, 24], SteamLayout.Offsets(8, SteamEvents.Entry));
+        Assert.Equal(28, SteamLayout.SizeOf(4, SteamEvents.Entry));
+        Assert.Equal(32, SteamLayout.SizeOf(8, SteamEvents.Entry));
+        Assert.Equal(12, SteamLayout.SizeOf(4, SteamEvents.Found));
+        Assert.Equal(16, SteamLayout.SizeOf(8, SteamEvents.Found));
+        Assert.Equal(20, SteamLayout.SizeOf(4, SteamEvents.Downloaded));
+        Assert.Equal(24, SteamLayout.SizeOf(8, SteamEvents.Downloaded));
+        Assert.Equal(16, SteamLayout.SizeOf(4, SteamEvents.Completed));
+        Assert.Equal(16, SteamLayout.SizeOf(8, SteamEvents.Completed));
+    }
+
+    /// <summary>
+    /// The leaderboards' answers are read from their fields under either packing: a call's completion, a leaderboard found, a
+    /// download, an upload, a score of a download and a player's name known; one cut short gives nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(4)]
+    [InlineData(8)]
+    public void EachLeaderboardAnswerIsReadFromItsFields(int pack)
+    {
+        byte[] completed = Laid(pack, SteamEvents.Completed, 0x1234_5678_9ABCL, SteamEvents.ScoreUploaded, 32);
+        Assert.Equal((0x1234_5678_9ABCUL, SteamEvents.ScoreUploaded, 32), SteamEvents.Completion(completed, pack));
+        Assert.Null(SteamEvents.Completion(completed.AsSpan(0, 15), pack));
+
+        byte[] found = Laid(pack, SteamEvents.Found, 0xABCDEFL, 1);
+        Assert.Equal(new SteamEvent.LeaderboardFound(0xABCDEF, true), SteamEvents.Read(SteamEvents.LeaderboardFound, found, pack));
+
+        byte[] downloaded = Laid(pack, SteamEvents.Downloaded, 0xABCDEFL, 0x77L, 3);
+        Assert.Equal(new SteamEvent.ScoresDownloaded(0xABCDEF, 0x77, 3), SteamEvents.Read(SteamEvents.ScoresDownloaded, downloaded, pack));
+
+        byte[] uploaded = Laid(pack, SteamEvents.Uploaded, 1, 0xABCDEFL, -40, 1, 3, 9);
+        Assert.Equal(new SteamEvent.ScoreUploaded(true, 0xABCDEF, -40, true, 3, 9), SteamEvents.Read(SteamEvents.ScoreUploaded, uploaded, pack));
+        Assert.Null(SteamEvents.Read(SteamEvents.ScoreUploaded, uploaded.AsSpan(0, SteamLayout.Offsets(pack, SteamEvents.Uploaded)[5] + 3), pack));
+
+        byte[] entry = Laid(pack, SteamEvents.Entry, 76561197960287930L, 12, 2500, 0, 0x99L);
+        Assert.Equal(new SteamScore(76561197960287930, 12, 2500), SteamEvents.Score(entry, pack));
+
+        byte[] persona = Laid(pack, SteamEvents.Persona, 76561197960287930L, 1);
+        Assert.Equal(new SteamEvent.PersonaChanged(76561197960287930), SteamEvents.Read(SteamEvents.PersonaStateChange, persona, pack));
     }
 
     /// <summary>Each callback the package reads gives what its fields say, under either packing; one cut short, or one it does not read, gives nothing.</summary>

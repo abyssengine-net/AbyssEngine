@@ -1,6 +1,6 @@
 # Steam
 
-The **Steam** package connects a game sold on Steam to the Steam client, on Windows, Linux and macOS. The game is started through Steam, Steam keeps its [achievements](../achievements/achievements.md), and its code reaches the player's stats and DLC by keys, their Steam name and language, and the Steam overlay.
+The **Steam** package connects a game sold on Steam to the Steam client, on Windows, Linux and macOS. The game is started through Steam, Steam keeps its [achievements](../achievements/achievements.md) and [leaderboards](../leaderboards/leaderboards.md), and its code reaches the player's stats and DLC by keys, their Steam name and language, and the Steam overlay.
 
 ## Set it up
 
@@ -40,6 +40,25 @@ Steam counts an achievement's steps in a stat. In Steamworks, give the achieveme
 ```csharp
 steam.ShowProgress(Achievements.Collector, coins, 100);
 ```
+
+## Leaderboards
+
+Steam keeps the game's leaderboards, which your code submits to and loads with the [Leaderboards](../leaderboards/leaderboards.md) package, installed with Steam. List them in **Project Settings ▸ Leaderboards**. Steam knows each by its **ID**, the leaderboard's name in Steamworks:
+
+```csharp
+PlayerLeaderboards leaderboards = world.Services.Get<PlayerLeaderboards>();
+
+leaderboards.Submit(Leaderboards.BestTime, milliseconds);
+LeaderboardResult top = await leaderboards.Load(Leaderboards.BestTime, LeaderboardScope.Top, count: 10);
+```
+
+A leaderboard Steamworks doesn't have yet is made the first time the game uses it, sorted by its **Order** and shown by its **Format**. It doesn't show on the Steam Community until you give it a **Community Name** in Steamworks. For a leaderboard Steamworks has already, Steam's own **Sort Method** counts, and the log says so where it differs from the **Order**.
+
+Steam keeps whole numbers from -2147483648 to 2147483647. A larger score is an error in the log, and isn't sent.
+
+Steam takes one score at a time, and 10 in 10 minutes. A score waits until Steam takes it, and of the scores waiting for a leaderboard, only the best is kept. A score Steam didn't keep, such as with no network, is sent again a minute later. The log says which scores were still waiting when the game stopped.
+
+Steam knows the names of the player's friends, and asks for the rest as the scores load. `Load` waits up to 3 seconds for them, then answers with the names Steam has.
 
 ## Stats
 
@@ -83,7 +102,7 @@ The game plays on without Steam when Steam isn't running, the project has no App
 
 ## Playing in the editor
 
-Play connects as the project's App ID, and Stop disconnects. Achievements go to [Test Achievements](../achievements/achievements.md#test-achievements), so Play never unlocks one on your Steam account. Stats you change while testing are your account's, as Steamworks keeps them.
+Play connects as the project's App ID, and Stop disconnects. Achievements go to [Test Achievements](../achievements/achievements.md#test-achievements) and scores to [Test Leaderboards](../leaderboards/leaderboards.md#test-leaderboards), so Play never unlocks an achievement or sends a score on your Steam account. Try leaderboards on Steam in a build that **Build And Run** starts. Stats you change while testing are your account's, as Steamworks keeps them.
 
 ## Builds
 
@@ -116,6 +135,7 @@ Steam Cloud keeps the player's saves across their computers. In Steamworks, turn
 ## See also
 
 - [Achievements](../achievements/achievements.md)
+- [Leaderboards](../leaderboards/leaderboards.md)
 - [Using packages](../packages/using.md)
 - [Languages and strings](../localization/strings.md)
 - [Build your game](../getting-started/build.md)

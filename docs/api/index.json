@@ -5602,7 +5602,7 @@
           "page": "abyss.steam.steamplugin",
           "title": "SteamPlugin",
           "kind": "Class",
-          "summary": "Steam as a plugin: the Steam service, connected as the game starts - at Play in the editor, which Stop lets go of - and its events taken each frame, and Steam given to PlayerAchievements to keep the game's achievements."
+          "summary": "Steam as a plugin: the Steam service, connected as the game starts - at Play in the editor, which Stop lets go of - and its events taken each frame, and Steam given to PlayerAchievements and PlayerLeaderboards to keep the game's achievements and leaderboards."
         },
         {
           "page": "abyss.steam.steamsettings",

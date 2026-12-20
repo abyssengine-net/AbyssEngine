@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Abyss.Achievements;
 using Abyss.Core;
+using Abyss.Leaderboards;
 using Abyss.Steam;
 
 // The package's C#: Steam as the game plays, and the editor's mark on the games it starts.
@@ -13,7 +14,8 @@ namespace Abyss.Steam;
 /// <summary>
 /// Steam as a plugin: the <see cref="Steam"/> service, connected as the game starts - at Play in the
 /// editor, which Stop lets go of - and its events taken each frame, and Steam given to
-/// <see cref="PlayerAchievements"/> to keep the game's achievements. A built game opened outside Steam
+/// <see cref="PlayerAchievements"/> and <see cref="PlayerLeaderboards"/> to keep the game's achievements and
+/// leaderboards. A built game opened outside Steam
 /// is opened again by Steam, and starts in the language the player plays it in there.
 /// </summary>
 /// <remarks>
@@ -60,6 +62,7 @@ public sealed class SteamPlugin : IPlugin
 
         // Picked as the game starts where Steam connected by then: in a build, as the editor keeps its own.
         world.Services.Get<PlayerAchievements>().AddService(new SteamAchievementService(steam));
+        world.Services.Get<PlayerLeaderboards>().AddService(new SteamLeaderboardService(steam));
 
         if (steam.Start(world.Application.InEditor, world.Application.IsHeadless, launched))
         {

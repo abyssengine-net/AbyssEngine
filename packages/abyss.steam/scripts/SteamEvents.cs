@@ -77,8 +77,14 @@ internal static class SteamLayout
 /// </summary>
 internal static class SteamEvents
 {
+    /// <summary><c>PersonaStateChange_t</c>, isteamfriends.h: <c>k_iSteamFriendsCallbacks + 4</c>.</summary>
+    public const int PersonaStateChange = 304;
+
     /// <summary><c>GameOverlayActivated_t</c>, isteamfriends.h: <c>k_iSteamFriendsCallbacks + 31</c>.</summary>
     public const int OverlayActivated = 331;
+
+    /// <summary><c>SteamAPICallCompleted_t</c>, isteamutils.h: <c>k_iSteamUtilsCallbacks + 3</c>, which manual dispatch posts as a call is answered.</summary>
+    public const int CallCompleted = 703;
 
     /// <summary><c>SteamShutdown_t</c>, isteamutils.h: <c>k_iSteamUtilsCallbacks + 4</c>.</summary>
     public const int Shutdown = 704;
@@ -94,6 +100,15 @@ internal static class SteamEvents
 
     /// <summary><c>UserAchievementStored_t</c>: <c>k_iSteamUserStatsCallbacks + 3</c>.</summary>
     public const int AchievementStored = 1103;
+
+    /// <summary><c>LeaderboardFindResult_t</c>: <c>k_iSteamUserStatsCallbacks + 4</c>.</summary>
+    public const int LeaderboardFound = 1104;
+
+    /// <summary><c>LeaderboardScoresDownloaded_t</c>: <c>k_iSteamUserStatsCallbacks + 5</c>.</summary>
+    public const int ScoresDownloaded = 1105;
+
+    /// <summary><c>LeaderboardScoreUploaded_t</c>: <c>k_iSteamUserStatsCallbacks + 6</c>.</summary>
+    public const int ScoreUploaded = 1106;
 
     /// <summary>The longest API name of a stat or an achievement, its ending zero counted: <c>k_cchStatNameMax</c>.</summary>
     public const int NameMax = 128;
@@ -112,6 +127,30 @@ internal static class SteamEvents
 
     /// <summary><c>{ AppId_t m_nAppID; }</c></summary>
     public static readonly SteamField[] Dlc = [SteamField.Int];
+
+    /// <summary><c>{ uint64 m_ulSteamID; int m_nChangeFlags; }</c></summary>
+    public static readonly SteamField[] Persona = [SteamField.Long, SteamField.Int];
+
+    /// <summary><c>{ SteamAPICall_t m_hAsyncCall; int m_iCallback; uint32 m_cubParam; }</c></summary>
+    public static readonly SteamField[] Completed = [SteamField.Long, SteamField.Int, SteamField.Int];
+
+    /// <summary><c>{ SteamLeaderboard_t m_hSteamLeaderboard; uint8 m_bLeaderboardFound; }</c></summary>
+    public static readonly SteamField[] Found = [SteamField.Long, SteamField.Byte];
+
+    /// <summary><c>{ SteamLeaderboard_t m_hSteamLeaderboard; SteamLeaderboardEntries_t m_hSteamLeaderboardEntries; int m_cEntryCount; }</c></summary>
+    public static readonly SteamField[] Downloaded = [SteamField.Long, SteamField.Long, SteamField.Int];
+
+    /// <summary>
+    /// <c>{ uint8 m_bSuccess; SteamLeaderboard_t m_hSteamLeaderboard; int32 m_nScore; uint8 m_bScoreChanged; int m_nGlobalRankNew;
+    /// int m_nGlobalRankPrevious; }</c>: its handle after a byte, so at 4 packed small and at 8 packed large.
+    /// </summary>
+    public static readonly SteamField[] Uploaded = [SteamField.Byte, SteamField.Long, SteamField.Int, SteamField.Byte, SteamField.Int, SteamField.Int];
+
+    /// <summary>
+    /// <c>LeaderboardEntry_t</c>, which <c>GetDownloadedLeaderboardEntry</c> fills in: <c>{ CSteamID m_steamIDUser; int32 m_nGlobalRank;
+    /// int32 m_nScore; int32 m_cDetails; UGCHandle_t m_hUGC; }</c>, its last at 20 packed small and at 24 packed large.
+    /// </summary>
+    public static readonly SteamField[] Entry = [SteamField.SteamId, SteamField.Int, SteamField.Int, SteamField.Int, SteamField.Long];
 
     /// <summary>
     /// <c>CallbackMsg_t</c>, steam_api_internal.h, which manual dispatch fills in: <c>{ HSteamUser m_hSteamUser;
@@ -154,9 +193,52 @@ internal static class SteamEvents
             case Shutdown:
                 return new SteamEvent.Closing();
 
+            case PersonaStateChange when Fits(data, pack, Persona):
+                return new SteamEvent.PersonaChanged(Long(data, Offsets(pack, Persona)[0]));
+
+            case LeaderboardFound when Fits(data, pack, Found):
+            {
+                int[] at = Offsets(pack, Found);
+                return new SteamEvent.LeaderboardFound(Long(data, at[0]), data[at[1]] != 0);
+            }
+
+            case ScoresDownloaded when Fits(data, pack, Downloaded):
+            {
+                int[] at = Offsets(pack, Downloaded);
+                return new SteamEvent.ScoresDownloaded(Long(data, at[0]), Long(data, at[1]), Int(data, at[2]));
+            }
+
+            case ScoreUploaded when Fits(data, pack, Uploaded):
+            {
+                int[] at = Offsets(pack, Uploaded);
+                return new SteamEvent.ScoreUploaded(data[at[0]] != 0, Long(data, at[1]), Int(data, at[2]), data[at[3]] != 0, Int(data, at[4]), Int(data, at[5]));
+            }
+
             default:
                 return null;
         }
+    }
+
+    /// <summary>
+    /// The call a <c>SteamAPICallCompleted_t</c> answers, the number of the struct its result is, and that struct's size; null
+    /// for one shorter than its struct.
+    /// </summary>
+    public static (ulong Call, int Callback, int Size)? Completion(ReadOnlySpan<byte> data, int pack)
+    {
+        if (!Fits(data, pack, Completed))
+        {
+            return null;
+        }
+
+        int[] at = Offsets(pack, Completed);
+        return (Long(data, at[0]), Int(data, at[1]), Int(data, at[2]));
+    }
+
+    /// <summary>A <c>LeaderboardEntry_t</c> as <c>GetDownloadedLeaderboardEntry</c> filled it in, packed to <paramref name="pack"/>.</summary>
+    public static SteamScore Score(ReadOnlySpan<byte> data, int pack)
+    {
+        int[] at = Offsets(pack, Entry);
+        return new SteamScore(Long(data, at[0]), Int(data, at[1]), Int(data, at[2]));
     }
 
     private static int[] Offsets(int pack, SteamField[] fields) => SteamLayout.Offsets(pack, fields);

@@ -1,10 +1,10 @@
 # Leaderboards
 
-The Leaderboards package submits the player's scores to a game's leaderboards, and loads the best of them, with names and ranks. Your code is the same whichever service keeps them: the one a service's package adds in a build, and Test Leaderboards, with made-up rivals, in the editor.
+The Leaderboards package submits the player's scores to a game's leaderboards, and loads the best of them, with names and ranks. Your code is the same whichever service keeps them: Steam in a Steam build, and Test Leaderboards, with made-up rivals, in the editor.
 
 ## The Leaderboards package
 
-Leaderboards is the package `abyss.leaderboards`. Install it from **Window ▸ Package Manager** (see [Using packages](../packages/using.md)). A service's package installs it too.
+Leaderboards is the package `abyss.leaderboards`. Install it from **Window ▸ Package Manager** (see [Using packages](../packages/using.md)). A service's package, such as [Steam](../steam/steam.md), installs it too.
 
 ## The list
 
@@ -80,7 +80,7 @@ Call `Load` from a flow, a plugin hook or your UI's code (see [A game's start, f
 | Where the game runs | Service |
 | --- | --- |
 | Play in the editor | Test Leaderboards, even where a service runs, so Play never changes your account's scores. |
-| A built game | The first service whose package is in the game and that runs there. |
+| A built game | The first service whose package is in the game and that runs there, such as Steam when Steam started the game. |
 | A built game with no service there | None. The log says so, scores submitted are kept nowhere, and `Load` fails with `NoService`. |
 
 ## Test Leaderboards
@@ -125,6 +125,7 @@ Each member gets the leaderboard as a `LeaderboardDefinition`, with its `Id`, `O
 
 ## See also
 
+- [Steam](../steam/steam.md)
 - [Achievements](../achievements/achievements.md)
 - [Using packages](../packages/using.md)
 - [Project settings declared in code](../concepts/csharp.md#project-settings-declared-in-code)

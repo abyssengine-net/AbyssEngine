@@ -51,6 +51,43 @@ internal sealed class FakeSteam : ISteamClient
     /// <summary>How many times each achievement's state was asked for, by API name.</summary>
     public Dictionary<string, int> Asked { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The player's Steam ID.</summary>
+    public const ulong Me = 76561197960287930;
+
+    /// <summary>The leaderboards Steamworks has, by name.</summary>
+    public Dictionary<string, FakeBoard> Leaderboards { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Whether finding a leaderboard the app has none of makes it.</summary>
+    public bool MakesLeaderboards { get; set; } = true;
+
+    /// <summary>The player's friends, by Steam ID.</summary>
+    public HashSet<ulong> Friends { get; } = [];
+
+    /// <summary>The names Steam knows, by Steam ID.</summary>
+    public Dictionary<ulong, string> Names { get; } = [];
+
+    /// <summary>The names Steam knows only once asked, by Steam ID: each known, and said, at the pump after it is asked for, while <see cref="NamesArrive"/>.</summary>
+    public Dictionary<ulong, string> NamesOnRequest { get; } = [];
+
+    /// <summary>Whether a name asked for arrives.</summary>
+    public bool NamesArrive { get; set; } = true;
+
+    /// <summary>Whether Steam answers its calls, at the next pump; while false, the answers wait.</summary>
+    public bool Answering { get; set; } = true;
+
+    /// <summary>Whether Steam's calls fail, answered with nothing.</summary>
+    public bool CallsFail { get; set; }
+
+    /// <summary>Whether Steam takes the calls asked of it, giving each a handle; while false, each is refused with zero.</summary>
+    public bool TakesCalls { get; set; } = true;
+
+    /// <summary>Whether an upload Steam answers is said to have failed.</summary>
+    public bool UploadsFail { get; set; }
+
+    private readonly List<SteamEvent> _answers = [];
+    private readonly List<ulong> _requested = [];
+    private ulong _nextCall = 1000;
+
     public string? Missing => null;
 
     public bool RestartThroughSteam(uint appId)
@@ -87,9 +124,27 @@ internal sealed class FakeSteam : ISteamClient
         {
             into.Add(posted);
         }
+
+        if (NamesArrive)
+        {
+            foreach (ulong player in _requested)
+            {
+                Names[player] = NamesOnRequest[player];
+                NamesOnRequest.Remove(player);
+                into.Add(new SteamEvent.PersonaChanged(player));
+            }
+
+            _requested.Clear();
+        }
+
+        if (Answering)
+        {
+            into.AddRange(_answers);
+            _answers.Clear();
+        }
     }
 
-    public ulong PlayerId() => 76561197960287930;
+    public ulong PlayerId() => Me;
 
     public string PlayerName() => "Gabe";
 
@@ -190,6 +245,131 @@ internal sealed class FakeSteam : ISteamClient
         Calls.Add($"dlc? {appId}");
         return Dlc.Contains(appId);
     }
+
+    public ulong FindLeaderboard(string name, int sort, int display)
+    {
+        Calls.Add($"find {name} {sort} {display}");
+        if (!Leaderboards.TryGetValue(name, out FakeBoard? board) && MakesLeaderboards)
+        {
+            board = new FakeBoard(name, sort, display);
+            Leaderboards[name] = board;
+        }
+
+        return Called(new SteamEvent.LeaderboardFound(board?.Handle ?? 0, board is not null));
+    }
+
+    public int SortOf(ulong leaderboard) => Board(leaderboard)?.Sort ?? 0;
+
+    public ulong UploadScore(ulong leaderboard, int score)
+    {
+        FakeBoard board = Board(leaderboard)!;
+        Calls.Add($"upload {board.Name} {score}");
+        if (UploadsFail)
+        {
+            return Called(new SteamEvent.ScoreUploaded(false, leaderboard, score, false, 0, 0));
+        }
+
+        int before = board.RankOf(Me);
+        bool changed = board.Keep(Me, score);
+        return Called(new SteamEvent.ScoreUploaded(true, leaderboard, score, changed, board.RankOf(Me), before));
+    }
+
+    public ulong DownloadScores(ulong leaderboard, int request, int start, int end)
+    {
+        FakeBoard board = Board(leaderboard)!;
+        Calls.Add($"download {board.Name} {request} {start} {end}");
+        List<SteamScore> ranked = board.Ranked();
+        int mine = ranked.FindIndex(score => score.Player == Me);
+        List<SteamScore> scores = request switch
+        {
+            SteamLeaderboardRequest.Global => [.. ranked.Where(score => score.Rank >= start && score.Rank <= end)],
+            SteamLeaderboardRequest.AroundUser when mine >= 0 => [.. ranked.Where((_, at) => at >= mine + start && at <= mine + end)],
+            SteamLeaderboardRequest.Friends => [.. ranked.Where(score => score.Player == Me || Friends.Contains(score.Player))],
+            _ => [],
+        };
+        return Called(new SteamEvent.ScoresDownloaded(leaderboard, 77, scores.Count) { Scores = scores });
+    }
+
+    public int ScoreCount(ulong leaderboard) => Board(leaderboard)?.Ranked().Count ?? 0;
+
+    public bool RequestName(ulong player)
+    {
+        if (!NamesOnRequest.ContainsKey(player))
+        {
+            return false;
+        }
+
+        Calls.Add($"name? {player}");
+        if (!_requested.Contains(player))
+        {
+            _requested.Add(player);
+        }
+
+        return true;
+    }
+
+    public string NameOf(ulong player) => Names.TryGetValue(player, out string? name) ? name : "[unknown]";
+
+    private FakeBoard? Board(ulong leaderboard) => Leaderboards.Values.FirstOrDefault(board => board.Handle == leaderboard);
+
+    /// <summary>A call taken, answered with <paramref name="answer"/> at the next pump; zero where calls aren't taken.</summary>
+    private ulong Called(SteamEvent answer)
+    {
+        if (!TakesCalls)
+        {
+            return 0;
+        }
+
+        ulong call = ++_nextCall;
+        _answers.Add(new SteamEvent.CallDone(call, CallsFail ? null : answer));
+        return call;
+    }
+}
+
+/// <summary>A leaderboard as Steamworks has it: its handle, how it sorts and shows its scores, and each player's best, in the order they were first made.</summary>
+internal sealed class FakeBoard(string name, int sort, int display)
+{
+    private static ulong s_next = 500;
+    private readonly List<(ulong Player, int Score)> _scores = [];
+
+    public string Name => name;
+
+    public ulong Handle { get; } = ++s_next;
+
+    public int Sort { get; set; } = sort;
+
+    public int Display => display;
+
+    /// <summary>Keeps <paramref name="score"/> as <paramref name="player"/>'s, where it beats their best; whether it did.</summary>
+    public bool Keep(ulong player, int score)
+    {
+        int at = _scores.FindIndex(kept => kept.Player == player);
+        if (at >= 0)
+        {
+            bool better = Sort == SteamLeaderboardSort.Ascending ? score < _scores[at].Score : score > _scores[at].Score;
+            if (better)
+            {
+                _scores[at] = (player, score);
+            }
+
+            return better;
+        }
+
+        _scores.Add((player, score));
+        return true;
+    }
+
+    /// <summary>The scores, best first, each with its rank; those alike in the order they were made.</summary>
+    public List<SteamScore> Ranked()
+    {
+        IEnumerable<(ulong Player, int Score)> sorted = Sort == SteamLeaderboardSort.Ascending
+            ? _scores.OrderBy(kept => kept.Score)
+            : _scores.OrderByDescending(kept => kept.Score);
+        return [.. sorted.Select((kept, at) => new SteamScore(kept.Player, at + 1, kept.Score))];
+    }
+
+    /// <summary>The rank of <paramref name="player"/>'s best; zero where they have none.</summary>
+    public int RankOf(ulong player) => Ranked().FirstOrDefault(score => score.Player == player).Rank;
 }
 
 /// <summary>Time as a test moves it.</summary>
