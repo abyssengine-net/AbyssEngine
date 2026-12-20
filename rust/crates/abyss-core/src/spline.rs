@@ -704,9 +704,19 @@ fn draw(
 }
 
 /// Gives a world Splines: the component and its tables, kept up after Bevy has put each entity
-/// where it is; Spline Followers, moved along them before that; and in the editor their curves,
-/// drawn in the Scene view. Called with the assets.
+/// where it is; and Spline Followers, moved along them before that. Called with the assets.
 pub fn install(app: &mut App) {
+    // A follower moves after the clips and the tweens that set its Distance, and before Bevy works
+    // out where everything is from it. It takes the whole world, so it is ordered against every
+    // system it may meet: before the interface is styled, as the tweens are, which puts it before
+    // all of the interface's systems, so a document following it reads where it is this frame.
+    let moved = follow
+        .after(crate::animation::AnimatorsSettled)
+        .after(crate::tween::advance)
+        .before(TransformSystems::Propagate);
+    #[cfg(feature = "ui")]
+    let moved = moved.before(crate::ui::canvas::settle_styled);
+
     app.register_type::<Spline>()
         .register_type::<SplineKnot>()
         .register_type::<KnotMode>()
@@ -716,14 +726,12 @@ pub fn install(app: &mut App) {
         .init_resource::<SplineTables>()
         .init_resource::<Followers>()
         .add_systems(PostUpdate, refresh.after(TransformSystems::Propagate))
-        .add_systems(
-            PostUpdate,
-            follow
-                .after(crate::animation::AnimatorsSettled)
-                .after(crate::tween::advance)
-                .before(TransformSystems::Propagate),
-        );
+        .add_systems(PostUpdate, moved);
+}
 
-    #[cfg(feature = "editor")]
+/// Draws the curves of a world's Splines in the Scene view, with the gizmos
+/// [`crate::game_gizmos::enable`] gives it; for a world that has both, once it has them.
+#[cfg(feature = "editor")]
+pub(crate) fn enable_drawing(app: &mut App) {
     app.add_systems(PostUpdate, draw.after(refresh));
 }

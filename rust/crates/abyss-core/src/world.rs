@@ -536,6 +536,12 @@ impl AbyssWorld {
             // Bevy's gizmos, for a game to draw with and the editor to show, after the assets
             // their lines are handed on in; see `crate::game_gizmos`.
             crate::game_gizmos::enable(app);
+            // And the editor's drawing of the Splines' curves with them, where the assets brought
+            // Splines; see `crate::spline`.
+            #[cfg(feature = "editor")]
+            if this.assets {
+                crate::spline::enable_drawing(app);
+            }
 
             // Last, so the game's plugins find everything the world was made with, as a Bevy
             // game's find `DefaultPlugins` (see `WorldSetup`), and so the engine's own components

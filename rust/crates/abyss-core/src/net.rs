@@ -1528,11 +1528,12 @@ pub(crate) fn install(app: &mut bevy_app::App) {
         bevy_app::RunFixedMainLoop,
         nudge_fixed_clock.in_set(bevy_app::RunFixedMainLoopSystems::BeforeFixedMainLoop),
     );
-    // After what else moves what is drawn - the clips and the tweens - and before where everything
-    // is is worked out from it.
+    // After what else moves what is drawn - the clips, the tweens and the Spline Followers - and
+    // before where everything is is worked out from it.
     let draw = draw_eased
         .after(crate::animation::AnimatorsSettled)
         .after(crate::tween::advance)
+        .after(crate::spline::follow)
         .before(TransformSystems::Propagate);
     // And after the interface is styled, which ends what moves it, and before a document following
     // a point in the world reads where its copy is drawn.

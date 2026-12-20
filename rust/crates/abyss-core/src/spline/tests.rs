@@ -308,3 +308,29 @@ fn the_scene_panel_marks_a_spline() {
     assert_eq!((marked.kind, marked.position), (crate::gizmo::MARKER_SPLINE, [1.0, 2.0, 0.0]));
     assert!(markers.iter().all(|marker| marker.entity != hidden.to_bits()));
 }
+
+/// A world made as the editor's draws each shown spline's curve with its gizmos, where its entity
+/// is and faint while it is not selected, and not a hidden one's.
+#[cfg(feature = "editor")]
+#[test]
+fn the_scene_view_draws_a_shown_spline_s_curve() {
+    use bevy_camera::visibility::Visibility;
+
+    let mut world = AbyssWorld::with(&WorldSetup::assets(None)).unwrap();
+    let straight = through(KnotMode::Auto, &[[0.0, 0.0, 0.0], [4.0, 0.0, 0.0]], false);
+    world.bevy_world_mut().spawn((straight.clone(), Transform::from_xyz(1.0, 2.0, 0.0)));
+    world.bevy_world_mut().spawn((
+        straight,
+        Transform::from_xyz(0.0, 9.0, 0.0),
+        Visibility::Hidden,
+    ));
+    assert!(world.update_bevy().unwrap());
+
+    let drawn = world.game_gizmos().unwrap();
+    assert!(!drawn.is_empty(), "drawn");
+    let ends: Vec<[f32; 3]> = drawn.iter().flat_map(|line| [line.from, line.to]).collect();
+    assert!(ends.iter().all(|end| (end[1] - 2.0).abs() < 1e-4), "the shown one alone: {ends:?}");
+    let reach = |pick: fn(f32, f32) -> f32| ends.iter().map(|end| end[0]).reduce(pick).unwrap();
+    assert!((reach(f32::min) - 1.0).abs() < 1e-4 && (reach(f32::max) - 5.0).abs() < 1e-4);
+    assert!(drawn.iter().all(|line| (line.from_color[3] - 0.45).abs() < 1e-3), "faint");
+}

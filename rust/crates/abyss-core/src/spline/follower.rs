@@ -23,8 +23,9 @@
 //!
 //! # When
 //!
-//! In `PostUpdate`, after the frame's tweens and clips have set its Distance, before Bevy
-//! propagates transforms, so it and everything under it are drawn there this frame. Its spline and
+//! In `PostUpdate`, after the frame's tweens and clips have set its Distance, before the interface
+//! is styled and Bevy propagates transforms, so it, everything under it and a document following
+//! it are drawn there this frame. Its spline and
 //! its parent are read where Bevy put them last frame. While the editor is not playing nothing
 //! moves, so the Scene panel shows it where it was placed; as play starts it goes to its Distance
 //! along its spline. One naming no spline, an entity with none, or itself, stays where it is.
