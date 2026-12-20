@@ -186,6 +186,12 @@
           ]
         },
         {
+          "title": "Leaderboards",
+          "pages": [
+            { "path": "leaderboards/leaderboards", "title": "Leaderboards" }
+          ]
+        },
+        {
           "title": "Steam",
           "pages": [
             { "path": "steam/steam", "title": "Steam" }

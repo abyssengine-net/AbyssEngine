@@ -4595,6 +4595,95 @@
       ]
     },
     {
+      "name": "Abyss.Leaderboards",
+      "types": [
+        {
+          "page": "abyss.leaderboards.ileaderboardservice",
+          "title": "ILeaderboardService",
+          "kind": "Interface",
+          "summary": "A service that keeps the game's leaderboards, such as Steam: what a service's package gives PlayerLeaderboards.AddService as its plugin builds."
+        },
+        {
+          "page": "abyss.leaderboards.leaderboarddefinition",
+          "title": "LeaderboardDefinition",
+          "kind": "Class",
+          "summary": "A leaderboard of the game, as Project Settings > Leaderboards lists it."
+        },
+        {
+          "page": "abyss.leaderboards.leaderboardentry",
+          "title": "LeaderboardEntry",
+          "kind": "Record",
+          "summary": "A player's score on a leaderboard, as PlayerLeaderboards.Load loaded it."
+        },
+        {
+          "page": "abyss.leaderboards.leaderboarderror",
+          "title": "LeaderboardError",
+          "kind": "Enum",
+          "summary": "What kind of thing kept a leaderboard's scores from being loaded."
+        },
+        {
+          "page": "abyss.leaderboards.leaderboardfailure",
+          "title": "LeaderboardFailure",
+          "kind": "Record",
+          "summary": "Why a leaderboard's scores could not be loaded."
+        },
+        {
+          "page": "abyss.leaderboards.leaderboardformat",
+          "title": "LeaderboardFormat",
+          "kind": "Enum",
+          "summary": "What a leaderboard's scores count, so a service shows them as such: a number, or a time."
+        },
+        {
+          "page": "abyss.leaderboards.leaderboardkey",
+          "title": "LeaderboardKey",
+          "kind": "Record struct",
+          "summary": "A leaderboard of Project Settings > Leaderboards as code names it: Leaderboards.BestTime, one of the keys the game's build makes of the list, named by each leaderboard's LeaderboardDefinition.Name."
+        },
+        {
+          "page": "abyss.leaderboards.leaderboardorder",
+          "title": "LeaderboardOrder",
+          "kind": "Enum",
+          "summary": "Which of two scores is the better: the one a leaderboard ranks first."
+        },
+        {
+          "page": "abyss.leaderboards.leaderboardresult",
+          "title": "LeaderboardResult",
+          "kind": "Record",
+          "summary": "What PlayerLeaderboards.Load loaded: the scores, or why there are none."
+        },
+        {
+          "page": "abyss.leaderboards.leaderboardscope",
+          "title": "LeaderboardScope",
+          "kind": "Enum",
+          "summary": "Whose scores PlayerLeaderboards.Load loads."
+        },
+        {
+          "page": "abyss.leaderboards.leaderboardsplugin",
+          "title": "LeaderboardsPlugin",
+          "kind": "Class",
+          "summary": "Leaderboards as a plugin: the PlayerLeaderboards service, made each time the game plays from Project Settings > Leaderboards, and its service picked as the game starts - Test Leaderboards in the editor, else the first a service's package added that runs where the game does."
+        },
+        {
+          "page": "abyss.leaderboards.leaderboardssettings",
+          "title": "LeaderboardsSettings",
+          "kind": "Class",
+          "summary": "The game's leaderboards, Project Settings > Leaderboards: each named for code, known to the services that keep it by its ID unless a service gives it another, with which score is the best and what its scores count."
+        },
+        {
+          "page": "abyss.leaderboards.playerleaderboards",
+          "title": "PlayerLeaderboards",
+          "kind": "Class",
+          "summary": "The game's leaderboards, Project Settings > Leaderboards by their keys, kept by the service that runs where the game does: Test Leaderboards in the editor, and in a build the first a package added that runs there, such as Steam."
+        },
+        {
+          "page": "abyss.leaderboards.testleaderboardsplugin",
+          "title": "TestLeaderboardsPlugin",
+          "kind": "Class",
+          "summary": "The editor's Test Leaderboards, which keep the game's leaderboards as it plays there, and its window, Window > Leaderboards > Test Leaderboards: the player's best on each leaderboard, reset to try it once more."
+        }
+      ]
+    },
+    {
       "name": "Abyss.Navigation",
       "types": [
         {
