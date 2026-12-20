@@ -1,5 +1,6 @@
 using Abyss.Achievements;
 using Abyss.Core;
+using Abyss.Leaderboards;
 
 namespace Abyss.GameCenter;
 
@@ -17,6 +18,20 @@ internal interface IGameCenter
 
     /// <summary>Reports how far the player is in each of <paramref name="reports"/>, which Game Center keeps where it is further than its own.</summary>
     Task Report(List<GameCenterProgress> reports);
+
+    /// <summary>Submits a score to the leaderboard of an ID for the player signed in, which Game Center keeps where it beats their best.</summary>
+    Task SubmitScore(string id, long score);
+
+    /// <summary>
+    /// Loads <paramref name="count"/> scores, at most 100, of the leaderboard of an ID from the rank <paramref name="from"/>:
+    /// those of a time span (<see cref="GameCenter.Today"/>, <see cref="GameCenter.Week"/> or
+    /// <see cref="GameCenter.AllTime"/>), the friends' or everyone's; GameKit asks the player to share their friends
+    /// list first where they haven't said whether they do.
+    /// </summary>
+    Task<GameCenterScores> Scores(string id, int span, bool friends, int from, int count);
+
+    /// <summary>Opens Game Center's own screen of the leaderboard of an ID, its time span's scores first; of every leaderboard where the ID is empty.</summary>
+    Task Show(string id, int span);
 }
 
 /// <summary>How far the player is in an achievement, as Game Center keeps it and the package's Swift answers.</summary>
@@ -24,10 +39,29 @@ internal interface IGameCenter
 /// <param name="Percent">How far, a whole percent: 100 completes it.</param>
 internal sealed record GameCenterProgress(string Id, int Percent);
 
+/// <summary>A leaderboard's scores as GameKit loaded them, as the package's Swift answers.</summary>
+/// <param name="Entries">The scores, as Game Center ranks them.</param>
+/// <param name="Player">The player's own score, ranked on the leaderboard; null where they have none.</param>
+/// <param name="Total">How many scores the leaderboard has of the span and the players asked for.</param>
+/// <param name="Problem">
+/// Why none were loaded, where GameKit said one the package knows: <c>unknown</c>, no leaderboard of the ID;
+/// <c>recurring</c>, a time span asked of a recurring leaderboard; <c>friends</c>, the friends list not shared;
+/// <c>network</c>, Game Center not reached; <c>signin</c>, the player not signed in. Empty where they were.
+/// </param>
+/// <param name="Message">What GameKit said of the problem.</param>
+internal sealed record GameCenterScores(List<GameCenterScore> Entries, GameCenterScore? Player, long Total, string Problem, string Message);
+
+/// <summary>A player's score on a leaderboard, as GameKit loaded it.</summary>
+/// <param name="Rank">Its rank on the leaderboard, from 1 for the best.</param>
+/// <param name="Name">The name the player shows others on Game Center.</param>
+/// <param name="Score">The score.</param>
+/// <param name="IsPlayer">Whether it is the score of the player signed in.</param>
+internal sealed record GameCenterScore(long Rank, string Name, long Score, bool IsPlayer);
+
 /// <summary>
-/// Game Center as it keeps the game's achievements: each by its achievement ID in App Store Connect, its ID
-/// unless Project Settings > Game Center gives it another, on an iPhone or an iPad, once GameKit has signed
-/// the player in and loaded theirs.
+/// Game Center as it keeps the game's achievements and leaderboards: each by its ID in App Store Connect, its
+/// ID unless Project Settings > Game Center gives it another, on an iPhone or an iPad, once GameKit has signed
+/// the player in, and for achievements loaded theirs.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -41,9 +75,28 @@ internal sealed record GameCenterProgress(string Id, int Percent);
 /// What Game Center didn't keep, as the device was offline, is sent again as GameKit signs the player in
 /// again. An ID App Store Connect doesn't have is said once in the log.
 /// </para>
+/// <para>
+/// A score submitted before the player is signed in waits, only the best of each leaderboard, and is sent then;
+/// one Game Center didn't keep waits for the next sign-in in the same way. GameKit loads at most 100 scores at
+/// a time, from a rank: around the player, it is asked for the top first, which says the player's rank, then
+/// for the scores around it. Friends' scores are ranked among the friends as the package reads them, as Apple
+/// doesn't say how it ranks them. A load made as GameKit signs the player in waits for its answer.
+/// </para>
 /// </remarks>
 internal sealed class GameCenter
 {
+    /// <summary>The past 24 hours' scores (<c>GKLeaderboard.TimeScope.today</c>).</summary>
+    internal const int Today = 0;
+
+    /// <summary>The past week's scores (<c>GKLeaderboard.TimeScope.week</c>).</summary>
+    internal const int Week = 1;
+
+    /// <summary>Every score (<c>GKLeaderboard.TimeScope.allTime</c>).</summary>
+    internal const int AllTime = 2;
+
+    /// <summary>The most scores GameKit loads at a time (<c>GKLeaderboard.loadEntries(for:timeScope:range:)</c>).</summary>
+    internal const int Page = 100;
+
     private const string Source = "game center";
 
     private readonly IGameCenter _center;
@@ -56,6 +109,13 @@ internal sealed class GameCenter
     // What the game reported that Game Center doesn't keep yet: before the load, in flight, or not kept.
     private readonly Dictionary<string, int> _waiting = new(StringComparer.Ordinal);
     private readonly HashSet<string> _said = new(StringComparer.Ordinal);
+
+    // The best score waiting of each leaderboard, by its ID in App Store Connect: before the player is signed
+    // in, or not kept by Game Center.
+    private readonly Dictionary<string, (LeaderboardDefinition Board, long Score)> _scores = new(StringComparer.Ordinal);
+
+    // Settled once GameKit's sign-in handler has first said whether the player is signed in, which a load waits for.
+    private readonly TaskCompletionSource _answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     // The player signed in, by GameKit's ID for them in this game, and the one whose achievements are loaded.
     private string? _player;
@@ -91,19 +151,27 @@ internal sealed class GameCenter
 
     /// <summary>
     /// What GameKit's sign-in handler said, as the game starts and each time it comes back to the front: a player
-    /// signed in, whose achievements are loaded where they aren't, and what Game Center doesn't keep yet sent;
-    /// or none, and why where GameKit says.
+    /// signed in, whose achievements are loaded where they aren't, and what Game Center doesn't keep yet sent,
+    /// scores among it; or none, and why where GameKit says.
     /// </summary>
     /// <param name="player">GameKit's ID for the player signed in, in this game; null where none is.</param>
     /// <param name="failure">GameKit's words for why none is; null where it gave none.</param>
     internal Task Authenticated(string? player, string? failure)
     {
         _player = player;
+        _answered.TrySetResult();
         if (player is null)
         {
-            const string Waits = "the player isn't signed in to Game Center, so the game's achievements wait until they are";
+            const string Waits = "the player isn't signed in to Game Center, so the game's achievements and scores wait until they are";
             Say(LogSeverity.Info, failure is null ? Waits : $"{Waits}: {failure}");
             return Task.CompletedTask;
+        }
+
+        List<(string Id, LeaderboardDefinition Board, long Score)> waiting = [.. _scores.Select(pair => (pair.Key, pair.Value.Board, pair.Value.Score))];
+        _scores.Clear();
+        foreach ((string id, LeaderboardDefinition board, long score) in waiting)
+        {
+            _ = Send(id, board, score);
         }
 
         if (Loaded && _loadedFor != player)
@@ -157,6 +225,191 @@ internal sealed class GameCenter
         if (Loaded && _player is not null)
         {
             _ = Report([new GameCenterProgress(id, percent)]);
+        }
+    }
+
+    /// <summary>
+    /// Submits <paramref name="score"/> to <paramref name="board"/> by its leaderboard ID in App Store Connect; before
+    /// the player is signed in, it waits, where it beats the score waiting there.
+    /// </summary>
+    internal void Submit(LeaderboardDefinition board, long score)
+    {
+        string id = _settings.IdOf(board);
+        if (!RunsHere || id.Length == 0)
+        {
+            return;
+        }
+
+        if (_player is null)
+        {
+            Wait(id, board, score);
+        }
+        else
+        {
+            _ = Send(id, board, score);
+        }
+    }
+
+    /// <summary>
+    /// Loads at most <paramref name="count"/> scores of <paramref name="board"/> by its leaderboard ID in App Store
+    /// Connect, once GameKit has said whether the player is signed in; what fails is answered as the result's failure.
+    /// </summary>
+    internal async Task<LeaderboardResult> Load(LeaderboardDefinition board, LeaderboardScope scope, int count, LeaderboardSpan span, CancellationToken stopping)
+    {
+        string id = _settings.IdOf(board);
+        if (!RunsHere)
+        {
+            return LeaderboardResult.Failed(new(LeaderboardError.NoService, "Game Center keeps the game's leaderboards on iOS alone."));
+        }
+
+        await _answered.Task.WaitAsync(stopping);
+        if (_player is null)
+        {
+            return LeaderboardResult.Failed(new(LeaderboardError.NotSignedIn, "The player isn't signed in to Game Center, which signs them in as the game starts and again as it comes back to the front: load again once they are."));
+        }
+
+        GameCenterScores scores;
+        try
+        {
+            // Friends ranked among themselves, so all of them that a load holds, the player among them.
+            bool friends = scope == LeaderboardScope.Friends;
+            scores = await _center.Scores(id, SpanOf(span), friends, 1, friends ? Page : count).WaitAsync(stopping);
+            if (scope == LeaderboardScope.AroundPlayer && scores.Problem.Length == 0 && scores.Player is { } own
+                && First(own.Rank, count, scores.Total) is var first and > 1)
+            {
+                // The top said the player's rank: the scores around it, which start below the first.
+                scores = await _center.Scores(id, SpanOf(span), false, first, count).WaitAsync(stopping);
+            }
+        }
+        catch (SwiftException failed)
+        {
+            return LeaderboardResult.Failed(new(LeaderboardError.Other, $"Game Center could not load leaderboard {id}: {failed.Message}"));
+        }
+
+        switch (scores.Problem)
+        {
+            case "unknown":
+                return LeaderboardResult.Failed(new(LeaderboardError.UnknownLeaderboard, $"Leaderboards.{board.Name} is {id} on Game Center, which App Store Connect has no leaderboard of for the game."));
+            case "recurring":
+                return LeaderboardResult.Failed(new(LeaderboardError.Unsupported, $"Leaderboard {id} is recurring in App Store Connect, so its scores are those of its current occurrence, not of {span}: load LeaderboardSpan.AllTime."));
+            case "friends":
+                return LeaderboardResult.Failed(new(LeaderboardError.FriendsNotShared, "The player didn't let the game see their friends on Game Center."));
+            case "network":
+                return LeaderboardResult.Failed(new(LeaderboardError.NotConnected, $"Game Center could not be reached to load leaderboard {id}: {scores.Message}"));
+            case "signin":
+                return LeaderboardResult.Failed(new(LeaderboardError.NotSignedIn, $"Game Center says the player isn't signed in: {scores.Message}"));
+        }
+
+        List<GameCenterScore> rows = [.. scores.Entries.OrderBy(row => row.Rank)];
+        CheckOrder(board, id, rows);
+        if (scope == LeaderboardScope.Friends)
+        {
+            return Friends(board, rows, scores.Player, count, scores.Total);
+        }
+
+        GameCenterScore? player = rows.Find(row => row.IsPlayer) ?? scores.Player;
+        return new LeaderboardResult(
+            [.. rows.Take(count).Select(row => Entry(row, Ranked(row.Rank)))],
+            player is null ? null : Entry(player, Ranked(player.Rank)),
+            Ranked(scores.Total));
+    }
+
+    /// <summary>Opens Game Center's own screen of <paramref name="board"/>, or of every leaderboard where it is null; the log says why where it can't.</summary>
+    internal async Task Show(LeaderboardDefinition? board, LeaderboardSpan span)
+    {
+        string id = board is null ? string.Empty : _settings.IdOf(board);
+        if (_player is null)
+        {
+            Say(LogSeverity.Warning, "the player isn't signed in to Game Center, so its leaderboards can't be shown");
+            return;
+        }
+
+        try
+        {
+            await _center.Show(id, SpanOf(span));
+        }
+        catch (SwiftException failed)
+        {
+            Say(LogSeverity.Warning, $"Game Center could not show {(board is null ? "the game's leaderboards" : $"leaderboard {id}")}: {failed.Message}");
+        }
+    }
+
+    private static int SpanOf(LeaderboardSpan span) => span switch
+    {
+        LeaderboardSpan.Today => Today,
+        LeaderboardSpan.ThisWeek => Week,
+        _ => AllTime,
+    };
+
+    /// <summary>The first rank of <paramref name="count"/> around <paramref name="rank"/>, in the middle but where that runs past either end of <paramref name="total"/>.</summary>
+    private static int First(long rank, int count, long total) =>
+        (int)Math.Clamp(rank - ((count - 1) / 2), 1, Math.Max(1, Math.Min(total, int.MaxValue) - count + 1));
+
+    private static int Ranked(long rank) => (int)Math.Clamp(rank, 0, int.MaxValue);
+
+    private static LeaderboardEntry Entry(GameCenterScore row, int rank) => new(rank, row.Name, row.Score, row.IsPlayer);
+
+    /// <summary>
+    /// The friends' scores ranked among them from 1, the player among them: where GameKit's friends leave the
+    /// player out, their own score goes after every friend's as good or better.
+    /// </summary>
+    private static LeaderboardResult Friends(LeaderboardDefinition board, List<GameCenterScore> rows, GameCenterScore? own, int count, long total)
+    {
+        if (own is not null && !rows.Exists(row => row.IsPlayer))
+        {
+            int after = rows.FindLastIndex(row => !board.IsBetter(own.Score, row.Score));
+            rows.Insert(after + 1, own);
+        }
+
+        int place = rows.FindIndex(row => row.IsPlayer);
+        return new LeaderboardResult(
+            [.. rows.Take(count).Select((row, index) => Entry(row, index + 1))],
+            place < 0 ? null : Entry(rows[place], place + 1),
+            Math.Max(Ranked(total), rows.Count));
+    }
+
+    /// <summary>
+    /// Says once where Game Center ranks <paramref name="board"/>'s scores the other way round from Project Settings
+    /// > Leaderboards, as GameKit doesn't say a leaderboard's order: a better score ranked after a worse one.
+    /// </summary>
+    private void CheckOrder(LeaderboardDefinition board, string id, List<GameCenterScore> rows)
+    {
+        for (int at = 1; at < rows.Count; at++)
+        {
+            if (rows[at].Score == rows[at - 1].Score)
+            {
+                continue;
+            }
+
+            if (board.IsBetter(rows[at].Score, rows[at - 1].Score))
+            {
+                Say(LogSeverity.Warning, $"Leaderboards.{board.Name} is {(board.Order == LeaderboardOrder.LowerIsBetter ? "Lower Is Better" : "Higher Is Better")} in Project Settings > Leaderboards, but App Store Connect ranks the {(board.Order == LeaderboardOrder.LowerIsBetter ? "largest" : "smallest")} score first on leaderboard {id}: make the two the same");
+            }
+
+            return;
+        }
+    }
+
+    /// <summary>Submits a score, which waits for the next sign-in where Game Center didn't keep it.</summary>
+    private async Task Send(string id, LeaderboardDefinition board, long score)
+    {
+        try
+        {
+            await _center.SubmitScore(id, score);
+        }
+        catch (SwiftException failed)
+        {
+            Say(LogSeverity.Warning, $"Game Center could not keep a score of leaderboard {id}, so it is sent again as the game comes back to the front: {failed.Message}");
+            Wait(id, board, score);
+        }
+    }
+
+    /// <summary>Has <paramref name="score"/> wait to be sent, where it beats the score of <paramref name="board"/> waiting already.</summary>
+    private void Wait(string id, LeaderboardDefinition board, long score)
+    {
+        if (!_scores.TryGetValue(id, out (LeaderboardDefinition Board, long Score) waiting) || board.IsBetter(score, waiting.Score))
+        {
+            _scores[id] = (board, score);
         }
     }
 
@@ -302,4 +555,27 @@ internal sealed class GameCenterAchievementService(GameCenter center) : IAchieve
 
     /// <inheritdoc/>
     public void SetProgress(AchievementDefinition achievement, int steps) => center.SetProgress(achievement, steps);
+}
+
+/// <summary>Game Center as the service that keeps the game's leaderboards, on iOS, with a leaderboard screen of its own.</summary>
+internal sealed class GameCenterLeaderboardService(GameCenter center) : ILeaderboardService
+{
+    /// <inheritdoc/>
+    public string Name => "Game Center";
+
+    /// <inheritdoc/>
+    public bool RunsHere => center.RunsHere;
+
+    /// <inheritdoc/>
+    public bool CanShow => center.RunsHere;
+
+    /// <inheritdoc/>
+    public void Submit(LeaderboardDefinition board, long score) => center.Submit(board, score);
+
+    /// <inheritdoc/>
+    public Task<LeaderboardResult> Load(LeaderboardDefinition board, LeaderboardScope scope, int count, LeaderboardSpan span, CancellationToken stopping) =>
+        center.Load(board, scope, count, span, stopping);
+
+    /// <inheritdoc/>
+    public void Show(LeaderboardDefinition? board, LeaderboardSpan span) => _ = center.Show(board, span);
 }

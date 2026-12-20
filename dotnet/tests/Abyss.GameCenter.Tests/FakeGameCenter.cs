@@ -4,7 +4,8 @@ namespace Abyss.GameCenter.Tests;
 
 /// <summary>
 /// GameKit as a test stands in for it: the game's achievements as App Store Connect has them, with how far
-/// the player is in each, and each call written down, as <c>authenticate</c> or <c>report first_win 100</c>.
+/// the player is in each, and each call written down, as <c>authenticate</c>, <c>report first_win 100</c>,
+/// <c>score high_score 500</c>, <c>scores high_score 2 public 1 10</c> or <c>show high_score 2</c>.
 /// </summary>
 internal sealed class FakeGameCenter : IGameCenter
 {
@@ -23,6 +24,15 @@ internal sealed class FakeGameCenter : IGameCenter
     /// <summary>What a report answers: kept, at once, unless a test fails it.</summary>
     public Func<Task>? ReportAnswer { get; set; }
 
+    /// <summary>What submitting a score answers: kept, at once, unless a test fails it.</summary>
+    public Func<Task>? SubmitAnswer { get; set; }
+
+    /// <summary>What loading scores answers, given the rank they start from: none, unless a test gives some.</summary>
+    public Func<int, Task<GameCenterScores>>? ScoresAnswer { get; set; }
+
+    /// <summary>What opening Game Center's screen answers: opened, at once, unless a test fails it.</summary>
+    public Func<Task>? ShowAnswer { get; set; }
+
     public void Authenticate(GameCenter center)
     {
         Calls.Add("authenticate");
@@ -39,6 +49,24 @@ internal sealed class FakeGameCenter : IGameCenter
     {
         Calls.Add("report " + string.Join(", ", reports.Select(report => $"{report.Id} {report.Percent}")));
         return ReportAnswer?.Invoke() ?? Task.CompletedTask;
+    }
+
+    public Task SubmitScore(string id, long score)
+    {
+        Calls.Add($"score {id} {score}");
+        return SubmitAnswer?.Invoke() ?? Task.CompletedTask;
+    }
+
+    public Task<GameCenterScores> Scores(string id, int span, bool friends, int from, int count)
+    {
+        Calls.Add($"scores {id} {span} {(friends ? "friends" : "public")} {from} {count}");
+        return ScoresAnswer?.Invoke(from) ?? Task.FromResult(new GameCenterScores([], null, 0, string.Empty, string.Empty));
+    }
+
+    public Task Show(string id, int span)
+    {
+        Calls.Add($"show {id} {span}");
+        return ShowAnswer?.Invoke() ?? Task.CompletedTask;
     }
 }
 

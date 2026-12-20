@@ -234,7 +234,7 @@ public sealed class GameCenterTests
 
         Assert.Equal(["authenticate"], _fake.Calls);
         Assert.Equal(
-            [$"the player isn't signed in to Game Center, so the game's achievements wait until they are: {Cancelled}"],
+            [$"the player isn't signed in to Game Center, so the game's achievements and scores wait until they are: {Cancelled}"],
             GameCenterLog.Said(log, LogSeverity.Info));
 
         await center.Authenticated("G:1", null);

@@ -32,6 +32,14 @@ bool RunsHere { get; }
 
 Whether it keeps leaderboards where the game runs, as the game starts: false where it has no way to, such as Steam not running.
 
+### CanShow
+
+```csharp
+bool CanShow { get; }
+```
+
+Whether it has a leaderboard screen of its own, which [`ILeaderboardService.Show`](abyss.leaderboards.ileaderboardservice.md#show) opens: Google Play Games and Game Center do, Steam doesn't.
+
 ## Methods
 
 ### Submit
@@ -50,7 +58,7 @@ Submits `score` as the player's on `board`, kept where it beats the player's bes
 ### Load
 
 ```csharp
-Task<LeaderboardResult> Load(LeaderboardDefinition board, LeaderboardScope scope, int count, CancellationToken stopping)
+Task<LeaderboardResult> Load(LeaderboardDefinition board, LeaderboardScope scope, int count, LeaderboardSpan span, CancellationToken stopping)
 ```
 
 Loads at most `count` scores of `board`, best first, ranked as `scope` says, with the player's own; a failure is answered as the result's [`LeaderboardResult.Failure`](abyss.leaderboards.leaderboardresult.md#failure), not thrown.
@@ -60,4 +68,18 @@ Loads at most `count` scores of `board`, best first, ranked as `scope` says, wit
 - `board`: The leaderboard, as Project Settings \> Leaderboards lists it.
 - `scope`: Whose scores: the top ones, the ones around the player's, or the friends'.
 - `count`: The most scores to load, from 1 to [`PlayerLeaderboards.MostEntries`](abyss.leaderboards.playerleaderboards.md#mostentries).
+- `span`: Which scores, by when they were made: [`LeaderboardError.Unsupported`](abyss.leaderboards.leaderboarderror.md) where the service keeps no such ones.
 - `stopping`: Cancelled as the game stops, when what is being loaded is let go of.
+
+### Show
+
+```csharp
+void Show(LeaderboardDefinition? board, LeaderboardSpan span)
+```
+
+Opens its own leaderboard screen over the game, where it [`ILeaderboardService.CanShow`](abyss.leaderboards.ileaderboardservice.md#canshow): of `board`, or of every leaderboard where it is null.
+
+**Parameters**
+
+- `board`: The leaderboard, as Project Settings \> Leaderboards lists it; null for all of them.
+- `span`: Which of `board`'s scores it shows first, by when they were made.

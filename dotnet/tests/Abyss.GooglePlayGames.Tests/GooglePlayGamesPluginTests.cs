@@ -1,18 +1,22 @@
 using Abyss.Achievements;
 using Abyss.Core;
+using Abyss.Leaderboards;
 
 namespace Abyss.GooglePlayGames.Tests;
 
 /// <summary>
 /// The package in a world, as a built game and the editor run it: a build on Android keeps its achievements
-/// on Play Games once the player's are loaded; Play in the editor keeps them in Test Achievements and asks
-/// nothing of Play Games; and Project Settings > Google Play Games is checked.
+/// and leaderboards on Play Games once the player is signed in; Play in the editor keeps them in Test
+/// Achievements and Test Leaderboards and asks nothing of Play Games; and Project Settings > Google Play
+/// Games is checked.
 /// </summary>
 [Collection(PlayGamesLog.Name)]
 public sealed class GooglePlayGamesPluginTests : IDisposable
 {
     private const string FirstWinId = "CgkI0vPx1tUWEAIQAQ";
+    private const string HighScoreId = "CgkI0vPx1tUWEAIQBA";
     private static readonly AchievementKey FirstWin = new("FirstWin");
+    private static readonly LeaderboardKey HighScore = new("HighScore");
 
     private readonly string _player = Path.Combine(Path.GetTempPath(), $"abyss-play-games-{Guid.NewGuid():N}");
     private readonly FakePlayGames _fake = new();
@@ -23,12 +27,17 @@ public sealed class GooglePlayGamesPluginTests : IDisposable
         _world = World.Create();
         _world.Preferences.UseFolder(_player);
         AchievementsSettings.Register(_world);
+        LeaderboardsSettings.Register(_world);
         GooglePlayGamesSettings.Register(_world);
         Assert.Empty(_world.UseSettings("achievements", """
             {"abyssSettings": 1, "fields": {"Achievements": [{"Name": "FirstWin", "Id": "first_win"}]}}
             """));
+        Assert.Empty(_world.UseSettings("leaderboards", """
+            {"abyssSettings": 1, "fields": {"Leaderboards": [{"Name": "HighScore", "Id": "high_score"}]}}
+            """));
         Assert.Empty(_world.UseSettings("google-play-games", $$$"""
-            {"abyssSettings": 1, "fields": {"ProjectId": "1234567890", "Achievements": [{"Achievement": "FirstWin", "Id": "{{{FirstWinId}}}"}]}}
+            {"abyssSettings": 1, "fields": {"ProjectId": "1234567890", "Achievements": [{"Achievement": "FirstWin", "Id": "{{{FirstWinId}}}"}],
+             "Leaderboards": [{"Leaderboard": "HighScore", "Id": "{{{HighScoreId}}}"}]}}
             """));
         _fake.Known.Add(new PlayAchievement(FirstWinId, Unlocked: false, Incremental: false, TotalSteps: 0, CurrentSteps: 0));
     }
@@ -43,8 +52,9 @@ public sealed class GooglePlayGamesPluginTests : IDisposable
     }
 
     /// <summary>
-    /// A build on Android keeps its achievements on Play Games: the player's are loaded as the game starts, and
-    /// an unlock goes by the ID Play Console made. Off Android, none keeps them, and nothing is asked.
+    /// A build on Android keeps its achievements and leaderboards on Play Games: the player's achievements are
+    /// loaded as the game starts, and an unlock and a score go by the IDs Play Console made. Off Android, none
+    /// keeps them, and nothing is asked.
     /// </summary>
     [Fact]
     public void ABuildOnAndroidKeepsItsAchievementsOnPlayGames()
@@ -53,25 +63,34 @@ public sealed class GooglePlayGamesPluginTests : IDisposable
         using (var playing = new Schedule(_world))
         {
             playing.AddPlugin(new AchievementsPlugin());
+            playing.AddPlugin(new LeaderboardsPlugin());
             playing.AddPlugin(new GooglePlayGamesPlugin(_fake, runsHere: true));
             Play(playing);
 
             PlayerAchievements achievements = _world.Services.Get<PlayerAchievements>();
+            PlayerLeaderboards leaderboards = _world.Services.Get<PlayerLeaderboards>();
             Assert.Equal("Google Play Games", achievements.Service);
+            Assert.Equal("Google Play Games", leaderboards.Service);
+            Assert.True(leaderboards.CanShow);
+            Assert.True(_world.Services.Get<GooglePlayGames>().RunsHere);
             Step(() => _fake.Calls.Contains("achievements"));
             achievements.Unlock(FirstWin);
-            Assert.Equal(["signed in?", "achievements", $"unlock {FirstWinId}"], _fake.Calls);
+            leaderboards.Submit(HighScore, 500);
+            Assert.Equal(["signed in?", "achievements", $"unlock {FirstWinId}", $"score {HighScoreId} 500"], _fake.Calls);
         }
 
         var elsewhere = new FakePlayGames();
         using (var playing = new Schedule(_world))
         {
             playing.AddPlugin(new AchievementsPlugin());
+            playing.AddPlugin(new LeaderboardsPlugin());
             playing.AddPlugin(new GooglePlayGamesPlugin(elsewhere, runsHere: false));
             Play(playing);
 
             PlayerAchievements achievements = _world.Services.Get<PlayerAchievements>();
             Assert.Null(achievements.Service);
+            Assert.Null(_world.Services.Get<PlayerLeaderboards>().Service);
+            Assert.False(_world.Services.Get<GooglePlayGames>().RunsHere);
             achievements.Unlock(FirstWin);
             Assert.Empty(elsewhere.Calls);
         }
@@ -84,14 +103,19 @@ public sealed class GooglePlayGamesPluginTests : IDisposable
         _world.Application.Start(new PlayerSettings(), "Game", inEditor: true);
         using var editor = new Schedule(_world);
         editor.AddPlugin(new TestAchievementsPlugin());
+        editor.AddPlugin(new TestLeaderboardsPlugin());
         using var playing = new Schedule(_world);
         playing.AddPlugin(new AchievementsPlugin());
+        playing.AddPlugin(new LeaderboardsPlugin());
         playing.AddPlugin(new GooglePlayGamesPlugin(_fake, runsHere: true));
         Play(playing);
 
         PlayerAchievements achievements = _world.Services.Get<PlayerAchievements>();
         Assert.Equal("Test Achievements", achievements.Service);
+        Assert.Equal("Test Leaderboards", _world.Services.Get<PlayerLeaderboards>().Service);
+        Assert.False(_world.Services.Get<GooglePlayGames>().RunsHere);
         achievements.Unlock(FirstWin);
+        _world.Services.Get<PlayerLeaderboards>().Submit(HighScore, 500);
         for (int frame = 0; frame < 3; frame++)
         {
             _world.StepAsync(1f / 60f);

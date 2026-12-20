@@ -10,6 +10,7 @@ namespace Abyss.Steam;
 /// Steam as the service that keeps the game's leaderboards: each the leaderboard of its ID in Steamworks, made with its
 /// Order and Format where the app has none. It runs where the game connected to Steam.
 /// </summary>
+/// <remarks>Steam keeps each player's best of every score, with no daily or weekly ones, and has no leaderboard screen of its own.</remarks>
 internal sealed class SteamLeaderboardService(Steam steam) : ILeaderboardService
 {
     /// <inheritdoc/>
@@ -19,11 +20,21 @@ internal sealed class SteamLeaderboardService(Steam steam) : ILeaderboardService
     public bool RunsHere => steam.Connected;
 
     /// <inheritdoc/>
+    public bool CanShow => false;
+
+    /// <inheritdoc/>
     public void Submit(LeaderboardDefinition board, long score) => steam.Leaderboards.Submit(board, score);
 
     /// <inheritdoc/>
-    public Task<LeaderboardResult> Load(LeaderboardDefinition board, LeaderboardScope scope, int count, CancellationToken stopping) =>
-        steam.Leaderboards.Load(board, scope, count, stopping);
+    public Task<LeaderboardResult> Load(LeaderboardDefinition board, LeaderboardScope scope, int count, LeaderboardSpan span, CancellationToken stopping) =>
+        span == LeaderboardSpan.AllTime
+            ? steam.Leaderboards.Load(board, scope, count, stopping)
+            : Task.FromResult(LeaderboardResult.Failed(new(LeaderboardError.Unsupported, $"Steam keeps no daily or weekly scores, so there are none of {span} on leaderboard {board.Id}: load LeaderboardSpan.AllTime.")));
+
+    /// <summary>Nothing: Steam has no leaderboard screen, which PlayerLeaderboards says where the game asks for one.</summary>
+    public void Show(LeaderboardDefinition? board, LeaderboardSpan span)
+    {
+    }
 }
 
 /// <summary>

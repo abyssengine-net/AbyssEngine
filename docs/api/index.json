@@ -4558,16 +4558,22 @@
           "summary": "An achievement of Project Settings > Achievements by its achievement ID in App Store Connect."
         },
         {
+          "page": "abyss.gamecenter.gamecenterleaderboard",
+          "title": "GameCenterLeaderboard",
+          "kind": "Class",
+          "summary": "A leaderboard of Project Settings > Leaderboards by its leaderboard ID in App Store Connect."
+        },
+        {
           "page": "abyss.gamecenter.gamecenterplugin",
           "title": "GameCenterPlugin",
           "kind": "Class",
-          "summary": "Game Center as a plugin: added to Achievements as a service of a game built for iOS, which has GameKit sign the player in as the game starts."
+          "summary": "Game Center as a plugin: added to Achievements and Leaderboards as a service of a game built for iOS, which has GameKit sign the player in as the game starts."
         },
         {
           "page": "abyss.gamecenter.gamecentersettings",
           "title": "GameCenterSettings",
           "kind": "Class",
-          "summary": "The game in Game Center, Project Settings > Game Center: the achievement ID App Store Connect has for each achievement, where it isn't the achievement's own."
+          "summary": "The game in Game Center, Project Settings > Game Center: the ID App Store Connect has for each achievement and leaderboard, where it isn't its own, and why the game asks to see the player's friends."
         }
       ]
     },
@@ -4575,22 +4581,34 @@
       "name": "Abyss.GooglePlayGames",
       "types": [
         {
+          "page": "abyss.googleplaygames.googleplaygames",
+          "title": "GooglePlayGames",
+          "kind": "Class",
+          "summary": "Google Play Games as the game plays, on Android: whether the player is signed in, and a sign-in the game asks for."
+        },
+        {
           "page": "abyss.googleplaygames.googleplaygamesachievement",
           "title": "GooglePlayGamesAchievement",
           "kind": "Class",
           "summary": "An achievement of Project Settings > Achievements by the ID Play Console made for it."
         },
         {
+          "page": "abyss.googleplaygames.googleplaygamesleaderboard",
+          "title": "GooglePlayGamesLeaderboard",
+          "kind": "Class",
+          "summary": "A leaderboard of Project Settings > Leaderboards by the ID Play Console made for it."
+        },
+        {
           "page": "abyss.googleplaygames.googleplaygamesplugin",
           "title": "GooglePlayGamesPlugin",
           "kind": "Class",
-          "summary": "Google Play Games as a plugin: added to Achievements as a service of a game built for Android, which asks Play Games for the player's achievements as the game starts, and as it comes back to the front until it has them."
+          "summary": "Google Play Games as a plugin: the world's GooglePlayGames, added to Achievements and Leaderboards as a service of a game built for Android, which asks Play Games whether the player is signed in and for their achievements as the game starts, and as it comes back to the front until it has them."
         },
         {
           "page": "abyss.googleplaygames.googleplaygamessettings",
           "title": "GooglePlayGamesSettings",
           "kind": "Class",
-          "summary": "The game in Google Play Games Services, Project Settings > Google Play Games: its project ID, and the ID Play Console made for each achievement."
+          "summary": "The game in Google Play Games Services, Project Settings > Google Play Games: its project ID, and the ID Play Console made for each achievement and leaderboard."
         }
       ]
     },
@@ -4656,6 +4674,12 @@
           "title": "LeaderboardScope",
           "kind": "Enum",
           "summary": "Whose scores PlayerLeaderboards.Load loads."
+        },
+        {
+          "page": "abyss.leaderboards.leaderboardspan",
+          "title": "LeaderboardSpan",
+          "kind": "Enum",
+          "summary": "Which scores PlayerLeaderboards.Load loads, by when they were made: Google Play Games and Game Center keep today's and this week's apart from every score, each player's best of each."
         },
         {
           "page": "abyss.leaderboards.leaderboardsplugin",

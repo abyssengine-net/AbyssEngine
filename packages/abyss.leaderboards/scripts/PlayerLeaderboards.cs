@@ -16,7 +16,7 @@ namespace Abyss.Leaderboards;
 /// <para>
 /// A score no better than the best the game submitted to its leaderboard as it runs sends nothing, so a call made
 /// every frame costs nothing. Of what the game submits before the service is picked, as its plugins build, the
-/// best is sent as soon as it is. <see cref="Submit"/> is called on the engine thread; <see cref="Load"/> from any
+/// best is sent as soon as it is. <see cref="Submit"/> and <see cref="Show()"/> are called on the engine thread; <see cref="Load"/> from any
 /// code of the game's, the service asked on the engine thread.
 /// </para>
 /// </remarks>
@@ -44,6 +44,13 @@ public sealed class PlayerLeaderboards
 
     /// <summary>The name of the service that keeps the leaderboards, <c>Steam</c>; null before the game starts, or where none runs.</summary>
     public string? Service => _service?.Name;
+
+    /// <summary>
+    /// Whether the service has a leaderboard screen of its own, which <see cref="Show()"/> opens: Google Play Games
+    /// and Game Center do, and Test Leaderboards in the editor; Steam doesn't, so a game there draws the scores
+    /// <see cref="Load"/> answers.
+    /// </summary>
+    public bool CanShow => _service?.CanShow ?? false;
 
     /// <summary>
     /// Gives a service to keep leaderboards where it <see cref="ILeaderboardService.RunsHere"/>: what a service's
@@ -92,12 +99,30 @@ public sealed class PlayerLeaderboards
     /// <param name="board">The leaderboard: <c>Leaderboards.BestTime</c>.</param>
     /// <param name="scope">Whose scores: the top ones, the ones around the player's, or the friends'.</param>
     /// <param name="count">The most scores to load, from 1 to <see cref="MostEntries"/>.</param>
+    /// <param name="span">
+    /// Which scores, by when they were made: every one, this week's or today's. A service that keeps no daily or
+    /// weekly scores, Steam, answers <see cref="LeaderboardError.Unsupported"/> for those.
+    /// </param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="count"/> is not from 1 to <see cref="MostEntries"/>.</exception>
-    public Task<LeaderboardResult> Load(LeaderboardKey board, LeaderboardScope scope, int count)
+    public Task<LeaderboardResult> Load(LeaderboardKey board, LeaderboardScope scope, int count, LeaderboardSpan span = LeaderboardSpan.AllTime)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(count, MostEntries);
-        return OnEngine(() => Loading(board, scope, count));
+        return OnEngine(() => Loading(board, scope, count, span));
+    }
+
+    /// <summary>Opens the service's own screen of every leaderboard over the game, where it <see cref="CanShow"/>; the log says why where it doesn't.</summary>
+    public void Show() => Showing(null, LeaderboardSpan.AllTime);
+
+    /// <summary>Opens the service's own screen of <paramref name="board"/> over the game, where it <see cref="CanShow"/>; the log says why where it doesn't.</summary>
+    /// <param name="board">The leaderboard: <c>Leaderboards.BestTime</c>.</param>
+    /// <param name="span">Which of its scores the screen shows first, by when they were made.</param>
+    public void Show(LeaderboardKey board, LeaderboardSpan span = LeaderboardSpan.AllTime)
+    {
+        if (DefinitionOf(board) is { } defined)
+        {
+            Showing(defined, span);
+        }
     }
 
     /// <summary>
@@ -132,7 +157,23 @@ public sealed class PlayerLeaderboards
         }
     }
 
-    private async Task<LeaderboardResult> Loading(LeaderboardKey board, LeaderboardScope scope, int count)
+    private void Showing(LeaderboardDefinition? board, LeaderboardSpan span)
+    {
+        if (_service is not { } service)
+        {
+            Say(LogSeverity.Warning, "no leaderboard service runs where the game does, so there is no leaderboard screen to show");
+        }
+        else if (!service.CanShow)
+        {
+            Say(LogSeverity.Warning, $"{service.Name} has no leaderboard screen of its own, so Show opens none: draw the scores Load answers, where CanShow is false");
+        }
+        else
+        {
+            service.Show(board, span);
+        }
+    }
+
+    private async Task<LeaderboardResult> Loading(LeaderboardKey board, LeaderboardScope scope, int count, LeaderboardSpan span)
     {
         if (DefinitionOf(board) is not { } defined)
         {
@@ -146,7 +187,7 @@ public sealed class PlayerLeaderboards
 
         try
         {
-            return await service.Load(defined, scope, count, _stopping)
+            return await service.Load(defined, scope, count, span, _stopping)
                 ?? LeaderboardResult.Failed(new(LeaderboardError.Other, $"{service.Name} answered nothing."));
         }
         catch (Exception thrown) when (thrown is not OperationCanceledException)

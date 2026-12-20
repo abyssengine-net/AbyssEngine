@@ -19,6 +19,10 @@ namespace Abyss.Leaderboards;
 /// from <c>Rival 3</c>, is a friend. They are made the same each time from the leaderboard's ID, and made again
 /// once it is reset.
 /// </para>
+/// <para>
+/// It keeps no times, so it answers every <see cref="LeaderboardSpan"/> with the same scores, and <see cref="Show"/>
+/// opens its window, in place of a service's own leaderboard screen.
+/// </para>
 /// <para>Engine thread: its window draws there, and the game asks it there.</para>
 /// </remarks>
 internal sealed class TestLeaderboards : ILeaderboardService
@@ -39,16 +43,19 @@ internal sealed class TestLeaderboards : ILeaderboardService
 
     private readonly Func<string?> _file;
     private readonly Func<LeaderboardsSettings?> _settings;
+    private readonly Action? _show;
     private readonly Dictionary<string, long> _best = new(StringComparer.Ordinal);
     private readonly Dictionary<string, long> _rivalsAround = new(StringComparer.Ordinal);
     private string? _loaded;
 
     /// <param name="file">Where it keeps the leaderboards: in the project's cache; null for nowhere, as yet.</param>
     /// <param name="settings">Project Settings > Leaderboards as it is now; null where it can't be read.</param>
-    internal TestLeaderboards(Func<string?> file, Func<LeaderboardsSettings?> settings)
+    /// <param name="show">Opens its window, or brings it to the front.</param>
+    internal TestLeaderboards(Func<string?> file, Func<LeaderboardsSettings?> settings, Action? show = null)
     {
         _file = file;
         _settings = settings;
+        _show = show;
     }
 
     /// <inheritdoc/>
@@ -56,6 +63,9 @@ internal sealed class TestLeaderboards : ILeaderboardService
 
     /// <inheritdoc/>
     public bool RunsHere => true;
+
+    /// <inheritdoc/>
+    public bool CanShow => true;
 
     /// <summary>The leaderboards of Project Settings > Leaderboards, in its order; none where it can't be read.</summary>
     internal IReadOnlyList<LeaderboardDefinition> Listed => _settings()?.Leaderboards ?? [];
@@ -80,8 +90,11 @@ internal sealed class TestLeaderboards : ILeaderboardService
     }
 
     /// <inheritdoc/>
-    public Task<LeaderboardResult> Load(LeaderboardDefinition board, LeaderboardScope scope, int count, CancellationToken stopping) =>
+    public Task<LeaderboardResult> Load(LeaderboardDefinition board, LeaderboardScope scope, int count, LeaderboardSpan span, CancellationToken stopping) =>
         Task.FromResult(Loaded(board, scope, count));
+
+    /// <summary>Opens its window, which shows every leaderboard, whichever is asked for.</summary>
+    public void Show(LeaderboardDefinition? board, LeaderboardSpan span) => _show?.Invoke();
 
     /// <summary>The player's best on <paramref name="board"/>; null where it keeps none.</summary>
     internal long? BestOf(LeaderboardDefinition board) => Load()._best.TryGetValue(board.Id, out long best) ? best : null;

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Game Center package, tested: its scripts and those of Achievements, which it needs, compiled
+    The Game Center package, tested: its scripts and those of Achievements and Leaderboards, which it needs, compiled
     here with the engine's source generator, as a game's build compiles them, against a stand-in for
     GameKit: its Swift bridge, which only an iOS build compiles, left out.
   -->
@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\..\packages\abyss.achievements\scripts\**\*.cs" Link="Achievements\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\..\packages\abyss.leaderboards\scripts\**\*.cs" Link="Leaderboards\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\..\packages\abyss.gamecenter\scripts\**\*.cs" Exclude="..\..\..\packages\abyss.gamecenter\scripts\GameCenterKit.cs" Link="Package\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 

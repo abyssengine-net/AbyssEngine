@@ -181,7 +181,7 @@ public sealed class GooglePlayGamesTests
         await games.Follow(inBackground: false);
 
         Assert.Equal(["signed in?", "signed in?"], _fake.Calls);
-        Assert.Equal(["the player isn't signed in to Google Play Games, so the game's achievements wait until they are"], PlayGamesLog.Said(log, LogSeverity.Info));
+        Assert.Equal(["the player isn't signed in to Google Play Games, so the game's achievements and scores wait until they are"], PlayGamesLog.Said(log, LogSeverity.Info));
         Assert.False(games.Loaded);
 
         _fake.SignedInAnswer = () => Task.FromResult(true);

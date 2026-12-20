@@ -106,7 +106,7 @@ public sealed class PlayerLeaderboardsTests
 
     /// <summary>
     /// A load asks the service on the engine thread, though it is made on another, and answers what the service
-    /// answered; one made on the engine thread asks at once.
+    /// answered; one made on the engine thread asks at once. Every score is loaded unless a span is asked for.
     /// </summary>
     [Fact]
     public async Task ALoadAsksTheServiceOnTheEngineThread()
@@ -116,15 +116,47 @@ public sealed class PlayerLeaderboardsTests
 
         Task<LeaderboardResult> elsewhere = Task.Run(() => leaderboards.Load(BestTime, LeaderboardScope.AroundPlayer, 5));
         LeaderboardResult result = await _engine.Until(elsewhere);
-        Assert.Equal(["load Best Time AroundPlayer 5"], service.Calls);
+        Assert.Equal(["load Best Time AroundPlayer 5 AllTime"], service.Calls);
         Assert.Same(_engine, Assert.Single(service.LoadedOn));
         Assert.Equal(new LeaderboardEntry(1, "Player", 7, IsPlayer: true), Assert.Single(result.Entries));
         Assert.Equal(1, result.Total);
         Assert.Null(result.Failure);
 
-        Task<LeaderboardResult> here = _engine.Within(() => leaderboards.Load(HighScore, LeaderboardScope.Friends, 100));
+        Task<LeaderboardResult> here = _engine.Within(() => leaderboards.Load(HighScore, LeaderboardScope.Friends, 100, LeaderboardSpan.ThisWeek));
         Assert.True(here.IsCompleted);
-        Assert.Equal("load High Score Friends 100", service.Calls[^1]);
+        Assert.Equal("load High Score Friends 100 ThisWeek", service.Calls[^1]);
+    }
+
+    /// <summary>
+    /// Show opens the service's own screen, of one leaderboard or of all; where the service has none, or no service
+    /// runs, it opens nothing and the log says why, once.
+    /// </summary>
+    [Fact]
+    public void ShowOpensTheServicesScreenWhereItHasOne()
+    {
+        var service = new FakeService();
+        PlayerLeaderboards leaderboards = Started(service);
+        Assert.True(leaderboards.CanShow);
+        leaderboards.Show();
+        leaderboards.Show(BestTime, LeaderboardSpan.Today);
+        leaderboards.Show(HighScore);
+        Assert.Equal(["show all", "show Best Time Today", "show High Score AllTime"], service.Calls);
+
+        LogReader log = LogReader.FromNow();
+        leaderboards.Show(new LeaderboardKey("Nowhere"));
+        Assert.Equal(["Leaderboards.Nowhere is not in Project Settings > Leaderboards, or has no ID"], LeaderboardsLog.Said(log, LogSeverity.Error));
+
+        service.CanShow = false;
+        Assert.False(leaderboards.CanShow);
+        leaderboards.Show();
+        leaderboards.Show(BestTime);
+        Assert.Equal(3, service.Calls.Count);
+        Assert.Equal(["Fake has no leaderboard screen of its own, so Show opens none: draw the scores Load answers, where CanShow is false"], LeaderboardsLog.Said(log, LogSeverity.Warning));
+
+        PlayerLeaderboards nowhere = Started(new FakeService { RunsHere = false });
+        Assert.False(nowhere.CanShow);
+        nowhere.Show();
+        Assert.Equal(["no leaderboard service runs where the game does, so there is no leaderboard screen to show"], LeaderboardsLog.Said(log, LogSeverity.Warning));
     }
 
     /// <summary>A load made before the game starts, as its plugins build, waits for the service to be picked, then asks it.</summary>
@@ -141,7 +173,7 @@ public sealed class PlayerLeaderboardsTests
         Start(leaderboards, inEditor: false, editorService: null);
         LeaderboardResult result = await _engine.Until(loading);
         Assert.Null(result.Failure);
-        Assert.Equal(["load High Score Top 10"], service.Calls);
+        Assert.Equal(["load High Score Top 10 AllTime"], service.Calls);
     }
 
     /// <summary>

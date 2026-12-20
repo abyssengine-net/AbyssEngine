@@ -3,17 +3,17 @@
   "id": "abyss.googleplaygames",
   "displayName": "Google Play Games",
   "namespace": "Abyss.GooglePlayGames",
-  "version": "0.1.1",
-  "description": "Google Play Games Services for a game built for Android: the player signed in as the game starts, and its Achievements kept there, each by the ID Play Console made for it.",
+  "version": "0.2.0",
+  "description": "Google Play Games Services for a game built for Android: the player signed in as the game starts, and its Achievements and Leaderboards kept there, each by the ID Play Console made for it.",
   "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
   "copyright": "© Null Software LLC, 2026",
   "license": "MIT OR Apache-2.0",
   "engine": "^0.21.0",
   "category": "tools/utilities",
   "platforms": ["android"],
-  "keywords": ["google play games", "play games services", "achievements", "google play", "android"],
-  "dependencies": { "abyss.achievements": "^0.1.0" },
+  "keywords": ["google play games", "play games services", "achievements", "leaderboards", "google play", "android"],
+  "dependencies": { "abyss.achievements": "^0.1.0", "abyss.leaderboards": "^0.1.0" },
   "android": {
-    "dependencies": ["com.google.android.gms:play-services-games-v2:22.1.0"]
+    "dependencies": ["com.google.android.gms:play-services-games-v2:22.1.0", "androidx.activity:activity:1.8.0"]
   }
 }

@@ -25,6 +25,9 @@ public interface ILeaderboardService
     /// <summary>Whether it keeps leaderboards where the game runs, as the game starts: false where it has no way to, such as Steam not running.</summary>
     bool RunsHere { get; }
 
+    /// <summary>Whether it has a leaderboard screen of its own, which <see cref="Show"/> opens: Google Play Games and Game Center do, Steam doesn't.</summary>
+    bool CanShow { get; }
+
     /// <summary>Submits <paramref name="score"/> as the player's on <paramref name="board"/>, kept where it beats the player's best there.</summary>
     /// <param name="board">The leaderboard, as Project Settings > Leaderboards lists it.</param>
     /// <param name="score">The score.</param>
@@ -38,6 +41,12 @@ public interface ILeaderboardService
     /// <param name="board">The leaderboard, as Project Settings > Leaderboards lists it.</param>
     /// <param name="scope">Whose scores: the top ones, the ones around the player's, or the friends'.</param>
     /// <param name="count">The most scores to load, from 1 to <see cref="PlayerLeaderboards.MostEntries"/>.</param>
+    /// <param name="span">Which scores, by when they were made: <see cref="LeaderboardError.Unsupported"/> where the service keeps no such ones.</param>
     /// <param name="stopping">Cancelled as the game stops, when what is being loaded is let go of.</param>
-    Task<LeaderboardResult> Load(LeaderboardDefinition board, LeaderboardScope scope, int count, CancellationToken stopping);
+    Task<LeaderboardResult> Load(LeaderboardDefinition board, LeaderboardScope scope, int count, LeaderboardSpan span, CancellationToken stopping);
+
+    /// <summary>Opens its own leaderboard screen over the game, where it <see cref="CanShow"/>: of <paramref name="board"/>, or of every leaderboard where it is null.</summary>
+    /// <param name="board">The leaderboard, as Project Settings > Leaderboards lists it; null for all of them.</param>
+    /// <param name="span">Which of <paramref name="board"/>'s scores it shows first, by when they were made.</param>
+    void Show(LeaderboardDefinition? board, LeaderboardSpan span);
 }

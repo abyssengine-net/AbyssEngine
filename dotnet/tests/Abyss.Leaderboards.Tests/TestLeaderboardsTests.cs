@@ -104,7 +104,7 @@ public sealed class TestLeaderboardsTests : IDisposable
     public async Task TheTopIsRivalsAroundThePlayer()
     {
         TestLeaderboards test = Made();
-        LeaderboardResult before = await test.Load(_highScore, LeaderboardScope.Top, 10, CancellationToken.None);
+        LeaderboardResult before = await test.Load(_highScore, LeaderboardScope.Top, 10, LeaderboardSpan.AllTime, CancellationToken.None);
         Assert.Null(before.Failure);
         Assert.Null(before.Player);
         Assert.Equal(TestLeaderboards.Rivals, before.Total);
@@ -113,7 +113,7 @@ public sealed class TestLeaderboardsTests : IDisposable
         Assert.Equal(before.Entries.Select(entry => entry.Score).OrderDescending(), before.Entries.Select(entry => entry.Score));
 
         test.Submit(_highScore, 5000);
-        LeaderboardResult after = await test.Load(_highScore, LeaderboardScope.Top, PlayerLeaderboards.MostEntries, CancellationToken.None);
+        LeaderboardResult after = await test.Load(_highScore, LeaderboardScope.Top, PlayerLeaderboards.MostEntries, LeaderboardSpan.AllTime, CancellationToken.None);
         Assert.Equal(TestLeaderboards.Rivals + 1, after.Total);
         Assert.Equal(TestLeaderboards.Rivals + 1, after.Entries.Count);
         Assert.Equal(Enumerable.Range(1, TestLeaderboards.Rivals + 1), after.Entries.Select(entry => entry.Rank));
@@ -124,7 +124,7 @@ public sealed class TestLeaderboardsTests : IDisposable
         Assert.Equal(player, after.Player);
         Assert.InRange(player.Rank, 6, 16);
 
-        LeaderboardResult again = await test.Load(_highScore, LeaderboardScope.Top, PlayerLeaderboards.MostEntries, CancellationToken.None);
+        LeaderboardResult again = await test.Load(_highScore, LeaderboardScope.Top, PlayerLeaderboards.MostEntries, LeaderboardSpan.AllTime, CancellationToken.None);
         Assert.Equal(after.Entries, again.Entries);
     }
 
@@ -138,14 +138,14 @@ public sealed class TestLeaderboardsTests : IDisposable
         TestLeaderboards test = Made();
         test.Submit(_highScore, 5000);
         test.Submit(_highScore, 8000);
-        LeaderboardResult top = await test.Load(_highScore, LeaderboardScope.Top, 3, CancellationToken.None);
+        LeaderboardResult top = await test.Load(_highScore, LeaderboardScope.Top, 3, LeaderboardSpan.AllTime, CancellationToken.None);
         Assert.Equal([1, 2, 3], top.Entries.Select(entry => entry.Rank));
         Assert.True(top.Entries[0].IsPlayer);
         Assert.Equal(1, top.Player?.Rank);
 
         test.Reset(_highScore);
         test.Submit(_highScore, 100_000);
-        LeaderboardResult reset = await test.Load(_highScore, LeaderboardScope.Top, PlayerLeaderboards.MostEntries, CancellationToken.None);
+        LeaderboardResult reset = await test.Load(_highScore, LeaderboardScope.Top, PlayerLeaderboards.MostEntries, LeaderboardSpan.AllTime, CancellationToken.None);
         Assert.All(reset.Entries.Where(entry => !entry.IsPlayer), rival => Assert.InRange(rival.Score, 50_000, 150_000));
     }
 
@@ -157,19 +157,19 @@ public sealed class TestLeaderboardsTests : IDisposable
     public async Task AroundThePlayerHasThePlayerInTheMiddle()
     {
         TestLeaderboards test = Made();
-        LeaderboardResult none = await test.Load(_highScore, LeaderboardScope.AroundPlayer, 5, CancellationToken.None);
+        LeaderboardResult none = await test.Load(_highScore, LeaderboardScope.AroundPlayer, 5, LeaderboardSpan.AllTime, CancellationToken.None);
         Assert.Equal([1, 2, 3, 4, 5], none.Entries.Select(entry => entry.Rank));
         Assert.Null(none.Player);
 
         test.Submit(_highScore, 5000);
-        LeaderboardResult around = await test.Load(_highScore, LeaderboardScope.AroundPlayer, 5, CancellationToken.None);
+        LeaderboardResult around = await test.Load(_highScore, LeaderboardScope.AroundPlayer, 5, LeaderboardSpan.AllTime, CancellationToken.None);
         Assert.Equal(5, around.Entries.Count);
         Assert.True(around.Entries[2].IsPlayer);
         Assert.Equal(around.Player, around.Entries[2]);
         Assert.Equal(Enumerable.Range(around.Entries[0].Rank, 5), around.Entries.Select(entry => entry.Rank));
 
         test.Submit(_highScore, 1_000_000);
-        LeaderboardResult first = await test.Load(_highScore, LeaderboardScope.AroundPlayer, 5, CancellationToken.None);
+        LeaderboardResult first = await test.Load(_highScore, LeaderboardScope.AroundPlayer, 5, LeaderboardSpan.AllTime, CancellationToken.None);
         Assert.Equal([1, 2, 3, 4, 5], first.Entries.Select(entry => entry.Rank));
         Assert.True(first.Entries[0].IsPlayer);
     }
@@ -180,7 +180,7 @@ public sealed class TestLeaderboardsTests : IDisposable
     {
         TestLeaderboards test = Made();
         test.Submit(_highScore, 5000);
-        LeaderboardResult friends = await test.Load(_highScore, LeaderboardScope.Friends, PlayerLeaderboards.MostEntries, CancellationToken.None);
+        LeaderboardResult friends = await test.Load(_highScore, LeaderboardScope.Friends, PlayerLeaderboards.MostEntries, LeaderboardSpan.AllTime, CancellationToken.None);
         Assert.Equal(6, friends.Total);
         Assert.Equal([1, 2, 3, 4, 5, 6], friends.Entries.Select(entry => entry.Rank));
         Assert.Equal(
@@ -189,7 +189,7 @@ public sealed class TestLeaderboardsTests : IDisposable
         Assert.Equal(friends.Entries.Select(entry => entry.Score).OrderDescending(), friends.Entries.Select(entry => entry.Score));
         Assert.Equal(friends.Player, Assert.Single(friends.Entries, entry => entry.IsPlayer));
 
-        LeaderboardResult two = await test.Load(_highScore, LeaderboardScope.Friends, 2, CancellationToken.None);
+        LeaderboardResult two = await test.Load(_highScore, LeaderboardScope.Friends, 2, LeaderboardSpan.AllTime, CancellationToken.None);
         Assert.Equal([1, 2], two.Entries.Select(entry => entry.Rank));
     }
 
@@ -200,7 +200,7 @@ public sealed class TestLeaderboardsTests : IDisposable
         TestLeaderboards test = Made();
         test.Submit(_bestTime, 60_000);
         test.Submit(_bestTime, 40_000);
-        LeaderboardResult top = await test.Load(_bestTime, LeaderboardScope.Top, PlayerLeaderboards.MostEntries, CancellationToken.None);
+        LeaderboardResult top = await test.Load(_bestTime, LeaderboardScope.Top, PlayerLeaderboards.MostEntries, LeaderboardSpan.AllTime, CancellationToken.None);
         Assert.Equal(top.Entries.Select(entry => entry.Score).Order(), top.Entries.Select(entry => entry.Score));
         Assert.Equal(40_000, top.Player?.Score);
         Assert.All(top.Entries.Where(entry => !entry.IsPlayer), rival => Assert.InRange(rival.Score, 30_000, 90_000));

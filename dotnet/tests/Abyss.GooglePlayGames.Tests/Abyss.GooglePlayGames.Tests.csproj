@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\..\packages\abyss.achievements\scripts\**\*.cs" Link="Achievements\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\..\packages\abyss.leaderboards\scripts\**\*.cs" Link="Leaderboards\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\..\packages\abyss.googleplaygames\scripts\**\*.cs" Exclude="..\..\..\packages\abyss.googleplaygames\scripts\PlayGamesServices.cs" Link="Package\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 

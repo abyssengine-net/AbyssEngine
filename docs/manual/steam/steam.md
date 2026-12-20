@@ -60,6 +60,8 @@ Steam takes one score at a time, and 10 in 10 minutes. A score waits until Steam
 
 Steam knows the names of the player's friends, and asks for the rest as the scores load. `Load` waits up to 3 seconds for them, then answers with the names Steam has.
 
+Steam keeps every score, not daily or weekly ones, so a `Load` of `LeaderboardSpan.ThisWeek` or `Today` fails with `Unsupported`. Steam has no leaderboard screen in the game: `CanShow` is false, so draw the scores `Load` answers yourself.
+
 ## Stats
 
 ```csharp

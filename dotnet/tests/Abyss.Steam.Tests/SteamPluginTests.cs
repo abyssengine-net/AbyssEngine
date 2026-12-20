@@ -136,7 +136,8 @@ public sealed class SteamPluginTests : IDisposable
 
     /// <summary>
     /// A build Steam started keeps its leaderboards on Steam: a score is sent by the frame's flow, and a load made
-    /// from another thread is answered as Steam answers it, between frames.
+    /// from another thread is answered as Steam answers it, between frames. Steam keeps no daily or weekly scores and
+    /// has no leaderboard screen.
     /// </summary>
     [Fact]
     public async Task ABuildKeepsItsLeaderboardsOnSteam()
@@ -164,6 +165,14 @@ public sealed class SteamPluginTests : IDisposable
         Assert.Equal(new LeaderboardEntry(1, "Gabe", 1200, IsPlayer: true), Assert.Single(top.Entries));
         Assert.Equal(top.Entries[0], top.Player);
         Assert.Equal(1, top.Total);
+
+        // Steam keeps each player's best of every score, and has no leaderboard screen.
+        Task<LeaderboardResult> weekly = Task.Run(() => leaderboards.Load(Feet, LeaderboardScope.Top, 10, LeaderboardSpan.ThisWeek));
+        Step(() => weekly.IsCompleted);
+        LeaderboardResult week = await weekly;
+        Assert.Empty(week.Entries);
+        Assert.Equal(new LeaderboardFailure(LeaderboardError.Unsupported, "Steam keeps no daily or weekly scores, so there are none of ThisWeek on leaderboard Feet Traveled: load LeaderboardSpan.AllTime."), week.Failure);
+        Assert.False(leaderboards.CanShow);
     }
 
     /// <summary>

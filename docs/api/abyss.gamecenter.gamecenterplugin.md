@@ -2,7 +2,7 @@
 
 Class in `Abyss.GameCenter`, from `Abyss.GameCenter`.
 
-Game Center as a plugin: added to Achievements as a service of a game built for iOS, which has GameKit sign the player in as the game starts. In the editor, Test Achievements keeps them.
+Game Center as a plugin: added to Achievements and Leaderboards as a service of a game built for iOS, which has GameKit sign the player in as the game starts. In the editor, Test Achievements and Test Leaderboards keep them.
 
 ```csharp
 public sealed class GameCenterPlugin : IPlugin

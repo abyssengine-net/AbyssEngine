@@ -1,17 +1,18 @@
 using Abyss.Achievements;
 using Abyss.Core;
+using Abyss.Leaderboards;
 
 namespace Abyss.GooglePlayGames;
 
 /// <summary>
 /// The game in Google Play Games Services, Project Settings > Google Play Games: its project ID, and the ID
-/// Play Console made for each achievement. Kept in <c>settings/google-play-games.json</c>, which a built
-/// game carries.
+/// Play Console made for each achievement and leaderboard. Kept in <c>settings/google-play-games.json</c>,
+/// which a built game carries.
 /// </summary>
 /// <remarks>
-/// The achievements themselves are Project Settings > Achievements', which Play Games keeps by each one's ID
-/// unless <see cref="Achievements"/> gives it another: Play Console makes an achievement's ID itself, such as
-/// <c>CgkI0vPx1tUWEAIQAQ</c>.
+/// The achievements and leaderboards themselves are Project Settings > Achievements' and Leaderboards', which
+/// Play Games keeps by each one's ID unless <see cref="Achievements"/> or <see cref="Leaderboards"/> gives it
+/// another: Play Console makes their IDs itself, such as <c>CgkI0vPx1tUWEAIQAQ</c>.
 /// </remarks>
 [ProjectSettings("Google Play Games")]
 public sealed partial class GooglePlayGamesSettings
@@ -27,6 +28,10 @@ public sealed partial class GooglePlayGamesSettings
     [Tooltip("The ID Play Console made for an achievement, where it isn't the achievement's ID.")]
     public List<GooglePlayGamesAchievement> Achievements { get; set; } = [];
 
+    /// <summary>The ID Play Console made for a leaderboard, where it isn't the leaderboard's ID; one not listed is known by its ID.</summary>
+    [Tooltip("The ID Play Console made for a leaderboard, where it isn't the leaderboard's ID.")]
+    public List<GooglePlayGamesLeaderboard> Leaderboards { get; set; } = [];
+
     /// <summary>What Play Games knows <paramref name="achievement"/> by: the ID <see cref="Achievements"/> gives it, or its own.</summary>
     /// <param name="achievement">The achievement, as Project Settings > Achievements lists it.</param>
     public string IdOf(AchievementDefinition achievement)
@@ -35,6 +40,16 @@ public sealed partial class GooglePlayGamesSettings
         return Achievements.FirstOrDefault(listed => string.Equals(listed.Achievement.Name, achievement.Name, StringComparison.Ordinal)) is { Id.Length: > 0 } listed
             ? listed.Id
             : achievement.Id;
+    }
+
+    /// <summary>What Play Games knows <paramref name="leaderboard"/> by: the ID <see cref="Leaderboards"/> gives it, or its own.</summary>
+    /// <param name="leaderboard">The leaderboard, as Project Settings > Leaderboards lists it.</param>
+    public string IdOf(LeaderboardDefinition leaderboard)
+    {
+        ArgumentNullException.ThrowIfNull(leaderboard);
+        return Leaderboards.FirstOrDefault(listed => string.Equals(listed.Leaderboard.Name, leaderboard.Name, StringComparison.Ordinal)) is { Id.Length: > 0 } listed
+            ? listed.Id
+            : leaderboard.Id;
     }
 }
 
@@ -50,6 +65,21 @@ public sealed partial class GooglePlayGamesAchievement
     [Required]
     [Unique]
     [Tooltip("Its ID in Play Console's Achievements, CgkI0vPx1tUWEAIQAQ.")]
+    public string Id { get; set; } = string.Empty;
+}
+
+/// <summary>A leaderboard of Project Settings > Leaderboards by the ID Play Console made for it.</summary>
+public sealed partial class GooglePlayGamesLeaderboard
+{
+    /// <summary>The leaderboard.</summary>
+    [Unique]
+    [Tooltip("The leaderboard, one of Leaderboards.")]
+    public LeaderboardKey Leaderboard { get; set; }
+
+    /// <summary>Its ID in Play Console: <c>CgkI0vPx1tUWEAIQAg</c>.</summary>
+    [Required]
+    [Unique]
+    [Tooltip("Its ID in Play Console's Leaderboards, CgkI0vPx1tUWEAIQAg.")]
     public string Id { get; set; } = string.Empty;
 }
 

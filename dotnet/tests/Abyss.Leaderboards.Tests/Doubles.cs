@@ -9,7 +9,9 @@ internal sealed class FakeService(string name = "Fake") : ILeaderboardService
 
     public bool RunsHere { get; set; } = true;
 
-    /// <summary>What it was told, in order: <c>submit ID score</c>, <c>load ID scope count</c>.</summary>
+    public bool CanShow { get; set; } = true;
+
+    /// <summary>What it was told, in order: <c>submit ID score</c>, <c>load ID scope count span</c>, <c>show ID span</c> or <c>show all</c>.</summary>
     public List<string> Calls { get; } = [];
 
     /// <summary>The thread's context each load was asked on, in order.</summary>
@@ -21,12 +23,14 @@ internal sealed class FakeService(string name = "Fake") : ILeaderboardService
 
     public void Submit(LeaderboardDefinition board, long score) => Calls.Add($"submit {board.Id} {score}");
 
-    public Task<LeaderboardResult> Load(LeaderboardDefinition board, LeaderboardScope scope, int count, CancellationToken stopping)
+    public Task<LeaderboardResult> Load(LeaderboardDefinition board, LeaderboardScope scope, int count, LeaderboardSpan span, CancellationToken stopping)
     {
-        Calls.Add($"load {board.Id} {scope} {count}");
+        Calls.Add($"load {board.Id} {scope} {count} {span}");
         LoadedOn.Add(SynchronizationContext.Current);
         return Answer(stopping);
     }
+
+    public void Show(LeaderboardDefinition? board, LeaderboardSpan span) => Calls.Add(board is null ? "show all" : $"show {board.Id} {span}");
 }
 
 /// <summary>

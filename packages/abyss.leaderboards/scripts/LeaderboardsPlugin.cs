@@ -66,7 +66,7 @@ public sealed class TestLeaderboardsPlugin : IPlugin
         ArgumentNullException.ThrowIfNull(schedule);
         World world = schedule.World;
 
-        var test = new TestLeaderboards(() => FileIn(world), () => SettingsOf(world));
+        var test = new TestLeaderboards(() => FileIn(world), () => SettingsOf(world), () => world.ShowEditorWindow(typeof(TestLeaderboardsPlugin), TestLeaderboards.WindowPath));
         if (world.Services.TryGet(out TestLeaderboards? _))
         {
             world.Services.Remove<TestLeaderboards>();

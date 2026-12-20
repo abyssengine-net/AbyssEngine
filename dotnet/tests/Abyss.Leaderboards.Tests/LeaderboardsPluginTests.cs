@@ -39,7 +39,7 @@ public sealed class LeaderboardsPluginTests : IDisposable
     /// <summary>
     /// Playing in the editor, Test Leaderboards keeps the leaderboards, in the project's cache, though a service's
     /// package gave one that runs there, and the game's own start loads them from it: Play never reaches the
-    /// player's real account.
+    /// player's real account. Show opens the Test Leaderboards window, and every span loads the same scores.
     /// </summary>
     [Fact]
     public void InTheEditorTestLeaderboardsKeepsThem()
@@ -49,6 +49,7 @@ public sealed class LeaderboardsPluginTests : IDisposable
         editor.AddPlugin(new TestLeaderboardsPlugin());
         var real = new FakeService("Real");
         LeaderboardResult? loaded = null;
+        LeaderboardResult? today = null;
         using var playing = new Schedule(_world);
         playing.AddPlugin(new LeaderboardsPlugin());
         playing.AddPlugin(new Giving(real));
@@ -57,8 +58,15 @@ public sealed class LeaderboardsPluginTests : IDisposable
             PlayerLeaderboards leaderboards = start.World.Services.Get<PlayerLeaderboards>();
             leaderboards.Submit(HighScore, 5000);
             loaded = await leaderboards.Load(HighScore, LeaderboardScope.AroundPlayer, 5);
+            today = await leaderboards.Load(HighScore, LeaderboardScope.AroundPlayer, 5, LeaderboardSpan.Today);
         }));
         Play(playing);
+        Assert.Equal(loaded?.Entries, today?.Entries);
+        Assert.Equal(loaded?.Player, today?.Player);
+        Assert.Empty(_world.TakeEditorWindowsToShow());
+        Assert.True(_world.Services.Get<PlayerLeaderboards>().CanShow);
+        _world.Services.Get<PlayerLeaderboards>().Show(HighScore);
+        Assert.Equal(TestLeaderboards.WindowPath, Assert.Single(_world.TakeEditorWindowsToShow()).Path);
 
         PlayerLeaderboards leaderboards = _world.Services.Get<PlayerLeaderboards>();
         Assert.Equal("Test Leaderboards", leaderboards.Service);

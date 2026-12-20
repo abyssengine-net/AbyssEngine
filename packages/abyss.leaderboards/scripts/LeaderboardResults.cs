@@ -13,6 +13,22 @@ public enum LeaderboardScope
     Friends,
 }
 
+/// <summary>
+/// Which scores <see cref="PlayerLeaderboards.Load"/> loads, by when they were made: Google Play Games and Game
+/// Center keep today's and this week's apart from every score, each player's best of each.
+/// </summary>
+public enum LeaderboardSpan
+{
+    /// <summary>Every score, whenever it was made: each player's best.</summary>
+    AllTime,
+
+    /// <summary>This week's: Google Play Games' weekly scores, which it starts again each week, and Game Center's of the past week.</summary>
+    ThisWeek,
+
+    /// <summary>Today's: Google Play Games' daily scores, which it starts again each day, and Game Center's of the past 24 hours.</summary>
+    Today,
+}
+
 /// <summary>A player's score on a leaderboard, as <see cref="PlayerLeaderboards.Load"/> loaded it.</summary>
 /// <param name="Rank">Its place, from 1 for the best: on the whole leaderboard, or among the friends where <see cref="LeaderboardScope.Friends"/> were loaded.</param>
 /// <param name="Name">The name the player who made it has on the service, as others see it.</param>
@@ -31,6 +47,15 @@ public enum LeaderboardError
 
     /// <summary>The service can't be reached now: no network, or its app isn't running. Trying again later can work.</summary>
     NotConnected,
+
+    /// <summary>The player isn't signed in to the service, which signs them in itself, as Google Play Games and Game Center do: loading again once they are can work.</summary>
+    NotSignedIn,
+
+    /// <summary>The player didn't let the game see their friends list, which the service asked them for as <see cref="LeaderboardScope.Friends"/> were loaded.</summary>
+    FriendsNotShared,
+
+    /// <summary>The service keeps no such scores, as Steam keeps no daily or weekly ones.</summary>
+    Unsupported,
 
     /// <summary>Something else; the message says what.</summary>
     Other,

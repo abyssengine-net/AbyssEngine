@@ -1,7 +1,7 @@
 using Abyss.Core;
 using Abyss.GameCenter;
 
-// Built after Achievements' plugin, which the package needs, so the service is there to add Game Center to.
+// Built after Achievements' and Leaderboards' plugins, which the package needs, so their services are there to add Game Center to.
 [assembly: AbyssPlugin<GameCenterPlugin>]
 
 namespace Abyss.GameCenter;
@@ -17,7 +17,8 @@ public sealed partial class GameCenterPlugin
 
 /// <summary>
 /// The package's Swift, <c>ios/swift/GameCenterKit.swift</c>, which reaches GameKit: how far the player is in
-/// each achievement answered with JSON, read as <see cref="GameCenterProgress"/>.
+/// each achievement and a leaderboard's scores answered with JSON, read as <see cref="GameCenterProgress"/> and
+/// <see cref="GameCenterScores"/>.
 /// </summary>
 internal static partial class GameCenterKit
 {
@@ -32,6 +33,15 @@ internal static partial class GameCenterKit
 
     [SwiftImport]
     internal static partial Task Report(List<GameCenterProgress> reports);
+
+    [SwiftImport]
+    internal static partial Task SubmitScore(string id, long score);
+
+    [SwiftImport]
+    internal static partial Task<GameCenterScores> Scores(string id, int span, bool friends, int from, int count);
+
+    [SwiftImport]
+    internal static partial Task Show(string id, int span);
 
     /// <summary>What GameKit's sign-in handler said, which Swift calls from GameKit's thread; run at the next frame.</summary>
     [SwiftExport]
@@ -53,4 +63,13 @@ internal sealed class GameCenterInSwift : IGameCenter
 
     /// <inheritdoc/>
     public Task Report(List<GameCenterProgress> reports) => GameCenterKit.Report(reports);
+
+    /// <inheritdoc/>
+    public Task SubmitScore(string id, long score) => GameCenterKit.SubmitScore(id, score);
+
+    /// <inheritdoc/>
+    public Task<GameCenterScores> Scores(string id, int span, bool friends, int from, int count) => GameCenterKit.Scores(id, span, friends, from, count);
+
+    /// <inheritdoc/>
+    public Task Show(string id, int span) => GameCenterKit.Show(id, span);
 }
