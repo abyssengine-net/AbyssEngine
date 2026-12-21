@@ -454,7 +454,9 @@ public sealed class AbyssWritePackageProjects : Task
         }
 
         Property(text, "AbyssPackageId", package.Id);
-        Property(text, "AbyssPackageNeeds", string.Join(";", package.Needs));
+        // Joined by | rather than ;, as the compiler hands the property to the source generator through its
+        // analyzer config, an .editorconfig, where a ; starts a comment and ends the value there.
+        Property(text, "AbyssPackageNeeds", string.Join("|", package.Needs));
         Property(text, "AbyssAndroidNamespace", package.AndroidNamespace);
         Property(text, "AbyssSwiftModule", package.SwiftModule);
         if (package.HasAndroid || package.HasIOS)

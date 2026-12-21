@@ -49,7 +49,10 @@ internal static class Projects
     internal static string? SwiftModuleOf(AnalyzerConfigOptions global) =>
         global.TryGetValue(SwiftModuleProperty, out string? module) && !string.IsNullOrWhiteSpace(module) ? module!.Trim() : null;
 
-    /// <summary>The ids of the packages a package needs, as its project says them: joined by semicolons.</summary>
+    /// <summary>
+    /// The ids of the packages a package needs, as its project says them: joined by <c>|</c>, as the compiler's
+    /// analyzer config, an .editorconfig, ends a value at a <c>;</c>, which starts a comment there.
+    /// </summary>
     internal static string PackageNeedsOf(AnalyzerConfigOptions global) =>
         global.TryGetValue(PackageNeedsProperty, out string? needs) && needs is not null ? needs.Trim() : string.Empty;
 

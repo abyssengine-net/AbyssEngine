@@ -260,7 +260,7 @@ public sealed class GameGeneratorTests
         Assert.DoesNotContain("AbyssGame", generated, StringComparison.Ordinal);
         Assert.Contains(
             "[assembly: global::Abyss.Core.AbyssPackageAttribute(\"acme.demo\", typeof(global::Acme.Demo.AbyssPackage), \"acme.zest\", \"acme.base\")]",
-            Run("namespace Acme.Demo { }", Package("acme.demo", "Acme.Demo", "acme.zest;acme.base"), "Acme.Demo", library: true).Generated,
+            Run("namespace Acme.Demo { }", Package("acme.demo", "Acme.Demo", "acme.zest|acme.base"), "Acme.Demo", library: true).Generated,
             StringComparison.Ordinal);
         Assert.DoesNotContain("AbyssPackage", Run("namespace Acme.Demo { }", new Dictionary<string, string> { ["build_property.AbyssPackage"] = "true" }, "Acme.Demo", library: true).Generated, StringComparison.Ordinal);
     }

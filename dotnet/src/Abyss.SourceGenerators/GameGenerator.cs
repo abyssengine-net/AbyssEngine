@@ -160,7 +160,7 @@ public sealed class GameGenerator : IIncrementalGenerator
             }
             else if (kind == ProjectKind.Package && id is not null)
             {
-                spc.AddSource("AbyssPackage.g.cs", EmitPackage(registered, ns, id, needs.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)));
+                spc.AddSource("AbyssPackage.g.cs", EmitPackage(registered, ns, id, needs.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries)));
                 if (!importing.IsEmpty)
                 {
                     spc.AddSource("AbyssPackage.Importers.g.cs", EmitImporters(importing, ns, "AbyssPackage", "public static partial class"));

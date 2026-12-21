@@ -96,9 +96,10 @@ public sealed class PackageCodeTests : IDisposable
             }
             """);
 
-        // acme.demo needs acme.zest, whose namespace it names: so the one needed is built, registered
-        // and played first, which its id alone would put last.
-        Package("acme.demo", """ "dependencies": { "acme.zest": "^1.0" } """, "Spin.cs", """
+        // acme.demo needs acme.zest, whose namespace it names, and acme.yolk: so the two needed are
+        // built, registered and played first, the second as well as the first, which their ids alone
+        // would put last.
+        Package("acme.demo", """ "dependencies": { "acme.zest": "^1.0", "acme.yolk": "^1.0" } """, "Spin.cs", """
             using System.Runtime.InteropServices;
             using Abyss.Core;
             using Acme.Demo;
@@ -154,6 +155,21 @@ public sealed class PackageCodeTests : IDisposable
                 public void Build(Schedule schedule) => schedule.World.Services.Get<System.Collections.Generic.List<string>>().Add("zest");
             }
             """);
+        Package("acme.yolk", """ "namespace": "Acme.Yolk" """, "Yolk.cs", """
+            using Abyss.Core;
+            using Acme.Yolk;
+
+            [assembly: AbyssPlugin<Yolking>]
+
+            namespace Acme.Yolk;
+
+            /// <summary>The second package another needs.</summary>
+            public sealed class Yolking : IPlugin
+            {
+                /// <inheritdoc/>
+                public void Build(Schedule schedule) => schedule.World.Services.Get<System.Collections.Generic.List<string>>().Add("yolk");
+            }
+            """);
     }
 
     public void Dispose()
@@ -207,6 +223,7 @@ public sealed class PackageCodeTests : IDisposable
               <Project Path="Made Game.csproj" />
               <Folder Name="/packages/">
                 <Project Path="packages/acme.demo/Acme.Demo.csproj" />
+                <Project Path="packages/acme.yolk/Acme.Yolk.csproj" />
                 <Project Path="packages/acme.zest/Acme.Zesty.csproj" />
               </Folder>
             </Solution>
@@ -217,8 +234,8 @@ public sealed class PackageCodeTests : IDisposable
         Assembly game = GameAssembly.Read(built.Assembly!);
         List<string> notes = [];
         IReadOnlyList<Assembly> packages = GameAssembly.PackagesOf(game, notes);
-        Assert.Equal(["Acme.Zesty", "Acme.Demo"], packages.Select(package => package.GetName().Name));
-        Assert.Equal(["acme.zest", "acme.demo"], packages.Select(package => package.GetCustomAttribute<AbyssPackageAttribute>()?.Id));
+        Assert.Equal(["Acme.Yolk", "Acme.Zesty", "Acme.Demo"], packages.Select(package => package.GetName().Name));
+        Assert.Equal(["acme.yolk", "acme.zest", "acme.demo"], packages.Select(package => package.GetCustomAttribute<AbyssPackageAttribute>()?.Id));
 
         using World world = World.Create();
         Assert.Equal(["Acme.Zesty.Zest", "Acme.Demo.Spin", "Made.Game.Health"], GameAssembly.RegisterAll(game, packages, world, notes).Select(found => found.Name));
@@ -229,8 +246,8 @@ public sealed class PackageCodeTests : IDisposable
         Assert.NotNull(shop.Shape);
         world.CheckSettings(shop.File);
         Assert.Equal(["The shop sells nothing."], world.SettingsProblems(shop.File).Select(problem => problem.Message));
-        Assert.Equal(["Zesting", "Demoing"], packages.SelectMany(AbyssPluginAttribute.In).Select(plugin => plugin.Plugin.Name));
-        Assert.Equal(["Zesting", "Demoing", "Gaming"], Program.Plugins(GameProject.Find(_game), game, packages).Select(plugin => plugin.Name));
+        Assert.Equal(["Yolking", "Zesting", "Demoing"], packages.SelectMany(AbyssPluginAttribute.In).Select(plugin => plugin.Plugin.Name));
+        Assert.Equal(["Yolking", "Zesting", "Demoing", "Gaming"], Program.Plugins(GameProject.Find(_game), game, packages).Select(plugin => plugin.Name));
 
         // As a built game plays them: each package's plugins, after the packages it needs, then the game's.
         List<string> plugged = [];
@@ -240,11 +257,12 @@ public sealed class PackageCodeTests : IDisposable
             schedule.AddPlugins(game, packages);
         }
 
-        Assert.Equal(["zest", "demo", "game"], plugged);
+        Assert.Equal(["yolk", "zest", "demo", "game"], plugged);
 
         string output = Path.GetDirectoryName(built.Assembly)!;
         File.Delete(Path.Combine(output, "Acme.Demo.dll"));
         File.Delete(Path.Combine(output, "Acme.Zesty.dll"));
+        File.Delete(Path.Combine(output, "Acme.Yolk.dll"));
     }
 
     /// <summary>
