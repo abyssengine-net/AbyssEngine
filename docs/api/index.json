@@ -161,7 +161,7 @@
           "page": "abyss.ads.admob.admobplugin",
           "title": "AdMobPlugin",
           "kind": "Class",
-          "summary": "AdMob as a network of Ads: added as the game's plugins build, and picked where the game runs on Android."
+          "summary": "AdMob as a network of Ads: added as the game's plugins build, and picked where the game runs on Android or iOS, through the package's Java or its Swift."
         },
         {
           "page": "abyss.ads.admob.admobsettings",
@@ -173,7 +173,7 @@
           "page": "abyss.ads.admob.admobslot",
           "title": "AdMobSlot",
           "kind": "Class",
-          "summary": "A slot of Project Settings > Ads by the ad unit AdMob made for it."
+          "summary": "A slot of Project Settings > Ads by the ad units AdMob made for it, one in each app: a game published on one system alone leaves the other's empty."
         }
       ]
     },

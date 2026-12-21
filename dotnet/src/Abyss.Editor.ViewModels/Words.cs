@@ -51,6 +51,7 @@ public static class Words
         ["id"] = "ID",
         ["ids"] = "IDs",
         ["ior"] = "IOR",
+        ["ios"] = "iOS",
         ["lod"] = "LOD",
         ["msaa"] = "MSAA",
         ["rgb"] = "RGB",

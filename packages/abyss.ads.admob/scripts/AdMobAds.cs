@@ -9,7 +9,7 @@ namespace Abyss.Ads.AdMob;
 
 /// <summary>
 /// AdMob as a network of Ads: added as the game's plugins build, and picked where the game runs on
-/// Android. In the editor Test Ads answers.
+/// Android or iOS, through the package's Java or its Swift. In the editor Test Ads answers.
 /// </summary>
 public sealed class AdMobPlugin : IPlugin
 {
@@ -18,8 +18,13 @@ public sealed class AdMobPlugin : IPlugin
     {
         ArgumentNullException.ThrowIfNull(schedule);
         World world = schedule.World;
-        var network = new AdMobNetwork(new AdMobInJava(), () => world.Settings<AdMobSettings>(), OperatingSystem.IsAndroid());
+        AdMobSystem system = OperatingSystem.IsAndroid() ? AdMobSystem.Android
+            : OperatingSystem.IsIOS() ? AdMobSystem.IOS
+            : AdMobSystem.None;
+        IAdMobPlatform platform = system == AdMobSystem.IOS ? new AdMobInSwift() : new AdMobInJava();
+        var network = new AdMobNetwork(platform, () => world.Settings<AdMobSettings>(), system);
         AdMobAds.Network = network;
+        AdMobKit.Network = network;
         world.Services.Get<Ads>().AddNetwork(network);
     }
 }
@@ -62,7 +67,7 @@ internal static partial class AdMobAds
 }
 
 /// <summary>AdMob through the package's Java.</summary>
-internal sealed class AdMobInJava : IAdMobJava
+internal sealed class AdMobInJava : IAdMobPlatform
 {
     /// <inheritdoc/>
     public Task<AdMobAnswer> Start(string app, bool children) => AdMobAds.Start(app, children);

@@ -87,6 +87,8 @@ public sealed class WordsTests
         Assert.Equal("Base Color sRGB", Words.Of("base_color_srgb"));
         Assert.Equal("DLC", Words.Of("Dlc"));
         Assert.Equal("Owned DLC", Words.Of("owned_dlc"));
+        Assert.Equal("iOS App ID", Words.Of("IOSAppId"));
+        Assert.Equal("iOS Ad Unit ID", Words.Of("IOSAdUnitId"));
 
         Assert.Equal("Idle", Words.Of("idle"));
         Assert.Equal("Guide", Words.Of("guide"));

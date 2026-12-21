@@ -2,8 +2,11 @@ using Abyss.Core;
 
 namespace Abyss.Ads.AdMob;
 
-/// <summary>What the network asks of AdMob: the package's Java on a phone (<c>AdMobAds</c>), a stand-in in its tests.</summary>
-internal interface IAdMobJava
+/// <summary>
+/// What the network asks of AdMob: the package's Java on Android (<c>AdMobAds</c>), its Swift on iOS
+/// (<c>AdMobKit</c>), a stand-in in its tests. Both answer alike.
+/// </summary>
+internal interface IAdMobPlatform
 {
     /// <summary>Keeps the app's ID and whether the game is made for children for what is asked next; answers the consent kept from the last run.</summary>
     Task<AdMobAnswer> Start(string app, bool children);
@@ -29,8 +32,9 @@ internal interface IAdMobJava
 
 /// <summary>What AdMob answered a call, and the player's consent as the User Messaging Platform has it then.</summary>
 /// <param name="Error">
-/// What went wrong, by the SDK's own name for it, such as <c>NO_FILL</c>, a consent form's error's, such
-/// as <c>INTERNET_ERROR</c>, or the package's Java's own <c>NOT_STARTED</c>; empty where nothing did.
+/// What went wrong, by the Android SDK's own name for it, such as <c>NO_FILL</c>, a consent form's error's,
+/// such as <c>INTERNET_ERROR</c>, or the package's own <c>NOT_STARTED</c>; empty where nothing did. The
+/// package's Swift names an iOS error that means the same by Android's name.
 /// </param>
 /// <param name="Message">What AdMob said of it; empty where it said nothing.</param>
 /// <param name="CanRequestAds">Whether ads may be asked for now, as the player's consent stands.</param>
@@ -40,7 +44,7 @@ internal sealed record AdMobAnswer(string Error, string Message, bool CanRequest
 
 /// <summary>How showing a full-screen ad ended.</summary>
 /// <param name="Outcome"><c>shown</c>, <c>rewarded</c>, <c>notReady</c> where none was held, or <c>failed</c>.</param>
-/// <param name="Error">Why it failed, by the SDK's own name for it; empty where it didn't.</param>
+/// <param name="Error">Why it failed, by the SDK's own name for it, as <see cref="AdMobAnswer.Error"/>; empty where it didn't.</param>
 /// <param name="Message">What AdMob said of it.</param>
 internal sealed record AdMobShown(string Outcome, string Error, string Message);
 
@@ -53,21 +57,24 @@ internal static class AdMobConsent
 
 /// <summary>
 /// Google AdMob as the network of Ads: the slots of Project Settings > Ads shown from the ad units
-/// Project Settings > Ads > AdMob gives them, on Android, and the player's consent asked with Google's
-/// User Messaging Platform.
+/// Project Settings > Ads > AdMob gives them, on Android and iOS, and the player's consent asked with
+/// Google's User Messaging Platform.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The SDK is started by the first ad asked for, which Ads asks only once <see cref="CanRequestAds"/>:
 /// Google asks that nothing of it starts before the player's consent where the law needs it. Each
-/// answer of the package's Java carries the consent as it stands then.
+/// answer of the package's Java or Swift carries the consent as it stands then.
 /// </para>
 /// <para>
 /// With <see cref="AdMobSettings.TestAds"/> on, every slot shows Google's demo ad unit of its kind, and
 /// a built game says so in its log as the network starts.
 /// </para>
 /// </remarks>
-internal sealed class AdMobNetwork(IAdMobJava java, Func<AdMobSettings> settings, bool runsHere) : IAdNetwork
+/// <param name="platform">The package's Java or Swift.</param>
+/// <param name="settings">Project Settings > Ads > AdMob, read as the network starts.</param>
+/// <param name="system">The system the game runs on, whose app and ad units are shown; none where AdMob doesn't run.</param>
+internal sealed class AdMobNetwork(IAdMobPlatform platform, Func<AdMobSettings> settings, AdMobSystem system) : IAdNetwork
 {
     private const string Source = "ads";
 
@@ -78,7 +85,7 @@ internal sealed class AdMobNetwork(IAdMobJava java, Func<AdMobSettings> settings
     public string Name => "AdMob";
 
     /// <inheritdoc/>
-    public bool RunsHere { get; } = runsHere;
+    public bool RunsHere { get; } = system != AdMobSystem.None;
 
     /// <inheritdoc/>
     /// <remarks>An hour, after which Google may not show an interstitial or rewarded ad loaded before.</remarks>
@@ -101,13 +108,13 @@ internal sealed class AdMobNetwork(IAdMobJava java, Func<AdMobSettings> settings
             Log.Write(LogSeverity.Warning, Source, "Test Ads is on in Project Settings > Ads > AdMob, so the game shows Google's test ads, which earn nothing: turn it off before the game is published.");
         }
 
-        return Failure(Took(await java.Start(_settings.AndroidAppId, setup.MadeForChildren).WaitAsync(stopping)));
+        return Failure(Took(await platform.Start(_settings.AppIdOf(system), setup.MadeForChildren).WaitAsync(stopping)));
     }
 
     /// <inheritdoc/>
     public async Task<AdConsent> AskConsent(CancellationToken stopping)
     {
-        AdMobAnswer answer = Took(await java.Consent().WaitAsync(stopping));
+        AdMobAnswer answer = Took(await platform.Consent().WaitAsync(stopping));
         if (Failure(answer) is { } failure)
         {
             Log.Write(LogSeverity.Warning, Source, $"AdMob could not ask for the player's consent, so where the law needs it no ad is loaded until it is asked again: {failure.Message}");
@@ -125,7 +132,7 @@ internal sealed class AdMobNetwork(IAdMobJava java, Func<AdMobSettings> settings
     /// <inheritdoc/>
     public async Task ShowPrivacyOptions(CancellationToken stopping)
     {
-        AdMobAnswer answer = Took(await java.PrivacyOptions().WaitAsync(stopping));
+        AdMobAnswer answer = Took(await platform.PrivacyOptions().WaitAsync(stopping));
         if (Failure(answer) is { } failure)
         {
             Log.Write(LogSeverity.Warning, Source, $"AdMob could not show the privacy options: {failure.Message}");
@@ -136,19 +143,19 @@ internal sealed class AdMobNetwork(IAdMobJava java, Func<AdMobSettings> settings
     public async Task<AdFailure?> Load(AdNetworkSlot slot, CancellationToken stopping)
     {
         ArgumentNullException.ThrowIfNull(slot);
-        if (_settings.AndroidAdUnitOf(slot.Key, slot.Kind) is not { } unit)
+        if (_settings.AdUnitOf(slot.Key, slot.Kind, system) is not { } unit)
         {
             return NoAdUnit(slot);
         }
 
-        return Failure(Took(await java.Load(slot.Key.Name, slot.Kind == AdKind.Rewarded, unit).WaitAsync(stopping)));
+        return Failure(Took(await platform.Load(slot.Key.Name, slot.Kind == AdKind.Rewarded, unit).WaitAsync(stopping)));
     }
 
     /// <inheritdoc/>
     public async Task<AdResult> Show(AdNetworkSlot slot, CancellationToken stopping)
     {
         ArgumentNullException.ThrowIfNull(slot);
-        AdMobShown shown = await java.Show(slot.Key.Name).WaitAsync(stopping);
+        AdMobShown shown = await platform.Show(slot.Key.Name).WaitAsync(stopping);
         return shown.Outcome switch
         {
             "rewarded" => new AdResult(AdOutcome.Rewarded),
@@ -162,18 +169,18 @@ internal sealed class AdMobNetwork(IAdMobJava java, Func<AdMobSettings> settings
     public async Task<AdFailure?> ShowBanner(AdNetworkSlot slot, CancellationToken stopping)
     {
         ArgumentNullException.ThrowIfNull(slot);
-        if (_settings.AndroidAdUnitOf(slot.Key, slot.Kind) is not { } unit)
+        if (_settings.AdUnitOf(slot.Key, slot.Kind, system) is not { } unit)
         {
             return NoAdUnit(slot);
         }
 
-        return Failure(Took(await java.ShowBanner(unit, slot.Edge == BannerEdge.Top).WaitAsync(stopping)));
+        return Failure(Took(await platform.ShowBanner(unit, slot.Edge == BannerEdge.Top).WaitAsync(stopping)));
     }
 
     /// <inheritdoc/>
-    public void HideBanner() => java.HideBanner();
+    public void HideBanner() => platform.HideBanner();
 
-    /// <summary>What the banner covers, as the package's Java told it.</summary>
+    /// <summary>What the banner covers, as the package's Java or Swift told it.</summary>
     internal void Moved(SafeArea covered) => _events?.BannerMoved(covered);
 
     /// <summary>
@@ -191,8 +198,10 @@ internal sealed class AdMobNetwork(IAdMobJava java, Func<AdMobSettings> settings
     private static string Said(string error, string message) =>
         string.IsNullOrEmpty(message) ? error : $"{message} ({error})";
 
-    private static AdFailure NoAdUnit(AdNetworkSlot slot) =>
-        new(AdError.UnknownSlot, $"{slot.Key} has no ad unit for Android in Project Settings > Ads > AdMob");
+    private AdFailure NoAdUnit(AdNetworkSlot slot) =>
+        new(AdError.UnknownSlot, system == AdMobSystem.IOS
+            ? $"{slot.Key} has no iOS Ad Unit ID in Project Settings > Ads > AdMob"
+            : $"{slot.Key} has no Android Ad Unit ID in Project Settings > Ads > AdMob");
 
     /// <summary>The player's consent as <paramref name="answer"/> carries it, kept for Ads to read.</summary>
     private AdMobAnswer Took(AdMobAnswer answer)
