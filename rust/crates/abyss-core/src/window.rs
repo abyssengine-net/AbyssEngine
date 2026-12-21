@@ -162,6 +162,14 @@ pub fn open_window(app: &mut App, spec: &WindowSpec) {
     // (`monitors`).
     app.add_observer(off_monitor);
 
+    // Every window held to the process's end once the app is told to exit, on Apple's systems; see
+    // `keep_windows_at_exit`.
+    #[cfg(target_vendor = "apple")]
+    {
+        use bevy_ecs::schedule::IntoScheduleConfigs;
+        app.add_systems(bevy_app::Last, keep_windows_at_exit.after(bevy_window::ExitSystems));
+    }
+
     // No window draws while the platform moves one by its title bar, the game going on at a tick
     // of the moved one's own, and none waits for the display while it sizes one; see `moving`.
     #[cfg(target_os = "windows")]
@@ -1680,6 +1688,37 @@ fn decode_icon(bytes: &[u8], extension: &str, what: &str) -> AbyssResult<(Vec<u8
     Ok((pixels, width, height))
 }
 
+/// The windows held to the process's end once the app was told to exit; see
+/// [`keep_windows_at_exit`]. Never emptied: a static is not dropped.
+#[cfg(target_vendor = "apple")]
+static KEPT_AT_EXIT: std::sync::Mutex<Vec<bevy_window::RawHandleWrapper>> =
+    std::sync::Mutex::new(Vec::new());
+
+/// As the app is told to exit, holds every window to the process's end, by a handle of its own.
+///
+/// On Apple's systems winit drops a window on the main thread alone, and dropped on another it
+/// waits for the main queue (winit 0.30.13, `src/platform_impl/macos/window.rs:19-22`). The render
+/// world holds each window too, for frames in flight (bevy_window 0.20.1, `src/raw_handle.rs:51-62`),
+/// and as the app ends the main thread waits for the render thread to give the render app back,
+/// draining nothing of the main queue meanwhile (bevy_render 0.20.1,
+/// `src/pipelined_rendering.rs:67-83`). Where the render thread let go of the last of a window
+/// then, each waited for the other: a game that quit while its first frame was still drawing, as one
+/// opened outside Steam does, never ended. Held here, no window is let go of off the main thread
+/// as the app ends, and the process's end takes them.
+#[cfg(target_vendor = "apple")]
+fn keep_windows_at_exit(
+    mut exits: bevy_ecs::message::MessageReader<bevy_app::AppExit>,
+    windows: bevy_ecs::system::Query<&bevy_window::RawHandleWrapper>,
+) {
+    if exits.read().next().is_none() {
+        return;
+    }
+    KEPT_AT_EXIT
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .extend(windows.iter().cloned());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2606,5 +2645,64 @@ mod tests {
         retitle(&mut world, 0, "orbit*").expect("a primary window");
 
         assert_eq!(world.get::<Window>(primary).expect("a window").title, "orbit*");
+    }
+
+    /// As the app is told to exit, every window is held to the process's end, so the render world
+    /// never lets go of the last of one; nothing is held before.
+    #[cfg(target_vendor = "apple")]
+    #[test]
+    fn windows_are_held_to_the_end_once_the_app_exits() {
+        use std::ptr::NonNull;
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        use bevy_ecs::system::RunSystemOnce;
+        use raw_window_handle::{
+            AppKitDisplayHandle, AppKitWindowHandle, DisplayHandle, HandleError, HasDisplayHandle,
+            HasWindowHandle, RawDisplayHandle, RawWindowHandle, WindowHandle,
+        };
+
+        /// A window that says when it is dropped, and whose handle is never used.
+        struct Watched(Arc<AtomicBool>);
+        impl Drop for Watched {
+            fn drop(&mut self) {
+                self.0.store(true, Ordering::SeqCst);
+            }
+        }
+        impl HasWindowHandle for Watched {
+            fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+                let view = NonNull::<std::ffi::c_void>::dangling();
+                let raw = RawWindowHandle::AppKit(AppKitWindowHandle::new(view));
+                // SAFETY: never drawn into or read; the handle is only carried.
+                Ok(unsafe { WindowHandle::borrow_raw(raw) })
+            }
+        }
+        impl HasDisplayHandle for Watched {
+            fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+                let raw = RawDisplayHandle::AppKit(AppKitDisplayHandle::new());
+                // SAFETY: as the window's.
+                Ok(unsafe { DisplayHandle::borrow_raw(raw) })
+            }
+        }
+        let wrapped = |dropped: &Arc<AtomicBool>| {
+            let window = bevy_window::WindowWrapper::new(Watched(dropped.clone()));
+            bevy_window::RawHandleWrapper::new(&window).unwrap()
+        };
+
+        let mut world = World::new();
+        world.init_resource::<bevy_ecs::message::Messages<bevy_app::AppExit>>();
+
+        let playing = Arc::new(AtomicBool::new(false));
+        let entity = world.spawn(wrapped(&playing)).id();
+        world.run_system_once(super::keep_windows_at_exit).unwrap();
+        world.despawn(entity);
+        assert!(playing.load(Ordering::SeqCst), "nothing held while the app goes on");
+
+        let ending = Arc::new(AtomicBool::new(false));
+        let entity = world.spawn(wrapped(&ending)).id();
+        world.write_message(bevy_app::AppExit::Success);
+        world.run_system_once(super::keep_windows_at_exit).unwrap();
+        world.despawn(entity);
+        assert!(!ending.load(Ordering::SeqCst), "held once the app exits");
     }
 }
