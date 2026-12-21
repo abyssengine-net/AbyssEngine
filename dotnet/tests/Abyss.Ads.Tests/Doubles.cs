@@ -110,6 +110,9 @@ internal sealed class FakeHost : IAdsHost
     /// <summary>Every mute and unmute, in order.</summary>
     public List<bool> Mutes { get; } = [];
 
+    /// <summary>What the display was told the banner covers, in order.</summary>
+    public List<SafeArea> Covers { get; } = [];
+
     public bool Muted
     {
         get => _muted;
@@ -122,6 +125,8 @@ internal sealed class FakeHost : IAdsHost
 
     /// <summary>How many waits are held now.</summary>
     public int Waiting => _waits.Count(wait => !wait.Done.Task.IsCompleted);
+
+    public void Cover(SafeArea covered) => Covers.Add(covered);
 
     public Task Wait(TimeSpan time, CancellationToken stopping)
     {

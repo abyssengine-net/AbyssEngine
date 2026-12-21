@@ -336,6 +336,27 @@ impl AbyssWorld {
         Ok(crate::display::safe_area(self.try_bevy_world_mut()?))
     }
 
+    /// The part of the screen the device itself leaves, none of the game's own views over it; see
+    /// [`crate::display::device_safe_area`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AppExited`] once the app has exited.
+    pub fn device_safe_area(&mut self) -> AbyssResult<crate::display::SafeArea> {
+        Ok(crate::display::device_safe_area(self.try_bevy_world_mut()?))
+    }
+
+    /// Tells what a view of the game's own over the screen, called `by`, covers of it; see
+    /// [`crate::display::set_covered`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AppExited`] once the app has exited.
+    pub fn set_covered(&mut self, by: &str, covered: crate::display::SafeArea) -> AbyssResult<()> {
+        crate::display::set_covered(self.try_bevy_world_mut()?, by, covered);
+        Ok(())
+    }
+
     /// How far up from the bottom of the screen a phone's on-screen keyboard reaches, in logical
     /// pixels; none while none is shown. See [`crate::ui::keyboard::ScreenKeyboard`].
     ///

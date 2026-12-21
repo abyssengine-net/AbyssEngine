@@ -70,6 +70,14 @@
 //! (`abyss-web.js`, `abyssSafeArea`). Elsewhere it is empty. A document's stylesheets read it as
 //! variables, in the document's own pixels as its reference resolution scales them
 //! ([`SafeArea::in_interface`], `crate::ui::style`).
+//!
+//! Views of the game's own over the screen cover more of it: a banner ad, which a package shows
+//! as a view of the platform's own over the game's, never in its picture. Each is told by a name of
+//! its own, as how far in from each edge it reaches, the device's safe area beside it included
+//! ([`set_covered`], [`CoveredSides`]). The safe area the game reads, and its stylesheets' variables,
+//! are the device's grown to keep clear of each, side by side ([`safe_area`]), so an interface that
+//! keeps to the safe area keeps clear of a banner by itself; the device's alone
+//! ([`device_safe_area`]) is what such a view places itself inside.
 
 use std::time::Duration;
 
@@ -311,6 +319,51 @@ impl SafeArea {
             left: self.left / scale,
         }
     }
+
+    /// This safe area grown to keep clear of `covered` too: each side the larger of the two.
+    pub fn around(self, covered: Self) -> Self {
+        Self {
+            top: self.top.max(covered.top),
+            right: self.right.max(covered.right),
+            bottom: self.bottom.max(covered.bottom),
+            left: self.left.max(covered.left),
+        }
+    }
+
+    /// Each side as a view may cover one: a side below none, or not a number, is none, and so is
+    /// one that never ends.
+    fn cleaned(self) -> Self {
+        let side = |inset: f32| if inset.is_finite() { inset.max(0.0) } else { 0.0 };
+        Self {
+            top: side(self.top),
+            right: side(self.right),
+            bottom: side(self.bottom),
+            left: side(self.left),
+        }
+    }
+}
+
+/// What the game's own views over the screen cover of it, each by the name it was told with, as
+/// how far in from each edge it reaches, as a [`SafeArea`]'s sides are: a banner ad a package
+/// shows. See the module's "The safe area".
+#[derive(Resource, Clone, Debug, Default, PartialEq)]
+pub struct CoveredSides(std::collections::BTreeMap<String, SafeArea>);
+
+impl CoveredSides {
+    /// `safe` grown to keep clear of what every view covers.
+    pub fn around(&self, safe: SafeArea) -> SafeArea {
+        self.0.values().fold(safe, |safe, covered| safe.around(*covered))
+    }
+
+    /// What the view called `by` covers from now on; none lets go of it.
+    fn set(&mut self, by: &str, covered: SafeArea) {
+        let covered = covered.cleaned();
+        if covered == SafeArea::default() {
+            self.0.remove(by);
+        } else {
+            self.0.insert(by.to_owned(), covered);
+        }
+    }
 }
 
 /// Counts the frames and caps them, in every world: one with no window has its frames all the same.
@@ -318,6 +371,7 @@ pub(crate) fn install(app: &mut App) {
     app.init_resource::<FrameRate>();
     app.init_resource::<FrameCap>();
     app.init_resource::<SafeArea>();
+    app.init_resource::<CoveredSides>();
     app.init_resource::<ScreenMove>();
     covered::install(app);
     // After Bevy moves its clock on, and so after a paused game's step is started.
@@ -419,10 +473,27 @@ fn measure_safe_area(world: &mut World) {
     }
 }
 
-/// The safe area of the screen the game is shown on, as last measured; none where nothing covers
-/// any of it, as on a desktop, and in a world with no window.
+/// The safe area of the screen the game is shown on: the device's ([`device_safe_area`]), grown to
+/// keep clear of what the game's own views cover of it ([`set_covered`]). None where nothing covers
+/// any of it, as on a desktop with no view over the game, and in a world with no window.
 pub fn safe_area(world: &World) -> SafeArea {
+    let device = device_safe_area(world);
+    world.get_resource::<CoveredSides>().map_or(device, |covered| covered.around(device))
+}
+
+/// The safe area the device itself leaves, as last measured: a phone's notch, rounded corners and
+/// home bar outside it, and none of the game's own views over it. None on a desktop, and in a world
+/// with no window.
+pub fn device_safe_area(world: &World) -> SafeArea {
     world.get_resource::<SafeArea>().copied().unwrap_or_default()
+}
+
+/// Tells what a view of the game's own over the screen covers of it, by `by`, a name of the view's
+/// own, as how far in from each edge it reaches, the device's safe area beside it included: the safe
+/// area keeps clear of it from then on. [`SafeArea::default`] once it covers nothing. A side below
+/// none, or not a number, is none.
+pub fn set_covered(world: &mut World, by: &str, covered: SafeArea) {
+    world.get_resource_or_init::<CoveredSides>().set(by, covered);
 }
 
 // Timed by the clock on the wall rather than Bevy's, which a world with no window may not move.
@@ -1013,6 +1084,38 @@ mod tests {
             SafeArea::between(((200, 100), (2560, 1440)), ((200, 100), (2560, 1440)), 2.0);
         assert_eq!(desktop, SafeArea::default());
         assert_eq!(safe_area(&World::new()), SafeArea::default());
+    }
+
+    /// What the game's own views cover grows the safe area side by side: a banner at the bottom of an
+    /// upright iPhone, above its home bar, reaches further up than the home bar does, and the notch
+    /// keeps the top; two views each keep theirs; one told none lets go, and so does one told what
+    /// isn't a side. The device's own is the measured one throughout.
+    #[test]
+    fn what_the_games_views_cover_grows_the_safe_area() {
+        let mut world = World::new();
+        let upright = SafeArea { top: 47.0, right: 0.0, bottom: 34.0, left: 0.0 };
+        world.insert_resource(upright);
+
+        let banner = SafeArea { top: 0.0, right: 0.0, bottom: 34.0 + 50.0, left: 0.0 };
+        set_covered(&mut world, "ads", banner);
+        assert_eq!(safe_area(&world), SafeArea { bottom: 84.0, ..upright });
+        assert_eq!(device_safe_area(&world), upright);
+
+        set_covered(
+            &mut world,
+            "badge",
+            SafeArea { top: 20.0, right: 60.0, bottom: 0.0, left: 0.0 },
+        );
+        assert_eq!(safe_area(&world), SafeArea { right: 60.0, bottom: 84.0, ..upright });
+
+        set_covered(&mut world, "ads", SafeArea::default());
+        set_covered(
+            &mut world,
+            "badge",
+            SafeArea { top: f32::NAN, right: -5.0, bottom: f32::INFINITY, left: 0.0 },
+        );
+        assert_eq!(safe_area(&world), upright);
+        assert_eq!(world.resource::<CoveredSides>(), &CoveredSides::default());
     }
 
     /// The safe area from an Android activity's insets in physical pixels, in logical ones: an

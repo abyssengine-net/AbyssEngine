@@ -932,8 +932,59 @@ pub unsafe extern "C" fn abyss_display_frame_rate(
     })
 }
 
+/// The part of the screen the device itself leaves, as how far in from each edge it starts, in
+/// logical pixels, to `out_safe`: an iPhone's notch, rounded corners and home bar outside it, none
+/// of the game's own views over it; none on a desktop. See
+/// `abyss_core::display::device_safe_area`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_safe` must be valid for writing a `SafeArea`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_display_device_safe_area(
+    world: *mut AbyssWorldHandle,
+    out_safe: *mut abyss_core::display::SafeArea,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let safe = handle.world.device_safe_area()?;
+        // SAFETY: the caller guarantees `out_safe` is valid for a write.
+        unsafe { write_out(out_safe, safe, "out_safe") }
+    })
+}
+
+/// Tells what a view of the game's own over the screen, called by the UTF-8 name at `by`, covers of
+/// it: how far in from each edge it reaches, in logical pixels, the device's safe area beside it
+/// included; all none once it covers nothing. See `abyss_core::display::set_covered`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `by` must be valid for reading `by_len` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_display_set_covered(
+    world: *mut AbyssWorldHandle,
+    by: *const u8,
+    by_len: u32,
+    top: f32,
+    right: f32,
+    bottom: f32,
+    left: f32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: the caller guarantees `by` is valid for `by_len` reads.
+        let by = unsafe { slice_from(by, by_len, "by") }?;
+        let by = core::str::from_utf8(by).map_err(|_| AbyssError::InvalidUtf8)?;
+        let covered = abyss_core::display::SafeArea { top, right, bottom, left };
+        handle.world.set_covered(by, covered)
+    })
+}
+
 /// The part of the screen nothing covers, as how far in from each edge it starts, in logical pixels,
-/// to `out_safe`: an iPhone's notch, rounded corners and home bar outside it; none on a desktop. See
+/// to `out_safe`: an iPhone's notch, rounded corners and home bar outside it, and what the game's
+/// own views over it cover, as a banner ad; none on a desktop. See
 /// `abyss_core::display::safe_area`.
 ///
 /// # Safety

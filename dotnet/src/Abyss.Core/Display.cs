@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 using Abyss.Native;
 
 namespace Abyss.Core;
@@ -271,13 +272,32 @@ public sealed unsafe class GameDisplay
     /// its notch or camera, its rounded corners and its home bar are outside it, which the game's
     /// window is drawn under; on an Android phone its camera's cutout, and the system bars where
     /// they are shown; in a browser what the page's CSS says of the game's canvas;
-    /// <see cref="SafeArea.None"/> on a desktop. Read as it is asked for, as it changes when the
-    /// phone is turned. In the screen's logical pixels, an iPhone's points. A UI
+    /// <see cref="SafeArea.None"/> on a desktop. A view of the game's own over the screen, as a banner
+    /// ad, is outside it too, as <see cref="SetCovered"/> tells. Read as it is asked for, as it changes
+    /// when the phone is turned. In the screen's logical pixels, an iPhone's points. A UI
     /// document's stylesheet reads it too, as <c>var(--safe-area-inset-top)</c> or
     /// <c>env(safe-area-inset-top)</c> and the other three sides, in the document's own pixels, as
     /// its reference resolution scales them, so it pads by as much of the screen.
     /// </summary>
     public SafeArea SafeArea => _world.SafeAreaNow();
+
+    /// <summary>
+    /// The part of the screen the device itself leaves: <see cref="SafeArea"/> without what the
+    /// game's own views over it cover. What such a view places itself inside, as a banner at the
+    /// bottom sits above a phone's home bar.
+    /// </summary>
+    public SafeArea DeviceSafeArea => _world.DeviceSafeAreaNow();
+
+    /// <summary>
+    /// Tells what a view of the game's own over the screen covers of it, as a banner ad a package
+    /// shows: how far in from each edge it reaches, the device's safe area beside it included, in the
+    /// screen's logical pixels. <see cref="SafeArea"/> and the stylesheets' safe area variables keep
+    /// clear of it from then on, so an interface that keeps to the safe area keeps clear of it by
+    /// itself. <see cref="SafeArea.None"/> once it covers nothing; a side below none is none.
+    /// </summary>
+    /// <param name="by">The view's own name, which keeps what two views cover apart, as <c>ads</c>.</param>
+    /// <param name="covered">What it covers.</param>
+    public void SetCovered(string by, SafeArea covered) => _world.SetCovered(by, covered);
 
     /// <summary>
     /// How far up from the bottom of the screen a phone's on-screen keyboard reaches, in the
@@ -382,6 +402,26 @@ public sealed unsafe partial class World
         SafeAreaRecord safe;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_safe_area(_handle, &safe));
         return new SafeArea(safe.Top, safe.Right, safe.Bottom, safe.Left);
+    }
+
+    internal SafeArea DeviceSafeAreaNow()
+    {
+        ThrowIfDisposed();
+        SafeAreaRecord safe;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_device_safe_area(_handle, &safe));
+        return new SafeArea(safe.Top, safe.Right, safe.Bottom, safe.Left);
+    }
+
+    internal void SetCovered(string by, SafeArea covered)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(by);
+        ThrowIfDisposed();
+        byte[] named = Encoding.UTF8.GetBytes(by);
+        fixed (byte* first = named)
+        {
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_display_set_covered(_handle, first, (uint)named.Length, covered.Top, covered.Right, covered.Bottom, covered.Left));
+        }
     }
 
     internal float OnScreenKeyboardNow()

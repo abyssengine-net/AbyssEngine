@@ -4950,6 +4950,8 @@ fn the_profile_crosses_the_abi() {
 
 /// The safe area crosses the boundary as the engine measured it, each side in its place as the C#
 /// lays it out (`SafeAreaRecord`: top, right, bottom, left); and nowhere to write it is refused.
+/// What a view of the game's own is told to cover grows it, the device's own kept apart, until it
+/// is told none; a name that is not UTF-8 is refused.
 #[test]
 fn the_safe_area_crosses_the_abi() {
     unsafe {
@@ -4963,6 +4965,29 @@ fn the_safe_area_crosses_the_abi() {
         assert_eq!(abyss_display_safe_area(world, sides.as_mut_ptr().cast()), ABYSS_OK);
         assert_eq!(sides, [1.0, 2.0, 3.0, 4.0]);
         assert_ne!(abyss_display_safe_area(world, ptr::null_mut()), ABYSS_OK);
+
+        let by = b"ads";
+        assert_eq!(
+            abyss_display_set_covered(world, by.as_ptr(), by.len() as u32, 0.0, 0.0, 53.0, 0.0),
+            ABYSS_OK
+        );
+        assert_eq!(abyss_display_safe_area(world, sides.as_mut_ptr().cast()), ABYSS_OK);
+        assert_eq!(sides, [1.0, 2.0, 53.0, 4.0]);
+        assert_eq!(abyss_display_device_safe_area(world, sides.as_mut_ptr().cast()), ABYSS_OK);
+        assert_eq!(sides, [1.0, 2.0, 3.0, 4.0]);
+        assert_ne!(abyss_display_device_safe_area(world, ptr::null_mut()), ABYSS_OK);
+
+        assert_eq!(
+            abyss_display_set_covered(world, by.as_ptr(), by.len() as u32, 0.0, 0.0, 0.0, 0.0),
+            ABYSS_OK
+        );
+        assert_eq!(abyss_display_safe_area(world, sides.as_mut_ptr().cast()), ABYSS_OK);
+        assert_eq!(sides, [1.0, 2.0, 3.0, 4.0]);
+        let broken = [0xffu8];
+        assert_ne!(
+            abyss_display_set_covered(world, broken.as_ptr(), 1, 0.0, 0.0, 9.0, 0.0),
+            ABYSS_OK
+        );
         abyss_world_destroy(world);
     }
 }

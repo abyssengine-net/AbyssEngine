@@ -161,10 +161,20 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_display_frame_rate(nint world, float* outRate);
 
-    /// <summary>The part of the screen nothing covers, as how far in from each edge it starts, in logical pixels, laid out as <c>abyss_core::display::SafeArea</c>: an iPhone's notch, rounded corners and home bar outside it; none on a desktop.</summary>
+    /// <summary>The part of the screen nothing covers, as how far in from each edge it starts, in logical pixels, laid out as <c>abyss_core::display::SafeArea</c>: an iPhone's notch, rounded corners and home bar outside it, and what the game's own views over it cover; none on a desktop.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_display_safe_area(nint world, void* outSafe);
+
+    /// <summary>The part of the screen the device itself leaves, laid out as <c>abyss_core::display::SafeArea</c>: none of the game's own views over it.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_display_device_safe_area(nint world, void* outSafe);
+
+    /// <summary>Tells what a view of the game's own over the screen, called by the UTF-8 name at <paramref name="by"/>, covers of it, in logical pixels from each edge; all none once it covers nothing.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_display_set_covered(nint world, byte* by, uint byLen, float top, float right, float bottom, float left);
 
     /// <summary>How far up from the bottom of the screen a phone's on-screen keyboard reaches, in logical pixels: none while none is shown, and on a desktop.</summary>
     [LibraryImport(Library)]

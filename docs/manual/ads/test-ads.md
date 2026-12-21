@@ -4,7 +4,7 @@ When you play in the editor, the game's ads come from Test Ads. It draws a stand
 
 ## Banners
 
-A banner shows as a gray strip at its slot's edge, inside the safe area, about as tall as a real one for the Game view's width. It says which slot it is, and **for children** where **Made For Children** is ticked. `BannerArea` tells your game what it covers, as on a phone.
+A banner shows as a gray strip at its slot's edge, inside the safe area, about as tall as a real one for the Game view's width. It says which slot it is, and **for children** where **Made For Children** is ticked. The safe area grows by it, and `BannerArea` tells your game what it covers, as on a phone.
 
 ## Full-screen ads
 

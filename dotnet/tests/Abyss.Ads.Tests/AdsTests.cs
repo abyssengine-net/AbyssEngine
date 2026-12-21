@@ -268,8 +268,9 @@ public sealed class AdsTests : IDisposable
 
     /// <summary>
     /// A banner asked for before the game started shows once ads may be asked for; asked again it is no change; what
-    /// it covers is told, from any thread; another shown takes its place; hidden, it covers nothing, whatever the
-    /// network tells late.
+    /// it covers is told, from any thread, and the display told it where it changed, for the safe area to keep clear
+    /// of; another shown takes its place; hidden, it covers nothing, whatever the network tells late; and the game
+    /// stopping lets go of what it covered.
     /// </summary>
     [Fact]
     public async Task ABannerShowsSwitchesAndHides()
@@ -285,7 +286,10 @@ public sealed class AdsTests : IDisposable
         _engine.Within(() => ads.ShowBanner(Banner));
         var covered = new SafeArea(0f, 0f, 84f, 0f);
         await Task.Run(() => network.Events!.BannerMoved(covered));
+        await Task.Run(() => network.Events!.BannerMoved(covered));
         _engine.Until(() => ads.BannerArea == covered);
+        _engine.Settle();
+        Assert.Equal([covered], _host.Covers);
 
         _engine.Within(() => ads.ShowBanner(TopBanner));
         Assert.Equal(SafeArea.None, ads.BannerArea);
@@ -300,6 +304,13 @@ public sealed class AdsTests : IDisposable
         Assert.Equal(
             ["start", "consent", "banner Banner", "hide", "banner TopBanner", "hide"],
             network.Calls.Where(call => !call.StartsWith("load ", StringComparison.Ordinal)));
+        Assert.Equal([covered, SafeArea.None], _host.Covers);
+
+        _engine.Within(() => ads.ShowBanner(Banner));
+        await Task.Run(() => network.Events!.BannerMoved(covered));
+        _engine.Until(() => ads.BannerArea == covered);
+        await _stopping.CancelAsync();
+        Assert.Equal([covered, SafeArea.None, covered, SafeArea.None], _host.Covers);
     }
 
     /// <summary>A banner asked of a full-screen slot, or of none, is said in the log once each, and the banner shown stays.</summary>

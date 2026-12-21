@@ -81,7 +81,7 @@ ads.HideBanner();
 
 The banner shows until `HideBanner`. `ShowBanner` with the banner already shown changes nothing, so you can call it every frame the banner should show. Another slot's banner takes its place.
 
-A banner covers the game where it shows. `BannerArea` says how far in from each edge it reaches, in the screen's logical pixels as `Display.SafeArea` is (see [Window and display](../graphics/display.md)), the safe area beside it included. Keep your UI clear of it: a banner at the bottom covers `BannerArea.Bottom` up from the bottom edge. It's `SafeArea.None` while no banner shows, and until the banner has loaded.
+A banner covers the game where it shows, and the [safe area](../ui/style-sheets.md#the-safe-area) grows by it: UI kept in the safe area, by `env(safe-area-inset-bottom)` or `Display.SafeArea`, stays clear of the banner with nothing more to do. `BannerArea` says how far in from each edge the banner reaches, in the screen's logical pixels as `Display.SafeArea` is, the safe area beside it included. It's `SafeArea.None` while no banner shows, and until the banner has loaded.
 
 ## Consent
 
@@ -141,7 +141,7 @@ The network implements `IAdNetwork`:
 | `ShowPrivacyOptions` | Opens its form again, for the player to change their answer. |
 | `Load` | Loads a full-screen slot's ad, held until it's shown. |
 | `Show` | Shows the loaded ad over the game, done once it closes. |
-| `ShowBanner` and `HideBanner` | Show a slot's banner at its edge, and take it away. What it covers is told to `IAdNetworkEvents.BannerMoved`. |
+| `ShowBanner` and `HideBanner` | Show a slot's banner at its edge, and take it away. What it covers is told to `IAdNetworkEvents.BannerMoved`, and the package grows the safe area by it. |
 
 Ads decides what is asked and when: it loads ahead, tries a failed load again later, loads nothing before `CanRequestAds`, and mutes the game while an ad shows. It calls the network on the engine thread. A network answers a failure as an `AdFailure` rather than throwing.
 

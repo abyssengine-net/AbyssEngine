@@ -585,6 +585,8 @@ A game's app opens URLs of a scheme its `Info.plist` names. A package that opens
 
 Your Swift can present a view controller over the game, such as an ad. While one covers the game full screen, the game isn't drawn but keeps running about 60 times a second: its flows and timers go on, and your Swift's answers and `[SwiftExport]` calls arrive. Drawing starts again once the view controller is dismissed. A sheet that leaves the game visible behind it doesn't stop the drawing. If the game should wait while an ad shows, it pauses itself.
 
+A view that stays over part of the game, such as a banner, tells the game what it covers with `world.Display.SetCovered`, so the [safe area](../ui/style-sheets.md#the-safe-area) keeps the game's UI clear of it. Place the view by `world.Display.DeviceSafeArea`, which it doesn't grow.
+
 ## Export a version
 
 Export writes a package into your registry as a version for other games to install.

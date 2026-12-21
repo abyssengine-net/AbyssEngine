@@ -13,6 +13,9 @@ internal interface IAdsHost
 
     /// <summary>Whether every sound the game plays is muted.</summary>
     bool Muted { get; set; }
+
+    /// <summary>Tells the display what the banner covers, which the safe area keeps clear of; <see cref="SafeArea.None"/> for nothing.</summary>
+    void Cover(SafeArea covered);
 }
 
 /// <summary>
@@ -103,11 +106,12 @@ public sealed class Ads
     public bool FullScreen { get; private set; }
 
     /// <summary>
-    /// What the banner shown covers of the screen, for the game's interface to keep clear of: how far
-    /// in from each edge it reaches, in the screen's logical pixels as <see cref="GameDisplay.SafeArea"/>
-    /// is, the safe area beside it included, so each side's inset is the larger of the two. A banner at
-    /// the bottom is how far up from the bottom edge its top is. <see cref="SafeArea.None"/> while none
-    /// shows, and until one has loaded. Engine thread.
+    /// What the banner shown covers of the screen: how far in from each edge it reaches, in the
+    /// screen's logical pixels, the device's safe area beside it included, so each side's inset is the
+    /// larger of the two. A banner at the bottom is how far up from the bottom edge its top is.
+    /// <see cref="GameDisplay.SafeArea"/>, and the stylesheets' safe area variables, keep clear of it
+    /// already, so an interface that keeps to the safe area keeps clear of the banner by itself.
+    /// <see cref="SafeArea.None"/> while none shows, and until one has loaded. Engine thread.
     /// </summary>
     public SafeArea BannerArea { get; private set; }
 
@@ -217,7 +221,7 @@ public sealed class Ads
         _bannerWanted?.Cancel();
         _bannerWanted?.Dispose();
         _bannerWanted = null;
-        BannerArea = SafeArea.None;
+        Covered(SafeArea.None);
         if (_network is { } network && _ready.Task.IsCompleted && _unstarted is null)
         {
             try
@@ -302,6 +306,9 @@ public sealed class Ads
         _engine = SynchronizationContext.Current
             ?? throw new InvalidOperationException("Ads start from the game's code, on the engine thread.");
         _stopping = stopping;
+
+        // A banner the game showed goes with it, and so does what it covered.
+        stopping.Register(() => _host.Cover(SafeArea.None));
         _network = network;
         _picked.TrySetResult();
         if (network is null)
@@ -613,8 +620,20 @@ public sealed class Ads
         // Told after the game hid it, it covers nothing.
         if (_banner is not null)
         {
-            BannerArea = covered;
+            Covered(covered);
         }
+    }
+
+    /// <summary>What the banner covers now, told the display where it changed.</summary>
+    private void Covered(SafeArea covered)
+    {
+        if (BannerArea == covered)
+        {
+            return;
+        }
+
+        BannerArea = covered;
+        _host.Cover(covered);
     }
 
     private void Post(Action action) => _engine!.Post(static state => ((Action)state!)(), action);

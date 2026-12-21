@@ -42,7 +42,7 @@ Whether a full-screen ad shows now, over the game, its sound muted. Engine threa
 public SafeArea BannerArea { get; private set; }
 ```
 
-What the banner shown covers of the screen, for the game's interface to keep clear of: how far in from each edge it reaches, in the screen's logical pixels as [`GameDisplay.SafeArea`](abyss.core.gamedisplay.md#safearea) is, the safe area beside it included, so each side's inset is the larger of the two. A banner at the bottom is how far up from the bottom edge its top is. [`SafeArea.None`](abyss.core.safearea.md#none) while none shows, and until one has loaded. Engine thread.
+What the banner shown covers of the screen: how far in from each edge it reaches, in the screen's logical pixels, the device's safe area beside it included, so each side's inset is the larger of the two. A banner at the bottom is how far up from the bottom edge its top is. [`GameDisplay.SafeArea`](abyss.core.gamedisplay.md#safearea), and the stylesheets' safe area variables, keep clear of it already, so an interface that keeps to the safe area keeps clear of the banner by itself. [`SafeArea.None`](abyss.core.safearea.md#none) while none shows, and until one has loaded. Engine thread.
 
 ### PrivacyOptionsNeeded
 

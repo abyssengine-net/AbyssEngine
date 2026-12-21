@@ -94,6 +94,18 @@ public sealed class AdsPlugin : IPlugin
         }
 
         public Task Wait(TimeSpan time, CancellationToken stopping) => Task.Delay(time, stopping);
+
+        public void Cover(SafeArea covered)
+        {
+            try
+            {
+                world.Display.SetCovered("ads", covered);
+            }
+            catch (Exception failed) when (failed is AbyssException or ObjectDisposedException)
+            {
+                // A world gone as the game stopped has no screen to keep clear.
+            }
+        }
     }
 }
 
@@ -123,7 +135,9 @@ public sealed class TestAdsPlugin : IPlugin
 
         world.Services.Add(test);
         schedule.EditorWindow(TestAds.WindowPath, (ui, _) => TestAdsWindow.Draw(ui, test));
-        schedule.GameViewOverlay((ui, drawn) => TestAdsOverlay.Draw(ui, test, drawn.Display.SafeArea));
+        // Inside the device's safe area, as a phone places a banner: the game's own grows by the
+        // banner, which would push it up by itself.
+        schedule.GameViewOverlay((ui, drawn) => TestAdsOverlay.Draw(ui, test, drawn.Display.DeviceSafeArea));
     }
 
     /// <summary>Its file: in the cache of the project whose assets the world reads; none before one is open.</summary>

@@ -151,6 +151,8 @@ Declare a variable with `--accent: #f2c14e;` and use it with `var(--accent)`. Va
 
 On a phone, the notch, the camera cutout, rounded corners and the home bar cover parts of the screen. Keep text and buttons inside the **safe area** with `env(safe-area-inset-top)` and the other sides, or the variables `--safe-area-inset-top` and so on. They're in document pixels, and 0 on a desktop. On Android they cover the camera cutout, and the system bars when the game isn't fullscreen. In a browser they're what the page reports, which the page templates allow with `viewport-fit=cover`. Code reads the safe area from `World.Display.SafeArea`.
 
+A view the game puts over part of the screen, such as an ad banner, grows the safe area by what it covers, so UI kept in it stays clear of the banner too. `World.Display.DeviceSafeArea` is the device's alone. Code that puts its own view over the game tells what it covers with `World.Display.SetCovered("name", covered)`, in logical pixels in from each edge, and `SafeArea.None` once the view is gone.
+
 ```css
 .hud { padding-top: env(safe-area-inset-top); }
 ```

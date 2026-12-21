@@ -39,8 +39,9 @@ public sealed class AdsPluginTests : IDisposable
 
     /// <summary>
     /// Playing in the editor, the game's ads come from Test Ads, though a network's package gave one that runs there:
-    /// a full-screen ad asks for the Test Ads window, covers the Game view, and is answered there. What it is set to is
-    /// kept in the project's cache.
+    /// a full-screen ad asks for the Test Ads window, covers the Game view, and is answered there; its banner, drawn
+    /// inside the device's safe area, grows the game's by its height, and hidden lets it go. What it is set to is kept
+    /// in the project's cache.
     /// </summary>
     [Fact]
     public async Task InTheEditorTestAdsShowsThem()
@@ -77,6 +78,20 @@ public sealed class AdsPluginTests : IDisposable
 
         Assert.Equal(new AdResult(AdOutcome.Shown), await showing);
         Assert.False(ads.FullScreen);
+
+        // 390 points across: a banner 61 high, which the safe area keeps clear of, drawn where it was.
+        ads.ShowBanner(new AdSlotKey("Bottom"));
+        Step(() => _world.Services.Get<TestAds>().Banner is not null);
+        var phone = new Drawing(new Vector2(390f, 844f));
+        _world.DrawGameViewOverlays(phone);
+        Step(() => _world.Display.SafeArea == new SafeArea(0f, 0f, 61f, 0f));
+        Assert.Equal(SafeArea.None, _world.Display.DeviceSafeArea);
+        var again = new Drawing(new Vector2(390f, 844f));
+        _world.DrawGameViewOverlays(again);
+        Assert.Equal(phone.Rects[0], again.Rects[0]);
+        ads.HideBanner();
+        Assert.Equal(SafeArea.None, _world.Display.SafeArea);
+
         _world.Services.Get<TestAds>().NoFill = true;
         Assert.True(File.Exists(Path.Combine(_project, "cache", TestAds.FileName)));
     }

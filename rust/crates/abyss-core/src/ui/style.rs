@@ -776,7 +776,9 @@ pub(crate) fn apply_classes(
 /// (`bevy_ui::UiScale`), so they pad by the screen's points: as a web page's
 /// `env(safe-area-inset-top)` and the rest are, which its sheets read as the same (`super::sheet`):
 /// beneath every rule, as its elements' own values are, so a sheet can set them itself; and made
-/// again as the safe area moves, the phone turned ([`crate::display::SafeArea`]).
+/// again as the safe area moves, the phone turned ([`crate::display::SafeArea`]), or a view of the
+/// game's own over the screen, as a banner ad, covers more or less of it
+/// ([`crate::display::CoveredSides`]).
 #[allow(
     clippy::too_many_arguments,
     clippy::type_complexity,
@@ -802,14 +804,16 @@ pub(crate) fn compose(
     parts: Query<&ElementBase>,
     localization: Option<Res<crate::localization::Localization>>,
     safe: Option<Res<crate::display::SafeArea>>,
+    covered: Option<Res<crate::display::CoveredSides>>,
     ui_scale: Option<Res<bevy_ui::UiScale>>,
 ) {
     let rtl = right_to_left(localization.as_deref());
-    // In the document's own pixels, as the reference resolution scales it.
-    let insets = safe
+    // The device's, kept clear of the game's own views over it, as `crate::display::safe_area`
+    // says it; in the document's own pixels, as the reference resolution scales it.
+    let device = safe.as_deref().copied().unwrap_or_default();
+    let insets = covered
         .as_deref()
-        .copied()
-        .unwrap_or_default()
+        .map_or(device, |covered| covered.around(device))
         .in_interface(ui_scale.as_deref().map_or(1.0, |scale| scale.0));
     let sides = if rtl { other_sides(&properties, &css) } else { FxHashMap::default() };
     let read_again: Vec<AssetId<StyleSheet>> = events

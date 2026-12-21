@@ -141,7 +141,15 @@ The refresh rate the display the game is shown on shows now, in hertz; 0 where i
 public SafeArea SafeArea { get; }
 ```
 
-The part of the screen nothing covers, as how far in from each edge it starts: on an iPhone its notch or camera, its rounded corners and its home bar are outside it, which the game's window is drawn under; on an Android phone its camera's cutout, and the system bars where they are shown; in a browser what the page's CSS says of the game's canvas; [`SafeArea.None`](abyss.core.safearea.md#none) on a desktop. Read as it is asked for, as it changes when the phone is turned. In the screen's logical pixels, an iPhone's points. A UI document's stylesheet reads it too, as `var(--safe-area-inset-top)` or `env(safe-area-inset-top)` and the other three sides, in the document's own pixels, as its reference resolution scales them, so it pads by as much of the screen.
+The part of the screen nothing covers, as how far in from each edge it starts: on an iPhone its notch or camera, its rounded corners and its home bar are outside it, which the game's window is drawn under; on an Android phone its camera's cutout, and the system bars where they are shown; in a browser what the page's CSS says of the game's canvas; [`SafeArea.None`](abyss.core.safearea.md#none) on a desktop. A view of the game's own over the screen, as a banner ad, is outside it too, as [`GameDisplay.SetCovered`](abyss.core.gamedisplay.md#setcovered) tells. Read as it is asked for, as it changes when the phone is turned. In the screen's logical pixels, an iPhone's points. A UI document's stylesheet reads it too, as `var(--safe-area-inset-top)` or `env(safe-area-inset-top)` and the other three sides, in the document's own pixels, as its reference resolution scales them, so it pads by as much of the screen.
+
+### DeviceSafeArea
+
+```csharp
+public SafeArea DeviceSafeArea { get; }
+```
+
+The part of the screen the device itself leaves: [`GameDisplay.SafeArea`](abyss.core.gamedisplay.md#safearea) without what the game's own views over it cover. What such a view places itself inside, as a banner at the bottom sits above a phone's home bar.
 
 ### OnScreenKeyboard
 
@@ -152,6 +160,19 @@ public float OnScreenKeyboard { get; }
 How far up from the bottom of the screen a phone's on-screen keyboard reaches, in the screen's logical pixels: 0 while none is shown, and on a desktop. What is in the documents on the screen is moved up by itself to show the field being typed into, while each document's root stays, as the screen it is drawn on; a UI panel in the world, or a document that follows an entity, is the game's to move, by this.
 
 ## Methods
+
+### SetCovered
+
+```csharp
+public void SetCovered(string by, SafeArea covered)
+```
+
+Tells what a view of the game's own over the screen covers of it, as a banner ad a package shows: how far in from each edge it reaches, the device's safe area beside it included, in the screen's logical pixels. [`GameDisplay.SafeArea`](abyss.core.gamedisplay.md#safearea) and the stylesheets' safe area variables keep clear of it from then on, so an interface that keeps to the safe area keeps clear of it by itself. [`SafeArea.None`](abyss.core.safearea.md#none) once it covers nothing; a side below none is none.
+
+**Parameters**
+
+- `by`: The view's own name, which keeps what two views cover apart, as `ads`.
+- `covered`: What it covers.
 
 ### Start
 

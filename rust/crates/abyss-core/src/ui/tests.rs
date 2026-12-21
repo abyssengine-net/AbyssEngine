@@ -1103,7 +1103,8 @@ mod styles {
 
     /// A document's sheet reads the screen's safe area as the variables of its top, and a web page's
     /// `env()` of it as the same; and reads it again as it moves, the phone turned: upright, the
-    /// notch at the top, then on its side, the notch at the left.
+    /// notch at the top, then on its side, the notch at the left; and as a view of the game's own
+    /// covers more of it, a banner ad at the top, and lets it go.
     #[test]
     fn a_documents_sheet_reads_the_safe_area() {
         let (mut world, folder) = project(
@@ -1129,6 +1130,16 @@ mod styles {
 
         let sideways = crate::display::SafeArea { top: 0.0, right: 47.0, bottom: 21.0, left: 47.0 };
         world.bevy_world_mut().insert_resource(sideways);
+        until(&mut world, padded(0.0, 47.0));
+
+        let banner = crate::display::SafeArea { top: 50.0, right: 0.0, bottom: 0.0, left: 0.0 };
+        crate::display::set_covered(world.bevy_world_mut(), "ads", banner);
+        until(&mut world, padded(50.0, 47.0));
+        crate::display::set_covered(
+            world.bevy_world_mut(),
+            "ads",
+            crate::display::SafeArea::default(),
+        );
         until(&mut world, padded(0.0, 47.0));
         let _ = std::fs::remove_dir_all(folder);
     }

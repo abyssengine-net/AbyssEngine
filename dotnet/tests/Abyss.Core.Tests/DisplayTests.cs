@@ -222,6 +222,27 @@ public sealed class DisplayTests
     }
 
     /// <summary>
+    /// What a view of the game's own covers grows the safe area side for side, each view by its own
+    /// name, and leaves the device's as it is; covering nothing again lets it go, and a view with no
+    /// name is refused before it reaches the engine.
+    /// </summary>
+    [Fact]
+    public void WhatTheGamesViewsCoverGrowsTheSafeArea()
+    {
+        using World world = World.Create();
+        world.RunBevyFrame();
+        world.Display.SetCovered("ads", new SafeArea(0f, 0f, 61f, 0f));
+        world.Display.SetCovered("badge", new SafeArea(40f, 0f, 20f, 0f));
+        Assert.Equal(new SafeArea(40f, 0f, 61f, 0f), world.Display.SafeArea);
+        Assert.Equal(SafeArea.None, world.Display.DeviceSafeArea);
+        world.Display.SetCovered("ads", SafeArea.None);
+        Assert.Equal(new SafeArea(40f, 0f, 20f, 0f), world.Display.SafeArea);
+        world.Display.SetCovered("badge", SafeArea.None);
+        Assert.Equal(SafeArea.None, world.Display.SafeArea);
+        Assert.Throws<ArgumentException>(() => world.Display.SetCovered("", new SafeArea(1f, 1f, 1f, 1f)));
+    }
+
+    /// <summary>
     /// A display that cannot be shown is refused by the engine too, with InvalidDisplay; and the records C# and the
     /// engine exchange are the size the engine's are (<c>abyss_core::display</c>, a test of its own there).
     /// </summary>
