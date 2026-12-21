@@ -564,6 +564,7 @@ impl AssetRegistry {
         self.settle_audio(world);
         self.settle_controllers(world);
         self.settle_render_textures(world);
+        self.settle_terrains(world);
         #[cfg(feature = "video")]
         self.settle_videos(world);
         self.settle_localized(world);

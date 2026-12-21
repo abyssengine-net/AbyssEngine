@@ -100,6 +100,14 @@ internal static class Files
     public static void AskToSaveSheet(string suggested, Action<string?> chosen) =>
         Ask(chosen, () => new NativeFileDialog().SaveFile().AddFilter("Spreadsheet", Path.GetExtension(suggested).TrimStart('.')), null, suggested);
 
+    /// <summary>Asks for a file of heights another tool wrote, for a Terrain, and calls back with the path or with null.</summary>
+    public static void AskForHeights(Action<string?> chosen) =>
+        Ask(chosen, () => new NativeFileDialog().SelectFile().AddFilter("Heights", "png,raw,r16"), null, string.Empty);
+
+    /// <summary>Asks where to write a Terrain's heights, suggesting <paramref name="suggested"/>, and calls back with the path or with null.</summary>
+    public static void AskToSaveHeights(string suggested, Action<string?> chosen) =>
+        Ask(chosen, () => new NativeFileDialog().SaveFile().AddFilter("Heights", "png,raw,r16"), null, suggested);
+
     /// <summary>Asks for spreadsheets to read, one or several, and calls back with their paths, none where it was canceled.</summary>
     public static void AskForSheets(Action<IReadOnlyList<string>> chosen)
     {

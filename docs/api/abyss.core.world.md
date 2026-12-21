@@ -326,6 +326,14 @@ public WorldSplines Splines { get; }
 
 Splines, as a game reads them along and sets their knots from its code; see [`WorldSplines`](abyss.core.worldsplines.md).
 
+### Terrains
+
+```csharp
+public WorldTerrains Terrains { get; }
+```
+
+Terrains, as a game reads their ground from its code; see [`WorldTerrains`](abyss.core.worldterrains.md).
+
 ### Tilemaps
 
 ```csharp

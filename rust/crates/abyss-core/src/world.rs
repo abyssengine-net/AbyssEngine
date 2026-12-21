@@ -1261,6 +1261,7 @@ mod inspection;
 mod scenes;
 mod splines;
 mod structural;
+mod terrains;
 #[cfg(feature = "video")]
 mod video;
 #[cfg(feature = "video")]

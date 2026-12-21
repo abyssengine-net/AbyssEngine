@@ -331,6 +331,16 @@ fn kept_choices(type_id: TypeId) -> Vec<Choice> {
         });
     }
 
+    // A Terrain's layers, which name images, kept as a document's stylesheets are; see
+    // `crate::terrain`.
+    if type_id == TypeId::of::<crate::terrain::Terrain>() {
+        choices.push(Choice {
+            path: crate::terrain::LAYERS_CHOICE.to_owned(),
+            type_id: TypeId::of::<crate::terrain::Terrain>(),
+            variants: Vec::new(),
+        });
+    }
+
     // A document's stylesheets, which the engine keeps as it keeps an image; see
     // `crate::ui::style`.
     #[cfg(feature = "ui")]
@@ -1048,10 +1058,10 @@ fn is_grid_tracks(_: &bevy_reflect::list::ListInfo) -> bool {
 
 /// Whether a choice is one the world keeps itself rather than reflection: a sprite's image, a UI
 /// element's and a particle emitter's texture, a sprite's, an element's and an emitter's material
-/// and an emitter's mesh, which name files, and a document's stylesheets, which name files; see
-/// `crate::sprite`, `crate::sprite::material`, `crate::particles::texture`,
-/// `crate::particles::material`, `crate::particles::mesh`, `crate::ui::material` and
-/// `crate::ui::style`.
+/// and an emitter's mesh, which name files, and a document's stylesheets and a Terrain's layers,
+/// which name files; see `crate::sprite`, `crate::sprite::material`, `crate::particles::texture`,
+/// `crate::particles::material`, `crate::particles::mesh`, `crate::ui::material`,
+/// `crate::ui::style` and `crate::terrain`.
 pub(crate) fn kept_by_the_world(choice: &Choice) -> bool {
     choice.type_id == TypeId::of::<bevy_asset::Handle<bevy_image::Image>>()
         || choice.type_id == TypeId::of::<crate::particles::EmitterMaterial>()
@@ -1059,6 +1069,7 @@ pub(crate) fn kept_by_the_world(choice: &Choice) -> bool {
         || choice.type_id == TypeId::of::<bevy_asset::Handle<bevy_mesh::Mesh>>()
         || choice.type_id == TypeId::of::<bevy_asset::Handle<crate::shading::ShaderMaterial>>()
         || is_style_sheets(choice.type_id)
+        || choice.type_id == TypeId::of::<crate::terrain::Terrain>()
 }
 
 /// Whether an enum is one [`choices_of`] offers.

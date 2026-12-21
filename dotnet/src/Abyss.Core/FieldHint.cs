@@ -259,6 +259,7 @@ public sealed record FieldHint(string Field)
                         "ui" => FieldAsset.Ui,
                         "rendertexture" => FieldAsset.RenderTexture,
                         "video" => FieldAsset.Video,
+                        "file" => FieldAsset.File,
                         _ => FieldAsset.None,
                     }
                     : FieldAsset.None,
@@ -268,6 +269,7 @@ public sealed record FieldHint(string Field)
                 LayerMask = entry.TryGetProperty("layerMask", out System.Text.Json.JsonElement mask) && mask.GetBoolean(),
                 Entity = entry.TryGetProperty("entity", out System.Text.Json.JsonElement entity) && entity.GetBoolean(),
                 ProcessLocal = entry.TryGetProperty("entity", out System.Text.Json.JsonElement named) && named.GetBoolean(),
+                FileKind = entry.TryGetProperty("fileKind", out System.Text.Json.JsonElement ending) ? ending.GetString() : null,
             });
         }
 

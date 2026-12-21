@@ -357,6 +357,9 @@ public static class Icons
     /// <summary>Phosphor's <c>monitor-play</c>, for a render texture: a picture a camera draws into.</summary>
     public const string MonitorPlay = "\uE58C";
 
+    /// <summary>Phosphor's <c>mountains</c>, for a Terrain in the 3D Object menu.</summary>
+    public const string Mountains = "\uE7AE";
+
     /// <summary>Phosphor's <c>mouse</c>: a binding of the mouse, on the Input page.</summary>
     public const string Mouse = "\uE33A";
 

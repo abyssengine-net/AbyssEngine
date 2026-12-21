@@ -168,7 +168,7 @@ pub use abyss_core::audio::{
 /// Bumped whenever an exported signature or a `#[repr(C)]` layout changes. The C# bindings check
 /// it once at load time, turning a mismatched `abyss_ffi` binary into a clear startup error
 /// rather than into memory corruption.
-pub const ABYSS_ABI_VERSION: u32 = 249;
+pub const ABYSS_ABI_VERSION: u32 = 250;
 
 /// One pair of systems that cannot be in flight at the same time.
 ///
@@ -209,6 +209,10 @@ pub struct AbyssWorldHandle {
     /// A shown document's entities, from the most recent [`abyss_ui_parts`], kept alive for the
     /// caller.
     ui_parts: Vec<u64>,
+    /// A terrain's file or heights, from the most recent call that makes one
+    /// ([`abyss_terrains_resampled`] and those beside it), kept alive for the caller.
+    #[cfg(feature = "editor")]
+    terrain_bytes: Vec<u8>,
 }
 
 /// Opaque query handle. Created by [`abyss_query_create`], released by [`abyss_query_destroy`].
@@ -655,6 +659,8 @@ mod effects;
 pub use effects::*;
 mod splines;
 pub use splines::*;
+mod terrains;
+pub use terrains::*;
 mod colliders;
 pub use colliders::*;
 mod two_d;

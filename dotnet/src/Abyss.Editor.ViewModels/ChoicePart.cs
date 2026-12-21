@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Abyss.Core;
@@ -6,11 +7,12 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// A part of an enum a component holds, by the way down to it from the enum's whole value: the enum
-/// itself for none, or a field of a struct the enum's value is - a module's X - which a row reads
-/// and writes alone, the rest of the value as it was.
+/// itself for none, a field of a struct the enum's value is - a module's X - or an item of a list by
+/// its place, <c>0</c> the first - a Terrain's first layer - which a row reads and writes alone, the
+/// rest of the value as it was.
 /// </summary>
 /// <param name="choice">The enum, written whole.</param>
-/// <param name="path">The way down, field by field.</param>
+/// <param name="path">The way down, a field's name or an item's place at each step.</param>
 public sealed class ChoicePart(ChoiceViewModel choice, IReadOnlyList<string> path)
 {
     private string? _parsedFrom;
@@ -19,7 +21,7 @@ public sealed class ChoicePart(ChoiceViewModel choice, IReadOnlyList<string> pat
     /// <summary>The enum.</summary>
     public ChoiceViewModel Choice { get; } = choice;
 
-    /// <summary>The field <paramref name="field"/> of this part, which is a struct's value.</summary>
+    /// <summary>The field <paramref name="field"/> of this part, which is a struct's value, or its item at <paramref name="field"/>, a place, where it is a list.</summary>
     public ChoicePart Within(string field) => new(Choice, [.. path, field]);
 
     /// <summary>
@@ -40,23 +42,29 @@ public sealed class ChoicePart(ChoiceViewModel choice, IReadOnlyList<string> pat
             return on.Write(value?.ToJsonString() ?? "null", what);
         }
 
-        if (Parse(on.Value) is not JsonObject root)
+        if (Parse(on.Value) is not { } root)
         {
             return false;
         }
 
-        JsonObject at = root;
+        JsonNode? at = root;
         for (int step = 0; step < path.Count - 1; step++)
         {
-            if (at[path[step]] is not JsonObject inner)
-            {
-                return false;
-            }
-
-            at = inner;
+            at = Step(at, path[step]);
         }
 
-        at[path[^1]] = value?.DeepClone();
+        switch (at)
+        {
+            case JsonObject fields:
+                fields[path[^1]] = value?.DeepClone();
+                break;
+            case JsonArray items when Place(path[^1], items) is int place:
+                items[place] = value?.DeepClone();
+                break;
+            default:
+                return false;
+        }
+
         return on.Write(root.ToJsonString(), what);
     }
 
@@ -81,11 +89,23 @@ public sealed class ChoicePart(ChoiceViewModel choice, IReadOnlyList<string> pat
         JsonNode? at = root;
         foreach (string step in path)
         {
-            at = at is JsonObject inside ? inside[step] : null;
+            at = Step(at, step);
         }
 
         return at;
     }
+
+    /// <summary>What <paramref name="at"/> holds at <paramref name="step"/>: a struct's field, or a list's item at a place; null for neither.</summary>
+    private static JsonNode? Step(JsonNode? at, string step) => at switch
+    {
+        JsonObject fields => fields[step],
+        JsonArray items when Place(step, items) is int place => items[place],
+        _ => null,
+    };
+
+    /// <summary>The place <paramref name="step"/> says in <paramref name="items"/>, or null where it says none there.</summary>
+    private static int? Place(string step, JsonArray items) =>
+        int.TryParse(step, NumberStyles.None, CultureInfo.InvariantCulture, out int place) && place < items.Count ? place : null;
 
     private static JsonNode? Parse(string value)
     {

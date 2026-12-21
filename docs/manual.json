@@ -65,6 +65,7 @@
             { "path": "graphics/render-textures", "title": "Render textures" },
             { "path": "graphics/videos", "title": "Videos" },
             { "path": "graphics/models", "title": "Models" },
+            { "path": "graphics/terrain", "title": "Terrain" },
             { "path": "graphics/blend-shapes", "title": "Blend shapes" },
             { "path": "graphics/shaders", "title": "Shaders" },
             { "path": "graphics/display", "title": "The window and display" }

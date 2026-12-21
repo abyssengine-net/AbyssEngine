@@ -85,6 +85,9 @@ public sealed class EditorViewModel
     /// <summary>What the Scene panel's clicks, drops, rectangles and handles do.</summary>
     public SceneViewActions SceneActions { get; }
 
+    /// <summary>What is done to a Terrain's file from its Inspector; see <see cref="TerrainEditing"/>.</summary>
+    public TerrainEditing Terrains { get; }
+
     /// <summary>The questions the editor asks before it goes on with something that would lose work.</summary>
     public EditorQuestions Questions { get; }
 
@@ -111,6 +114,7 @@ public sealed class EditorViewModel
         _engine = engine;
         Prefabs = new PrefabActions(this, engine);
         SceneActions = new SceneViewActions(this, engine);
+        Terrains = new TerrainEditing(this, engine);
         Questions = new EditorQuestions(this);
         RuleOverrides = new UiRuleOverrides(this);
         Keying = new ClipKeying(this);
@@ -1491,8 +1495,11 @@ public sealed class EditorViewModel
 
     private PluginWindowsViewModel? _pluginWindows;
 
-    // What a plugin's item did on the engine, to be a step of the undo here.
+    // What a plugin's item, or the editor's own work on the engine, did there, to be a step of the undo here.
     private readonly System.Collections.Concurrent.ConcurrentQueue<Change> _doneByPlugins = new();
+
+    /// <summary>Makes <paramref name="change"/>, done on the engine, a step of the undo once the interface thread shows the next capture. Engine thread.</summary>
+    internal void DoneOnEngine(Change change) => _doneByPlugins.Enqueue(change);
 
     /// <summary>
     /// The Scene panel's camera, which an undo of a Tools command leaves where it is, as Stop does:

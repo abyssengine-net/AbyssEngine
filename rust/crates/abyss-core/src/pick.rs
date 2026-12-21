@@ -135,7 +135,8 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
         return Vec::new();
     }
 
-    let mut query = world.query::<(
+    // Not a Terrain's patch, whose grid is lifted on the GPU alone: the Terrain is hit, below.
+    let mut query = world.query_filtered::<(
         Entity,
         &Mesh3d,
         &GlobalTransform,
@@ -143,7 +144,7 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
         Option<&Aabb>,
         Option<&MeshMaterial3d<StandardMaterial>>,
         Option<&crate::ui::PanelSurface>,
-    )>();
+    ), bevy_ecs::query::Without<crate::terrain::TerrainPatch>>();
     // Not a stand-in drawing a sprite's frame for the editor (`crate::sprite::preview`), which is
     // the engine's: the sprite it stands in for is picked. A copy of a repeated Parallax 2D layer's
     // sprite (`crate::parallax`), the engine's too, is picked as the sprite it is a copy of.
@@ -168,6 +169,9 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
         Option<&RenderLayers>,
         Option<&Aabb>,
     )>();
+    // A Terrain's ground, which its patches draw from its heights on the GPU alone.
+    let mut terrains =
+        world.query_filtered::<(Entity, Option<&RenderLayers>), With<crate::terrain::Terrain>>();
     // A flat panel's surface, drawn among the sprites through a 2D camera.
     #[cfg(feature = "ui")]
     let mut flats = world.query_filtered::<(
@@ -208,6 +212,16 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
         };
         if let Some((distance, point)) = hit {
             let entity = surface.map_or(entity, |surface| surface.panel);
+            hits.push(RayHit { entity: entity.to_bits(), distance, point: point.to_array() });
+        }
+    }
+
+    for (entity, layers) in terrains.iter(world) {
+        if !layers.unwrap_or(&unlayered).intersects(&seen) || !shown(world, entity) {
+            continue;
+        }
+        if let Some((distance, point)) = crate::terrain::ray_hit(world, entity, origin, *direction)
+        {
             hits.push(RayHit { entity: entity.to_bits(), distance, point: point.to_array() });
         }
     }

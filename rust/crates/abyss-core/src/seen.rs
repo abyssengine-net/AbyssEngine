@@ -54,14 +54,15 @@ pub fn seen_in(world: &mut World, lens: &Lens, from: Vec2, to: Vec2) -> Vec<u64>
         return Vec::new();
     };
 
-    let mut query = world.query::<(
+    // Not a Terrain's patch, whose grid is lifted on the GPU alone: the Terrain is seen, below.
+    let mut query = world.query_filtered::<(
         Entity,
         &Mesh3d,
         &GlobalTransform,
         Option<&RenderLayers>,
         Option<&MeshMaterial3d<StandardMaterial>>,
         Option<&crate::ui::PanelSurface>,
-    )>();
+    ), bevy_ecs::query::Without<crate::terrain::TerrainPatch>>();
     let mut sprites =
         world.query_filtered::<(Entity, &GlobalTransform, Option<&RenderLayers>), (With<Sprite>, bevy_ecs::query::Without<crate::engine::EngineOwned>)>();
     // A flat panel's surface, drawn among the sprites through a 2D camera.
@@ -69,6 +70,9 @@ pub fn seen_in(world: &mut World, lens: &Lens, from: Vec2, to: Vec2) -> Vec<u64>
         (Entity, &GlobalTransform, Option<&RenderLayers>),
         (With<crate::ui::PanelSurface>, With<bevy_mesh::Mesh2d>),
     >();
+    // A Terrain's ground, which its patches draw from its heights on the GPU alone.
+    let mut terrains =
+        world.query_filtered::<(Entity, Option<&RenderLayers>), With<crate::terrain::Terrain>>();
     // A Tilemap's squares of tiles, drawn among the sprites, each seen as its Tilemap.
     let mut tiles = world.query_filtered::<
         (Entity, &GlobalTransform, Option<&RenderLayers>),
@@ -105,26 +109,22 @@ pub fn seen_in(world: &mut World, lens: &Lens, from: Vec2, to: Vec2) -> Vec<u64>
 
         let owner = entities.len() as u32;
         entities.push(surface.map_or(entity, |surface| surface.panel));
+        fill_triangles(&mut picture, &view, triangles, sides, owner);
+    }
 
-        for triangle in triangles {
-            let corners = triangle.map(|corner| view.to_view(corner));
-            if !drawn(&view, corners, sides) {
-                continue;
-            }
-
-            if let Some(shape) = clip_near(corners, view.near) {
-                let on_screen = shape.corners.map(|corner| view.to_screen(corner));
-                let nearness = shape.corners.map(|corner: Vec3| view.nearness(corner));
-
-                for i in 1..shape.count - 1 {
-                    picture.fill(
-                        [on_screen[0], on_screen[i], on_screen[i + 1]],
-                        [nearness[0], nearness[i], nearness[i + 1]],
-                        owner,
-                    );
-                }
-            }
+    // A Terrain's ground as its patches are drawn around this camera, each at its level, without
+    // the sliding between levels; from above, as its back faces are not drawn.
+    let eye = Vec3::from(lens.position);
+    for (entity, layers) in terrains.iter(world) {
+        if !layers.unwrap_or(&unlayered).intersects(&seen) || !crate::pick::shown(world, entity) {
+            continue;
         }
+        let Some(triangles) = crate::terrain::drawn_triangles(world, entity, eye) else {
+            continue;
+        };
+        let owner = entities.len() as u32;
+        entities.push(entity);
+        fill_triangles(&mut picture, &view, triangles, Sides::Front, owner);
     }
 
     let mut over: Vec<(crate::sprite::DrawOrder, Entity)> = sprites
@@ -221,6 +221,36 @@ pub fn seen_in(world: &mut World, lens: &Lens, from: Vec2, to: Vec2) -> Vec<u64>
 
 /// What a pixel no entity is seen at holds.
 const NOBODY: u32 = u32::MAX;
+
+/// Fills `picture` with `triangles`, in the world, as `owner`'s, where `view` sees their `sides`
+/// and they are nearer than what is there.
+fn fill_triangles(
+    picture: &mut Picture,
+    view: &View,
+    triangles: impl IntoIterator<Item = [Vec3; 3]>,
+    sides: Sides,
+    owner: u32,
+) {
+    for triangle in triangles {
+        let corners = triangle.map(|corner| view.to_view(corner));
+        if !drawn(view, corners, sides) {
+            continue;
+        }
+
+        if let Some(shape) = clip_near(corners, view.near) {
+            let on_screen = shape.corners.map(|corner| view.to_screen(corner));
+            let nearness = shape.corners.map(|corner: Vec3| view.nearness(corner));
+
+            for i in 1..shape.count - 1 {
+                picture.fill(
+                    [on_screen[0], on_screen[i], on_screen[i + 1]],
+                    [nearness[0], nearness[i], nearness[i + 1]],
+                    owner,
+                );
+            }
+        }
+    }
+}
 
 /// The pixels of the view whose middles are in a rectangle: at each, how near the nearest thing
 /// drawn there is, as [`View::nearness`] says, and whose it is.

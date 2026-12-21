@@ -111,6 +111,7 @@ public sealed class EngineModulesTests
         Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Material = "materials/stone.mat" })));
         Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("Camera3d")] })));
         Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("PointLight")] })));
+        Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("Terrain")] })));
 
         // Drawn in 3D unless flat, by default too.
         Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("ParticleEmitter", notFlat)] })));

@@ -355,6 +355,8 @@ fn compare(
                                 crate::volumetric::same_density(world, entity, probe)
                             } else if crate::particles::field::is_force_field(world, component) {
                                 crate::particles::field::same_vector_field(world, entity, probe)
+                            } else if crate::terrain::is_terrain(world, component) {
+                                crate::terrain::same_layers(world, entity, probe)
                             } else {
                                 crate::sprite::same_image(world, entity, probe)
                             };

@@ -160,6 +160,11 @@ schedule.Add("Remove the dead", [health.Read()], static context =>
 - To move something along a spline, give it a **Spline Follower** rather than writing a system: Spline (the spline's entity), Speed (units a second, below 0 backward), Distance (written back as it moves), End (`Stop`, `Loop`, `PingPong`), Face Along (`Forward` -Z for 3D, `Right` X or `Up` Y for 2D sprites). It moves only while the game plays, before transforms propagate. Ease it with `world.Tween(platform, Fields.SplineFollower.Distance, to: 8f, seconds: 2f)`; never put it on the spline's own entity.
 - To draw a spline in the game (a rope, a rail, a track), add a **Line** to the spline's entity and tick **Along Spline**; **Smoothness** is points per span between two knots (1 to 64). Its own points, Loop and World Space are then unused: reshape it with `world.Splines.SetKnots`, not `world.Lines`.
 
+## Terrains
+
+- A **Terrain** (Entity > 3D Object > Terrain) is ground made in the editor: its heights and how much of each layer is where live in a `.abyterrain` file beside its scene, so save a new scene before changing a terrain. A game reads it and never changes it.
+- `world.Terrains.HeightAt(terrain, point)` gives the world height of its ground under a point, read along the terrain's own Y; `NormalAt` which way is up from the ground there, and `LayerAt` which of its layers is most there, the first 0 (for footsteps or wheel spray). A point past its edge reads its edge. The file is read once and kept, so reading every frame is cheap. To stand something on the ground, set its Y from `HeightAt` in a system; never read the file yourself.
+
 ## Preferences, layers, random
 
 - Per-player settings: `[Preferences("graphics")] public sealed partial class GraphicsSettings { ... }` with a parameterless constructor (`ABYSS019`) and members of kept types (`ABYSS020` otherwise). Use `world.Preferences.Load<T>()`, `Save(value)`, the shared `Use<T>()` and `SaveUsed()`. They touch the disk, so call them from hooks, flows or UI handlers, never every frame. Project-wide values are `[ProjectSettings]` structs instead.
@@ -226,6 +231,7 @@ A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; n
 - [Transforms and parents](https://abyssengine.net/docs/manual/scripting/transforms): Transform and GlobalTransform members, ResolveTransforms, parents, children, names.
 - [Tweens](https://abyssengine.net/docs/manual/animation/tweens): parameters, the `Fields` keys, eases, stopping and awaiting.
 - [Splines](https://abyssengine.net/docs/manual/animation/splines): knots and their modes, editing in the Scene view, `world.Splines`.
+- [Terrain](https://abyssengine.net/docs/manual/graphics/terrain): its settings and file, heights from other tools, layers and their maps, `world.Terrains`.
 - [Lists](https://abyssengine.net/docs/manual/scripting/lists): `[AbyssList]`, `DynamicList<T>` members, lists in spawns and scenes.
 - [Texts](https://abyssengine.net/docs/manual/scripting/texts): `SharedText` vs fixed texts, lifetime, parallel limits.
 - [Player preferences](https://abyssengine.net/docs/manual/scripting/preferences): the folder per platform, kept types, shared copies, raw files.

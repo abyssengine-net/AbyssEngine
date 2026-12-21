@@ -3,7 +3,7 @@ using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>A number inside one of the emitter's values: Noise's strength.</summary>
+/// <summary>A number inside one of a component's values: an emitter's Noise's strength, a Terrain layer's Metallic.</summary>
 public sealed class PartNumberRow : InspectorRow
 {
     internal PartNumberRow(string label, string code, ChoicePart part, string format)
@@ -19,7 +19,7 @@ public sealed class PartNumberRow : InspectorRow
     /// <summary>How it is written.</summary>
     public string Format { get; }
 
-    /// <summary>Whether the emitter holds it: not while its module is off.</summary>
+    /// <summary>Whether the value holds it: not while an emitter's module is off.</summary>
     public bool There => Part.Read() is JsonValue;
 
     /// <summary>Its number.</summary>
@@ -38,10 +38,13 @@ public sealed class PartNumberRow : InspectorRow
     /// <summary>The least it may be; less is written as this.</summary>
     public float Least { get; init; } = float.NegativeInfinity;
 
-    /// <summary>Gives it <paramref name="value"/>, on every entity picked: no less than <see cref="Least"/>, and a whole number where it is one.</summary>
+    /// <summary>The most it may be; more is written as this.</summary>
+    public float Most { get; init; } = float.PositiveInfinity;
+
+    /// <summary>Gives it <paramref name="value"/>, on every entity picked: between <see cref="Least"/> and <see cref="Most"/>, and a whole number where it is one.</summary>
     public void Set(float value)
     {
-        float kept = MathF.Max(value, Least);
+        float kept = MathF.Min(MathF.Max(value, Least), Most);
         JsonNode written = Whole ? JsonValue.Create((long)MathF.Round(kept)) : JsonValue.Create(kept);
         Across<PartNumberRow>(row => row.Part.WriteOn(row.Part.Choice, written.DeepClone(), Label));
     }

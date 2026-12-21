@@ -686,6 +686,13 @@ impl AbyssWorld {
             values.push((crate::ui::style::SHEETS_CHOICE.to_owned(), json));
         }
 
+        // And a Terrain's layers, which name images; see `crate::terrain`.
+        if crate::terrain::is_terrain(world, id)
+            && let Some(json) = crate::terrain::layers_choice(world, &self.asset_registry, entity)
+        {
+            values.push((crate::terrain::LAYERS_CHOICE.to_owned(), json));
+        }
+
         // And a localized text's words as they were written, not as the language in use fills
         // them, and a text's tags, which it shows as spans; see `crate::ui::localized` and
         // `crate::ui::rich_text`.
@@ -878,6 +885,14 @@ impl AbyssWorld {
         if path == crate::ui::style::SHEETS_CHOICE && crate::ui::style::is_style_sheets(world, id) {
             let chosen = self.with_registry(|world, registry| {
                 crate::ui::style::choose_sheets(world, registry, entity, json)
+            });
+            return chosen;
+        }
+
+        // And a Terrain's layers.
+        if path == crate::terrain::LAYERS_CHOICE && crate::terrain::is_terrain(world, id) {
+            let chosen = self.with_registry(|world, registry| {
+                crate::terrain::choose_layers(world, registry, entity, json)
             });
             return chosen;
         }

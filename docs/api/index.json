@@ -4348,6 +4348,12 @@
           "summary": "Splines, as a game reads them from its code: the place and the way along an entity's Spline at a distance, its length and the distance nearest a point, all in the world; and its knots, set and read."
         },
         {
+          "page": "abyss.core.worldterrains",
+          "title": "WorldTerrains",
+          "kind": "Struct",
+          "summary": "Terrains, as a game reads their ground from its code: the height of an entity's Terrain's ground under a point, which way is up from it there, and which of its layers is most there, all in the world."
+        },
+        {
           "page": "abyss.core.worldtilemaps",
           "title": "WorldTilemaps",
           "kind": "Struct",

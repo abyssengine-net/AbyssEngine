@@ -452,7 +452,7 @@ internal sealed partial class Panels
         else
         {
             float value = row.Value;
-            if (Drags.Float("##value", ref value, Speed(value), float.IsFinite(row.Least) ? row.Least : 0f, 0f, row.Format))
+            if (Drags.Float("##value", ref value, Speed(value), float.IsFinite(row.Least) ? row.Least : 0f, float.IsFinite(row.Most) ? row.Most : 0f, row.Format))
             {
                 row.Set(value);
             }

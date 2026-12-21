@@ -5,8 +5,9 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// The files a scene, a prefab or a material file names: its assets, the files its fields name, the
-/// images its sprites and UI images draw, the materials and meshes its renderers draw with, and the
-/// stylesheets a UI document names; what a build packs and an add-on carries.
+/// images its sprites and UI images draw, the materials and meshes its renderers draw with, the
+/// stylesheets a UI document names, and the maps a Terrain's layers are; what a build packs and an
+/// add-on carries.
 /// </summary>
 internal static partial class SceneReferences
 {
@@ -40,8 +41,55 @@ internal static partial class SceneReferences
             .Select(path => PackBuilder.Normal(AssetDatabase.Source(path)));
 
     private static IEnumerable<SceneReference> References(List<SceneComponent> components, List<SceneOverride> overrides) =>
-        components.SelectMany(component => component.Fields.SelectMany(field => field.Reference is { } reference ? [reference] : DrawnImage(component, field) is { } image ? [image] : DrawnMaterial(component, field) is { } material ? [material] : DrawnMesh(component, field) is { } mesh ? [mesh] : Sheets(component, field)))
+        components.SelectMany(component => component.Fields.SelectMany(field => field.Reference is { } reference ? [reference] : DrawnImage(component, field) is { } image ? [image] : DrawnMaterial(component, field) is { } material ? [material] : DrawnMesh(component, field) is { } mesh ? [mesh] : Sheets(component, field).Concat(TerrainMaps(component, field))))
             .Concat(overrides.SelectMany(over => References(over.Components, over.Overrides)));
+
+    /// <summary>
+    /// The images a Terrain's layers are made of, as the engine keeps them among its choices - a list,
+    /// each layer's <c>color</c>, <c>normal</c> and <c>mask</c> written as a sprite's image is,
+    /// <c>{"image":"ground/grass.png","guid":"..."}</c> or null - or none for any other field.
+    /// </summary>
+    private static IEnumerable<SceneReference> TerrainMaps(SceneComponent component, SceneField field)
+    {
+        if (component.Name != TerrainEditor.Component || field.Name != TerrainEditor.Layers || field.Choice is not string value)
+        {
+            return [];
+        }
+
+        try
+        {
+            using var read = System.Text.Json.JsonDocument.Parse(value);
+            if (read.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array)
+            {
+                return [];
+            }
+
+            List<SceneReference> named = [];
+            foreach (System.Text.Json.JsonElement layer in read.RootElement.EnumerateArray())
+            {
+                foreach (string map in (string[])["color", "normal", "mask"])
+                {
+                    if (layer.ValueKind == System.Text.Json.JsonValueKind.Object
+                        && layer.TryGetProperty(map, out System.Text.Json.JsonElement image)
+                        && image.ValueKind == System.Text.Json.JsonValueKind.Object
+                        && image.TryGetProperty("image", out System.Text.Json.JsonElement path)
+                        && path.ValueKind == System.Text.Json.JsonValueKind.String)
+                    {
+                        string? guid = image.TryGetProperty("guid", out System.Text.Json.JsonElement id) && id.ValueKind == System.Text.Json.JsonValueKind.String
+                            ? id.GetString()
+                            : null;
+                        named.Add(new SceneReference(FieldAsset.None, path.GetString(), AssetGuid.Parse(guid)));
+                    }
+                }
+            }
+
+            return named;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return [];
+        }
+    }
 
     /// <summary>The component a UI document's top element names its stylesheets in.</summary>
     private const string UiSheetsComponent = "UiStyleSheets";

@@ -69,6 +69,79 @@ fn a_move_in_the_hierarchy_crosses_the_abi() {
     }
 }
 
+/// A terrain's file crosses the boundary: handed to the world, its heights put in from another
+/// tool's file and taken out again, made another size and a layer taken away, each made file
+/// kept until the next; and the ground read where the terrain stands. A file not held, a format no
+/// number names, a layer past the last and no file at all are refused.
+#[test]
+fn a_terrain_s_file_crosses_the_abi() {
+    use abyss_core::terrain::{Terrain, TerrainData};
+    use bevy_math::Vec3;
+
+    unsafe {
+        let mut world = ptr::null_mut();
+        assert_eq!(abyss_world_create(ptr::null(), &mut world), ABYSS_OK);
+        let terrain =
+            Terrain { size: Vec3::new(128.0, 20.0, 128.0), data: [4, 2], ..Terrain::default() };
+        let entity = (*world).world.bevy_world_mut().spawn(terrain).id().to_bits();
+        let refused = AbyssError::InvalidTerrain(String::new()).code();
+        let mut height = 0.0;
+        assert_eq!(abyss_terrains_height_at(world, entity, 0.0, 0.0, 0.0, &mut height), refused);
+
+        let flat = TerrainData::flat(257).unwrap().written();
+        assert_eq!(abyss_terrains_hold(world, 4, 2, flat.as_ptr(), flat.len() as u64), ABYSS_OK);
+        let mut resolution = 0;
+        assert_eq!(abyss_terrains_resolution(world, entity, &mut resolution), ABYSS_OK);
+        assert_eq!(resolution, 257);
+
+        // Raw heights 129 a side, all half way up.
+        let raw: Vec<u8> = (0..129 * 129).flat_map(|_| 32768u16.to_le_bytes()).collect();
+        let (mut made, mut length) = (ptr::null(), 0u64);
+        let code = abyss_terrains_with_heights(
+            world,
+            entity,
+            raw.as_ptr(),
+            raw.len() as u64,
+            1,
+            &mut made,
+            &mut length,
+        );
+        assert_eq!(code, ABYSS_OK);
+        let written = slice::from_raw_parts(made, length as usize).to_vec();
+        let read = TerrainData::read(&written).unwrap();
+        assert_eq!(read.resolution(), 129);
+        assert!(read.heights().iter().all(|&height| height == 32768));
+        assert_eq!(abyss_terrains_hold(world, 4, 2, made, length), ABYSS_OK);
+
+        assert_eq!(abyss_terrains_height_at(world, entity, 3.0, 50.0, -7.0, &mut height), ABYSS_OK);
+        assert!((height - 10.0).abs() < 0.01, "{height}");
+        let mut normal = [0.0; 3];
+        assert_eq!(abyss_terrains_normal_at(world, entity, 0.0, 0.0, 0.0, &mut normal), ABYSS_OK);
+        assert_eq!(normal, [0.0, 1.0, 0.0]);
+        let mut layer = 9;
+        assert_eq!(abyss_terrains_layer_at(world, entity, 0.0, 0.0, 0.0, &mut layer), ABYSS_OK);
+        assert_eq!(layer, 0);
+
+        assert_eq!(abyss_terrains_heights(world, entity, 1, &mut made, &mut length), ABYSS_OK);
+        assert_eq!(slice::from_raw_parts(made, length as usize), raw.as_slice());
+        assert_eq!(abyss_terrains_resampled(world, entity, 513, &mut made, &mut length), ABYSS_OK);
+        let larger = TerrainData::read(slice::from_raw_parts(made, length as usize)).unwrap();
+        assert_eq!(larger.resolution(), 513);
+        assert_eq!(
+            abyss_terrains_without_layer(world, entity, 0, &mut made, &mut length),
+            ABYSS_OK
+        );
+        assert!(TerrainData::read(slice::from_raw_parts(made, length as usize)).is_ok());
+
+        assert_eq!(abyss_terrains_heights(world, entity, 7, &mut made, &mut length), refused);
+        assert_eq!(abyss_terrains_without_layer(world, entity, 8, &mut made, &mut length), refused);
+        assert_eq!(abyss_terrains_resampled(world, entity, 300, &mut made, &mut length), refused);
+        assert_eq!(abyss_terrains_hold(world, 0, 0, flat.as_ptr(), flat.len() as u64), refused);
+
+        abyss_world_destroy(world);
+    }
+}
+
 /// A scene crosses the boundary: made with a name and a path, listed, told apart from an
 /// entity in it, read back, renamed as it is saved elsewhere, and unloaded with what is in it.
 /// An entity that is not a scene is refused as one.

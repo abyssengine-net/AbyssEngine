@@ -1220,6 +1220,25 @@ public sealed record FilesChange(IReadOnlyList<FileText> Files, string Name) : C
     internal override bool Lasting => true;
 }
 
+/// <summary>
+/// A terrain's file as it was before and after one edit made in its Inspector - its Resolution, its
+/// heights from another tool's, a layer taken away: undone and done by writing it whole and handing
+/// the world what was written (<see cref="TerrainEditing"/>). One the Terrain came to name then is
+/// left as it is by an undo, which takes the naming away.
+/// </summary>
+/// <param name="Path">The file, under the asset folder.</param>
+/// <param name="Before">What it held before, or null where the Terrain named none, or another.</param>
+/// <param name="After">What it holds after.</param>
+/// <param name="Name">What was done, for the Edit menu: <c>Terrain Resolution to 1025</c>.</param>
+public sealed record TerrainFileChange(string Path, byte[]? Before, byte[] After, string Name) : Change
+{
+    /// <inheritdoc/>
+    public override string Name { get; } = Name;
+
+    /// <inheritdoc/>
+    internal override bool Lasting => true;
+}
+
 /// <summary>A file written whole, on the ordinary filesystem, and its text before and after.</summary>
 /// <param name="File">The file.</param>
 /// <param name="Before">Its text before.</param>

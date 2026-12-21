@@ -17,6 +17,7 @@ internal sealed partial class Panels
     {
         InspectorViewModel inspector = _editor.Inspector;
         _scriptDrawn = null;
+        TakeHeights();
 
         if (!IsOpen(Inspector))
         {
@@ -1713,6 +1714,22 @@ internal sealed partial class Panels
         {
             case LayerRow layer:
                 DrawLayer(layer);
+                break;
+
+            case TerrainHeightsRow heights:
+                DrawTerrainHeights(heights);
+                break;
+
+            case TerrainLayersRow layers:
+                DrawTerrainLayers(layers);
+                break;
+
+            case PartColorRow color:
+                DrawColor(color.Color, color.Label);
+                break;
+
+            case PartVectorRow vector:
+                DrawPartVector(vector);
                 break;
 
             case ColorSidesRow colors:

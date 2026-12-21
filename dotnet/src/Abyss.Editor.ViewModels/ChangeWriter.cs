@@ -139,6 +139,17 @@ internal sealed class ChangeWriter
 
                 break;
 
+            // A terrain's file written whole and handed to the world, every Terrain naming it drawn as
+            // written; one it had not named before is left as it is.
+            case TerrainFileChange terrain:
+                if ((forward ? terrain.After : terrain.Before) is { } written)
+                {
+                    _engine.Post(world => _editor.Terrains.Rewrite(world, terrain.Path, written));
+                }
+
+                _editor.RequestCapture();
+                break;
+
             // The render texture's file written whole, and its picture made again as it now says.
             case RenderTextureFileChange texture:
                 _editor.WriteRenderTexture(texture.Path, forward ? texture.After : texture.Before);

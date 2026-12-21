@@ -39,6 +39,7 @@ mod played;
 mod rebind;
 mod render_textures;
 mod shaders;
+mod terrains;
 pub(crate) mod unread;
 #[cfg(feature = "video")]
 mod videos;
@@ -619,7 +620,7 @@ impl ImageSampling {
 /// average of the two by two above it - the last row or column of an odd side counted twice - in
 /// light where the pixels are color, and weighted by alpha, so the clear texels of a cut-out do not
 /// darken the edge of what is not clear.
-fn mipmapped(width: u32, height: u32, top: &[u8], srgb: bool, levels: u32) -> Vec<u8> {
+pub(crate) fn mipmapped(width: u32, height: u32, top: &[u8], srgb: bool, levels: u32) -> Vec<u8> {
     let channel = |byte: u8| {
         let value = f32::from(byte) / 255.0;
         if srgb { Srgba::gamma_function(value) } else { value }

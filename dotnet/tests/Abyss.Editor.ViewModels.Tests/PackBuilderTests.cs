@@ -752,6 +752,88 @@ public sealed class PackBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// The file a scene's Terrain keeps its ground in, made as the editor makes it, and the images its
+    /// layers are made of go into the pack, and a world with nothing but the pack reads its ground.
+    /// </summary>
+    [Fact]
+    public void ATerrainsFileAndItsLayersGoIntoThePackAndAGameReadsItsGround()
+    {
+        Directory.CreateDirectory(Path.Combine(Assets, "ground"));
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "textures", "checker.png"), Path.Combine(Assets, "ground", "grass.png"));
+        World made = Ready(Assets);
+        EditorViewModel editor = Editor(made, Assets);
+        AssetDatabase database = editor.Project.Database;
+        made.SceneLoader.Database = database;
+        made.UseAssetIndex(database);
+
+        // A ramp rising along X, 129 heights a side, put in as another tool's raw heights.
+        const int Side = 129;
+        var raw = new byte[Side * Side * 2];
+        for (int at = 0; at < Side * Side; at++)
+        {
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(at * 2), (ushort)(at % Side * 65535 / (Side - 1)));
+        }
+
+        string heights = Path.Combine(_game, "ramp.raw");
+        File.WriteAllBytes(heights, raw);
+        SceneLoad loaded = SceneFile.Apply(made, SceneJson.Parse("""
+            { "abyssScene": 1, "assets": [], "entities": [ { "name": "Ground", "transform": {}, "components": { "Terrain": {} } } ] }
+            """), made.CreateScene("level", "scenes/level.scene"), database, PrefabSource.None);
+        editor.Terrains.ImportHeights([loaded.Entities[0]], heights);
+        editor.Show();
+        const string Ground = "scenes/level/Ground.abyterrain";
+        AssetGuid id = database.IdOf(Ground);
+        Assert.True(id.Known);
+
+        File.WriteAllText(Path.Combine(Assets, "scenes", "level.scene"), $$"""
+            {
+              "abyssScene": 1,
+              "assets": [],
+              "entities": [
+                {
+                  "name": "Ground",
+                  "transform": {},
+                  "components": {
+                    "Terrain": {
+                      "data": { "file": "{{Ground}}", "guid": "{{id}}" },
+                      "layers": [ { "color": { "image": "ground/grass.png" } } ]
+                    }
+                  }
+                }
+              ]
+            }
+            """);
+
+        editor.Show();
+        editor.Pack.Start(Packed);
+        Built(editor);
+        Assert.NotNull(editor.Pack.Last?.Written);
+        using (Pack pack = Pack.Open(Packed))
+        {
+            Assert.Equal(PackEntryKind.File, pack.Find(Ground).Kind);
+            Assert.Equal(PackEntryKind.Image, pack.Find("ground/grass.png").Kind);
+        }
+
+        World world = Ready(Path.Combine(_game, "player", "assets"));
+        world.MountPack(Packed);
+        SceneId scene = world.SceneLoader.Load("scenes/level.scene", SceneMode.Additive);
+
+        // The scene's file is read on another thread, which a busy machine runs late: waited for by the clock.
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (waited.Elapsed < TimeSpan.FromSeconds(30) && world.SceneLoader.StateOf(scene) != SceneState.Active)
+        {
+            world.SceneLoader.Step();
+            world.Tick();
+            Thread.Sleep(1);
+        }
+
+        Assert.Equal(SceneState.Active, world.SceneLoader.StateOf(scene));
+        ulong terrain = Assert.Single(world.EntitiesIn(scene));
+        Assert.Equal(100f, world.Terrains.HeightAt(terrain, new System.Numerics.Vector3(250f, 0f, 0f)), 2);
+        Assert.Equal(0f, world.Terrains.HeightAt(terrain, new System.Numerics.Vector3(-250f, 0f, 0f)), 2);
+    }
+
+    /// <summary>
     /// The project tells an image imported as a Cubemap from the rest, which a sprite or a material
     /// is given; the one a scene's Skybox draws goes into the pack as that cubemap, the light its sky
     /// gives beside it; and a world with nothing but the pack has it in hand for the scene's camera,

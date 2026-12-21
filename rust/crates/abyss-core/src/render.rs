@@ -165,6 +165,9 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     // And Tilemaps, which a world with no renderer holds and saves as a drawn one does; see
     // `crate::tilemap`.
     crate::tilemap::install(app);
+    // And Terrains, which a world with no renderer holds, saves and reads heights of as a drawn one
+    // does; see `crate::terrain`.
+    crate::terrain::install(app);
     // And 2D lights, which a world with no renderer holds, saves and answers how lit a point is
     // with as a drawn one does; see `crate::light2d`.
     crate::light2d::install(app);
@@ -417,6 +420,9 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // A sky's light in place of the world's flat ambient light; see `crate::skybox`.
     #[cfg(feature = "3d")]
     crate::skybox::install_rendering(app);
+    // What draws Terrains, patches of one grid lifted from their heights; see `crate::terrain`.
+    #[cfg(feature = "3d")]
+    crate::terrain::install_rendering(app);
     // The Scene panel lit by the editor's lights while its own are switched off; see
     // `crate::scene_lighting`.
     #[cfg(feature = "editor")]

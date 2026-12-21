@@ -255,6 +255,9 @@ public static class AbyssStatus
     /// <summary>A number that names no way a spline turns at a knot: they are 0 (auto), 1 (mirrored), 2 (broken) and 3 (corner).</summary>
     public const int UnknownKnotMode = -109;
 
+    /// <summary>A terrain's heights or weights that cannot be what is asked: a file that cannot be read, is no terrain's, is of a version this engine does not read, or is cut short; a resolution there is none of; heights from another tool's file that are no square; or a layer there is none of.</summary>
+    public const int InvalidTerrain = -110;
+
     /// <summary>Vertex data could not describe a mesh; the message says how.</summary>
     public const int InvalidMesh = -34;
 
@@ -1015,7 +1018,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 249;
+    public const uint ExpectedAbiVersion = 250;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]

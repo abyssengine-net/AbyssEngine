@@ -38,7 +38,11 @@
 //!   bytes): the Inspector shows a slot that accepts files of that kind, and a scene writes the
 //!   file with its path beside its identity, like a C# `PrefabRef` field.
 //!   `#[reflect(@AssetRef("audio"))]` names a sound clip, `"prefab"` a prefab or model,
-//!   `"controller"` an animator controller, and `"ui"` a UI document.
+//!   `"controller"` an animator controller, `"ui"` a UI document, and `"file"` a file read as it
+//!   is, as a C# `FileRef` names one.
+//! - `FileKind(ending)`, beside `AssetRef("file")`: the ending of the files its slot takes, its dot
+//!   included, as a C# `FileKind` attribute says it. A Terrain's file is
+//!   `#[reflect(@AssetRef("file"), @FileKind(".abyterrain"))]`.
 //! - `EntitySlot`, on a `u64` field holding an entity's bits (`Entity::to_bits`), 0 for none, like
 //!   a C# `EntityRef` field: the Inspector shows a slot that accepts an entity dragged from the
 //!   hierarchy or picked from a list, a scene writes it by its scene identity, and the editor
@@ -168,14 +172,19 @@ pub struct ColorUsage(pub bool, pub bool);
 
 /// What kind of file a field of two `u64`s names by its identity: `"audio"`, a sound clip,
 /// `"prefab"`, a prefab or a model, `"controller"`, an animator controller, `"ui"`, a UI
-/// document, `"rendertexture"`, a render texture, or `"video"`, a video.
-/// `#[reflect(@AssetRef("audio"))]`. See the module docs.
+/// document, `"rendertexture"`, a render texture, `"video"`, a video, or `"file"`, a file read as
+/// it is. `#[reflect(@AssetRef("audio"))]`. See the module docs.
 #[derive(Reflect, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AssetRef(pub &'static str);
 
 /// The kinds of file [`AssetRef`] can name.
-pub const ASSET_KINDS: [&str; 6] =
-    ["audio", "prefab", "controller", "ui", "rendertexture", "video"];
+pub const ASSET_KINDS: [&str; 7] =
+    ["audio", "prefab", "controller", "ui", "rendertexture", "video", "file"];
+
+/// The ending of the files a field naming a `"file"` by its identity takes, its dot included:
+/// `#[reflect(@AssetRef("file"), @FileKind(".abyterrain"))]`. See the module docs.
+#[derive(Reflect, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FileKind(pub &'static str);
 
 /// A `u64` field that names a bus of the game's mix by its identity, which the inspector shows as a
 /// list of the buses by their names: an Audio Source's Output. `#[reflect(@AudioBusRef)]`. See
@@ -232,6 +241,8 @@ pub struct FieldHint {
     pub color: Option<(bool, bool)>,
     /// What kind of file it names by its identity, from [`AssetRef`].
     pub asset: Option<&'static str>,
+    /// The ending of the files it takes, for a field naming a `"file"`, from [`FileKind`].
+    pub file_kind: Option<&'static str>,
     /// Whether it names a bus of the mix by its identity, from [`AudioBusRef`].
     pub bus: bool,
     /// Whether it names an input action by its identity, from [`InputActionRef`].
@@ -252,6 +263,7 @@ impl FieldHint {
             || self.was.is_some()
             || self.color.is_some()
             || self.asset.is_some()
+            || self.file_kind.is_some()
             || self.bus
             || self.action
             || self.sorting_layer
@@ -322,6 +334,9 @@ pub fn hints_json(hints: &[FieldHint]) -> String {
             }
             if let Some(kind) = hint.asset {
                 entry.insert("asset".into(), kind.into());
+            }
+            if let Some(ending) = hint.file_kind {
+                entry.insert("fileKind".into(), ending.into());
             }
             if hint.bus {
                 entry.insert("bus".into(), true.into());
@@ -541,6 +556,17 @@ fn read(
             );
         } else if field_type.is_some_and(|info| info.type_id() == TypeId::of::<[u64; 2]>()) {
             hint.asset = Some(kind);
+            if let Some(FileKind(ending)) = attributes.get::<FileKind>() {
+                if *kind == "file" && ending.starts_with('.') && ending.len() > 1 {
+                    hint.file_kind = Some(ending);
+                } else {
+                    bevy_log::warn!(
+                        "{} says its files end in '{ending}', which only a field naming a \
+                         'file' by an ending starting with a dot says, so its slot takes any file",
+                        name()
+                    );
+                }
+            }
         } else {
             bevy_log::warn!(
                 "{} names a file, and holds no [u64; 2], so it is shown as it was",
@@ -724,6 +750,19 @@ mod tests {
         three: [u64; 3],
     }
 
+    /// A ground: its heights a file of its own kind, and two that say a kind of file wrongly: one
+    /// naming a sound clip, and one whose ending has no dot.
+    #[derive(Component, Reflect, Debug, Default)]
+    #[reflect(Component, Default)]
+    struct Ground {
+        #[reflect(@AssetRef("file"), @FileKind(".heights"))]
+        heights: [u64; 2],
+        #[reflect(@AssetRef("audio"), @FileKind(".heights"))]
+        sound: [u64; 2],
+        #[reflect(@AssetRef("file"), @FileKind("heights"))]
+        undotted: [u64; 2],
+    }
+
     /// A component whose number names a bus of the mix, and whose numbers of another kind say so
     /// wrongly.
     #[derive(Component, Reflect, Debug, Default)]
@@ -831,6 +870,7 @@ mod tests {
         registry.write().register::<Plain>();
         registry.write().register::<Lamp>();
         registry.write().register::<Speaker>();
+        registry.write().register::<Ground>();
         registry.write().register::<Mixer>();
         registry.write().register::<Steering>();
         registry.write().register::<Follower>();
@@ -1028,6 +1068,29 @@ mod tests {
                 { "field": "clip", "asset": "audio" },
                 { "field": "spawn", "asset": "prefab" }
             ])
+        );
+    }
+
+    /// A field naming a file read as it is says the ending of the files it takes; an ending on one
+    /// naming another kind, or without its dot, is left out.
+    #[test]
+    fn a_field_naming_a_file_says_its_ending() {
+        let mut world = world();
+        assert_eq!(
+            hints::<Ground>(&mut world),
+            vec![
+                FieldHint { asset: Some("file"), file_kind: Some(".heights"), ..hint("heights") },
+                FieldHint { asset: Some("audio"), ..hint("sound") },
+                FieldHint { asset: Some("file"), ..hint("undotted") },
+            ]
+        );
+
+        let id = world.register_component::<Ground>();
+        let json: serde_json::Value =
+            serde_json::from_str(&hints_json(&hints_of(&world, id))).expect("JSON");
+        assert_eq!(
+            json[0],
+            serde_json::json!({ "field": "heights", "asset": "file", "fileKind": ".heights" })
         );
     }
 

@@ -159,6 +159,7 @@ pub mod snapshot;
 pub mod spline;
 pub mod sprite;
 pub mod system;
+pub mod terrain;
 pub mod text;
 pub mod texture;
 #[cfg(feature = "editor")]

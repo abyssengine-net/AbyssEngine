@@ -60,6 +60,7 @@ public sealed class ManualViewModel
         ["AmbientLight"] = "manual/graphics/lights#ambient-light",
         ["Mesh 3D"] = "manual/graphics/meshes-and-materials#mesh-3d",
         ["Mesh Material 3D"] = "manual/graphics/meshes-and-materials#mesh-material-3d",
+        ["Terrain"] = "manual/graphics/terrain#terrain",
 
         ["Sprite"] = "manual/2d/sprites#sprite",
         ["Sorting Group"] = "manual/2d/sprites#sorting-group",

@@ -145,6 +145,7 @@ public sealed class InspectorViewModel : IComponentHost
         Editors.Register(new SplineEditor());
         Editors.Register(new TilemapEditor());
         Editors.Register(new ForceFieldEditor());
+        Editors.Register(new TerrainEditor());
         Editors.Changed += Reregister;
     }
 

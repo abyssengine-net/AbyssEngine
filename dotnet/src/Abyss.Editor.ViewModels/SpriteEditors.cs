@@ -189,8 +189,25 @@ public sealed class SpriteImageRow : InspectorRow
 
     private readonly ChoiceViewModel _choice;
 
+    /// <summary>The part of its component's value the image is held in, for one held inside a value; null for one that is the whole value.</summary>
+    private readonly ChoicePart? _part;
+
     internal SpriteImageRow(ChoiceViewModel choice)
         : base("Image", Path) => _choice = choice;
+
+    /// <summary>
+    /// A slot of the same kind for an image held inside one of a component's values: a Terrain
+    /// layer's maps, each an image file alone, never a shape or a slice.
+    /// </summary>
+    internal SpriteImageRow(ChoicePart part, string label, string code, string tip)
+        : base(label, code)
+    {
+        _choice = part.Choice;
+        _part = part;
+        Tip = tip;
+        Slices = false;
+        OffersShapes = false;
+    }
 
     /// <summary>
     /// A slot of the same kind for another image a component keeps among its choices: a particle
@@ -247,7 +264,7 @@ public sealed class SpriteImageRow : InspectorRow
     /// after <see cref="SliceMark"/> by its identity; empty for none, and for an image nothing could
     /// find again.
     /// </summary>
-    public string Key => KeyOf(_choice.Value);
+    public string Key => KeyOf(_part is { } part ? part.Read()?.ToJsonString() ?? "null" : _choice.Value);
 
     /// <summary>The image file it draws, by its path, or the shape by its name: <see cref="Key"/> without a slice.</summary>
     public string Image => Split(Key).Image;
@@ -343,7 +360,11 @@ public sealed class SpriteImageRow : InspectorRow
 
     private void SetHere(string key)
     {
-        if (key != Key)
+        if (key != Key && _part is { } part)
+        {
+            part.WriteOn(_choice, JsonNode.Parse(ValueOf(key)), $"{Label} to {(key.Length == 0 ? "none" : key)}");
+        }
+        else if (key != Key)
         {
             _choice.Write(ValueOf(key), $"{_choice.What()} to {(key.Length == 0 ? "none" : key == ParticleEmitterEditor.SameAsParticles ? "the particles'" : key)}");
         }

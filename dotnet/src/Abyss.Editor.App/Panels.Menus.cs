@@ -673,6 +673,7 @@ internal sealed partial class Panels
         : what == NewEntity.Line || what == NewEntity.Line2D ? Icons.LineSegments
         : what == NewEntity.Spline || what == NewEntity.Spline2D ? Icons.BezierCurve
         : what == NewEntity.Tilemap ? Icons.GridNine
+        : what == NewEntity.Terrain ? Icons.Mountains
         : what == NewEntity.ParticleForceField ? Icons.Hurricane
         : what == NewEntity.FogVolume ? Icons.CloudFog
         : what == NewEntity.UiDocument ? Icons.Layout

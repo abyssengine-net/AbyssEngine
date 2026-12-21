@@ -335,6 +335,10 @@ pub enum AbyssError {
     InvalidFont(String),
     /// A number that names no way a spline turns at a knot; see `crate::spline::KnotMode`.
     UnknownKnotMode(u32),
+    /// A terrain's heights or weights that cannot be what is asked: a file that is no terrain's, of
+    /// a version this engine does not read, or cut short; a resolution there is none of; heights from
+    /// another tool's file that are no square; or a layer there is none of. See `crate::terrain`.
+    InvalidTerrain(String),
     /// An asset that exists and whose bytes have not arrived yet.
     ///
     /// **A fact about timing rather than a failure.** The id is real and usable - an entity can
@@ -480,6 +484,7 @@ impl AbyssError {
             Self::Video(_) => -107,
             Self::InvalidFont(_) => -108,
             Self::UnknownKnotMode(_) => -109,
+            Self::InvalidTerrain(_) => -110,
             Self::AppIsDriving => -28,
             Self::AppExited => -29,
             Self::Panic => -99,
@@ -762,6 +767,7 @@ impl fmt::Display for AbyssError {
                 f,
                 "{code} is not a way a spline turns at a knot; they are 0 (auto), 1 (mirrored), 2 (broken) and 3 (corner)"
             ),
+            Self::InvalidTerrain(why) => write!(f, "that terrain cannot be: {why}"),
             Self::InvalidSortingLayers(why) => write!(f, "{why}"),
             Self::InvalidInputActions(why) => write!(f, "{why}"),
             Self::InvalidPlayerData(why) => write!(f, "{why}"),

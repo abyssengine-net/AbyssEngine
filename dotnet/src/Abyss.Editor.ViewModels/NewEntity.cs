@@ -20,7 +20,8 @@ namespace Abyss.Editor.ViewModels;
 /// <para>
 /// The 3D Object menu makes a Cube, Sphere, Capsule, Cylinder, Plane and Quad, each drawn with the
 /// engine's mesh of that name (<see cref="World.MeshByName"/>) and a white
-/// <c>StandardMaterial</c> of its own, so changing one's surface changes only that one.
+/// <c>StandardMaterial</c> of its own, so changing one's surface changes only that one; and a
+/// Terrain, flat ground of one layer naming no file until its ground is changed.
 /// </para>
 /// <para>
 /// The Audio menu makes an Audio Source with no clip yet, playing on awake as a 2D sound. The 2D
@@ -128,8 +129,14 @@ public sealed class NewEntity
     /// <summary>A quad one unit along each side, flat on X and Y.</summary>
     public static NewEntity Quad { get; } = Object("Quad");
 
-    /// <summary>The 3D objects, in the order the 3D Object menu lists them.</summary>
+    /// <summary>The 3D objects drawn with one of the engine's meshes, in the order the 3D Object menu lists them.</summary>
     public static IReadOnlyList<NewEntity> Objects { get; } = [Cube, Sphere, Capsule, Cylinder, Plane, Quad];
+
+    /// <summary>The engine's <c>Terrain</c>: flat ground 500 units across, of one grassy layer, its middle at the entity.</summary>
+    public static NewEntity Terrain { get; } = new(TerrainEditor.Component, Quaternion.Identity, TerrainEditor.Component, false);
+
+    /// <summary>What the 3D Object menu lists: the objects drawn with the engine's meshes, then a Terrain.</summary>
+    public static IReadOnlyList<NewEntity> Objects3D { get; } = [.. Objects, Terrain];
 
     /// <summary>The engine's <c>AudioSource</c>, naming no clip yet.</summary>
     public static NewEntity AudioSource { get; } = new("Audio Source", Quaternion.Identity, "AudioSource", false);
@@ -449,7 +456,7 @@ public sealed class NewEntity
     /// </summary>
     public static IReadOnlyList<(string Menu, IReadOnlyList<NewEntity> Items)> Menus { get; } =
     [
-        ("3D Object", Objects), ("2D Object", Sprites), ("Light", Lights), ("Audio", Audio),
+        ("3D Object", Objects3D), ("2D Object", Sprites), ("Light", Lights), ("Audio", Audio),
         ("Effects", Effects), ("Spline", Splines), ("UI", Interfaces), ("Camera", Cameras),
     ];
 
