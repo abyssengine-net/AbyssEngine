@@ -30,8 +30,23 @@ public sealed class TerrainEditor : ComponentEditor
         rows.Numbers(Component, "size", "Size") is { } size
         && rows.Numbers(Component, "data", "Data") is { } data
         && rows.ChoiceOf(Component, Layers) is { } layers
-            ? [size, data, new TerrainHeightsRow(data.Field), new TerrainLayersRow(layers)]
+            ? [new TerrainBrushRow(layers), size, data, new TerrainHeightsRow(data.Field), new TerrainLayersRow(layers)]
             : null;
+}
+
+/// <summary>
+/// The brushes that sculpt and paint a Terrain in the Scene panel, and how the one chosen works: shown
+/// from <see cref="TerrainPainting"/>, which they are the editor's, not the Terrain's.
+/// </summary>
+public sealed class TerrainBrushRow : InspectorRow
+{
+    private readonly ChoiceViewModel _layers;
+
+    internal TerrainBrushRow(ChoiceViewModel layers)
+        : base("Brush", "brush") => _layers = layers;
+
+    /// <summary>How many layers the Terrain has, for Paint to pick among.</summary>
+    public int Layers => Math.Max(1, TerrainLayersRow.Count(_layers.Value));
 }
 
 /// <summary>

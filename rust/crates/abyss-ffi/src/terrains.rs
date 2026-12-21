@@ -232,6 +232,205 @@ pub unsafe extern "C" fn abyss_terrains_hold(
     })
 }
 
+/// A step of a brush's stroke, as C# says it: from where to where it goes in the world, over how
+/// many seconds, and how it works (`abyss_core::terrain::brush::Brush`). `#[repr(C)]`, 48 bytes,
+/// mirrored in C#.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AbyssTerrainBrush {
+    /// Where it goes from, in the world.
+    pub from: [f32; 3],
+    /// Where it goes to, in the world.
+    pub to: [f32; 3],
+    /// How far it reaches from its middle, in the world's units.
+    pub radius: f32,
+    /// How hard it works, 0 to 1.
+    pub strength: f32,
+    /// How much of its radius it fades over toward its edge, 0 to 1.
+    pub falloff: f32,
+    /// Set Height's height, in the terrain's own units above its lowest ground.
+    pub height: f32,
+    /// The layer Paint paints, the first 0.
+    pub layer: u32,
+    /// How many seconds the step takes.
+    pub seconds: f32,
+}
+
+/// Writes where a ray from `ox`, `oy`, `oz` going `dx`, `dy`, `dz` in the world first meets the
+/// ground of the Terrain on `entity` to `out_point`, in the world, and 1 to `out_hit`; 0 to
+/// `out_hit` where it misses.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_point` must be valid for writing three `f32`s and `out_hit` a
+/// `u32`.
+#[unsafe(no_mangle)]
+#[editor_only]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn abyss_terrains_ray_hit(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    ox: f32,
+    oy: f32,
+    oz: f32,
+    dx: f32,
+    dy: f32,
+    dz: f32,
+    out_point: *mut [f32; 3],
+    out_hit: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let hit = handle.world.terrain_ray_hit(entity, [ox, oy, oz], [dx, dy, dz])?;
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe {
+            write_out(out_point, hit.unwrap_or_default(), "out_point")?;
+            write_out(out_hit, u32::from(hit.is_some()), "out_hit")
+        }
+    })
+}
+
+/// Begins a stroke of the brush `tool` on the Terrain on `entity` - 0 Raise, 1 Lower, 2 Smooth,
+/// 3 Flatten, 4 Set Height, 5 Paint - keeping what it changes as it was. The terrain names a file
+/// of its own: the editor gives it one first.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+#[editor_only]
+pub unsafe extern "C" fn abyss_terrains_stroke_begin(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    tool: u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.terrain_stroke_begin(entity, tool)
+    })
+}
+
+/// Moves the stroke under way on the Terrain on `entity` as `brush` says.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `brush` must be valid for reading an [`AbyssTerrainBrush`].
+#[unsafe(no_mangle)]
+#[editor_only]
+pub unsafe extern "C" fn abyss_terrains_stroke(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    brush: *const AbyssTerrainBrush,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        if brush.is_null() {
+            return Err(AbyssError::NullArgument("brush"));
+        }
+        // SAFETY: the caller guarantees `brush` is valid for reading one.
+        let given = unsafe { *brush };
+        let made = abyss_core::terrain::brush::Brush {
+            radius: given.radius,
+            strength: given.strength,
+            falloff: given.falloff,
+            height: given.height,
+            layer: given.layer,
+        };
+        handle.world.terrain_stroke(entity, made, given.from, given.to, given.seconds)
+    })
+}
+
+/// Ends the stroke under way on the Terrain on `entity`, writing where what it changed is to
+/// `out_bytes` and how many bytes to `out_length`, kept as [`abyss_terrains_resampled`] keeps
+/// them: the rectangle it changed as it was, then as it is, each a little-endian `u64` length and
+/// its bytes, then the whole file as it is; none where it changed nothing.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_bytes` must be valid for writing a pointer and `out_length` a
+/// `u64`.
+#[unsafe(no_mangle)]
+#[editor_only]
+pub unsafe extern "C" fn abyss_terrains_stroke_end(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    out_bytes: *mut *const u8,
+    out_length: *mut u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let made = match handle.world.terrain_stroke_end(entity)? {
+            None => Vec::new(),
+            Some(ended) => {
+                let mut made = Vec::with_capacity(
+                    16 + ended.before.len() + ended.after.len() + ended.written.len(),
+                );
+                for part in [&ended.before, &ended.after] {
+                    made.extend_from_slice(&(part.len() as u64).to_le_bytes());
+                    made.extend_from_slice(part);
+                }
+                made.extend_from_slice(&ended.written);
+                made
+            }
+        };
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe { keep_terrain_bytes(handle, made, out_bytes, out_length) }
+    })
+}
+
+/// Ends the stroke under way on the Terrain on `entity`, putting what it changed back as it was.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+#[editor_only]
+pub unsafe extern "C" fn abyss_terrains_stroke_cancel(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.terrain_stroke_cancel(entity)
+    })
+}
+
+/// Puts the `length` bytes at `bytes`, a rectangle a stroke changed as [`abyss_terrains_stroke_end`]
+/// writes one, into the terrain the file whose identity is `file_low` and `file_high` holds:
+/// an undo's or a redo's. Writes where the whole file as it then is, to write, is to `out_bytes`
+/// and how many bytes to `out_length`, kept as [`abyss_terrains_resampled`] keeps them.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `bytes` must be valid for reading `length` bytes, `out_bytes` valid
+/// for writing a pointer and `out_length` a `u64`.
+#[unsafe(no_mangle)]
+#[editor_only]
+pub unsafe extern "C" fn abyss_terrains_with_region(
+    world: *mut AbyssWorldHandle,
+    file_low: u64,
+    file_high: u64,
+    bytes: *const u8,
+    length: u64,
+    out_bytes: *mut *const u8,
+    out_length: *mut u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: forwarded to the caller's obligation on `bytes`.
+        let given = unsafe { bytes_arg(bytes, length, "bytes") }?;
+        let made = handle.world.terrain_with_region([file_low, file_high], given)?;
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe { keep_terrain_bytes(handle, made, out_bytes, out_length) }
+    })
+}
+
 /// The format of heights the ABI numbers `code`.
 #[cfg(feature = "editor")]
 fn heights_format(code: u32) -> AbyssResult<abyss_core::terrain::data::HeightsFormat> {

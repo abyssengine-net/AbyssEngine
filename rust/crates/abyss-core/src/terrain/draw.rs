@@ -26,11 +26,21 @@
 //! the world holds a newer one. Its layers' maps are three texture arrays, a layer each
 //! ([`layer_array`]); a kind of map no layer has is not read at all, the shader made without it
 //! ([`TerrainKey`]), and a layer without one is drawn with its numbers.
+//!
+//! # Changed in place
+//!
+//! A brush's step changes a rectangle of the terrain the world holds ([`super::Edit`]), and only
+//! that rectangle of its textures is made again and written to the GPU, every mipmap of it
+//! ([`TerrainUploads`]): the smaller mipmaps of its slopes and weights averaged up from the ones
+//! below, kept once a terrain is first changed so ([`Chains`]), summed as a whole texture's are,
+//! so they hold the same numbers. A texture made whole again at the same size has its smaller
+//! mipmaps written so too, as Bevy writes only an image's largest when it keeps its texture
+//! (bevy_render 0.20.1, `src/texture/gpu_image.rs:84`).
 
 use bevy_app::{App, Plugin, PostUpdate};
 use bevy_asset::{Asset, AssetEvent, AssetId, AssetServer, Assets, Handle, RenderAssetUsages};
 use bevy_camera::primitives::Aabb;
-use bevy_camera::visibility::{InheritedVisibility, NoAutoAabb, RenderLayers, Visibility};
+use bevy_camera::visibility::{NoAutoAabb, RenderLayers, Visibility, VisibilitySystems};
 use bevy_camera::{Camera, Camera3d};
 use bevy_color::{ColorToComponents, LinearRgba, Srgba};
 use bevy_ecs::prelude::*;
@@ -38,23 +48,29 @@ use bevy_ecs::system::SystemParam;
 use bevy_image::{Image, ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor};
 use bevy_light::{NotShadowCaster, NotShadowReceiver};
 use bevy_material::OpaqueRendererMethod;
-use bevy_math::{UVec4, Vec2, Vec3, Vec4};
+use bevy_math::{UVec2, UVec4, Vec2, Vec3, Vec4};
 use bevy_mesh::{Indices, Mesh, Mesh3d, MeshTag, MeshVertexBufferLayoutRef, PrimitiveTopology};
 use bevy_pbr::wireframe::NoWireframe;
 use bevy_pbr::{Material, MaterialPipeline, MaterialPipelineKey, MeshMaterial3d};
 use bevy_platform::collections::{HashMap, HashSet};
 use bevy_reflect::TypePath;
+use bevy_render::render_asset::RenderAssets;
 use bevy_render::render_resource::{
-    AsBindGroup, Extent3d, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError,
-    TextureDataOrder, TextureDimension, TextureFormat, TextureViewDescriptor, TextureViewDimension,
+    AsBindGroup, Extent3d, Origin3d, RenderPipelineDescriptor, ShaderType,
+    SpecializedMeshPipelineError, TexelCopyBufferLayout, TextureDataOrder, TextureDimension,
+    TextureFormat, TextureViewDescriptor, TextureViewDimension,
 };
+use bevy_render::renderer::RenderQueue;
+use bevy_render::texture::GpuImage;
+use bevy_render::{ExtractSchedule, Render, RenderApp, RenderSystems};
 use bevy_shader::{Shader, ShaderDefVal, ShaderRef};
 use bevy_transform::components::{GlobalTransform, Transform};
 
-use super::data::{MAX_LAYERS, TerrainData};
+use super::data::{MAX_LAYERS, Region, TerrainData};
 use super::lod::{self, Ground};
-use super::{Held, Terrain, TerrainFiles, TerrainLayer, TerrainPatch};
+use super::{Changed, Held, Terrain, TerrainFiles, TerrainLayer, TerrainPatch};
 use crate::engine::EngineOwned;
+use crate::render::{Showing, Shown, seen_now};
 
 /// The module every terrain shader imports, `abyss_core::terrain`: the material's bindings, where
 /// a point of a patch lies, and the surface the layers make.
@@ -251,6 +267,11 @@ pub(super) fn install(app: &mut App) {
 /// terrain and the cameras are this frame, after the files wanted are asked for, and before Bevy
 /// says which images and materials changed, so the renderer takes each the frame it is made (as
 /// `crate::particles::draw` says).
+///
+/// And before Bevy carries each entity's visibility to what it culls by, so a patch shown or
+/// spawned this frame is seen this frame: the two would otherwise run in either order, and in a
+/// frame the patches chosen outnumber the last frame's, those shown again would be culled as still
+/// hidden, a hole in the ground for that frame.
 pub(crate) fn drawing(app: &mut App) {
     app.init_resource::<DrawnTerrains>();
     app.add_systems(
@@ -258,6 +279,7 @@ pub(crate) fn drawing(app: &mut App) {
         (forget_terrains, draw_terrains)
             .chain()
             .after(super::want_files)
+            .before(VisibilitySystems::VisibilityPropagate)
             .in_set(super::TerrainsRead),
     );
 }
@@ -282,6 +304,69 @@ impl Plugin for TerrainAssets {
         if let Some(mut images) = world.get_resource_mut::<Assets<Image>>() {
             images.insert(NO_MAPS.id(), no_maps()).ok();
         }
+        if let Some(render) = app.get_sub_app_mut(RenderApp) {
+            render
+                .init_resource::<UploadsTaken>()
+                .add_systems(ExtractSchedule, take_uploads)
+                .add_systems(Render, write_uploads.in_set(RenderSystems::PrepareResources));
+            app.init_resource::<TerrainUploads>();
+        }
+    }
+}
+
+/// A part of a texture to write: which texture, which of its mipmaps, from which texel, how many
+/// texels each way, and the texels, row by row.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Upload {
+    pub image: AssetId<Image>,
+    pub level: u32,
+    pub from: UVec2,
+    pub size: UVec2,
+    pub bytes: Vec<u8>,
+}
+
+/// The parts of textures drawing terrains wrote this frame, which the renderer takes. There only
+/// with a renderer, so none pile up without one.
+#[derive(Resource, Default)]
+pub(crate) struct TerrainUploads(pub Vec<Upload>);
+
+/// The parts of textures the render world took this frame.
+#[derive(Resource, Default)]
+struct UploadsTaken(Vec<Upload>);
+
+/// Takes the parts of textures the main world wrote this frame.
+fn take_uploads(mut main: ResMut<bevy_render::MainWorld>, mut taken: ResMut<UploadsTaken>) {
+    if let Some(mut uploads) = main.get_resource_mut::<TerrainUploads>() {
+        taken.0.append(&mut uploads.0);
+    }
+}
+
+/// Writes each part of a texture taken, after Bevy has made this frame's images, so a part of one
+/// made whole again this frame is written over it. A texture not made is left out: one made
+/// whole again later is made from its image.
+fn write_uploads(
+    mut taken: ResMut<UploadsTaken>,
+    images: Res<RenderAssets<GpuImage>>,
+    queue: Res<RenderQueue>,
+) {
+    for upload in taken.0.drain(..) {
+        let Some(image) = images.get(upload.image) else {
+            continue;
+        };
+        let texel = image.texture_descriptor.format.block_copy_size(None).unwrap_or(1);
+        let mut target = image.texture.as_image_copy();
+        target.mip_level = upload.level;
+        target.origin = Origin3d { x: upload.from.x, y: upload.from.y, z: 0 };
+        queue.write_texture(
+            target,
+            &upload.bytes,
+            TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(upload.size.x * texel),
+                rows_per_image: Some(upload.size.y),
+            },
+            Extent3d { width: upload.size.x, height: upload.size.y, depth_or_array_layers: 1 },
+        );
     }
 }
 
@@ -394,24 +479,64 @@ pub fn heights_image(data: &TerrainData) -> Image {
 /// which way is up for the terrain's size, so a terrain made larger or higher needs none made
 /// again.
 pub fn slopes_image(data: &TerrainData) -> Image {
-    let side = data.resolution() as i64;
+    let side = data.resolution();
+    let levels = levels_of(side, side);
+    let bytes = half_bytes(&with_mips(slope_values(data), side, side, 2, levels));
+    flat_image(side, side, levels, TextureFormat::Rg16Float, bytes)
+}
+
+/// The slope at sample `(i, j)` of `data`, along X and along Z, as [`slopes_image`] holds it.
+fn slope_at(data: &TerrainData, i: u32, j: u32, slope: &mut [f32]) {
+    let side = i64::from(data.resolution());
+    let (i, j) = (i64::from(i), i64::from(j));
     let height = |i: i64, j: i64| f32::from(data.height(i, j)) / f32::from(u16::MAX);
-    let mut top = Vec::with_capacity((side * side * 2) as usize);
-    for j in 0..side {
-        for i in 0..side {
-            let (left, right) = ((i - 1).max(0), (i + 1).min(side - 1));
-            let (near, far) = ((j - 1).max(0), (j + 1).min(side - 1));
-            top.push((height(right, j) - height(left, j)) / (right - left).max(1) as f32);
-            top.push((height(i, far) - height(i, near)) / (far - near).max(1) as f32);
+    let (left, right) = ((i - 1).max(0), (i + 1).min(side - 1));
+    let (near, far) = ((j - 1).max(0), (j + 1).min(side - 1));
+    slope[0] = (height(right, j) - height(left, j)) / (right - left).max(1) as f32;
+    slope[1] = (height(i, far) - height(i, near)) / (far - near).max(1) as f32;
+}
+
+/// The weights of layers `4 * map + 1` to `4 * map + 4` at sample `(i, j)` of `data`, 0 to 255.
+fn weights_at(data: &TerrainData, map: usize, i: u32, j: u32, weights: &mut [f32]) {
+    let held = &data.weights()[j as usize * data.resolution() as usize + i as usize];
+    for (weight, held) in weights.iter_mut().zip(&held[map * 4..map * 4 + 4]) {
+        *weight = f32::from(*held);
+    }
+}
+
+/// Every sample's slope of `data`, two numbers each, row by row.
+fn slope_values(data: &TerrainData) -> Vec<f32> {
+    texels(Region::whole(data.resolution()), 2, |i, j, slope| slope_at(data, i, j, slope))
+}
+
+/// Every sample's weights of map `map` of `data`, four numbers each, row by row.
+fn weight_values(data: &TerrainData, map: usize) -> Vec<f32> {
+    texels(Region::whole(data.resolution()), 4, |i, j, weights| {
+        weights_at(data, map, i, j, weights)
+    })
+}
+
+/// `value` at each sample of `region`, `channels` numbers each, row by row.
+fn texels(region: Region, channels: usize, value: impl Fn(u32, u32, &mut [f32])) -> Vec<f32> {
+    let mut all = vec![0.0; (region.width() * region.length()) as usize * channels];
+    let mut at = 0;
+    for j in region.from.y..=region.to.y {
+        for i in region.from.x..=region.to.x {
+            value(i, j, &mut all[at..at + channels]);
+            at += channels;
         }
     }
-    let side = side as u32;
-    let levels = levels_of(side, side);
-    let bytes = with_mips(top, side, side, 2, levels)
-        .into_iter()
-        .flat_map(|value| half_bits(value).to_le_bytes())
-        .collect();
-    flat_image(side, side, levels, TextureFormat::Rg16Float, bytes)
+    all
+}
+
+/// Numbers as half floats, little-endian.
+fn half_bytes(values: &[f32]) -> Vec<u8> {
+    values.iter().flat_map(|value| half_bits(*value).to_le_bytes()).collect()
+}
+
+/// Numbers from 0 to 255 as bytes, rounded.
+fn byte_values(values: &[f32]) -> Vec<u8> {
+    values.iter().map(|value| value.round() as u8).collect()
 }
 
 /// The weights of layers `4 * map + 1` to `4 * map + 4` of `data` at each sample, 0 to 1, and
@@ -419,16 +544,8 @@ pub fn slopes_image(data: &TerrainData) -> Image {
 /// between samples.
 pub fn weights_image(data: &TerrainData, map: usize) -> Image {
     let side = data.resolution();
-    let top = data
-        .weights()
-        .iter()
-        .flat_map(|weights| weights[map * 4..map * 4 + 4].iter().map(|&weight| f32::from(weight)))
-        .collect();
     let levels = levels_of(side, side);
-    let bytes = with_mips(top, side, side, 4, levels)
-        .into_iter()
-        .map(|value| value.round() as u8)
-        .collect();
+    let bytes = byte_values(&with_mips(weight_values(data, map), side, side, 4, levels));
     flat_image(side, side, levels, TextureFormat::Rgba8Unorm, bytes)
 }
 
@@ -436,10 +553,22 @@ pub fn weights_image(data: &TerrainData, map: usize) -> Image {
 /// mipmaps: each texel of one the average of the two by two above it, the last row or column of
 /// an odd side counted twice.
 pub fn with_mips(top: Vec<f32>, width: u32, height: u32, channels: usize, levels: u32) -> Vec<f32> {
-    let mut all = top.clone();
-    let mut level = top;
+    mip_levels(top, width, height, channels, levels).concat()
+}
+
+/// `top` and its `levels - 1` mipmaps, each its own list, as [`with_mips`] lays them one after
+/// another.
+fn mip_levels(
+    top: Vec<f32>,
+    width: u32,
+    height: u32,
+    channels: usize,
+    levels: u32,
+) -> Vec<Vec<f32>> {
+    let mut all = vec![top];
     let (mut w, mut h) = (width as usize, height as usize);
     for _ in 1..levels {
+        let level = all.last().expect("the largest is there");
         let (next_w, next_h) = ((w / 2).max(1), (h / 2).max(1));
         let mut next = vec![0.0; next_w * next_h * channels];
         for y in 0..next_h {
@@ -453,8 +582,8 @@ pub fn with_mips(top: Vec<f32>, width: u32, height: u32, channels: usize, levels
                 }
             }
         }
-        all.extend_from_slice(&next);
-        (level, w, h) = (next, next_w, next_h);
+        all.push(next);
+        (w, h) = (next_w, next_h);
     }
     all
 }
@@ -684,6 +813,10 @@ struct TerrainDrawn {
     weights: Handle<Image>,
     /// Layers 5 to 8's weights, where any has some.
     more_weights: Option<Handle<Image>>,
+    /// How many samples a side the terrain its heights, slopes and weights were made of has.
+    side: u32,
+    /// Its slopes' and weights' smaller mipmaps, kept once it is first changed in place.
+    chains: Option<Chains>,
     /// The layers its maps were made of, none before they first are, and the images they named.
     layers: Option<Vec<TerrainLayer>>,
     named: HashSet<AssetId<Image>>,
@@ -728,15 +861,15 @@ struct Drawing<'w, 's> {
     server: Option<Res<'w, AssetServer>>,
     image_events: MessageReader<'w, 's, AssetEvent<Image>>,
     drawn: ResMut<'w, DrawnTerrains>,
+    uploads: Option<ResMut<'w, TerrainUploads>>,
 }
 
-/// A terrain as it is drawn: where it is, whether it is seen, its render layers, and whether it
-/// casts and takes shadows.
+/// A terrain as it is drawn: where it is, its render layers, and whether it casts and takes
+/// shadows.
 type Followed = (
     Entity,
     &'static Terrain,
     &'static GlobalTransform,
-    Option<&'static InheritedVisibility>,
     Option<&'static RenderLayers>,
     Has<NotShadowCaster>,
     Has<NotShadowReceiver>,
@@ -769,6 +902,7 @@ fn draw_terrains(
     mut drawing: Drawing,
     terrains: Query<Followed>,
     cameras: Query<Eye, Seeing>,
+    shown: Query<Shown, Showing<TerrainPatch>>,
     mut patches: Query<Following, (With<TerrainPatch>, Without<Terrain>)>,
 ) {
     let changed: HashSet<AssetId<Image>> = drawing
@@ -784,7 +918,7 @@ fn draw_terrains(
         .collect();
     let eyes = eyes(&cameras);
 
-    for (entity, terrain, global, inherited, layers, no_cast, no_receive) in &terrains {
+    for (entity, terrain, global, layers, no_cast, no_receive) in &terrains {
         let held = drawing.files.as_mut().and_then(|files| files.get(terrain.data).cloned());
         let drawable = terrain.size.cmpgt(Vec3::ZERO).all() && terrain.size.is_finite();
         let Some(held) = held.filter(|_| drawable) else {
@@ -799,9 +933,9 @@ fn draw_terrains(
             continue;
         };
 
-        let Drawing { commands, images, materials, server, drawn, .. } = &mut drawing;
+        let Drawing { commands, images, materials, server, drawn, uploads, .. } = &mut drawing;
         let kept = drawn.0.entry(entity).or_insert_with(|| made(images, materials, terrain, &held));
-        let mut touched = keep_ground(kept, images, terrain, &held);
+        let mut touched = keep_ground(kept, images, uploads.as_deref_mut(), terrain, &held);
         touched |= keep_maps(kept, images, server.as_deref(), terrain, &changed);
         let Some(mut material) = materials.get_mut(&kept.material) else {
             continue;
@@ -819,11 +953,8 @@ fn draw_terrains(
 
         // Its patches: the ones chosen, then the rest hidden.
         let chosen = lod::select(ground, &held.bounds, &centers);
-        let seen = if inherited.is_none_or(|inherited| inherited.get()) {
-            Visibility::Inherited
-        } else {
-            Visibility::Hidden
-        };
+        let seen =
+            if seen_now(entity, &shown) { Visibility::Inherited } else { Visibility::Hidden };
         let place = global.compute_transform();
         for (index, patch) in chosen.iter().enumerate() {
             let tag = MeshTag::new(patch.tag());
@@ -938,6 +1069,8 @@ fn made(
         slopes,
         weights,
         more_weights,
+        side: held.data.resolution(),
+        chains: None,
         layers: None,
         named: HashSet::default(),
         arrays: [None, None, None],
@@ -961,10 +1094,13 @@ fn made(
 }
 
 /// Makes `kept`'s heights, slopes and weights again where the world holds a newer terrain in its
-/// file than they were made of, in place, so its material reads them. Whether it did.
+/// file than they were made of: only where its edits since changed, written to the GPU through
+/// `uploads`, where they can be; otherwise whole, in place, so its material reads them. Whether
+/// they were made whole, which its material is to read again.
 fn keep_ground(
     kept: &mut TerrainDrawn,
     images: &mut Assets<Image>,
+    mut uploads: Option<&mut TerrainUploads>,
     terrain: &Terrain,
     held: &Held,
 ) -> bool {
@@ -972,19 +1108,223 @@ fn keep_ground(
     if kept.made_of == now {
         return false;
     }
+    let changed =
+        if kept.made_of.0 == terrain.data { held.changed_since(kept.made_of.1) } else { None };
     kept.made_of = now;
-    images.insert(kept.heights.id(), heights_image(&held.data)).ok();
-    images.insert(kept.slopes.id(), slopes_image(&held.data)).ok();
-    images.insert(kept.weights.id(), weights_image(&held.data, 0)).ok();
-    kept.more_weights = match (held.data.uses_second_map(), kept.more_weights.take()) {
+    if let Some(changed) = changed
+        && let Some(uploads) = uploads.as_deref_mut()
+        && remake_part(kept, uploads, &held.data, changed)
+    {
+        return false;
+    }
+    remake_whole(kept, images, uploads, &held.data);
+    true
+}
+
+/// Makes `kept`'s heights, slopes and weights whole again from `data`, in place. At the same
+/// size, Bevy keeps each texture and writes only its largest mipmap, so the smaller ones are
+/// written through `uploads` too (the module's notes).
+fn remake_whole(
+    kept: &mut TerrainDrawn,
+    images: &mut Assets<Image>,
+    uploads: Option<&mut TerrainUploads>,
+    data: &TerrainData,
+) {
+    let mut uploads = uploads.filter(|_| kept.side == data.resolution());
+    kept.side = data.resolution();
+    kept.chains = None;
+    let mut put = |handle: &Handle<Image>, image: Image| {
+        if let Some(uploads) = uploads.as_deref_mut() {
+            uploads.0.extend(smaller_mipmaps(handle.id(), &image));
+        }
+        images.insert(handle.id(), image).ok();
+    };
+    put(&kept.heights, heights_image(data));
+    put(&kept.slopes, slopes_image(data));
+    put(&kept.weights, weights_image(data, 0));
+    kept.more_weights = match (data.uses_second_map(), kept.more_weights.take()) {
         (false, _) => None,
         (true, Some(handle)) => {
-            images.insert(handle.id(), weights_image(&held.data, 1)).ok();
+            put(&handle, weights_image(data, 1));
             Some(handle)
         }
-        (true, None) => Some(images.add(weights_image(&held.data, 1))),
+        (true, None) => Some(images.add(weights_image(data, 1))),
     };
+}
+
+/// The mipmaps of `image` below its largest, each a part to write whole to the texture
+/// `handle` names.
+fn smaller_mipmaps(handle: AssetId<Image>, image: &Image) -> Vec<Upload> {
+    let Some(data) = &image.data else {
+        return Vec::new();
+    };
+    let texel = image.texture_descriptor.format.block_copy_size(None).unwrap_or(1) as usize;
+    let size = image.texture_descriptor.size;
+    let mut parts = Vec::new();
+    let mut at = 0;
+    for level in 0..image.texture_descriptor.mip_level_count {
+        let (width, height) = ((size.width >> level).max(1), (size.height >> level).max(1));
+        let length = width as usize * height as usize * texel;
+        if level > 0 && at + length <= data.len() {
+            parts.push(Upload {
+                image: handle,
+                level,
+                from: UVec2::ZERO,
+                size: UVec2::new(width, height),
+                bytes: data[at..at + length].to_vec(),
+            });
+        }
+        at += length;
+    }
+    parts
+}
+
+/// A terrain's slopes and weights below their largest mipmap, as made: what a change in place
+/// averages up from (the module's notes). Two numbers a texel for the slopes and four for each map
+/// of weights, level by level, the largest of them first.
+struct Chains {
+    slopes: Vec<Vec<f32>>,
+    weights: Vec<Vec<Vec<f32>>>,
+}
+
+impl Chains {
+    /// The smaller mipmaps of `data`'s slopes and of its first `maps` maps of weights.
+    fn of(data: &TerrainData, maps: usize) -> Self {
+        let side = data.resolution();
+        let levels = levels_of(side, side);
+        let smaller = |top: Vec<f32>, channels: usize| {
+            let mut all = mip_levels(top, side, side, channels, levels);
+            all.remove(0);
+            all
+        };
+        Self {
+            slopes: smaller(slope_values(data), 2),
+            weights: (0..maps).map(|map| smaller(weight_values(data, map), 4)).collect(),
+        }
+    }
+}
+
+/// Makes what `changed` of `kept`'s heights, slopes and weights again from `data`, written
+/// through `uploads`: false, making nothing, where only a whole remaking does, as for a terrain
+/// of another size, or one whose layers 5 to 8 first take weight.
+fn remake_part(
+    kept: &mut TerrainDrawn,
+    uploads: &mut TerrainUploads,
+    data: &TerrainData,
+    changed: Changed,
+) -> bool {
+    let side = data.resolution();
+    let first_more =
+        changed.weights && kept.more_weights.is_none() && data.uses_second_map_in(changed.region);
+    if side != kept.side || first_more {
+        return false;
+    }
+    let maps = 1 + usize::from(kept.more_weights.is_some());
+    let chains = kept.chains.get_or_insert_with(|| Chains::of(data, maps));
+    if chains.weights.len() != maps {
+        *chains = Chains::of(data, maps);
+    }
+    let region = changed.region;
+    if changed.heights {
+        let mut bytes = Vec::with_capacity((region.width() * region.length()) as usize * 2);
+        for at in region.indices(side) {
+            bytes.extend_from_slice(&data.heights()[at].to_le_bytes());
+        }
+        uploads.0.push(part(kept.heights.id(), 0, region, bytes));
+        // A slope reads the samples on each side of it.
+        write_part(
+            uploads,
+            kept.slopes.id(),
+            &mut chains.slopes,
+            region.grown(1, side),
+            side,
+            2,
+            |i, j, slope| slope_at(data, i, j, slope),
+            half_bytes,
+        );
+    }
+    if changed.weights {
+        let images = [Some(&kept.weights), kept.more_weights.as_ref()];
+        for (map, (chain, image)) in chains.weights.iter_mut().zip(images).enumerate() {
+            let Some(image) = image else {
+                continue;
+            };
+            write_part(
+                uploads,
+                image.id(),
+                chain,
+                region,
+                side,
+                4,
+                |i, j, weights| weights_at(data, map, i, j, weights),
+                byte_values,
+            );
+        }
+    }
     true
+}
+
+/// A part of the texture `image`: `region` of mipmap `level`, its texels `bytes`.
+fn part(image: AssetId<Image>, level: u32, region: Region, bytes: Vec<u8>) -> Upload {
+    Upload {
+        image,
+        level,
+        from: region.from,
+        size: UVec2::new(region.width(), region.length()),
+        bytes,
+    }
+}
+
+/// Makes `region` of the largest mipmap of a texture `side` texels a side again from `value`,
+/// `channels` numbers a texel, and the texels over it in each smaller one from `chain`, its
+/// smaller mipmaps, kept as they now are; each part written through `uploads` as `encode`
+/// makes its bytes. Each texel of a smaller mipmap is the average of the two by two under it,
+/// summed in [`mip_levels`]'s order, so it holds what a whole remaking would.
+#[expect(clippy::too_many_arguments, reason = "a texture's part, said whole")]
+fn write_part(
+    uploads: &mut TerrainUploads,
+    image: AssetId<Image>,
+    chain: &mut [Vec<f32>],
+    region: Region,
+    side: u32,
+    channels: usize,
+    value: impl Fn(u32, u32, &mut [f32]),
+    encode: fn(&[f32]) -> Vec<u8>,
+) {
+    uploads.0.push(part(image, 0, region, encode(&texels(region, channels, &value))));
+    let mut below_side = side;
+    let mut below = region;
+    let mut child = vec![0.0; channels];
+    for level in 1..=chain.len() {
+        let level_side = (below_side / 2).max(1);
+        let last = UVec2::splat(level_side - 1);
+        let over = Region { from: (below.from / 2).min(last), to: (below.to / 2).min(last) };
+        let mut values = Vec::with_capacity((over.width() * over.length()) as usize * channels);
+        for y in over.from.y..=over.to.y {
+            for x in over.from.x..=over.to.x {
+                let mut sum = vec![0.0f32; channels];
+                for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                    let (cx, cy) =
+                        ((x * 2 + dx).min(below_side - 1), (y * 2 + dy).min(below_side - 1));
+                    if level == 1 {
+                        value(cx, cy, &mut child);
+                    } else {
+                        let from = (cy * below_side + cx) as usize * channels;
+                        child.copy_from_slice(&chain[level - 2][from..from + channels]);
+                    }
+                    for (total, part) in sum.iter_mut().zip(&child) {
+                        *total += part / 4.0;
+                    }
+                }
+                let to = (y * level_side + x) as usize * channels;
+                chain[level - 1][to..to + channels].copy_from_slice(&sum);
+                values.extend_from_slice(&sum);
+            }
+        }
+        uploads.0.push(part(image, level as u32, over, encode(&values)));
+        below_side = level_side;
+        below = over;
+    }
 }
 
 /// Makes `kept`'s maps again where `terrain`'s layers changed, or an image they name did. A map

@@ -1571,7 +1571,9 @@ internal sealed partial class Panels
         Docked("Profiler", DrawProfiler);
         Docked("Localization", DrawLocalization);
 
-        // Before the Scene panel, whose tools paint the Tilemap it follows.
+        // Before the Scene panel, whose tools paint the Tilemap it follows, and whose brushes stroke
+        // the Terrain the Inspector shows.
+        _editor.TerrainPainting.Follow();
         Docked("Tile Palette", DrawTilePalette);
         Docked("Scene", DrawScene);
 

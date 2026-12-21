@@ -28,7 +28,7 @@
 
 use bevy_math::{Vec2, Vec3};
 
-use super::data::TerrainData;
+use super::data::{Region, TerrainData};
 
 /// How many squares a side a patch's grid has.
 pub const PATCH: u32 = 16;
@@ -100,17 +100,7 @@ impl Bounds {
         let mut finest = Vec::with_capacity(leaves * leaves);
         for z in 0..leaves {
             for x in 0..leaves {
-                let (first_x, first_z) = (x * PATCH as usize, z * PATCH as usize);
-                let mut low = u16::MAX;
-                let mut high = 0;
-                for j in first_z..=first_z + PATCH as usize {
-                    for i in first_x..=first_x + PATCH as usize {
-                        let height = data.height(i as i64, j as i64);
-                        low = low.min(height);
-                        high = high.max(height);
-                    }
-                }
-                finest.push((low, high));
+                finest.push(leaf(data, x, z));
             }
         }
         let mut all = vec![finest];
@@ -121,21 +111,48 @@ impl Bounds {
             let mut next = Vec::with_capacity(next_side * next_side);
             for z in 0..next_side {
                 for x in 0..next_side {
-                    let mut low = u16::MAX;
-                    let mut high = 0;
-                    for (dx, dz) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-                        let (cx, cz) = ((x * 2 + dx).min(side - 1), (z * 2 + dz).min(side - 1));
-                        let (child_low, child_high) = below[cz * side + cx];
-                        low = low.min(child_low);
-                        high = high.max(child_high);
-                    }
-                    next.push((low, high));
+                    next.push(parent(below, side, x, z));
                 }
             }
             all.push(next);
             side = next_side;
         }
         Self { levels: all }
+    }
+
+    /// Makes the bounds of the squares holding a sample of `region` again from `data`, which
+    /// changed there and nowhere else, at every level: a brush's step, with nothing else read.
+    pub fn update(&mut self, data: &TerrainData, region: Region) {
+        let leaves = (data.cells() / PATCH) as usize;
+        if self.levels.first().is_none_or(|finest| finest.len() != leaves * leaves) {
+            *self = Self::of(data);
+            return;
+        }
+        // A leaf holds its PATCH + 1 samples a side, the last shared with the next leaf, so a
+        // sample on a leaf's edge is in both.
+        let first = |sample: u32| (sample.saturating_sub(1) / PATCH) as usize;
+        let last = |sample: u32| ((sample / PATCH) as usize).min(leaves - 1);
+        let (mut low_x, mut high_x) = (first(region.from.x), last(region.to.x));
+        let (mut low_z, mut high_z) = (first(region.from.y), last(region.to.y));
+        for z in low_z..=high_z {
+            for x in low_x..=high_x {
+                self.levels[0][z * leaves + x] = leaf(data, x, z);
+            }
+        }
+        let mut side = leaves;
+        for level in 1..self.levels.len() {
+            let next_side = (side / 2).max(1);
+            (low_x, high_x) = ((low_x / 2).min(next_side - 1), (high_x / 2).min(next_side - 1));
+            (low_z, high_z) = ((low_z / 2).min(next_side - 1), (high_z / 2).min(next_side - 1));
+            let (below, above) = self.levels.split_at_mut(level);
+            let below = &below[level - 1];
+            for z in low_z..=high_z {
+                for x in low_x..=high_x {
+                    above[0][z * next_side + x] = parent(below, side, x, z);
+                }
+            }
+            side = next_side;
+        }
     }
 
     /// How many levels it has.
@@ -149,6 +166,35 @@ impl Bounds {
         let side = (level.len() as f64).sqrt().round() as u32;
         level[(patch.z * side + patch.x) as usize]
     }
+}
+
+/// The lowest and highest heights of leaf `(x, z)`'s samples.
+fn leaf(data: &TerrainData, x: usize, z: usize) -> (u16, u16) {
+    let (first_x, first_z) = (x * PATCH as usize, z * PATCH as usize);
+    let mut low = u16::MAX;
+    let mut high = 0;
+    for j in first_z..=first_z + PATCH as usize {
+        for i in first_x..=first_x + PATCH as usize {
+            let height = data.height(i as i64, j as i64);
+            low = low.min(height);
+            high = high.max(height);
+        }
+    }
+    (low, high)
+}
+
+/// The lowest and highest heights under square `(x, z)` of a level, from its children's on the
+/// level `below` it, `side` squares a side.
+fn parent(below: &[(u16, u16)], side: usize, x: usize, z: usize) -> (u16, u16) {
+    let mut low = u16::MAX;
+    let mut high = 0;
+    for (dx, dz) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+        let (cx, cz) = ((x * 2 + dx).min(side - 1), (z * 2 + dz).min(side - 1));
+        let (child_low, child_high) = below[cz * side + cx];
+        low = low.min(child_low);
+        high = high.max(child_high);
+    }
+    (low, high)
 }
 
 /// Where a terrain is, as its patches are placed and boxed: `size` across, high and long, its

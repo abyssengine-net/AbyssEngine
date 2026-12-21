@@ -22,7 +22,7 @@
 //! `(0, 0)`, then one map of four layers' weights a sample, or two where any of layers 5 to 8 has
 //! weight anywhere. LZ4 because every build reads it, as a pack's entries are read (`crate::pack`).
 
-use bevy_math::{Vec2, Vec3};
+use bevy_math::{UVec2, Vec2, Vec3};
 
 use crate::{AbyssError, AbyssResult};
 
@@ -49,6 +49,56 @@ pub const FULL: u8 = 255;
 
 /// The bytes before the compressed part.
 const HEADER: usize = 8 + 4 * 3;
+
+/// A rectangle of a terrain's samples, from its corner nearest `(0, 0)` to its farthest, both in
+/// it: what an edit changes, and what is drawn again of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Region {
+    /// Its first sample along X and along Z.
+    pub from: UVec2,
+    /// Its last sample along X and along Z.
+    pub to: UVec2,
+}
+
+impl Region {
+    /// Every sample of a terrain of `resolution` samples a side.
+    pub fn whole(resolution: u32) -> Self {
+        Self { from: UVec2::ZERO, to: UVec2::splat(resolution - 1) }
+    }
+
+    /// How many samples along X.
+    pub fn width(self) -> u32 {
+        self.to.x - self.from.x + 1
+    }
+
+    /// How many samples along Z.
+    pub fn length(self) -> u32 {
+        self.to.y - self.from.y + 1
+    }
+
+    /// The smallest rectangle holding both.
+    #[must_use]
+    pub fn union(self, other: Self) -> Self {
+        Self { from: self.from.min(other.from), to: self.to.max(other.to) }
+    }
+
+    /// It and `by` samples more on each side, kept within a grid of `resolution` samples a side.
+    #[must_use]
+    pub fn grown(self, by: u32, resolution: u32) -> Self {
+        Self {
+            from: self.from.saturating_sub(UVec2::splat(by)),
+            to: (self.to + by).min(UVec2::splat(resolution - 1)),
+        }
+    }
+
+    /// Its samples' places in a grid `resolution` samples a side, row by row along X.
+    pub fn indices(self, resolution: u32) -> impl Iterator<Item = usize> {
+        let res = resolution as usize;
+        (self.from.y as usize..=self.to.y as usize).flat_map(move |j| {
+            (self.from.x as usize..=self.to.x as usize).map(move |i| j * res + i)
+        })
+    }
+}
 
 /// A terrain's heights and its layers' weights. See the module's notes.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -123,9 +173,22 @@ impl TerrainData {
         self.heights[j * self.resolution as usize + i]
     }
 
+    /// Its heights and weights to change in place, row by row from `(0, 0)`: what a brush does.
+    #[cfg(feature = "editor")]
+    pub(crate) fn parts_mut(&mut self) -> (&mut [u16], &mut [[u8; MAX_LAYERS]]) {
+        (&mut self.heights, &mut self.weights)
+    }
+
     /// Whether any of layers 5 to 8 has weight anywhere, which takes a second map of weights.
     pub fn uses_second_map(&self) -> bool {
         self.weights.iter().any(|weights| weights[4..].iter().any(|&weight| weight != 0))
+    }
+
+    /// Whether any of layers 5 to 8 has weight in `region`.
+    pub fn uses_second_map_in(&self, region: Region) -> bool {
+        region
+            .indices(self.resolution)
+            .any(|at| self.weights[at][4..].iter().any(|&weight| weight != 0))
     }
 
     /// The height at `at`, in cells from the `(0, 0)` corner, 0 at the ground and 1 at the

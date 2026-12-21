@@ -150,6 +150,14 @@ internal sealed class ChangeWriter
                 _editor.RequestCapture();
                 break;
 
+            // The stroke's rectangle put back into the terrain the world holds, which draws only it
+            // again, and the file written whole.
+            case TerrainStrokeChange stroke:
+                byte[] region = forward ? stroke.After : stroke.Before;
+                _engine.Post(world => _editor.TerrainPainting.Replay(world, stroke.Path, region));
+                _editor.RequestCapture();
+                break;
+
             // The render texture's file written whole, and its picture made again as it now says.
             case RenderTextureFileChange texture:
                 _editor.WriteRenderTexture(texture.Path, forward ? texture.After : texture.Before);

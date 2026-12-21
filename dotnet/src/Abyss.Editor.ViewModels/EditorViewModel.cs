@@ -88,6 +88,9 @@ public sealed class EditorViewModel
     /// <summary>What is done to a Terrain's file from its Inspector; see <see cref="TerrainEditing"/>.</summary>
     public TerrainEditing Terrains { get; }
 
+    /// <summary>The Scene panel's brushes that sculpt and paint the picked Terrain; see <see cref="ViewModels.TerrainPainting"/>.</summary>
+    public TerrainPainting TerrainPainting { get; }
+
     /// <summary>The questions the editor asks before it goes on with something that would lose work.</summary>
     public EditorQuestions Questions { get; }
 
@@ -115,6 +118,7 @@ public sealed class EditorViewModel
         Prefabs = new PrefabActions(this, engine);
         SceneActions = new SceneViewActions(this, engine);
         Terrains = new TerrainEditing(this, engine);
+        TerrainPainting = new TerrainPainting(this, engine);
         Questions = new EditorQuestions(this);
         RuleOverrides = new UiRuleOverrides(this);
         Keying = new ClipKeying(this);

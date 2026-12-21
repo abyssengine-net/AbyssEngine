@@ -104,16 +104,67 @@ public sealed partial class World
         FileRef file = SaveAssetFile(path, after);
         HoldTerrain(file, after);
 
-        // The field alone: a Terrain holds its layers too, which no write of its bytes reaches.
         if (file != named)
         {
-            Span<byte> naming = stackalloc byte[data.Size];
-            BinaryPrimitives.WriteUInt64LittleEndian(naming, file.Id.Low);
-            BinaryPrimitives.WriteUInt64LittleEndian(naming[8..], file.Id.High);
-            WriteComponent(entity, component, data.Offset, naming);
+            NameTerrainFile(entity, component, data.Offset, file);
         }
 
         return new TerrainWrite(entity, path, file, held, after, component, data.Offset, file != named ? named : null);
+    }
+
+    /// <summary>
+    /// Gives the Terrain on <paramref name="entity"/> a file of its own for a brush to change in place,
+    /// where it names none or one another Terrain names too: its terrain as it is, written as
+    /// <see cref="WriteTerrain"/> writes one. Engine thread.
+    /// </summary>
+    /// <param name="entity">The Terrain's entity.</param>
+    /// <param name="written">What was written; null where it named a file of its own already.</param>
+    /// <param name="why">Why it can have none, where it cannot.</param>
+    /// <returns>The file it names now, under the assets; null where it can have none.</returns>
+    internal string? OwnTerrainFile(ulong entity, out TerrainWrite? written, out string? why)
+    {
+        written = null;
+        if (TerrainComponent() is not { } component || !ComponentsOf(entity).Contains(component))
+        {
+            why = "it carries no Terrain.";
+            return null;
+        }
+
+        FileRef named = TerrainFile(entity);
+        if (TerrainPathFor(entity, named, out why) is not { } path)
+        {
+            return null;
+        }
+
+        if (!named.IsNone && SceneLoader.Database.PathOf(named.Id) == path)
+        {
+            return path;
+        }
+
+        written = WriteTerrain(entity, () => TerrainResampled(entity, TerrainResolution(entity)), out why);
+        return written?.Path;
+    }
+
+    /// <summary>
+    /// Has the Terrain <paramref name="written"/> was written for name what it named before it came to
+    /// name that file, where it did: a stroke given up on. The file is left as it is. Engine thread.
+    /// </summary>
+    internal void UnnameTerrainFile(TerrainWrite written)
+    {
+        ArgumentNullException.ThrowIfNull(written);
+        if (written.Was is { } was)
+        {
+            NameTerrainFile(written.Entity, written.Component, written.Data, was);
+        }
+    }
+
+    /// <summary>Has the Terrain on <paramref name="entity"/> name <paramref name="file"/>: the field alone, as a Terrain holds its layers too, which no write of its bytes reaches.</summary>
+    private void NameTerrainFile(ulong entity, ComponentId component, int data, FileRef file)
+    {
+        Span<byte> naming = stackalloc byte[16];
+        BinaryPrimitives.WriteUInt64LittleEndian(naming, file.Id.Low);
+        BinaryPrimitives.WriteUInt64LittleEndian(naming[8..], file.Id.High);
+        WriteComponent(entity, component, data, naming);
     }
 
     /// <summary>

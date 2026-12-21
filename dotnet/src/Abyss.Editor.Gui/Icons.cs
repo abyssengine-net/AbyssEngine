@@ -57,8 +57,14 @@ public static class Icons
     /// <summary>Phosphor's <c>arrows-clockwise</c>, two arrows chasing each other round, for Refresh and the Scene panel's Rotate tool.</summary>
     public const string ArrowsClockwise = "\uE094";
 
+    /// <summary>Phosphor's <c>arrows-down-up</c>, an arrow up beside one down, for a Terrain's Raise or Lower brush.</summary>
+    public const string ArrowsDownUp = "\uE098";
+
     /// <summary>Phosphor's <c>arrows-horizontal</c>, an arrow pointing both ways along a line, for a blend space along one field.</summary>
     public const string ArrowsHorizontal = "\uEB06";
+
+    /// <summary>Phosphor's <c>arrows-in-line-vertical</c>, two arrows pointing in to a line, for a Terrain's Flatten brush.</summary>
+    public const string ArrowsInLineVertical = "\uE532";
 
     /// <summary>Phosphor's <c>arrows-out-cardinal</c>, four arrows pointing out, for the Scene panel's Move tool.</summary>
     public const string ArrowsOutCardinal = "\uE0A4";
@@ -378,7 +384,7 @@ public static class Icons
     /// <summary>Phosphor's <c>package</c>, a box shut, for Build Packs and a build's packs.</summary>
     public const string Package = "\uE390";
 
-    /// <summary>Phosphor's <c>paint-brush</c>: the Scene panel's Paint tool, which lays a Tilemap's tiles.</summary>
+    /// <summary>Phosphor's <c>paint-brush</c>: the Scene panel's Paint tool, which lays a Tilemap's tiles, and a Terrain's Paint brush.</summary>
     public const string PaintBrush = "\uE6F0";
 
     /// <summary>Phosphor's <c>paint-bucket</c>: the Scene panel's Fill tool, which fills a Tilemap's cells joined to the one clicked.</summary>
@@ -419,6 +425,9 @@ public static class Icons
 
     /// <summary>Phosphor's <c>robot</c>, for an AI agent at work with the editor, on the status line, and Help's Copy Agent Address.</summary>
     public const string Robot = "\uE762";
+
+    /// <summary>Phosphor's <c>ruler</c>, for a Terrain's Set Height brush.</summary>
+    public const string Ruler = "\uE6B8";
 
     /// <summary>Phosphor's <c>scissors</c>, for cutting.</summary>
     public const string Scissors = "\uEAE0";
@@ -536,6 +545,9 @@ public static class Icons
 
     /// <summary>Phosphor's <c>warning</c>, for a warning.</summary>
     public const string Warning = "\uE4E0";
+
+    /// <summary>Phosphor's <c>waves</c>, for a Terrain's Smooth brush.</summary>
+    public const string Waves = "\uE6DE";
 
     /// <summary>Phosphor's <c>windows-logo</c>, for Windows in Build Settings' platforms.</summary>
     public const string WindowsLogo = "\uE692";

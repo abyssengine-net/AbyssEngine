@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Numerics;
 using Abyss.Native;
 
@@ -78,6 +79,34 @@ internal enum TerrainHeightsFormat : uint
     /// <summary>Raw 16-bit heights, little-endian, row by row: a square of them, no header.</summary>
     Raw = 1,
 }
+
+/// <summary>What a brush does to a terrain, as the engine numbers it.</summary>
+internal enum TerrainBrushTool : uint
+{
+    /// <summary>Lifts the ground.</summary>
+    Raise = 0,
+
+    /// <summary>Lowers the ground.</summary>
+    Lower = 1,
+
+    /// <summary>Evens the ground out, each sample toward the average around it.</summary>
+    Smooth = 2,
+
+    /// <summary>Levels the ground at the height where the stroke began.</summary>
+    Flatten = 3,
+
+    /// <summary>Levels the ground at the brush's height.</summary>
+    SetHeight = 4,
+
+    /// <summary>Paints the brush's layer.</summary>
+    Paint = 5,
+}
+
+/// <summary>What a brush's stroke changed of a terrain's file, as the engine ended it.</summary>
+/// <param name="Before">The rectangle of the file it changed, as it was.</param>
+/// <param name="After">The same rectangle, as the stroke left it.</param>
+/// <param name="Written">The whole file as it is, to write.</param>
+internal sealed record TerrainStroke(byte[] Before, byte[] After, byte[] Written);
 
 public sealed unsafe partial class World
 {
@@ -186,6 +215,116 @@ public sealed unsafe partial class World
                 AbyssFfi.ThrowIfFailed(
                     AbyssFfi.abyss_terrains_hold(CheckedHandle, file.Id.Low, file.Id.High, first, (ulong)bytes.Length));
             }
+        }
+    }
+
+    /// <summary>Where a ray from <paramref name="origin"/> going <paramref name="direction"/> first meets the ground of the Terrain on <paramref name="entity"/>, in the world; null where it misses.</summary>
+    /// <exception cref="AbyssException">As <see cref="WorldTerrains.HeightAt"/> says.</exception>
+    internal Vector3? TerrainRayHit(ulong entity, Vector3 origin, Vector3 direction)
+    {
+        Vector3 point;
+        uint hit;
+        lock (TerrainsLock)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_terrains_ray_hit(
+                CheckedHandle, entity, origin.X, origin.Y, origin.Z, direction.X, direction.Y, direction.Z, (float*)&point, &hit));
+        }
+
+        return hit != 0 ? point : null;
+    }
+
+    /// <summary>
+    /// Begins a stroke of <paramref name="tool"/> on the Terrain on <paramref name="entity"/>, which
+    /// names a file of its own (<see cref="OwnTerrainFile"/>): the engine keeps what it changes as it was.
+    /// </summary>
+    /// <exception cref="AbyssException">
+    /// A Terrain naming no file of its own (<see cref="AbyssStatus.InvalidTerrain"/>), or as
+    /// <see cref="WorldTerrains.HeightAt"/> says.
+    /// </exception>
+    internal void TerrainStrokeBegin(ulong entity, TerrainBrushTool tool)
+    {
+        lock (TerrainsLock)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_terrains_stroke_begin(CheckedHandle, entity, (uint)tool));
+        }
+    }
+
+    /// <summary>Moves the stroke under way on the Terrain on <paramref name="entity"/> as <paramref name="brush"/> says, changing its ground in place.</summary>
+    /// <exception cref="AbyssException">
+    /// No stroke under way, a brush of no size or a layer past the last
+    /// (<see cref="AbyssStatus.InvalidTerrain"/>), or as <see cref="WorldTerrains.HeightAt"/> says.
+    /// </exception>
+    internal void TerrainStroke(ulong entity, NativeTerrainBrush brush)
+    {
+        lock (TerrainsLock)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_terrains_stroke(CheckedHandle, entity, &brush));
+        }
+    }
+
+    /// <summary>Ends the stroke under way on the Terrain on <paramref name="entity"/>: what it changed, or null where it changed nothing.</summary>
+    /// <exception cref="AbyssException">No stroke under way (<see cref="AbyssStatus.InvalidTerrain"/>), or as <see cref="WorldTerrains.HeightAt"/> says.</exception>
+    internal TerrainStroke? TerrainStrokeEnd(ulong entity)
+    {
+        lock (TerrainsLock)
+        {
+            byte* made;
+            ulong length;
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_terrains_stroke_end(CheckedHandle, entity, &made, &length));
+            if (length == 0)
+            {
+                return null;
+            }
+
+            // The rectangle as it was, then as it is, each after its length; then the whole file.
+            var all = new ReadOnlySpan<byte>(made, checked((int)length));
+            byte[] before = Part(ref all);
+            byte[] after = Part(ref all);
+            return new TerrainStroke(before, after, all.ToArray());
+        }
+
+        static byte[] Part(ref ReadOnlySpan<byte> all)
+        {
+            int size = checked((int)BinaryPrimitives.ReadUInt64LittleEndian(all));
+            byte[] part = all.Slice(sizeof(ulong), size).ToArray();
+            all = all[(sizeof(ulong) + size)..];
+            return part;
+        }
+    }
+
+    /// <summary>Ends the stroke under way on the Terrain on <paramref name="entity"/>, putting what it changed back as it was.</summary>
+    /// <exception cref="AbyssException">As <see cref="TerrainStrokeEnd"/> says.</exception>
+    internal void TerrainStrokeCancel(ulong entity)
+    {
+        lock (TerrainsLock)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_terrains_stroke_cancel(CheckedHandle, entity));
+        }
+    }
+
+    /// <summary>
+    /// Puts <paramref name="region"/>, a rectangle of a terrain's file a stroke changed
+    /// (<see cref="TerrainStroke"/>), into the terrain <paramref name="file"/> holds, in place, reading
+    /// the file first where the world does not hold it: an undo's or a redo's.
+    /// </summary>
+    /// <returns>The whole file as it then is, to write.</returns>
+    /// <exception cref="AbyssException">
+    /// Bytes that are no such rectangle, one of another resolution, or a file that cannot be read
+    /// (<see cref="AbyssStatus.InvalidTerrain"/>).
+    /// </exception>
+    internal byte[] TerrainWithRegion(FileRef file, ReadOnlySpan<byte> region)
+    {
+        lock (TerrainsLock)
+        {
+            byte* made;
+            ulong length;
+            fixed (byte* bytes = region)
+            {
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_terrains_with_region(
+                    CheckedHandle, file.Id.Low, file.Id.High, bytes, (ulong)region.Length, &made, &length));
+            }
+
+            return new ReadOnlySpan<byte>(made, checked((int)length)).ToArray();
         }
     }
 }

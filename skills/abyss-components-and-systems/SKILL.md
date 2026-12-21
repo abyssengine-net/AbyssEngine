@@ -231,7 +231,7 @@ A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; n
 - [Transforms and parents](https://abyssengine.net/docs/manual/scripting/transforms): Transform and GlobalTransform members, ResolveTransforms, parents, children, names.
 - [Tweens](https://abyssengine.net/docs/manual/animation/tweens): parameters, the `Fields` keys, eases, stopping and awaiting.
 - [Splines](https://abyssengine.net/docs/manual/animation/splines): knots and their modes, editing in the Scene view, `world.Splines`.
-- [Terrain](https://abyssengine.net/docs/manual/graphics/terrain): its settings and file, heights from other tools, layers and their maps, `world.Terrains`.
+- [Terrain](https://abyssengine.net/docs/manual/graphics/terrain): its settings and file, heights from other tools, sculpting and painting with brushes, layers and their maps, `world.Terrains`.
 - [Lists](https://abyssengine.net/docs/manual/scripting/lists): `[AbyssList]`, `DynamicList<T>` members, lists in spawns and scenes.
 - [Texts](https://abyssengine.net/docs/manual/scripting/texts): `SharedText` vs fixed texts, lifetime, parallel limits.
 - [Player preferences](https://abyssengine.net/docs/manual/scripting/preferences): the folder per platform, kept types, shared copies, raw files.

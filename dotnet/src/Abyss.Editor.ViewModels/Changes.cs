@@ -1239,6 +1239,24 @@ public sealed record TerrainFileChange(string Path, byte[]? Before, byte[] After
     internal override bool Lasting => true;
 }
 
+/// <summary>
+/// What a brush's stroke changed of a terrain's file: the rectangle of it the stroke changed, as it
+/// was and as the stroke left it, undone and done by putting one back into the terrain the world holds,
+/// in place, and writing the file whole (<see cref="TerrainPainting"/>).
+/// </summary>
+/// <param name="Path">The file, under the asset folder.</param>
+/// <param name="Before">The rectangle as it was, as the engine keeps one.</param>
+/// <param name="After">The rectangle as the stroke left it.</param>
+/// <param name="Name">What was done, for the Edit menu: <c>Raise Terrain</c>.</param>
+public sealed record TerrainStrokeChange(string Path, byte[] Before, byte[] After, string Name) : Change
+{
+    /// <inheritdoc/>
+    public override string Name { get; } = Name;
+
+    /// <inheritdoc/>
+    internal override bool Lasting => true;
+}
+
 /// <summary>A file written whole, on the ordinary filesystem, and its text before and after.</summary>
 /// <param name="File">The file.</param>
 /// <param name="Before">Its text before.</param>

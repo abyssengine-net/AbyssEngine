@@ -276,7 +276,7 @@ public sealed class TerrainEditing
     /// The steps of the undo a write was: the file as it was and is, and the Terrain's naming of it
     /// where it came to name it then.
     /// </summary>
-    private static IEnumerable<Change> Steps(TerrainWrite written, string name)
+    internal static IEnumerable<Change> Steps(TerrainWrite written, string name)
     {
         yield return new TerrainFileChange(written.Path, written.Before, written.After, name);
         if (written.Was is { } was)

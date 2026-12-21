@@ -17,7 +17,9 @@
 //! every build: a game with no renderer reads heights as a drawn one does. A file not read yet is
 //! read at the next tick, from the pack a built game plays from or from the project's folders
 //! (`crate::asset::AssetRegistry`); one that cannot be is said in the log once. The editor, which
-//! writes the file, hands the world what it wrote ([`hold`]), so nothing is read back.
+//! writes the file, hands the world what it wrote ([`hold`]), so nothing is read back; its brushes
+//! change what the world holds in place ([`brush`]), each change kept as an [`Edit`] so what is
+//! drawn is made again only where it changed.
 //!
 //! # Layers
 //!
@@ -59,6 +61,8 @@ use crate::asset::AssetRegistry;
 use crate::hint::{AssetRef, FileKind, Tooltip};
 use crate::{AbyssError, AbyssResult};
 
+#[cfg(feature = "editor")]
+pub mod brush;
 pub mod data;
 #[cfg(feature = "3d")]
 mod draw;
@@ -66,7 +70,7 @@ pub mod lod;
 #[cfg(test)]
 mod tests;
 
-pub use data::TerrainData;
+pub use data::{Region, TerrainData};
 #[cfg(feature = "3d")]
 pub use draw::{TERRAIN_SHADER, TerrainMaterial};
 
@@ -148,8 +152,49 @@ impl Default for TerrainLayer {
     }
 }
 
+/// The most edits a terrain held keeps: a terrain drawn takes its edits every frame, and one
+/// further behind is made again whole.
+pub const KEPT_EDITS: usize = 64;
+
+/// What an edit in place changed of a terrain held: where, and whether its heights, its weights or
+/// both.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Changed {
+    /// The samples it changed.
+    pub region: Region,
+    /// Whether it changed heights there.
+    pub heights: bool,
+    /// Whether it changed weights there.
+    pub weights: bool,
+}
+
+impl Changed {
+    /// What the two changed together.
+    #[must_use]
+    pub fn union(self, other: Self) -> Self {
+        Self {
+            region: self.region.union(other.region),
+            heights: self.heights || other.heights,
+            weights: self.weights || other.weights,
+        }
+    }
+}
+
+/// An edit in place of a terrain held: the version it was made to, the one it made, and what it
+/// changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Edit {
+    /// The version it was made to.
+    pub before: u64,
+    /// The version it made.
+    pub after: u64,
+    /// What it changed.
+    pub changed: Changed,
+}
+
 /// What the world keeps of a file's terrain: it, read or handed over, the bounds of its squares,
-/// and which version of it this is, newer each time one is held.
+/// which version of it this is, newer each time one is held or edited, and its edits since it was
+/// last held whole.
 #[derive(Clone, Debug)]
 pub struct Held {
     /// The heights and weights.
@@ -158,13 +203,22 @@ pub struct Held {
     pub bounds: Arc<lod::Bounds>,
     /// Its version, 0 for the flat ground of a terrain naming no file.
     pub version: u64,
+    /// Its edits in place since it was held whole, the latest last, up to [`KEPT_EDITS`].
+    pub edits: Arc<Vec<Edit>>,
 }
 
 impl Held {
     /// `data`, held as version `version`.
     fn of(data: TerrainData, version: u64) -> Self {
         let bounds = lod::Bounds::of(&data);
-        Self { data: Arc::new(data), bounds: Arc::new(bounds), version }
+        Self { data: Arc::new(data), bounds: Arc::new(bounds), version, edits: Arc::default() }
+    }
+
+    /// What changed since version `version`: its edits since, together; `None` where it was
+    /// held whole since, or not every edit since is kept, so all of it is to be made again.
+    pub fn changed_since(&self, version: u64) -> Option<Changed> {
+        let first = self.edits.iter().position(|edit| edit.before == version)?;
+        self.edits[first..].iter().map(|edit| edit.changed).reduce(Changed::union)
     }
 }
 
@@ -218,6 +272,38 @@ impl TerrainFiles {
         self.unknown.remove(&file);
         self.wanted.remove(&file);
         self.held.insert(file, Held::of(data, self.versions));
+    }
+
+    /// Changes the terrain `file` holds in place as `change` does, which says what it changed: its
+    /// bounds made again there, and a version newer than any before, its edit kept. What changed,
+    /// none where nothing did.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidTerrain`] for a file not held, and those of `change`.
+    #[cfg(feature = "editor")]
+    pub(crate) fn edit(
+        &mut self,
+        file: [u64; 2],
+        change: impl FnOnce(&mut TerrainData) -> AbyssResult<Option<Changed>>,
+    ) -> AbyssResult<Option<Changed>> {
+        let held = self.held.get_mut(&file).ok_or_else(|| {
+            AbyssError::InvalidTerrain(format!("its file {} is not read yet", file_text(file)))
+        })?;
+        let Some(changed) = change(Arc::make_mut(&mut held.data))? else {
+            return Ok(None);
+        };
+        if changed.heights {
+            Arc::make_mut(&mut held.bounds).update(&held.data, changed.region);
+        }
+        self.versions += 1;
+        let edits = Arc::make_mut(&mut held.edits);
+        edits.push(Edit { before: held.version, after: self.versions, changed });
+        if edits.len() > KEPT_EDITS {
+            edits.remove(0);
+        }
+        held.version = self.versions;
+        Ok(Some(changed))
     }
 
     /// Says `file` cannot be read, and `why`, so it is not asked for or read again until it is

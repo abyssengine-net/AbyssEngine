@@ -181,8 +181,10 @@ internal sealed partial class Panels
         bool pointing = ImGui.IsItemHovered() && !camera.Flying && _viewMove == ViewMove.None && !handles.Dragging && !shapes.Dragging
             && !editing.Dragging && _viewBox is null && !onGizmo;
 
-        // The cell of a picked Tilemap under the pointer, for a tool that paints it.
+        // The cell of a picked Tilemap under the pointer, for a tool that paints it; and the ground of
+        // a picked Terrain, for a brush.
         PointTiles(at, size, pointing);
+        PointTerrain(at, size, pointing);
 
         // F, or a row double-clicked, now that where what is picked is has been read.
         if (_frameAsked)
@@ -281,6 +283,10 @@ internal sealed partial class Panels
             else if (io.KeyAlt)
             {
                 _viewMove = camera.RotationLocked || camera.TwoD ? ViewMove.Pan : ViewMove.Orbit;
+            }
+            else if (PressTerrain(at, size))
+            {
+                // A brush on a Terrain's ground: a stroke begun, which nothing else takes.
             }
             else if (PressTiles())
             {
@@ -413,6 +419,7 @@ internal sealed partial class Panels
         DragShape(size, at);
         DragEdited(size, at);
         DragTiles(at, size);
+        DragTerrain(at, size);
         Click(size, min);
 
         if (camera.Flying)
@@ -452,6 +459,7 @@ internal sealed partial class Panels
         DrawDots(min, size);
         DrawEdits(min, size);
         DrawTilePreview(min, size);
+        DrawTerrainOutline(min, size);
         DrawHandle(min, size);
         if (pointing || handles.Dragging)
         {
@@ -703,8 +711,10 @@ internal sealed partial class Panels
             editing.Stop();
         }
 
-        // Nor while a tool paints a Tilemap.
-        return editing.Editing is null && !_editor.TilePainting.Active && _editor.WhyNotTransformed is null ? _editor.Scene.Handles.Frame(_placements, _editor.Hierarchy.SelectedId) : null;
+        // Nor while a tool paints a Tilemap, or a brush strokes a Terrain.
+        return editing.Editing is null && !_editor.TilePainting.Active && !_editor.TerrainPainting.Active && _editor.WhyNotTransformed is null
+            ? _editor.Scene.Handles.Frame(_placements, _editor.Hierarchy.SelectedId)
+            : null;
     }
 
     /// <summary>
@@ -1082,9 +1092,9 @@ internal sealed partial class Panels
     private void DrawHandle(Vector2 min, Vector2 size)
     {
         // While a component is edited in the Scene view, its handles are the only ones; while a tool
-        // paints a Tilemap, there are none.
+        // paints a Tilemap or a brush strokes a Terrain, there are none.
         SceneHandles handles = _editor.Scene.Handles;
-        if (_editor.Scene.Editing.Editing is not null || _editor.TilePainting.Active || _editor.WhyNotTransformed is not null
+        if (_editor.Scene.Editing.Editing is not null || _editor.TilePainting.Active || _editor.TerrainPainting.Active || _editor.WhyNotTransformed is not null
             || handles.Frame(_placements, _editor.Hierarchy.SelectedId) is not { } frame)
         {
             return;
@@ -1166,7 +1176,7 @@ internal sealed partial class Panels
         for (int i = 0; i < tools.Length; i++)
         {
             (SceneTool tool, string icon, string name) = tools[i];
-            if (ToolButtonAt(at, icon, null, new Vector2(ToolButton), handles.Tool == tool && !_editor.TilePainting.Active, $"{name} ({keys[i]})", name))
+            if (ToolButtonAt(at, icon, null, new Vector2(ToolButton), handles.Tool == tool && !_editor.TilePainting.Active && !_editor.TerrainPainting.Active, $"{name} ({keys[i]})", name))
             {
                 ChooseTool(tool);
             }
@@ -1405,6 +1415,7 @@ internal sealed partial class Panels
     {
         _editor.Scene.Handles.Choose(tool);
         _editor.TilePainting.Choose(TileTool.None);
+        _editor.TerrainPainting.Choose(TerrainTool.None);
         if (!_editor.Scene.Editing.Dragging)
         {
             _editor.Scene.Editing.Stop();

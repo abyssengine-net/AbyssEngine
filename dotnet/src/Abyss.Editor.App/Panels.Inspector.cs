@@ -1716,6 +1716,10 @@ internal sealed partial class Panels
                 DrawLayer(layer);
                 break;
 
+            case TerrainBrushRow brush:
+                DrawTerrainBrush(brush);
+                break;
+
             case TerrainHeightsRow heights:
                 DrawTerrainHeights(heights);
                 break;

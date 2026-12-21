@@ -142,6 +142,130 @@ fn a_terrain_s_file_crosses_the_abi() {
     }
 }
 
+/// A brush's stroke crosses the boundary, its step by pointer laid out as the C# mirror is: begun,
+/// moved and ended as the rectangle it changed, before and after, and the whole file, which put
+/// back undo and redo it; one cancelled, and one ended with no step, change nothing; a ray meets
+/// the ground it left. A tool no number names, a stroke with none begun, no step and a change
+/// that is none are refused.
+#[test]
+fn a_terrain_s_stroke_crosses_the_abi() {
+    use abyss_core::terrain::{Terrain, TerrainData};
+    use bevy_math::Vec3;
+
+    assert_eq!(core::mem::size_of::<AbyssTerrainBrush>(), 48);
+    assert_eq!(core::mem::offset_of!(AbyssTerrainBrush, to), 12);
+    assert_eq!(core::mem::offset_of!(AbyssTerrainBrush, radius), 24);
+    assert_eq!(core::mem::offset_of!(AbyssTerrainBrush, layer), 40);
+    assert_eq!(core::mem::offset_of!(AbyssTerrainBrush, seconds), 44);
+
+    unsafe {
+        let mut world = ptr::null_mut();
+        assert_eq!(abyss_world_create(ptr::null(), &mut world), ABYSS_OK);
+        let terrain =
+            Terrain { size: Vec3::new(128.0, 10.0, 128.0), data: [4, 2], ..Terrain::default() };
+        let entity = (*world).world.bevy_world_mut().spawn(terrain).id().to_bits();
+        // A terrain naming no file is met before anything has read or drawn its flat ground.
+        let unnamed = (*world).world.bevy_world_mut().spawn(Terrain::default()).id().to_bits();
+        let (mut point, mut hit) = ([1.0; 3], 0);
+        let code = abyss_terrains_ray_hit(
+            world, unnamed, 0.0, 50.0, 0.0, 0.0, -1.0, 0.0, &mut point, &mut hit,
+        );
+        assert_eq!((code, hit, point), (ABYSS_OK, 1, [0.0; 3]));
+        let flat = TerrainData::flat(129).unwrap();
+        let written = flat.written();
+        assert_eq!(
+            abyss_terrains_hold(world, 4, 2, written.as_ptr(), written.len() as u64),
+            ABYSS_OK
+        );
+        let refused = AbyssError::InvalidTerrain(String::new()).code();
+        let brush = AbyssTerrainBrush {
+            from: [0.0; 3],
+            to: [0.0; 3],
+            radius: 16.0,
+            strength: 1.0,
+            falloff: 0.5,
+            height: 0.0,
+            layer: 0,
+            seconds: 1.0,
+        };
+        assert_eq!(abyss_terrains_stroke_begin(world, entity, 6), refused);
+        assert_eq!(abyss_terrains_stroke(world, entity, &brush), refused, "none begun");
+
+        assert_eq!(abyss_terrains_stroke_begin(world, entity, 0), ABYSS_OK);
+        assert_eq!(
+            abyss_terrains_stroke(world, entity, ptr::null()),
+            AbyssError::NullArgument("").code()
+        );
+        assert_eq!(abyss_terrains_stroke(world, entity, &brush), ABYSS_OK);
+        let (mut made, mut length) = (ptr::null(), 0u64);
+        assert_eq!(abyss_terrains_stroke_end(world, entity, &mut made, &mut length), ABYSS_OK);
+        let packed = slice::from_raw_parts(made, length as usize).to_vec();
+        let part = |at: usize| {
+            let size = u64::from_le_bytes(packed[at..at + 8].try_into().unwrap()) as usize;
+            (packed[at + 8..at + 8 + size].to_vec(), at + 8 + size)
+        };
+        let (before, next) = part(0);
+        let (after, next) = part(next);
+        let raised = TerrainData::read(&packed[next..]).unwrap();
+        assert_eq!(raised.height(64, 64), 16384);
+
+        let mut height = 0.0;
+        assert_eq!(abyss_terrains_height_at(world, entity, 0.0, 50.0, 0.0, &mut height), ABYSS_OK);
+        assert!((height - 2.5).abs() < 0.01, "{height}");
+        let (mut point, mut hit) = ([0.0; 3], 9);
+        let code = abyss_terrains_ray_hit(
+            world, entity, 0.0, 50.0, 0.0, 0.0, -1.0, 0.0, &mut point, &mut hit,
+        );
+        assert_eq!(code, ABYSS_OK);
+        assert_eq!(hit, 1);
+        assert!((point[1] - 2.5).abs() < 0.01, "{point:?}");
+        let code = abyss_terrains_ray_hit(
+            world, entity, 500.0, 50.0, 0.0, 0.0, -1.0, 0.0, &mut point, &mut hit,
+        );
+        assert_eq!((code, hit), (ABYSS_OK, 0));
+
+        for (given, expected) in [(&before, &flat), (&after, &raised)] {
+            let code = abyss_terrains_with_region(
+                world,
+                4,
+                2,
+                given.as_ptr(),
+                given.len() as u64,
+                &mut made,
+                &mut length,
+            );
+            assert_eq!(code, ABYSS_OK);
+            let file = slice::from_raw_parts(made, length as usize);
+            assert_eq!(&TerrainData::read(file).unwrap(), expected);
+        }
+        let code = abyss_terrains_with_region(
+            world,
+            4,
+            2,
+            c"no".as_ptr().cast(),
+            2,
+            &mut made,
+            &mut length,
+        );
+        assert_eq!(code, refused);
+
+        assert_eq!(abyss_terrains_stroke_begin(world, entity, 5), ABYSS_OK);
+        assert_eq!(
+            abyss_terrains_stroke(world, entity, &AbyssTerrainBrush { layer: 3, ..brush }),
+            ABYSS_OK
+        );
+        assert_eq!(abyss_terrains_stroke_cancel(world, entity), ABYSS_OK);
+        let mut layer = 9;
+        assert_eq!(abyss_terrains_layer_at(world, entity, 0.0, 0.0, 0.0, &mut layer), ABYSS_OK);
+        assert_eq!(layer, 0, "the paint cancelled");
+        assert_eq!(abyss_terrains_stroke_begin(world, entity, 1), ABYSS_OK);
+        assert_eq!(abyss_terrains_stroke_end(world, entity, &mut made, &mut length), ABYSS_OK);
+        assert_eq!(length, 0, "no step");
+
+        abyss_world_destroy(world);
+    }
+}
+
 /// A scene crosses the boundary: made with a name and a path, listed, told apart from an
 /// entity in it, read back, renamed as it is saved elsewhere, and unloaded with what is in it.
 /// An entity that is not a scene is refused as one.

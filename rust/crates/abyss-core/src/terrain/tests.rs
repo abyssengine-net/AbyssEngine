@@ -1,6 +1,7 @@
 //! Terrains: their file written and read, their ground sampled and hit by rays, made another size
-//! and a layer taken away; their levels of detail; their layers kept as a choice; and, with 3D,
-//! their textures, layer arrays and patches.
+//! and a layer taken away; their levels of detail; their layers kept as a choice; sculpted and
+//! painted in the editor, changed in place; and, with 3D, their textures, written whole or in
+//! part, layer arrays and patches.
 
 use bevy_ecs::system::RunSystemOnce;
 
@@ -275,6 +276,35 @@ fn bounds_hold_every_height_under_a_patch() {
     }
 }
 
+/// Bounds made again where heights changed are those of the terrain made whole: where they rose
+/// and fell, along a patch's shared edge, and at the terrain's far corner.
+#[test]
+fn bounds_made_again_in_part_are_as_made_whole() {
+    use bevy_math::UVec2;
+
+    let mut terrain = rolling(257, false);
+    let mut bounds = Bounds::of(&terrain);
+    let regions = [
+        Region { from: UVec2::new(30, 100), to: UVec2::new(61, 140) },
+        Region { from: UVec2::new(16, 32), to: UVec2::new(16, 32) },
+        Region { from: UVec2::new(250, 240), to: UVec2::new(256, 256) },
+        Region::whole(257),
+    ];
+    for (step, region) in regions.into_iter().enumerate() {
+        let mut heights = terrain.heights().to_vec();
+        for (n, at) in region.indices(257).enumerate() {
+            heights[at] = match (n + step) % 3 {
+                0 => u16::MAX,
+                1 => 0,
+                _ => heights[at] / 2,
+            };
+        }
+        terrain = TerrainData::new(257, heights, terrain.weights().to_vec()).unwrap();
+        bounds.update(&terrain, region);
+        assert_eq!(bounds, Bounds::of(&terrain), "{region:?}");
+    }
+}
+
 /// Which leaves each chosen patch covers.
 fn leaves_of(patch: Patch) -> Vec<(u32, u32)> {
     let side = 1 << patch.level;
@@ -542,12 +572,372 @@ fn the_editor_hands_the_world_what_it_wrote() {
     assert!(bevy.resource::<TerrainFiles>().peek([5, 5]).is_none());
 }
 
+#[cfg(feature = "editor")]
+mod sculpted {
+    use bevy_math::UVec2;
+
+    use super::super::brush::{self, Brush, BrushTool};
+    use super::*;
+
+    /// The file the terrains sculpted here name.
+    const FILE: [u64; 2] = [6, 6];
+
+    /// A world holding `data` in [`FILE`], and a Terrain naming it at `place`, 128 across and long
+    /// and 10 high: a cell a unit across where it is not scaled.
+    fn sculpting(data: &TerrainData, place: Transform) -> (crate::AbyssWorld, Entity) {
+        let mut world = headless();
+        hold(world.bevy_world_mut(), FILE, &data.written()).unwrap();
+        let entity = world
+            .bevy_world_mut()
+            .spawn((
+                Terrain { size: Vec3::new(128.0, 10.0, 128.0), data: FILE, ..Terrain::default() },
+                place,
+                GlobalTransform::from(place),
+            ))
+            .id();
+        (world, entity)
+    }
+
+    /// The terrain [`FILE`] holds now.
+    fn now(world: &crate::AbyssWorld) -> TerrainData {
+        (*world.bevy_world().resource::<TerrainFiles>().peek(FILE).unwrap().data).clone()
+    }
+
+    /// A brush reaching `radius`, at full strength, fading over its outer half.
+    fn reaching(radius: f32) -> Brush {
+        Brush { radius, strength: 1.0, falloff: 0.5, height: 0.0, layer: 0 }
+    }
+
+    /// A stroke of `tool` held still at `at` for `seconds`, ended.
+    fn held_still(
+        world: &mut crate::AbyssWorld,
+        entity: Entity,
+        tool: BrushTool,
+        brush: Brush,
+        at: Vec3,
+        seconds: f32,
+    ) -> Option<brush::Ended> {
+        let bevy = world.bevy_world_mut();
+        brush::begin(bevy, entity, tool).unwrap();
+        brush::stroke(bevy, entity, brush, at, at, seconds).unwrap();
+        brush::end(bevy, entity).unwrap()
+    }
+
+    /// The height of sample `(i, j)` of `data`.
+    fn at(data: &TerrainData, i: i64, j: i64) -> u16 {
+        data.height(i, j)
+    }
+
+    /// Whether `result` is refused as no terrain could be.
+    fn refused<T>(result: AbyssResult<T>) -> bool {
+        matches!(result, Err(AbyssError::InvalidTerrain(_)))
+    }
+
+    /// Raise lifts the ground under the brush a quarter of the terrain's height a second at full
+    /// strength: all of it within the part of its radius that does not fade, half half way along
+    /// the part that does, none at its edge. Its stroke ends as the file it leaves.
+    #[test]
+    fn raise_lifts_the_ground_under_the_brush() {
+        let (mut world, entity) = sculpting(&TerrainData::flat(129).unwrap(), Transform::default());
+        let ended =
+            held_still(&mut world, entity, BrushTool::Raise, reaching(16.0), Vec3::ZERO, 1.0);
+        let raised = now(&world);
+        let quarter = (0.25 * 65535.0f32).round() as u16;
+        assert_eq!(at(&raised, 64, 64), quarter);
+        assert_eq!(at(&raised, 72, 64), quarter, "within the part that does not fade");
+        assert_eq!(at(&raised, 64, 52), (0.125 * 65535.0f32).round() as u16, "half way along it");
+        assert_eq!(at(&raised, 80, 64), 0, "at its edge");
+        assert_eq!(at(&raised, 64, 90), 0);
+        let ended = ended.expect("it changed the ground");
+        assert_eq!(TerrainData::read(&ended.written).unwrap(), raised);
+    }
+
+    /// A stroke's steps add up however small: a thousand steps at a hundredth of the strength,
+    /// each lifting the ground less than the file's smallest step of height, lift it as far as
+    /// one step of all their time.
+    #[test]
+    fn a_strokes_small_steps_add_up() {
+        let (mut world, entity) = sculpting(&TerrainData::flat(129).unwrap(), Transform::default());
+        let gentle = Brush { strength: 0.01, ..reaching(16.0) };
+        let bevy = world.bevy_world_mut();
+        brush::begin(bevy, entity, BrushTool::Raise).unwrap();
+        for _ in 0..1000 {
+            brush::stroke(bevy, entity, gentle, Vec3::ZERO, Vec3::ZERO, 0.001).unwrap();
+        }
+        brush::end(bevy, entity).unwrap().expect("it changed the ground");
+        let expected = 0.25 * 0.01 * 65535.0;
+        assert!((f32::from(at(&now(&world), 64, 64)) - expected).abs() <= 1.0);
+    }
+
+    /// Lower lowers the ground no further than its lowest and Raise lifts it no higher than its
+    /// highest; a stroke that changes nothing ends as none.
+    #[test]
+    fn the_ground_stays_within_its_height() {
+        let flat = TerrainData::flat(129).unwrap();
+        let (mut world, entity) = sculpting(&flat, Transform::default());
+        let brush = reaching(16.0);
+        assert_eq!(held_still(&mut world, entity, BrushTool::Lower, brush, Vec3::ZERO, 1.0), None);
+        assert_eq!(now(&world), flat);
+        held_still(&mut world, entity, BrushTool::Raise, brush, Vec3::ZERO, 10.0).unwrap();
+        assert_eq!(at(&now(&world), 64, 64), u16::MAX);
+        held_still(&mut world, entity, BrushTool::Lower, brush, Vec3::ZERO, 10.0).unwrap();
+        assert_eq!(at(&now(&world), 64, 64), 0);
+        let bevy = world.bevy_world_mut();
+        brush::begin(bevy, entity, BrushTool::Raise).unwrap();
+        assert_eq!(brush::end(bevy, entity).unwrap(), None, "no step");
+    }
+
+    /// Smooth evens the ground out: a lone peak sinks to nearly the average of the five by five
+    /// samples around it, a sixteenth of the radius out each way, its neighbors rise to theirs,
+    /// and ground whose average does not reach the peak is left as it is.
+    #[test]
+    fn smooth_evens_the_ground_out() {
+        let (mut world, entity) = sculpting(&one_raised(129, 64, 64), Transform::default());
+        held_still(&mut world, entity, BrushTool::Smooth, reaching(16.0), Vec3::ZERO, 1.0).unwrap();
+        let smoothed = now(&world);
+        let average = 65535.0 / 25.0;
+        assert!((average..average + 30.0).contains(&f32::from(at(&smoothed, 64, 64))));
+        assert!((average - 30.0..=average).contains(&f32::from(at(&smoothed, 66, 64))));
+        assert_eq!(at(&smoothed, 67, 64), 0);
+        assert_eq!(at(&smoothed, 64, 100), 0);
+    }
+
+    /// Flatten levels the ground under the brush at the height where the stroke began, wherever
+    /// it then goes.
+    #[test]
+    fn flatten_levels_the_ground_where_the_stroke_began() {
+        let rolled = rolling(129, false);
+        let (mut world, entity) = sculpting(&rolled, Transform::default());
+        let level = rolled.height_at(Vec2::splat(64.0)) * 65535.0;
+        assert!((f32::from(at(&rolled, 88, 64)) - level).abs() > 1000.0, "rolling ground");
+        let bevy = world.bevy_world_mut();
+        brush::begin(bevy, entity, BrushTool::Flatten).unwrap();
+        brush::stroke(bevy, entity, reaching(16.0), Vec3::ZERO, Vec3::ZERO, 2.0).unwrap();
+        let along = Vec3::new(20.0, 0.0, 0.0);
+        brush::stroke(bevy, entity, reaching(16.0), Vec3::ZERO, along, 4.0).unwrap();
+        brush::end(bevy, entity).unwrap().unwrap();
+        let flattened = now(&world);
+        for (i, j) in [(64, 64), (60, 68), (84, 64), (88, 64)] {
+            assert!((f32::from(at(&flattened, i, j)) - level).abs() <= 1.0, "{i}, {j}");
+        }
+    }
+
+    /// Set Height levels the ground under the brush at the brush's height, in the terrain's own
+    /// units above its lowest ground.
+    #[test]
+    fn set_height_levels_the_ground_at_the_brushs_height() {
+        let place = Transform::from_xyz(0.0, 3.0, 0.0);
+        let (mut world, entity) = sculpting(&rolling(129, false), place);
+        let brush = Brush { height: 2.5, ..reaching(16.0) };
+        let middle = Vec3::new(0.0, 3.0, 0.0);
+        held_still(&mut world, entity, BrushTool::SetHeight, brush, middle, 2.0).unwrap();
+        let set = now(&world);
+        for (i, j) in [(64, 64), (70, 60)] {
+            assert!((i32::from(at(&set, i, j)) - 16384).abs() <= 1, "{i}, {j}");
+        }
+    }
+
+    /// Paint gives its layer the ground under the brush, all of it within the part of its radius
+    /// that does not fade and some toward its edge, the weights at each sample still all there is
+    /// between them and the heights as they were; its small steps add up as Raise's do.
+    #[test]
+    fn paint_gives_its_layer_the_ground() {
+        let rolled = rolling(129, false);
+        let (mut world, entity) = sculpting(&rolled, Transform::default());
+        let sixth = Brush { layer: 6, ..reaching(16.0) };
+        let bevy = world.bevy_world_mut();
+        brush::begin(bevy, entity, BrushTool::Paint).unwrap();
+        for _ in 0..1000 {
+            brush::stroke(bevy, entity, sixth, Vec3::ZERO, Vec3::ZERO, 0.002).unwrap();
+        }
+        let ended = brush::end(bevy, entity).unwrap().expect("it painted");
+        let painted = now(&world);
+        let weights = |i: usize, j: usize| painted.weights()[j * 129 + i];
+        assert_eq!(weights(64, 64)[6], 255);
+        assert_eq!(weights(70, 60)[6], 255);
+        assert!((1..255).contains(&weights(64, 49)[6]), "toward its edge");
+        assert_eq!(weights(100, 100), rolled.weights()[100 * 129 + 100]);
+        let whole = |each: &[u8; MAX_LAYERS]| each.iter().map(|&w| u32::from(w)).sum::<u32>();
+        assert!(painted.weights().iter().all(|each| whole(each) == 255));
+        assert_eq!(painted.heights(), rolled.heights());
+        assert!(painted.uses_second_map());
+        assert_eq!(TerrainData::read(&ended.written).unwrap(), painted);
+    }
+
+    /// A brush works where it is in the world, on a terrain placed, turned and scaled: its middle
+    /// where the stroke is, and its radius in the world's units.
+    #[test]
+    fn a_brush_works_where_it_is_in_the_world() {
+        let place = Transform::from_xyz(100.0, 0.0, 50.0)
+            .with_rotation(bevy_math::Quat::from_rotation_y(0.7))
+            .with_scale(Vec3::splat(2.0));
+        let (mut world, entity) = sculpting(&TerrainData::flat(129).unwrap(), place);
+        let middle = place.transform_point(Vec3::new(20.0, 0.0, -10.0));
+        held_still(&mut world, entity, BrushTool::Raise, reaching(8.0), middle, 1.0).unwrap();
+        let raised = now(&world);
+        assert_eq!(at(&raised, 84, 54), 16384);
+        assert!((i32::from(at(&raised, 87, 54)) - 8192).abs() <= 8, "half way along its fade");
+        assert!((i32::from(at(&raised, 84, 51)) - 8192).abs() <= 8, "the same each way");
+        assert_eq!(at(&raised, 88, 54), 0);
+        assert_eq!(at(&raised, 84, 58), 0);
+    }
+
+    /// A stroke moved far in one step leaves no gap along its way.
+    #[test]
+    fn a_fast_stroke_leaves_no_gaps() {
+        let (mut world, entity) = sculpting(&TerrainData::flat(129).unwrap(), Transform::default());
+        let bevy = world.bevy_world_mut();
+        brush::begin(bevy, entity, BrushTool::Raise).unwrap();
+        let (from, to) = (Vec3::new(-40.0, 0.0, 0.0), Vec3::new(40.0, 0.0, 0.0));
+        brush::stroke(bevy, entity, reaching(4.0), from, to, 1.0).unwrap();
+        brush::end(bevy, entity).unwrap().unwrap();
+        let raised = now(&world);
+        assert!((24..=104).all(|i| at(&raised, i, 64) > 0));
+    }
+
+    /// A stroke on a terrain naming no file of its own, of a tool no number names, of no size, of
+    /// a layer past the last or from nowhere, or with none begun, is refused; one past the
+    /// terrain's edge changes nothing.
+    #[test]
+    fn strokes_that_cannot_be_are_refused() {
+        let (mut world, entity) = sculpting(&TerrainData::flat(129).unwrap(), Transform::default());
+        let bevy = world.bevy_world_mut();
+        let brush = reaching(4.0);
+        assert!(refused(brush::stroke(bevy, entity, brush, Vec3::ZERO, Vec3::ZERO, 1.0)));
+        assert!(refused(brush::end(bevy, entity)));
+        assert!(refused(brush::cancel(bevy, entity)));
+        let unnamed =
+            bevy.spawn((Terrain::default(), Transform::default(), GlobalTransform::default())).id();
+        assert!(refused(brush::begin(bevy, unnamed, BrushTool::Raise)));
+        assert_eq!(BrushTool::from_code(4), Some(BrushTool::SetHeight));
+        assert_eq!(BrushTool::from_code(6), None);
+
+        brush::begin(bevy, entity, BrushTool::Raise).unwrap();
+        for wrong in [reaching(0.0), reaching(f32::NAN), Brush { layer: 8, ..brush }] {
+            assert!(refused(brush::stroke(bevy, entity, wrong, Vec3::ZERO, Vec3::ZERO, 1.0)));
+        }
+        assert!(refused(brush::stroke(bevy, entity, brush, Vec3::NAN, Vec3::ZERO, 1.0)));
+        let past = Vec3::new(500.0, 0.0, 0.0);
+        brush::stroke(bevy, entity, brush, past, past, 1.0).unwrap();
+        assert_eq!(brush::end(bevy, entity).unwrap(), None);
+    }
+
+    /// A stroke cancelled puts the ground back as it was, its bounds too, whatever its tool.
+    #[test]
+    fn a_stroke_cancelled_puts_the_ground_back() {
+        let rolled = rolling(129, true);
+        let (mut world, entity) = sculpting(&rolled, Transform::default());
+        let (from, to) = (Vec3::new(-10.0, 0.0, 5.0), Vec3::new(30.0, 0.0, -5.0));
+        for tool in [BrushTool::Raise, BrushTool::Smooth, BrushTool::Paint] {
+            let bevy = world.bevy_world_mut();
+            brush::begin(bevy, entity, tool).unwrap();
+            brush::stroke(bevy, entity, Brush { layer: 3, ..reaching(20.0) }, from, to, 1.0)
+                .unwrap();
+            assert_ne!(now(&world), rolled, "{tool:?}");
+            brush::cancel(world.bevy_world_mut(), entity).unwrap();
+            assert_eq!(now(&world), rolled, "{tool:?}");
+        }
+        let held = world.bevy_world().resource::<TerrainFiles>().peek(FILE).unwrap().clone();
+        assert_eq!(*held.bounds, Bounds::of(&rolled));
+    }
+
+    /// What a stroke changed puts the ground back as it was, and then as the stroke left it,
+    /// heights and weights alike, each time handing back the whole file as it then is; a change
+    /// that is none, of another resolution, past the terrain's edge, cut short or for a file not
+    /// held is refused.
+    #[test]
+    fn what_a_stroke_changed_is_put_back_and_again() {
+        let (mut world, entity) = sculpting(&rolling(129, false), Transform::default());
+        let mut last = None;
+        for tool in [BrushTool::Raise, BrushTool::Paint] {
+            let before = now(&world);
+            let brush = Brush { layer: 2, ..reaching(10.0) };
+            let middle = Vec3::new(30.0, 0.0, 30.0);
+            let ended = held_still(&mut world, entity, tool, brush, middle, 1.0).unwrap();
+            let after = now(&world);
+            assert_ne!(before, after);
+            assert!(ended.before.len() < ended.written.len() / 4, "only the rectangle it changed");
+            let written = brush::apply_region(world.bevy_world_mut(), FILE, &ended.before).unwrap();
+            assert_eq!(TerrainData::read(&written).unwrap(), before);
+            assert_eq!(now(&world), before);
+            let written = brush::apply_region(world.bevy_world_mut(), FILE, &ended.after).unwrap();
+            assert_eq!(now(&world), after);
+            assert_eq!(written, ended.written);
+            last = Some(ended);
+        }
+
+        let given = last.unwrap().before;
+        let kept = now(&world);
+        let bevy = world.bevy_world_mut();
+        let changed = |at: usize, bytes: &[u8]| {
+            let mut wrong = given.clone();
+            wrong[at..at + bytes.len()].copy_from_slice(bytes);
+            wrong
+        };
+        let wrongs = [
+            Vec::new(),
+            changed(0, &[9]),
+            changed(1, &257u32.to_le_bytes()),
+            changed(1, &300u32.to_le_bytes()),
+            changed(13, &129u32.to_le_bytes()),
+            given[..given.len() - 3].to_vec(),
+        ];
+        for (n, wrong) in wrongs.iter().enumerate() {
+            assert!(refused(brush::apply_region(bevy, FILE, wrong)), "{n}");
+        }
+        assert!(refused(brush::apply_region(bevy, [7, 7], &given)));
+        assert_eq!(now(&world), kept);
+    }
+
+    /// An edit in place makes its terrain a newer version and is kept, so what changed since any
+    /// version kept is known, all of it together: up to [`KEPT_EDITS`], past which, and once the
+    /// terrain is held whole again, all of it is said changed. An edit that changes nothing makes
+    /// no version.
+    #[test]
+    fn edits_in_place_say_what_changed_since() {
+        let mut files = TerrainFiles::default();
+        files.hold(FILE, TerrainData::flat(129).unwrap());
+        let version = |files: &TerrainFiles| files.peek(FILE).unwrap().version;
+        let first = version(&files);
+        let one = Region { from: UVec2::new(1, 1), to: UVec2::new(2, 2) };
+        let two = Region { from: UVec2::new(10, 3), to: UVec2::new(12, 4) };
+        let heights = Changed { region: one, heights: true, weights: false };
+        let weights = Changed { region: two, heights: false, weights: true };
+        files.edit(FILE, |_| Ok(Some(heights))).unwrap();
+        let second = version(&files);
+        files.edit(FILE, |_| Ok(Some(weights))).unwrap();
+        let held = files.peek(FILE).unwrap();
+        let both = Region { from: UVec2::new(1, 1), to: UVec2::new(12, 4) };
+        assert_eq!(
+            held.changed_since(first),
+            Some(Changed { region: both, heights: true, weights: true })
+        );
+        assert_eq!(held.changed_since(second), Some(weights));
+        assert_eq!(held.changed_since(first + 1000), None);
+
+        let latest = version(&files);
+        assert_eq!(files.edit(FILE, |_| Ok(None)).unwrap(), None);
+        assert_eq!(version(&files), latest);
+        for _ in 0..KEPT_EDITS {
+            files.edit(FILE, |_| Ok(Some(weights))).unwrap();
+        }
+        let held = files.peek(FILE).unwrap();
+        assert_eq!(held.edits.len(), KEPT_EDITS);
+        assert_eq!(held.changed_since(first), None, "its first edits let go");
+        assert_eq!(held.changed_since(latest), Some(weights));
+        files.hold(FILE, TerrainData::flat(129).unwrap());
+        assert!(files.peek(FILE).unwrap().edits.is_empty());
+        assert!(refused(files.edit([7, 7], |_| Ok(None))));
+    }
+}
+
 #[cfg(feature = "3d")]
 mod drawn {
     use bevy_asset::{AssetApp, Assets};
     use bevy_camera::primitives::Aabb;
-    use bevy_camera::visibility::{RenderLayers, Visibility};
+    use bevy_camera::visibility::{InheritedVisibility, RenderLayers, Visibility};
     use bevy_camera::{Camera, Camera3d};
+    use bevy_ecs::hierarchy::ChildOf;
     use bevy_image::Image;
     use bevy_math::Vec4;
     use bevy_mesh::{Mesh, MeshTag};
@@ -1057,6 +1447,49 @@ mod drawn {
         assert!(patches(&mut world, terrain).is_empty());
     }
 
+    /// Bevy sees the patches a frame shows, and not the ones it hides, that same frame, so none is
+    /// culled for a frame as hidden: the first frame, the frame the camera nears and more patches are
+    /// chosen than the frame before, and the frames the terrain's parent is hidden and shown again.
+    #[test]
+    fn patches_are_seen_the_frame_they_are_shown() {
+        let mut world = drawing_world();
+        hold(world.bevy_world_mut(), [1, 1], &rolling(513, false).written()).unwrap();
+        let bevy = world.bevy_world_mut();
+        let parent = bevy.spawn((Transform::default(), Visibility::default())).id();
+        let size = Vec3::new(1000.0, 60.0, 1000.0);
+        let terrain = bevy
+            .spawn((Terrain { size, data: [1, 1], ..Terrain::default() }, ChildOf(parent)))
+            .id();
+        let far = Transform::from_xyz(5000.0, 50.0, 0.0);
+        let camera = bevy.spawn((Camera3d::default(), Camera::default(), far)).id();
+
+        // How many patches the frame shows, each one shown seen and each one hidden not.
+        let shown = |world: &mut crate::AbyssWorld| {
+            step(world);
+            let bevy = world.bevy_world_mut();
+            let mut shown = 0;
+            for (patch, visibility, inherited) in bevy
+                .query::<(&TerrainPatch, &Visibility, &InheritedVisibility)>()
+                .iter(bevy)
+                .filter(|(patch, ..)| patch.terrain == terrain)
+            {
+                let showing = *visibility != Visibility::Hidden;
+                assert_eq!(inherited.get(), showing, "{patch:?} shown {showing}");
+                shown += usize::from(showing);
+            }
+            shown
+        };
+        let first = shown(&mut world);
+        assert!(first > 0);
+        world.bevy_world_mut().entity_mut(camera).insert(Transform::from_xyz(10.0, 40.0, -4.0));
+        let near = shown(&mut world);
+        assert!(near > first, "{near} patches near, {first} far");
+        world.bevy_world_mut().entity_mut(parent).insert(Visibility::Hidden);
+        assert_eq!(shown(&mut world), 0);
+        world.bevy_world_mut().entity_mut(parent).insert(Visibility::Inherited);
+        assert_eq!(shown(&mut world), near);
+    }
+
     /// A click on a drawn terrain, and a rectangle round it in the Scene view, find the Terrain,
     /// never the patches it is drawn as, whose grid is lifted on the GPU alone.
     #[test]
@@ -1127,5 +1560,183 @@ mod drawn {
         hold(world.bevy_world_mut(), [2, 2], &one_raised(129, 3, 3).written()).unwrap();
         step(&mut world);
         assert!(heights(&world).contains(&0xFF));
+    }
+
+    /// The GPU's copy of each texture, as Bevy and the parts drawing writes leave it: Bevy writes
+    /// an image it already has a texture of the same size for to its largest mipmap alone
+    /// (bevy_render 0.20.1, `texture/gpu_image.rs:84`), and a new one whole; the parts are written
+    /// over it after.
+    #[derive(Default)]
+    struct Gpu {
+        textures: std::collections::HashMap<bevy_asset::AssetId<Image>, Vec<u8>>,
+        seen: std::collections::HashMap<bevy_asset::AssetId<Image>, Vec<u8>>,
+    }
+
+    impl Gpu {
+        /// Takes in what the last frame made: the images made or made again, then the parts.
+        /// How many images were made again, and how many parts.
+        fn take(&mut self, world: &mut crate::AbyssWorld) -> (usize, usize) {
+            let bevy = world.bevy_world_mut();
+            let parts = std::mem::take(&mut bevy.resource_mut::<TerrainUploads>().0);
+            let images = bevy.resource::<Assets<Image>>();
+            let mut made = 0;
+            for (id, image) in images.iter() {
+                let Some(data) = &image.data else {
+                    continue;
+                };
+                if self.seen.get(&id) == Some(data) {
+                    continue;
+                }
+                match self.textures.get_mut(&id) {
+                    Some(texture) if texture.len() == data.len() => {
+                        made += 1;
+                        let (largest, _) = level_of(image, 1);
+                        texture[..largest].copy_from_slice(&data[..largest]);
+                    }
+                    _ => {
+                        self.textures.insert(id, data.clone());
+                    }
+                }
+                self.seen.insert(id, data.clone());
+            }
+            for part in &parts {
+                let image = images.get(part.image).expect("a part of a texture there is");
+                let texel = image.texture_descriptor.format.block_copy_size(None).unwrap() as usize;
+                let (start, row) = level_of(image, part.level);
+                let size = image.texture_descriptor.size;
+                assert!(part.from.x + part.size.x <= row);
+                assert!(part.from.y + part.size.y <= (size.height >> part.level).max(1));
+                let width = part.size.x as usize * texel;
+                assert_eq!(part.bytes.len(), width * part.size.y as usize);
+                let texture = self.textures.get_mut(&part.image).unwrap();
+                for y in 0..part.size.y {
+                    let to = start + ((part.from.y + y) * row + part.from.x) as usize * texel;
+                    let from = y as usize * width;
+                    texture[to..to + width].copy_from_slice(&part.bytes[from..from + width]);
+                }
+            }
+            (made, parts.len())
+        }
+
+        /// Checks the GPU holds the textures of the terrain `file` holds as they would be made
+        /// whole, every mipmap.
+        fn holds(&self, world: &crate::AbyssWorld, file: [u64; 2]) {
+            let bevy = world.bevy_world();
+            let data = &bevy.resource::<TerrainFiles>().peek(file).unwrap().data;
+            let (_, material) = bevy.resource::<Assets<TerrainMaterial>>().iter().next().unwrap();
+            let mut textures = vec![
+                ("heights", material.heights.id(), heights_image(data)),
+                ("slopes", material.slopes.id(), slopes_image(data)),
+                ("weights", material.weights.id(), weights_image(data, 0)),
+            ];
+            if data.uses_second_map() {
+                textures.push(("more weights", material.more_weights.id(), weights_image(data, 1)));
+            }
+            for (name, id, made) in textures {
+                let held = self.textures.get(&id).expect(name);
+                let made = made.data.unwrap();
+                let image = &bevy.resource::<Assets<Image>>().get(id).unwrap();
+                for level in 0..image.texture_descriptor.mip_level_count {
+                    let (start, _) = level_of(image, level);
+                    let (end, _) = level_of(image, level + 1);
+                    assert!(held[start..end] == made[start..end], "{name}, mipmap {level}");
+                }
+            }
+        }
+    }
+
+    /// Where mipmap `level` of `image` starts in its data, and how many texels a row it has.
+    fn level_of(image: &Image, level: u32) -> (usize, u32) {
+        let texel = image.texture_descriptor.format.block_copy_size(None).unwrap() as usize;
+        let size = image.texture_descriptor.size;
+        let start = (0..level)
+            .map(|above| {
+                ((size.width >> above).max(1) * (size.height >> above).max(1)) as usize * texel
+            })
+            .sum();
+        (start, (size.width >> level).max(1))
+    }
+
+    /// A world drawing a terrain of `data`, with a renderer's parts to write, and the GPU's copy
+    /// of its textures as made.
+    fn drawn_with_parts(data: &TerrainData) -> (crate::AbyssWorld, Entity, Gpu) {
+        let mut world = drawing_world();
+        world.bevy_world_mut().init_resource::<TerrainUploads>();
+        hold(world.bevy_world_mut(), [3, 3], &data.written()).unwrap();
+        let terrain = world
+            .bevy_world_mut()
+            .spawn((
+                Terrain { size: Vec3::new(128.0, 10.0, 128.0), data: [3, 3], ..Terrain::default() },
+                Transform::default(),
+                GlobalTransform::default(),
+            ))
+            .id();
+        step(&mut world);
+        let mut gpu = Gpu::default();
+        gpu.take(&mut world);
+        gpu.holds(&world, [3, 3]);
+        (world, terrain, gpu)
+    }
+
+    /// A terrain held anew at the same size has every mipmap of its textures written, not only
+    /// the largest, which is all Bevy writes of a texture it keeps.
+    #[test]
+    fn a_terrain_held_anew_has_every_mipmap_written() {
+        let (mut world, _, mut gpu) = drawn_with_parts(&rolling(129, true));
+        for data in [one_raised(129, 40, 90), rolling(129, true)] {
+            hold(world.bevy_world_mut(), [3, 3], &data.written()).unwrap();
+            step(&mut world);
+            gpu.take(&mut world);
+            gpu.holds(&world, [3, 3]);
+        }
+    }
+
+    /// A terrain changed in place is written to the GPU in part, its textures not made again,
+    /// change after change, heights and weights, several between frames and at its edges, the
+    /// GPU then holding what they would be made whole, every mipmap; and made again whole where
+    /// layers 5 to 8 are first painted.
+    #[cfg(feature = "editor")]
+    #[test]
+    fn a_terrain_changed_in_place_is_written_in_part() {
+        use super::super::brush::{self, Brush, BrushTool};
+
+        let (mut world, terrain, mut gpu) = drawn_with_parts(&rolling(129, false));
+        let reaching = Brush { radius: 12.0, strength: 0.7, falloff: 0.5, height: 4.0, layer: 2 };
+        let stroke = |world: &mut crate::AbyssWorld, tool, brush, from, to| {
+            let bevy = world.bevy_world_mut();
+            brush::begin(bevy, terrain, tool).unwrap();
+            brush::stroke(bevy, terrain, brush, from, to, 0.3).unwrap();
+            brush::end(bevy, terrain).unwrap();
+        };
+        let ways = [
+            (BrushTool::Raise, Vec3::new(-20.0, 0.0, 10.0), Vec3::new(15.0, 0.0, 30.0)),
+            (BrushTool::Paint, Vec3::new(0.0, 0.0, -40.0), Vec3::new(10.0, 0.0, 0.0)),
+            (BrushTool::Smooth, Vec3::new(-20.0, 0.0, 10.0), Vec3::new(0.0, 0.0, 20.0)),
+            (BrushTool::Lower, Vec3::new(60.0, 0.0, 60.0), Vec3::new(64.0, 0.0, 64.0)),
+        ];
+        for (tool, from, to) in ways {
+            stroke(&mut world, tool, reaching, from, to);
+            step(&mut world);
+            let (made, parts) = gpu.take(&mut world);
+            assert_eq!(made, 0, "{tool:?} made no texture again");
+            assert!(parts > 0, "{tool:?}");
+            gpu.holds(&world, [3, 3]);
+        }
+
+        // Two strokes between frames, one at the terrain's -X, -Z corner.
+        stroke(&mut world, BrushTool::Raise, reaching, Vec3::splat(-64.0), Vec3::splat(-60.0));
+        stroke(&mut world, BrushTool::Paint, reaching, Vec3::ZERO, Vec3::new(5.0, 0.0, 5.0));
+        step(&mut world);
+        assert_eq!(gpu.take(&mut world).0, 0);
+        gpu.holds(&world, [3, 3]);
+
+        // Layer 7 first painted: made again whole, then in part again.
+        let seventh = Brush { layer: 6, ..reaching };
+        for _ in 0..2 {
+            stroke(&mut world, BrushTool::Paint, seventh, Vec3::ZERO, Vec3::new(30.0, 0.0, 0.0));
+            step(&mut world);
+            gpu.take(&mut world);
+            gpu.holds(&world, [3, 3]);
+        }
     }
 }

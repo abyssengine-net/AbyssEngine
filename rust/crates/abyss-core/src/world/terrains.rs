@@ -146,4 +146,110 @@ impl AbyssWorld {
     pub fn hold_terrain(&mut self, file: [u64; 2], bytes: &[u8]) -> AbyssResult<()> {
         terrain::hold(self.try_bevy_world_mut()?, file, bytes)
     }
+
+    /// Where a ray from `origin` going `direction` in the world first meets the ground of the
+    /// Terrain on `entity`, in the world: where a brush is over it. `None` where it misses.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`terrain_height_at`](Self::terrain_height_at).
+    #[cfg(feature = "editor")]
+    pub fn terrain_ray_hit(
+        &mut self,
+        entity: u64,
+        origin: [f32; 3],
+        direction: [f32; 3],
+    ) -> AbyssResult<Option<[f32; 3]>> {
+        let target = self.terrain_read(entity)?;
+        let world = self.try_bevy_world_mut()?;
+        // Held first, as a read holds it: the flat ground of a terrain naming no file is made as it
+        // is first read or drawn, and before then a ray would meet nothing.
+        terrain::held_of(world, target)?;
+        let hit =
+            terrain::ray_hit(world, target, Vec3::from_array(origin), Vec3::from_array(direction));
+        Ok(hit.map(|(_, point)| point.to_array()))
+    }
+
+    /// Begins a stroke of the brush the ABI numbers `tool` on the Terrain on `entity`, which names
+    /// a file of its own; see [`terrain::brush`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidTerrain`] for a number that is no brush, or a terrain that names no
+    /// file, and those of [`terrain_height_at`](Self::terrain_height_at).
+    #[cfg(feature = "editor")]
+    pub fn terrain_stroke_begin(&mut self, entity: u64, tool: u32) -> AbyssResult<()> {
+        let tool = terrain::brush::BrushTool::from_code(tool)
+            .ok_or_else(|| AbyssError::InvalidTerrain(format!("{tool} numbers no brush")))?;
+        let target = self.terrain_read(entity)?;
+        terrain::brush::begin(self.try_bevy_world_mut()?, target, tool)
+    }
+
+    /// Moves the stroke under way on the Terrain on `entity` from `from` to `to` in the world over
+    /// `seconds`, the brush working as `brush` says.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`terrain::brush::stroke`], and [`AbyssError::MalformedEntityId`] for bits that
+    /// pack no entity.
+    #[cfg(feature = "editor")]
+    pub fn terrain_stroke(
+        &mut self,
+        entity: u64,
+        brush: terrain::brush::Brush,
+        from: [f32; 3],
+        to: [f32; 3],
+        seconds: f32,
+    ) -> AbyssResult<()> {
+        let target = entity_of(entity)?;
+        terrain::brush::stroke(
+            self.try_bevy_world_mut()?,
+            target,
+            brush,
+            Vec3::from_array(from),
+            Vec3::from_array(to),
+            seconds,
+        )
+    }
+
+    /// Ends the stroke under way on the Terrain on `entity`: what it changed, for the undo, or
+    /// `None` where it changed nothing.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`terrain::brush::end`], and [`AbyssError::MalformedEntityId`] for bits that
+    /// pack no entity.
+    #[cfg(feature = "editor")]
+    pub fn terrain_stroke_end(
+        &mut self,
+        entity: u64,
+    ) -> AbyssResult<Option<terrain::brush::Ended>> {
+        let target = entity_of(entity)?;
+        terrain::brush::end(self.try_bevy_world_mut()?, target)
+    }
+
+    /// Ends the stroke under way on the Terrain on `entity`, putting what it changed back.
+    ///
+    /// # Errors
+    ///
+    /// As [`terrain_stroke_end`](Self::terrain_stroke_end).
+    #[cfg(feature = "editor")]
+    pub fn terrain_stroke_cancel(&mut self, entity: u64) -> AbyssResult<()> {
+        let target = entity_of(entity)?;
+        terrain::brush::cancel(self.try_bevy_world_mut()?, target)
+    }
+
+    /// Puts `bytes`, a rectangle a stroke changed, as it was or as it is, into the terrain `file`
+    /// holds, read first where the world does not hold it: an undo's or a redo's. The whole file as
+    /// it then is, to write.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`terrain::brush::apply_region`], and [`AbyssError::InvalidTerrain`] for a file
+    /// that cannot be read.
+    #[cfg(feature = "editor")]
+    pub fn terrain_with_region(&mut self, file: [u64; 2], bytes: &[u8]) -> AbyssResult<Vec<u8>> {
+        self.with_registry(|world, registry| registry.read_terrain(world, file))?;
+        terrain::brush::apply_region(self.try_bevy_world_mut()?, file, bytes)
+    }
 }

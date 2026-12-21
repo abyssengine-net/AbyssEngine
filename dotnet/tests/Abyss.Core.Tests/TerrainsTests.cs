@@ -1,4 +1,6 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Abyss.Core.Scenes;
 using Abyss.Native;
 
@@ -96,6 +98,61 @@ public sealed class TerrainsTests : IDisposable
             database);
         AssertRefused(() => missing.Terrains.HeightAt(lost, Vector3.Zero));
         AssertRefused(() => missing.Terrains.HeightAt(lost, Vector3.Zero));
+    }
+
+    /// <summary>
+    /// The editor's brush strokes a terrain in place, a ray finding its ground: Raise lifts it a quarter
+    /// of its height a second at full strength; ended, the stroke is the rectangle it changed before and
+    /// after, which put back undo and redo it, and the whole file, as the ground is. A stroke given up
+    /// leaves the ground as it was; one with none begun, or on a Terrain naming no file of its own, is
+    /// refused. Its step crosses to the engine laid out as the engine's.
+    /// </summary>
+    [Fact]
+    public void TheEditorsBrushStrokesATerrainInPlace()
+    {
+        Assert.Equal(48, Unsafe.SizeOf<NativeTerrainBrush>());
+        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTerrainBrush>(nameof(NativeTerrainBrush.Radius)));
+        Assert.Equal(40, (int)Marshal.OffsetOf<NativeTerrainBrush>(nameof(NativeTerrainBrush.Layer)));
+
+        (World maker, ulong flat, _) = Made("""{ "Terrain": { "size.x": 128.0, "size.y": 20.0, "size.z": 128.0 } }""", "{}", AssetDatabase.Empty);
+        AssertRefused(() => maker.TerrainStrokeBegin(flat, TerrainBrushTool.Raise));
+        byte[] halfway = maker.TerrainWithHeights(flat, [.. Enumerable.Repeat(BitConverter.GetBytes((ushort)32768), 129 * 129).SelectMany(pair => pair)], TerrainHeightsFormat.Raw);
+        string path = Path.Combine(_root, "scenes", "Level", "Ground" + World.TerrainExtension);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, halfway);
+        AssetDatabase database = AssetDatabase.Open(_root);
+        AssetGuid id = database.IdOf("scenes/Level/Ground" + World.TerrainExtension);
+        (World world, ulong ground, _) = Made(
+            $$"""{ "Terrain": { "size.x": 128.0, "size.y": 20.0, "size.z": 128.0, "data": { "file": "scenes/Level/Ground.abyterrain", "guid": "{{id}}" } } }""",
+            "{}",
+            database);
+
+        Assert.Equal(10f, world.TerrainRayHit(ground, new Vector3(3f, 50f, 0f), -Vector3.UnitY)!.Value.Y, 2);
+        Assert.Null(world.TerrainRayHit(ground, new Vector3(300f, 50f, 0f), -Vector3.UnitY));
+        AssertRefused(() => world.TerrainStroke(ground, Brush(1f)));
+
+        world.TerrainStrokeBegin(ground, TerrainBrushTool.Raise);
+        world.TerrainStroke(ground, Brush(1f));
+        TerrainStroke ended = world.TerrainStrokeEnd(ground)!;
+        Assert.Equal(15f, world.Terrains.HeightAt(ground, Vector3.Zero), 2);
+        Assert.True(ended.Before.Length < ended.Written.Length / 4);
+
+        Assert.Equal(halfway, world.TerrainWithRegion(new FileRef(id), ended.Before));
+        Assert.Equal(10f, world.Terrains.HeightAt(ground, Vector3.Zero), 2);
+        Assert.Equal(ended.Written, world.TerrainWithRegion(new FileRef(id), ended.After));
+        Assert.Equal(15f, world.Terrains.HeightAt(ground, Vector3.Zero), 2);
+        AssertRefused(() => world.TerrainWithRegion(new FileRef(id), [1, 2, 3]));
+
+        world.TerrainStrokeBegin(ground, TerrainBrushTool.Paint);
+        world.TerrainStroke(ground, Brush(1f) with { Layer = 2 });
+        Assert.Equal(2, world.Terrains.LayerAt(ground, Vector3.Zero));
+        world.TerrainStrokeCancel(ground);
+        Assert.Equal(0, world.Terrains.LayerAt(ground, Vector3.Zero));
+        world.TerrainStrokeBegin(ground, TerrainBrushTool.Smooth);
+        Assert.Null(world.TerrainStrokeEnd(ground));
+
+        static NativeTerrainBrush Brush(float seconds) =>
+            new() { Radius = 16f, Strength = 1f, Falloff = 0.5f, Seconds = seconds };
     }
 
     private static void AssertRefused(Action call) =>

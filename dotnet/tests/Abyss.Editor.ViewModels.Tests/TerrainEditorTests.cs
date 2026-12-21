@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Numerics;
 using System.Text.Json.Nodes;
 using Abyss.Core;
 using Abyss.Core.Scenes;
@@ -9,12 +10,16 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <summary>
 /// The Terrain in the editor: made from the 3D Object menu and shown as its rows, its layers added,
 /// changed and taken away; its Resolution, and its heights from another tool's file and to one, each
-/// written to its file beside its scene as one step of the undo.
+/// written to its file beside its scene as one step of the undo; and its ground sculpted and painted
+/// by the Scene panel's brushes, a stroke a step of the undo.
 /// </summary>
 public sealed class TerrainEditorTests : IDisposable
 {
     /// <summary>The extension of a terrain's file.</summary>
     private const string Extension = ".abyterrain";
+
+    /// <summary>Straight down.</summary>
+    private static readonly Vector3 Down = -Vector3.UnitY;
 
     private readonly string _root = Directory.CreateTempSubdirectory("abyss-terrain-editor-").FullName;
     private readonly List<World> _worlds = [];
@@ -69,8 +74,9 @@ public sealed class TerrainEditorTests : IDisposable
 
         InspectorSection section = Assert.Single(editor.Inspector.Sections, each => each.Title == "Terrain");
         Assert.NotNull(section.Rows);
-        Assert.Equal(["Size", "Data", "Resolution", "Layers"], section.Rows.Select(row => row.Label));
-        TerrainLayersRow layers = Assert.IsType<TerrainLayersRow>(section.Rows[3]);
+        Assert.Equal(["Brush", "Size", "Data", "Resolution", "Layers"], section.Rows.Select(row => row.Label));
+        Assert.Equal(1, Assert.IsType<TerrainBrushRow>(section.Rows[0]).Layers);
+        TerrainLayersRow layers = Assert.IsType<TerrainLayersRow>(section.Rows[4]);
         TerrainLayerRow first = Assert.Single(layers.Layers);
         Assert.Equal(["Color Map", "Normal Map", "Mask Map", "Tint", "Tile Size", "Metallic", "Roughness"], first.Rows.Select(row => row.Label));
         Assert.Equal(0.85f, Assert.IsType<PartNumberRow>(first.Rows[6]).Value, 3);
@@ -288,6 +294,168 @@ public sealed class TerrainEditorTests : IDisposable
         editor.Terrains.RemoveLayer([ground], 5);
         editor.Show();
         Assert.Equal(before, world.ChoicesIn(ground, terrain)[TerrainEditor.Layers]);
+    }
+
+    /// <summary>
+    /// A brush follows the one Terrain picked, its outline on the ground under the pointer. The first
+    /// stroke on a Terrain naming no file gives it one beside its scene, in the same step of the undo,
+    /// which takes the naming away; the next, Shift lowering, is the rectangle it changed, undone and
+    /// redone in the world and in the file. Paint paints the layer chosen.
+    /// </summary>
+    [Fact]
+    public void AStrokeIsAStepOfTheUndoAndTheFirstGivesTheTerrainAFile()
+    {
+        (World world, EditorViewModel editor, AssetDatabase database, ulong ground) = Made("scenes/Level.scene", "Ground");
+        TerrainPainting painting = Picked(editor, ground);
+        Assert.False(painting.Active);
+        painting.Choose(TerrainTool.Raise);
+        painting.SetSize(100f);
+        painting.SetStrength(1f);
+        Assert.True(painting.Active);
+
+        painting.Point(Above(0f, 0f), Down);
+        Assert.True(painting.OverGround);
+        Assert.Equal(TerrainPainting.OutlinePoints, painting.Outline.Count);
+        Assert.All(painting.Outline, point => Assert.Equal(50f, new Vector2(point.X, point.Z).Length(), 2));
+
+        // A quarter of its 100 high a second, in two half seconds.
+        Stroke(editor, painting, lower: false, 0.5f, 0.5f);
+        string file = Path.Combine(Assets, "scenes", "Level", "Ground" + Extension);
+        Assert.True(File.Exists(file));
+        AssetGuid id = database.IdOf("scenes/Level/Ground" + Extension);
+        Assert.Equal(id, FileOf(world, ground).Id);
+        Assert.Equal(25f, world.Terrains.HeightAt(ground, Vector3.Zero), 1);
+        Assert.Equal("Undo Raise Terrain", editor.History.UndoName);
+        byte[] raised = File.ReadAllBytes(file);
+
+        Stroke(editor, painting, lower: true, 0.2f);
+        Assert.Equal(20f, world.Terrains.HeightAt(ground, Vector3.Zero), 1);
+        Assert.Equal("Undo Lower Terrain", editor.History.UndoName);
+        byte[] lowered = File.ReadAllBytes(file);
+        Assert.NotEqual(raised, lowered);
+
+        editor.History.Undo.Execute();
+        Assert.Equal(25f, world.Terrains.HeightAt(ground, Vector3.Zero), 1);
+        Assert.Equal(raised, File.ReadAllBytes(file));
+        editor.History.Undo.Execute();
+        Assert.True(FileOf(world, ground).IsNone);
+        Assert.Equal(0f, world.Terrains.HeightAt(ground, Vector3.Zero));
+        Assert.False(editor.History.Undo.CanExecute());
+
+        editor.History.Redo.Execute();
+        Assert.Equal(id, FileOf(world, ground).Id);
+        Assert.Equal(25f, world.Terrains.HeightAt(ground, Vector3.Zero), 1);
+        editor.History.Redo.Execute();
+        Assert.Equal(20f, world.Terrains.HeightAt(ground, Vector3.Zero), 1);
+        Assert.Equal(lowered, File.ReadAllBytes(file));
+
+        painting.Choose(TerrainTool.Paint);
+        painting.SetLayer(1);
+        painting.Point(Above(100f, 100f), Down);
+        Stroke(editor, painting, lower: false, 1f);
+        Assert.Equal(1, world.Terrains.LayerAt(ground, new Vector3(100f, 0f, 100f)));
+        Assert.Equal(0, world.Terrains.LayerAt(ground, Vector3.Zero));
+        Assert.Equal("Undo Paint Terrain Layer 2", editor.History.UndoName);
+    }
+
+    /// <summary>
+    /// Escape gives a stroke up: the ground as it was, and a Terrain the stroke gave a file naming none
+    /// again, with no step of the undo. A press off the ground, or while the game plays, strokes
+    /// nothing; nor does one on a Terrain in a scene never saved, whose file would be beside it.
+    /// </summary>
+    [Fact]
+    public void AStrokeGivenUpOrRefusedChangesNothing()
+    {
+        (World world, EditorViewModel editor, _, ulong ground) = Made("scenes/Level.scene", "Ground");
+        TerrainPainting painting = Picked(editor, ground);
+        painting.Choose(TerrainTool.SetHeight);
+        painting.SetHeight(40f);
+        painting.SetStrength(1f);
+        painting.Point(Above(0f, 0f), Down);
+        Assert.True(painting.Begin(Above(0f, 0f), Down, lower: false, 1f));
+        Assert.True(painting.Painting);
+        Assert.Equal(40f, world.Terrains.HeightAt(ground, Vector3.Zero), 0);
+        Assert.False(FileOf(world, ground).IsNone);
+        painting.Cancel();
+        editor.Show();
+        Assert.False(painting.Painting);
+        Assert.Equal(0f, world.Terrains.HeightAt(ground, Vector3.Zero));
+        Assert.True(FileOf(world, ground).IsNone);
+        Assert.False(editor.History.Undo.CanExecute());
+
+        painting.Point(Above(400f, 0f), Down);
+        Assert.False(painting.OverGround);
+        Assert.Empty(painting.Outline);
+        Assert.False(painting.Begin(Above(400f, 0f), Down, lower: false, 1f));
+
+        painting.Point(Above(0f, 0f), Down);
+        editor.Play.Report(PlayState.Playing);
+        painting.Follow();
+        Assert.Equal(0UL, painting.Target);
+        Assert.False(painting.Begin(Above(0f, 0f), Down, lower: false, 1f));
+        editor.Play.Report(PlayState.Editing);
+
+        (World unsavedWorld, EditorViewModel unsaved, _, ulong loose) = Made(string.Empty, "Loose");
+        TerrainPainting brush = Picked(unsaved, loose);
+        brush.Choose(TerrainTool.Raise);
+        brush.Point(Above(0f, 0f), Down);
+        Stroke(unsaved, brush, lower: false, 1f);
+        Assert.True(FileOf(unsavedWorld, loose).IsNone);
+        Assert.Equal(0f, unsavedWorld.Terrains.HeightAt(loose, Vector3.Zero));
+        Assert.False(unsaved.History.Undo.CanExecute());
+    }
+
+    /// <summary>A brush's numbers are kept to what they may be, and a brush chosen again is put away.</summary>
+    [Fact]
+    public void ABrushsNumbersAreKeptToWhatTheyMayBe()
+    {
+        (_, EditorViewModel editor, _, _) = Made("scenes/Level.scene", "Ground");
+        TerrainPainting painting = editor.TerrainPainting;
+        painting.SetSize(0f);
+        painting.SetStrength(2f);
+        painting.SetFalloff(-1f);
+        painting.SetHeight(-5f);
+        painting.SetLayer(9);
+        painting.SetSize(float.NaN);
+        Assert.Equal(
+            (TerrainPainting.LeastSize, 1f, 0f, 0f, TerrainLayersRow.MostLayers - 1),
+            (painting.Size, painting.Strength, painting.Falloff, painting.Height, painting.Layer));
+
+        painting.Choose(TerrainTool.Smooth);
+        Assert.Equal(TerrainTool.Smooth, painting.Tool);
+        painting.Choose(TerrainTool.Smooth);
+        Assert.Equal(TerrainTool.None, painting.Tool);
+    }
+
+    /// <summary>A point high over <paramref name="x"/>, <paramref name="z"/>, for a ray straight down.</summary>
+    private static Vector3 Above(float x, float z) => new(x, 500f, z);
+
+    /// <summary>The editor's brushes, following <paramref name="terrain"/>, picked and shown in the Inspector.</summary>
+    private static TerrainPainting Picked(EditorViewModel editor, ulong terrain)
+    {
+        editor.Refresh();
+        editor.Show();
+        editor.Select(terrain);
+        Show(editor);
+        editor.TerrainPainting.Follow();
+        Assert.Equal(terrain, editor.TerrainPainting.Target);
+        return editor.TerrainPainting;
+    }
+
+    /// <summary>A stroke held still where the pointer is, a step each of <paramref name="seconds"/>, then let go of.</summary>
+    private static void Stroke(EditorViewModel editor, TerrainPainting painting, bool lower, params float[] seconds)
+    {
+        Vector3 origin = painting.Outline.Count > 0
+            ? Above(painting.Outline.Average(point => point.X), painting.Outline.Average(point => point.Z))
+            : Above(0f, 0f);
+        Assert.True(painting.Begin(origin, Down, lower, seconds[0]));
+        foreach (float step in seconds[1..])
+        {
+            painting.Drag(origin, Down, step);
+        }
+
+        painting.End();
+        editor.Show();
     }
 
     /// <summary>The layers' tints, as the engine keeps them.</summary>
