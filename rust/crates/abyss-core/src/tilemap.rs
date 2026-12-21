@@ -49,7 +49,7 @@
 use bevy_app::{App, PostUpdate};
 use bevy_asset::{Asset, AssetServer, Assets, Handle, RenderAssetUsages};
 use bevy_camera::primitives::MeshAabb;
-use bevy_camera::visibility::{InheritedVisibility, RenderLayers, Visibility};
+use bevy_camera::visibility::{RenderLayers, Visibility, VisibilitySystems};
 use bevy_color::{Color, ColorToComponents};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
@@ -73,6 +73,7 @@ use bevy_transform::components::{GlobalTransform, Transform};
 use crate::asset::AssetRegistry;
 use crate::engine::EngineOwned;
 use crate::hint::{ColorUsage, HideInInspector, SortingLayerRef, Tooltip};
+use crate::render::{Showing, Shown, seen_now};
 use crate::sprite::SortingOrder;
 use crate::sprite::sheet::{Sheet, SpriteSheets};
 use crate::{AbyssError, AbyssResult};
@@ -856,6 +857,10 @@ pub(crate) fn install_rendering(app: &mut App) {
 /// What keeps each Tilemap's squares: after Bevy has placed every entity, so a square is where its
 /// Tilemap is this frame, and before it says which meshes changed, so the renderer takes each mesh
 /// the frame it is made (as `crate::particles::draw` says).
+///
+/// And before Bevy carries each entity's visibility to what it culls by, so a square made or shown
+/// this frame is seen this frame: the two would otherwise run in either order, and a square made
+/// would be culled for a frame as hidden.
 fn drawing(app: &mut App) {
     app.add_systems(
         PostUpdate,
@@ -864,7 +869,8 @@ fn drawing(app: &mut App) {
             .after(TilesRead)
             .after(bevy_transform::TransformSystems::Propagate)
             .after(crate::parallax::ParallaxShift)
-            .before(bevy_asset::AssetEventSystems),
+            .before(bevy_asset::AssetEventSystems)
+            .before(VisibilitySystems::VisibilityPropagate),
     );
 }
 
@@ -926,14 +932,8 @@ struct Drawing<'w, 's> {
     images: Res<'w, Assets<Image>>,
 }
 
-/// A Tilemap as its squares follow it: its place, whether it is seen, and its render layers.
-type Followed = (
-    Entity,
-    &'static Tilemap,
-    &'static GlobalTransform,
-    Option<&'static InheritedVisibility>,
-    Option<&'static RenderLayers>,
-);
+/// A Tilemap as its squares follow it: its place and its render layers.
+type Followed = (Entity, &'static Tilemap, &'static GlobalTransform, Option<&'static RenderLayers>);
 
 /// A square as it follows its Tilemap.
 type Following = (
@@ -951,10 +951,11 @@ type Following = (
 fn draw_tiles(
     mut drawing: Drawing,
     tilemaps: Query<Followed>,
+    shown: Query<Shown, Showing<TileChunk>>,
     mut chunks: Query<Following, (With<TileChunk>, Without<Tilemap>)>,
     mut drawn_tilemaps: ResMut<DrawnTilemaps>,
 ) {
-    for (entity, tilemap, global, inherited, layers) in &tilemaps {
+    for (entity, tilemap, global, layers) in &tilemaps {
         let Some(drawn) = drawn_tilemaps.0.get_mut(&entity) else {
             continue;
         };
@@ -986,11 +987,8 @@ fn draw_tiles(
         // Each square where its Tilemap is, seen as it is, in its layers and at its layer and
         // order.
         let sorting = SortingOrder { layer: tilemap.sorting_layer, order: tilemap.order_in_layer };
-        let seen = if inherited.is_none_or(|inherited| inherited.get()) {
-            Visibility::Inherited
-        } else {
-            Visibility::Hidden
-        };
+        let seen =
+            if seen_now(entity, &shown) { Visibility::Inherited } else { Visibility::Hidden };
         let place = global.compute_transform();
         let mut lost = Vec::new();
         for (&at, &(chunk, _)) in &drawn.chunks {

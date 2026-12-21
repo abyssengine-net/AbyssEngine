@@ -354,6 +354,44 @@ fn each_square_of_tiles_is_a_mesh_where_its_tilemap_is() {
     let _ = std::fs::remove_dir_all(root);
 }
 
+/// Bevy sees a square the frame it is made or shown, and not one hidden, that same frame, so none
+/// is culled for a frame as hidden: as each is made, and as the Tilemap's parent is hidden and
+/// shown again.
+#[test]
+fn squares_are_seen_the_frame_they_are_shown() {
+    use bevy_camera::visibility::InheritedVisibility;
+
+    let (mut world, root) = project("seen");
+    let entity = tilemap(&mut world);
+    let parent = world.bevy_world_mut().spawn((Transform::default(), Visibility::default())).id();
+    world.bevy_world_mut().entity_mut(entity).insert(ChildOf(parent));
+
+    // How many squares the frame shows, each one shown seen and each one hidden not.
+    let shown = |world: &mut AbyssWorld| {
+        frame(world);
+        let bevy = world.bevy_world_mut();
+        let mut shown = 0;
+        for (chunk, visibility, inherited) in
+            bevy.query::<(&TileChunk, &Visibility, &InheritedVisibility)>().iter(bevy)
+        {
+            let showing = *visibility != Visibility::Hidden;
+            assert_eq!(inherited.get(), showing, "{:?} shown {showing}", chunk.place);
+            shown += usize::from(showing);
+        }
+        shown
+    };
+    let bits = entity.to_bits();
+    world.set_tiles(bits, &[TileCell::of(cell(0, 0), Some(Tile::of(GRASS)))]).unwrap();
+    assert_eq!(shown(&mut world), 1);
+    world.set_tiles(bits, &[TileCell::of(cell(-1, 0), Some(Tile::of(STONE)))]).unwrap();
+    assert_eq!(shown(&mut world), 2);
+    world.bevy_world_mut().entity_mut(parent).insert(Visibility::Hidden);
+    assert_eq!(shown(&mut world), 0);
+    world.bevy_world_mut().entity_mut(parent).insert(Visibility::Inherited);
+    assert_eq!(shown(&mut world), 2);
+    let _ = std::fs::remove_dir_all(root);
+}
+
 /// A Tilemap whose tile set's slices the world has not been given waits for them, and its squares
 /// are made again as its image is cut again: each tile on its slice, wherever that now is.
 #[test]

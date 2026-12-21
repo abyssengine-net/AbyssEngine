@@ -33,8 +33,11 @@
 
 use bevy_app::App;
 use bevy_asset::AssetApp;
+use bevy_camera::visibility::{InheritedVisibility, Visibility};
 use bevy_camera::{Camera3d, ClearColor};
 use bevy_color::Color;
+use bevy_ecs::hierarchy::ChildOf;
+use bevy_ecs::prelude::{Component, Entity, Query, With, Without};
 use bevy_math::Vec3;
 pub use bevy_render::view::Msaa;
 use bevy_transform::components::Transform;
@@ -527,6 +530,36 @@ fn engine_light(app: &mut App) -> bevy_ecs::entity::Entity {
     );
 
     light
+}
+
+/// An entity's own visibility and its parent: what [`seen_now`] reads of it and its ancestors.
+pub(crate) type Shown = (&'static Visibility, Option<&'static ChildOf>);
+
+/// The entities [`seen_now`] reads: those Bevy carries visibility through, never one of the
+/// `Drawn` entities whose visibility the caller sets.
+pub(crate) type Showing<Drawn> = (With<InheritedVisibility>, Without<Drawn>);
+
+/// Whether `entity` is seen this frame, as Bevy is about to say from its own visibility and its
+/// ancestors' (`visibility_propagate_system`, bevy_camera 0.20.1 `src/visibility/mod.rs:651`).
+///
+/// For what draws an entity as others whose visibility it sets before Bevy carries visibility, so
+/// that one shown this frame is culled as shown this frame: the entity's `InheritedVisibility` is
+/// then still the last frame's. One Bevy does not carry visibility through is seen.
+pub(crate) fn seen_now<Drawn: Component>(
+    entity: Entity,
+    shown: &Query<Shown, Showing<Drawn>>,
+) -> bool {
+    let mut at = entity;
+    loop {
+        let Ok((visibility, parent)) = shown.get(at) else {
+            return true;
+        };
+        match (visibility, parent) {
+            (Visibility::Visible, _) | (Visibility::Inherited, None) => return true,
+            (Visibility::Hidden, _) => return false,
+            (Visibility::Inherited, Some(parent)) => at = parent.parent(),
+        }
+    }
 }
 
 /// Logs what wgpu said about a frame it refused, then quits as Bevy's own handler does.
