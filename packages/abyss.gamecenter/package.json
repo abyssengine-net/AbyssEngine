@@ -3,7 +3,7 @@
   "id": "abyss.gamecenter",
   "displayName": "Game Center",
   "namespace": "Abyss.GameCenter",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Game Center for a game built for iOS: the player signed in as the game starts, and its Achievements and Leaderboards kept there, each by its ID in App Store Connect.",
   "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
   "copyright": "© Null Software LLC, 2026",

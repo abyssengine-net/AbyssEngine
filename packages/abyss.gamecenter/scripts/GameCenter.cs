@@ -274,7 +274,7 @@ internal sealed class GameCenter
             // Friends ranked among themselves, so all of them that a load holds, the player among them.
             bool friends = scope == LeaderboardScope.Friends;
             scores = await _center.Scores(id, SpanOf(span), friends, 1, friends ? Page : count).WaitAsync(stopping);
-            if (scope == LeaderboardScope.AroundPlayer && scores.Problem.Length == 0 && scores.Player is { } own
+            if (scope == LeaderboardScope.AroundPlayer && scores.Problem.Length == 0 && Own(scores) is { } own
                 && First(own.Rank, count, scores.Total) is var first and > 1)
             {
                 // The top said the player's rank: the scores around it, which start below the first.
@@ -304,10 +304,10 @@ internal sealed class GameCenter
         CheckOrder(board, id, rows);
         if (scope == LeaderboardScope.Friends)
         {
-            return Friends(board, rows, scores.Player, count, scores.Total);
+            return Friends(board, rows, Own(scores), count, scores.Total);
         }
 
-        GameCenterScore? player = rows.Find(row => row.IsPlayer) ?? scores.Player;
+        GameCenterScore? player = rows.Find(row => row.IsPlayer) ?? Own(scores);
         return new LeaderboardResult(
             [.. rows.Take(count).Select(row => Entry(row, Ranked(row.Rank)))],
             player is null ? null : Entry(player, Ranked(player.Rank)),
@@ -346,6 +346,13 @@ internal sealed class GameCenter
         (int)Math.Clamp(rank - ((count - 1) / 2), 1, Math.Max(1, Math.Min(total, int.MaxValue) - count + 1));
 
     private static int Ranked(long rank) => (int)Math.Clamp(rank, 0, int.MaxValue);
+
+    /// <summary>
+    /// The player's own score as GameKit loaded it; null where they have none. GameKit answers the local player's
+    /// entry even then, ranked 0 with a score of 0 (<c>GKLeaderboard.loadEntries(for:timeScope:range:)</c>), which is
+    /// no score to show.
+    /// </summary>
+    private static GameCenterScore? Own(GameCenterScores scores) => scores.Player is { Rank: > 0 } ranked ? ranked : null;
 
     private static LeaderboardEntry Entry(GameCenterScore row, int rank) => new(rank, row.Name, row.Score, row.IsPlayer);
 

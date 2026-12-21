@@ -186,6 +186,32 @@ public sealed class GameCenterLeaderboardsTests
     }
 
     /// <summary>
+    /// A player with no score has none: GameKit answers their own entry even then, ranked 0 with a score of 0, which
+    /// is neither the player's score, nor a reason to load around it, nor a friend's score to rank them among.
+    /// </summary>
+    [Fact]
+    public async Task APlayerGameKitRanksZeroHasNoScore()
+    {
+        GameCenter center = await SignedIn();
+        var none = new GameCenterScore(0, "Me", 0, IsPlayer: true);
+        _fake.ScoresAnswer = _ => Answered([Row(1, 1000), Row(2, 900)], player: none, total: 2);
+
+        LeaderboardResult top = await center.Load(_highScore, LeaderboardScope.Top, 10, LeaderboardSpan.AllTime, CancellationToken.None);
+        Assert.Null(top.Player);
+        Assert.Equal([1, 2], top.Entries.Select(entry => entry.Rank));
+
+        _fake.Calls.Clear();
+        LeaderboardResult around = await center.Load(_highScore, LeaderboardScope.AroundPlayer, 5, LeaderboardSpan.AllTime, CancellationToken.None);
+        Assert.Null(around.Player);
+        Assert.Single(_fake.Calls);
+
+        LeaderboardResult friends = await center.Load(_highScore, LeaderboardScope.Friends, 10, LeaderboardSpan.AllTime, CancellationToken.None);
+        Assert.Equal([new LeaderboardEntry(1, "Rival 1", 1000, false), new LeaderboardEntry(2, "Rival 2", 900, false)], friends.Entries);
+        Assert.Null(friends.Player);
+        Assert.Equal(2, friends.Total);
+    }
+
+    /// <summary>
     /// What GameKit couldn't do is answered as a failure of its kind: no such leaderboard, a time span of a recurring
     /// one, the friends list not shared, no network, the player signed out, or anything else, with what GameKit
     /// said; an order unlike App Store Connect's is said once.
