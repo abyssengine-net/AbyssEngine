@@ -23,6 +23,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Abyss.Achievements.Tests/Abyss.Achievements.Tests.csproj" />
+    <Project Path="tests/Abyss.Ads.Tests/Abyss.Ads.Tests.csproj" />
     <Project Path="tests/Abyss.Analytics.Tests/Abyss.Analytics.Tests.csproj" />
     <Project Path="tests/Abyss.ApiReference.Tests/Abyss.ApiReference.Tests.csproj" />
     <Project Path="tests/Abyss.Core.Tests/Abyss.Core.Tests.csproj" />

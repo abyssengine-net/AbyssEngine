@@ -1,0 +1,14 @@
+{
+  "abyssPackage": 1,
+  "id": "abyss.ads",
+  "displayName": "Ads",
+  "namespace": "Abyss.Ads",
+  "version": "0.1.0",
+  "description": "Ads: banners, interstitials and rewarded ads by slots listed in Project Settings, loaded ahead, consent asked where the law needs it, one way whichever network serves them, and Test Ads in the editor.",
+  "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
+  "copyright": "© Null Software LLC, 2026",
+  "license": "MIT OR Apache-2.0",
+  "engine": "^0.22.0",
+  "category": "tools/monetization",
+  "keywords": ["ads", "advertising", "banner", "interstitial", "rewarded", "rewarded video", "monetization", "consent", "gdpr", "privacy"]
+}

@@ -48,6 +48,113 @@
       ]
     },
     {
+      "name": "Abyss.Ads",
+      "types": [
+        {
+          "page": "abyss.ads.adconsent",
+          "title": "AdConsent",
+          "kind": "Enum",
+          "summary": "What asking the player for consent came to: Ads.AskConsent."
+        },
+        {
+          "page": "abyss.ads.aderror",
+          "title": "AdError",
+          "kind": "Enum",
+          "summary": "What kind of thing kept an ad from being loaded or shown."
+        },
+        {
+          "page": "abyss.ads.adfailure",
+          "title": "AdFailure",
+          "kind": "Record",
+          "summary": "Why an ad couldn't be loaded or shown."
+        },
+        {
+          "page": "abyss.ads.adkind",
+          "title": "AdKind",
+          "kind": "Enum",
+          "summary": "What an ad slot shows."
+        },
+        {
+          "page": "abyss.ads.adnetworksetup",
+          "title": "AdNetworkSetup",
+          "kind": "Record",
+          "summary": "What a network is started with: Project Settings > Ads."
+        },
+        {
+          "page": "abyss.ads.adnetworkslot",
+          "title": "AdNetworkSlot",
+          "kind": "Record",
+          "summary": "A slot of Project Settings > Ads as a network is handed it: what code calls it, what it shows and where."
+        },
+        {
+          "page": "abyss.ads.adoutcome",
+          "title": "AdOutcome",
+          "kind": "Enum",
+          "summary": "How an Ads.Show ended."
+        },
+        {
+          "page": "abyss.ads.adresult",
+          "title": "AdResult",
+          "kind": "Record",
+          "summary": "How an Ads.Show ended."
+        },
+        {
+          "page": "abyss.ads.adslotdefinition",
+          "title": "AdSlotDefinition",
+          "kind": "Class",
+          "summary": "A place the game shows ads, as Project Settings > Ads lists it."
+        },
+        {
+          "page": "abyss.ads.adslotkey",
+          "title": "AdSlotKey",
+          "kind": "Record struct",
+          "summary": "A slot of Project Settings > Ads as code names it: AdSlots.ExtraLife, one of the keys the game's build makes of the list, named by each slot's AdSlotDefinition.Name."
+        },
+        {
+          "page": "abyss.ads.ads",
+          "title": "Ads",
+          "kind": "Class",
+          "summary": "The game's ads, a world service: full-screen ads shown by their slots, a banner, and the player's consent."
+        },
+        {
+          "page": "abyss.ads.adsplugin",
+          "title": "AdsPlugin",
+          "kind": "Class",
+          "summary": "Ads as a plugin: the Ads service, made each time the game plays from Project Settings > Ads, and its network picked as the game starts - Test Ads in the editor, else the one a network's package added for where the game runs."
+        },
+        {
+          "page": "abyss.ads.adssettings",
+          "title": "AdsSettings",
+          "kind": "Class",
+          "summary": "Where the game shows ads, Project Settings > Ads: each place a slot, named for code and of a kind, and how the player's consent is asked."
+        },
+        {
+          "page": "abyss.ads.banneredge",
+          "title": "BannerEdge",
+          "kind": "Enum",
+          "summary": "The edge of the screen a banner is shown at, inside the safe area."
+        },
+        {
+          "page": "abyss.ads.iadnetwork",
+          "title": "IAdNetwork",
+          "kind": "Interface",
+          "summary": "A network that serves a game's ads: what a network's package gives Ads.AddNetwork as its plugin builds."
+        },
+        {
+          "page": "abyss.ads.iadnetworkevents",
+          "title": "IAdNetworkEvents",
+          "kind": "Interface",
+          "summary": "What a network tells the game of between calls."
+        },
+        {
+          "page": "abyss.ads.testadsplugin",
+          "title": "TestAdsPlugin",
+          "kind": "Class",
+          "summary": "The editor's Test Ads, which the game's ads come from as it plays there: its window, Window > Ads > Test Ads, what it is set to and the answers to what it shows; and its drawing over the Game view, a stand-in for each ad shown."
+        }
+      ]
+    },
+    {
       "name": "Abyss.Analytics",
       "types": [
         {
@@ -1630,6 +1737,24 @@
           "title": "GameUi",
           "kind": "Class",
           "summary": "A game's interface as it plays: the documents its UI Documents show, each given the class the build made of it, and what their elements do, heard; see World.Ui."
+        },
+        {
+          "page": "abyss.core.gameviewdraw",
+          "title": "GameViewDraw",
+          "kind": "Delegate",
+          "summary": "What a plugin draws over the Game view, once a frame while it shows the game; see Schedule.GameViewOverlay."
+        },
+        {
+          "page": "abyss.core.gameviewoverlayitem",
+          "title": "GameViewOverlayItem",
+          "kind": "Record",
+          "summary": "A drawing a plugin gave the editor's Game view; see Schedule.GameViewOverlay."
+        },
+        {
+          "page": "abyss.core.gameviewui",
+          "title": "GameViewUi",
+          "kind": "Class",
+          "summary": "What a plugin draws over the editor's Game view with (Schedule.GameViewOverlay): rectangles, text and buttons on the game's screen, placed in its logical pixels from its top-left corner, as GameDisplay.SafeArea measures; drawn over the game's picture, as a phone draws its own views over a game - an ad, a store's sheet - which the game never draws itself."
         },
         {
           "page": "abyss.core.gamepadaxis",

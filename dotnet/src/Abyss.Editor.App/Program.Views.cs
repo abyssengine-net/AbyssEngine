@@ -37,6 +37,7 @@ internal static partial class Program
         {
             world.ShowGameIn(Panels.GameTexture, held.Width, held.Height, held.Scale);
             panels.GameShown = true;
+            panels.GameScale = held.Scale;
             panels.GamePixels = (held.Width, held.Height);
             return;
         }
@@ -47,6 +48,7 @@ internal static partial class Program
         {
             world.ShowGameIn(Panels.GameTexture, drawnAt.Width, drawnAt.Height, 1f);
             panels.GameShown = true;
+            panels.GameScale = 1f;
             panels.GamePixels = drawnAt;
             return;
         }
@@ -56,6 +58,7 @@ internal static partial class Program
 
         world.ShowGameIn(Panels.GameTexture, wide, tall, scale);
         panels.GameShown = true;
+        panels.GameScale = scale;
         panels.GamePixels = (wide, tall);
     }
 

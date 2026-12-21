@@ -58,6 +58,7 @@ internal sealed partial class Panels
 
         GameFocused = open && ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
         GameHovered = false;
+        GameCovered = false;
         if (open)
         {
             DrawGameToolbar();
@@ -95,6 +96,7 @@ internal sealed partial class Panels
                     ImGui.SetCursorScreenPos(at + offset);
                 }
 
+                Vector2 picture = ImGui.GetCursorScreenPos();
                 ImGui.Image((IntPtr)GameTexture, shown);
                 ImGui.PopClipRect();
                 GameHovered = ImGui.IsItemHovered();
@@ -104,6 +106,8 @@ internal sealed partial class Panels
                 {
                     CursorLetGo = false;
                 }
+
+                DrawGameOverlays(picture, shown);
             }
 
             if (GameFocused && Popups.Escaped())

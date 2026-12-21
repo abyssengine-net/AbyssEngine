@@ -166,6 +166,14 @@ public GameUi Ui { get; }
 
 The game's interface as it plays: the documents its UI Documents show; see [`GameUi`](abyss.core.gameui.md).
 
+### GameViewOverlays
+
+```csharp
+public IReadOnlyList<GameViewOverlayItem> GameViewOverlays { get; }
+```
+
+The drawings plugins gave the Game view, in the order they were given, which is the order they are drawn in.
+
 ### Layers
 
 ```csharp
@@ -2995,6 +3003,18 @@ Reads the stylesheet at `path`, under the assets folder, again, and restyles eac
 **Parameters**
 
 - `path`
+
+### DrawGameViewOverlays
+
+```csharp
+public void DrawGameViewOverlays(GameViewUi ui)
+```
+
+Draws every drawing plugins gave the Game view with `ui`, in the order they were given. One that throws is said in the logs, once until it draws again, and the rest are drawn. Engine thread, while the editor's panels are drawn.
+
+**Parameters**
+
+- `ui`
 
 ### SceneMarkers
 

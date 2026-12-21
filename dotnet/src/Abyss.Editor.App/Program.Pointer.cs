@@ -59,8 +59,9 @@ internal static partial class Program
 
     /// <summary>
     /// Says what of the devices the playing game has - the keyboard and mouse while the Game panel
-    /// has focus, gamepads while it plays at all, nothing while it is edited - and where its picture
-    /// is, which its cursor is measured in; only as that changes.
+    /// has focus, gamepads while it plays at all, nothing while it is edited or a plugin covers it
+    /// whole (<see cref="Panels.GameCovered"/>) - and where its picture is, which its cursor is
+    /// measured in; only as that changes.
     /// </summary>
     /// <returns>The window the Game panel's picture is in, or null while nothing shows it.</returns>
     /// <remarks>
@@ -73,7 +74,8 @@ internal static partial class Program
         GamePictureArea? area = window is { } shown && panels.GamePicture is { } at
             ? new GamePictureArea(shown, at.X, at.Y, at.Width, at.Height, panels.GameFixed?.Width ?? 0, panels.GameFixed?.Height ?? 0)
             : null;
-        var wanted = new GameInput(playing && panels.GameFocused, playing, PutsCursor: false, area);
+        bool covered = panels.GameCovered;
+        var wanted = new GameInput(playing && panels.GameFocused && !covered, playing && !covered, PutsCursor: false, area);
         if (said != wanted)
         {
             world.SetGameInput(wanted);

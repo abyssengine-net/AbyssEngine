@@ -423,6 +423,22 @@ Stops this schedule's part of the game: every plugin's [`IPlugin.Stopping`](abys
 
 What the whole game holds - its interface and the settings it shared - goes with [`World.EndGame`](abyss.core.world.md#endgame), which what runs the game calls as it stops: an editor stops and builds again the schedules of what always runs while the game it plays goes on.
 
+### GameViewOverlay
+
+```csharp
+public Schedule GameViewOverlay(GameViewDraw draw)
+```
+
+Gives the editor's Game view a drawing over the game's picture: `draw` draws it once a frame while the Game view shows the game, after the drawings given before it, as a phone draws its own views over a game: a stand-in for an ad, a store's sheet. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
+
+**Parameters**
+
+- `draw`
+
+**Returns** This schedule, for chaining.
+
+One that throws is said in the logs, once until it draws again.
+
 ### NoteInEditor\<T\>
 
 ```csharp

@@ -1178,13 +1178,26 @@ internal sealed partial class Panels
     public bool GameHovered { get; private set; }
 
     /// <summary>
+    /// Whether a plugin's drawing over the Game panel's picture covers the whole game, as a phone's
+    /// own view does (<see cref="GameViewUi.CoverGame"/>): the game then gets no input, and a cursor it
+    /// hides or holds is let go of.
+    /// </summary>
+    public bool GameCovered { get; private set; }
+
+    /// <summary>
+    /// How many of the game's pixels are drawn to one of its logical pixels, as the game was last
+    /// shown: the editor's scale where it is drawn at the panel's size, 1 at a size picked.
+    /// </summary>
+    internal float GameScale { get; set; } = 1f;
+
+    /// <summary>
     /// Whether Escape has let go of a cursor the game holds, until a click into the Game panel's
     /// picture takes it again. Play starts with it held, where the game asks for it held.
     /// </summary>
     public bool CursorLetGo { get; set; }
 
     /// <summary>Whether the playing game has the keyboard, whose keys the editor's own then leave alone.</summary>
-    private bool GameHasKeyboard => _editor.Play.IsPlaying && GameFocused;
+    private bool GameHasKeyboard => _editor.Play.IsPlaying && GameFocused && !GameCovered;
 
     /// <summary>Whether the texture the Game panel paints exists yet, which the engine says.</summary>
     /// <remarks>

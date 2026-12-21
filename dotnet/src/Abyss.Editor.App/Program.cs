@@ -1903,9 +1903,9 @@ internal static partial class Program
                 // The pointer out of sight and held while the Scene panel's camera flies, in the
                 // window the panel is in, and back where it was when it stops; or held in the Game
                 // panel's while the game holds it there, until Escape lets it go.
-                bool gameHolds = playing && panels.GameFocused && !panels.CursorLetGo && gameWindow is not null && world.Cursor.IsLocked;
+                bool gameHolds = playing && panels.GameFocused && !panels.CursorLetGo && !panels.GameCovered && gameWindow is not null && world.Cursor.IsLocked;
                 HoldPointer(world, editor.Scene.Camera.Flying ? sceneWindow : gameHolds ? gameWindow : null, ref pointerHeld);
-                bool gameHides = playing && panels.GameFocused && panels.GameHovered && !panels.CursorLetGo && !gameHolds && world.Cursor.IsHidden;
+                bool gameHides = playing && panels.GameFocused && panels.GameHovered && !panels.CursorLetGo && !panels.GameCovered && !gameHolds && world.Cursor.IsHidden;
                 HidePointer(world, gameHides ? gameWindow : null, ref pointerHidden);
             }
             else

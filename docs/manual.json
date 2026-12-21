@@ -180,6 +180,13 @@
           ]
         },
         {
+          "title": "Ads",
+          "pages": [
+            { "path": "ads/ads", "title": "Ads" },
+            { "path": "ads/test-ads", "title": "Test Ads" }
+          ]
+        },
+        {
           "title": "Achievements",
           "pages": [
             { "path": "achievements/achievements", "title": "Achievements" }

@@ -1105,6 +1105,7 @@ public sealed partial class Schedule : IDisposable
         ForgetEditInScene();
         ForgetMenuItems();
         ForgetEditorWindows();
+        ForgetGameViewOverlays();
         ForgetChoicesInEditor();
         _fixed?.Dispose();
         _input?.Dispose();

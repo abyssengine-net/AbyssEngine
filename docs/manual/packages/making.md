@@ -95,6 +95,7 @@ A package's `[EditorOnly]` plugins can add to the editor (see [Plugins](../conce
 | `schedule.EntityMenu(...)` | Adds a kind of entity to the **Entity** menu and the Hierarchy's **+** menu. |
 | `schedule.ComponentMenu<T>(...)` | Adds an item to a component's menu in the Inspector. |
 | `schedule.EditorWindow(...)` | Adds a window to the **Window** menu. |
+| `schedule.GameViewOverlay(...)` | Draws over the **Game** view's picture, as a phone draws its own views over a game: a stand-in for an ad, say. It can cover the game, which then gets no input. |
 
 ### Importers of files
 
@@ -656,7 +657,8 @@ The store refuses an upload with any other category.
 - [PackageManifest](../../api/abyss.core.packagemanifest.md): a package's `package.json`.
 - [PackageVersion](../../api/abyss.core.packageversion.md): versions and ranges.
 - [PackagePath](../../api/abyss.core.packagepath.md): a path to a package's file.
-- [Schedule.ToolsMenu](../../api/abyss.core.schedule.md#toolsmenu) and [Schedule.EditorWindow](../../api/abyss.core.schedule.md#editorwindow): what a package adds to the editor.
+- [Schedule.ToolsMenu](../../api/abyss.core.schedule.md#toolsmenu), [Schedule.EditorWindow](../../api/abyss.core.schedule.md#editorwindow) and [Schedule.GameViewOverlay](../../api/abyss.core.schedule.md#gameviewoverlay): what a package adds to the editor.
+- [GameViewUi](../../api/abyss.core.gameviewui.md): what a drawing over the Game view draws with.
 - [EditorOnlyAttribute](../../api/abyss.core.editoronlyattribute.md): a plugin only the editor runs.
 
 ## See also
