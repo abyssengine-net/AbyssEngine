@@ -65,6 +65,9 @@ public sealed class AbyssWriteAndroidProject : Task
     /// <summary>What starts a placeholder of the project's settings, as SettingsPlaceholders.Opening says.</summary>
     private const string Placeholder = "$(settings:";
 
+    /// <summary>The namespace of what only the editor's build reads off a package's Android XML, as AndroidPackageFiles.Namespace says.</summary>
+    private const string OwnNamespace = "https://abyssengine.net/android";
+
     public override bool Execute()
     {
         var settings = new StringBuilder(File.ReadAllText(Path.Combine(Templates, "settings.gradle.kts")).TrimEnd());
@@ -127,7 +130,7 @@ public sealed class AbyssWriteAndroidProject : Task
             if (unfilled.Count > 0)
             {
                 IEnumerable<string> named = unfilled.Select(file => "android/" + file.Substring(android.Length).TrimStart('/', '\\').Replace('\\', '/')).OrderBy(file => file, StringComparer.Ordinal);
-                Log.LogError($"{id}'s {string.Join(", ", named)} name the project's settings, {Placeholder}...), which only the editor fills as it builds the game: build it there, or with its --build");
+                Log.LogError($"{id}'s {string.Join(", ", named)} name the project's settings, {Placeholder}...) or abyss:if, which only the editor reads as it builds the game: build it there, or with its --build");
                 return false;
             }
 
@@ -202,8 +205,15 @@ public sealed class AbyssWriteAndroidProject : Task
         settings.AppendLine($"project(\":{module}\").projectDir = file({Kotlin(folder)})");
     }
 
-    /// <summary>Whether a file's text names the project's settings.</summary>
-    private static bool NamesSettings(string file) => File.ReadAllText(file).Contains(Placeholder);
+    /// <summary>
+    /// Whether a file's text names the project's settings, or what only the editor's build reads,
+    /// in the namespace AndroidPackageFiles.Namespace says, which Android must not.
+    /// </summary>
+    private static bool NamesSettings(string file)
+    {
+        string text = File.ReadAllText(file);
+        return text.Contains(Placeholder) || text.Contains(OwnNamespace);
+    }
 
     /// <summary>The .aar and .jar files in a folder, as Gradle's Kotlin names them.</summary>
     private static string FilesIn(string folder) =>

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Abyss.Core;
 using Abyss.Editor.ViewModels;
 
@@ -120,6 +121,103 @@ public sealed class AndroidPackageFilesTests : IDisposable
         Assert.Equal("acme.games's android/res/values/ids.xml names $(settings:games.ProjectId), and ProjectId of Games is not set: give it in Project Settings > Games", problems[2]);
     }
 
+    /// <summary>
+    /// An element with <c>abyss:if</c> is kept while the yes or no of the settings it names is yes and
+    /// dropped with all it holds, and the line it stood on, while it is no, whatever the dropped
+    /// element names left unfilled; the build's attribute and its namespace reach Android in neither.
+    /// A file naming the build's namespace alone is written too, as Android must not read it.
+    /// </summary>
+    [Fact]
+    public void AnElementIsKeptWhileItsYesOrNoIsYes()
+    {
+        Directory.CreateDirectory(Path.Combine(_folder, "settings"));
+        File.WriteAllText(Path.Combine(_folder, "settings", "ads.json"), """{"abyssSettings": 1, "fields": {"ForChildren": true, "Personal": false}}""");
+        InstalledPackage ads = Package("acme.ads",
+            ("android/AndroidManifest.xml", """
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" xmlns:abyss="https://abyssengine.net/android">
+                  <uses-permission android:name="acme.AD_ID" tools:node="remove" abyss:if="$(settings:ads.ForChildren)" />
+                  <application abyss:if="$(settings:ads.Personal)">
+                    <meta-data android:name="acme.unset" android:value="$(settings:ads.Unset)" />
+                  </application>
+                </manifest>
+                """),
+            ("android/res/values/ads.xml", """
+                <resources xmlns:abyss="https://abyssengine.net/android">
+                  <bool name="acme_children" abyss:if="true">true</bool>
+                </resources>
+                """));
+
+        Assert.Empty(AndroidPackageFiles.Write(Into, [ads], new SettingsPlaceholders(_folder, [AdsSettings()])));
+
+        string manifest = File.ReadAllText(Path.Combine(Into, "acme.ads", "AndroidManifest.xml"));
+        Assert.Equal(
+            """
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+              <uses-permission android:name="acme.AD_ID" tools:node="remove" />
+            </manifest>
+            """.ReplaceLineEndings("\n"),
+            Body(manifest));
+        string values = File.ReadAllText(Path.Combine(Into, "acme.ads", "res", "values", "ads.xml"));
+        Assert.Equal("<resources>\n  <bool name=\"acme_children\">true</bool>\n</resources>", Body(values));
+    }
+
+    /// <summary>
+    /// What keeps an element that the build cannot read stops it, each named with the file and why:
+    /// settings that are not a yes or no, settings no code declares, <c>abyss:if</c> on the element
+    /// that holds the rest, and an attribute of the build's namespace that it does not know.
+    /// </summary>
+    [Fact]
+    public void WhatKeepsAnElementThatTheBuildCannotReadStopsIt()
+    {
+        Directory.CreateDirectory(Path.Combine(_folder, "settings"));
+        File.WriteAllText(Path.Combine(_folder, "settings", "games.json"), """{"abyssSettings": 1, "fields": {"Title": "Rocks"}}""");
+        InstalledPackage games = Package("acme.games",
+            ("android/AndroidManifest.xml", """
+                <manifest xmlns:abyss="https://abyssengine.net/android" abyss:if="true">
+                  <a abyss:if="$(settings:games.Title)" />
+                  <b abyss:if="$(settings:shop.Open)" />
+                  <c abyss:iff="true" />
+                </manifest>
+                """));
+
+        string[] problems = [.. AndroidPackageFiles.Write(Into, [games], new SettingsPlaceholders(_folder, [GamesSettings()]))];
+
+        Assert.Equal(
+            [
+                "acme.games's android/AndroidManifest.xml has abyss:if on the element that holds the rest, which the file cannot be without: put it on the elements inside",
+                "acme.games's android/AndroidManifest.xml has abyss:if=\"$(settings:games.Title)\", which is not a yes or no: abyss:if=\"$(settings:ads.MadeForChildren)\" keeps its element while that yes or no of the settings is yes",
+                "acme.games's android/AndroidManifest.xml names $(settings:shop.Open), and no settings of the game or its packages are kept in settings/shop.json",
+                "acme.games's android/AndroidManifest.xml has abyss:iff, which the build does not know: abyss:if=\"$(settings:ads.MadeForChildren)\" keeps its element while that yes or no of the settings is yes",
+            ],
+            problems);
+    }
+
+    /// <summary>
+    /// The AdMob package, as the repository keeps it: a game made for children has Google's ads SDK's
+    /// advertising ID taken out of its app's manifest, as Google Play's Families policy asks, and
+    /// other games keep it; either way the app's AdMob ID is the one its settings give.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AdMobTakesTheAdvertisingIdAwayFromAGameMadeForChildren(bool forChildren)
+    {
+        Directory.CreateDirectory(Path.Combine(_folder, "settings"));
+        File.WriteAllText(Path.Combine(_folder, "settings", "ads.json"), """{"abyssSettings": 1, "fields": {"MadeForChildren": """ + (forChildren ? "true" : "false") + "}}");
+        string folder = Path.Combine(Repository(), "packages", "abyss.ads.admob");
+        var admob = new InstalledPackage(folder, PackageManifest.Read(folder));
+        SettingsType ads = Settings("Ads", "ads", """{"MadeForChildren": false}""", new SettingsMember("MadeForChildren", SettingsValueKind.Bool, IsList: false, Nullable: false));
+        SettingsType ids = Settings("AdMob", "ads-admob", """{"AndroidAppId": "ca-app-pub-3940256099942544~3347511713"}""", new SettingsMember("AndroidAppId", SettingsValueKind.Text, IsList: false, Nullable: false));
+
+        Assert.Empty(AndroidPackageFiles.Write(Into, [admob], new SettingsPlaceholders(_folder, [ads, ids])));
+
+        string manifest = File.ReadAllText(Path.Combine(Into, "abyss.ads.admob", "AndroidManifest.xml"));
+        Assert.Equal(forChildren, manifest.Contains("<uses-permission android:name=\"com.google.android.gms.permission.AD_ID\" tools:node=\"remove\" />", StringComparison.Ordinal));
+        Assert.DoesNotContain("abyss:", manifest, StringComparison.Ordinal);
+        Assert.DoesNotContain(AndroidPackageFiles.Namespace, manifest, StringComparison.Ordinal);
+        Assert.Contains(">ca-app-pub-3940256099942544~3347511713<", File.ReadAllText(Path.Combine(Into, "abyss.ads.admob", "res", "values", "abyss_ads_admob.xml")), StringComparison.Ordinal);
+    }
+
     /// <summary>A value as Android reads it back as the text it is.</summary>
     [Theory]
     [InlineData("1234567890", "1234567890")]
@@ -145,6 +243,24 @@ public sealed class AndroidPackageFilesTests : IDisposable
         };
         return new SettingsType("Games", "games", "Acme.Games.GamesSettings", [], [], []) { Shape = shape };
     }
+
+    /// <summary>An ads package's settings: <c>settings/ads.json</c>, two yes or noes and text never set.</summary>
+    private static SettingsType AdsSettings() =>
+        Settings("Ads", "ads", """{"ForChildren": false, "Personal": false, "Unset": ""}""",
+            new SettingsMember("ForChildren", SettingsValueKind.Bool, IsList: false, Nullable: false),
+            new SettingsMember("Personal", SettingsValueKind.Bool, IsList: false, Nullable: false),
+            new SettingsMember("Unset", SettingsValueKind.Text, IsList: false, Nullable: false));
+
+    /// <summary>Settings that are a class, kept in <c>settings/&lt;file&gt;.json</c>, starting as <paramref name="start"/>.</summary>
+    private static SettingsType Settings(string title, string file, string start, params SettingsMember[] members) =>
+        new(title, file, $"Acme.{title}Settings", [], [], []) { Shape = new SettingsShape($"Acme.{title}Settings", members) { Start = start } };
+
+    /// <summary>A written file's XML after any declaration, its lines ended as the test writes them.</summary>
+    private static string Body(string xml) =>
+        (xml.StartsWith("<?xml", StringComparison.Ordinal) ? xml[(xml.IndexOf("?>", StringComparison.Ordinal) + 2)..] : xml).TrimStart().ReplaceLineEndings("\n");
+
+    private static string Repository([CallerFilePath] string here = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", ".."));
 
     /// <summary>A package <paramref name="id"/> with <paramref name="files"/>, each by its path in the package.</summary>
     private InstalledPackage Package(string id, params (string Path, string Text)[] files)

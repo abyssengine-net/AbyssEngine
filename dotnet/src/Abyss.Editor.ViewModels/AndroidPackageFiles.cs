@@ -9,10 +9,11 @@ namespace Abyss.Editor.ViewModels;
 /// A game's packages' Android files that name the project's settings, filled for its build: the
 /// manifest a package's module has (<c>android/AndroidManifest.xml</c>) and its resources'
 /// XML (<c>android/res</c>), whose text and attributes may name <c>$(settings:ads.AndroidAppId)</c> as
-/// <see cref="SettingsPlaceholders"/> says. A package's that name any are written filled into a
-/// folder of the build's own, in a folder named by its id, which the app's Gradle project reads in
-/// place of the package's (<c>dotnet/build/AbyssWriteAndroidProject.cs</c>); a package's that name
-/// none are read where they lie.
+/// <see cref="SettingsPlaceholders"/> says, and whose elements may be kept only while a yes or no of
+/// the settings is yes: <c>abyss:if="$(settings:ads.MadeForChildren)"</c>, in <see cref="Namespace"/>.
+/// A package's that name any are written filled into a folder of the build's own, in a folder named
+/// by its id, which the app's Gradle project reads in place of the package's
+/// (<c>dotnet/build/AbyssWriteAndroidProject.cs</c>); a package's that name none are read where they lie.
 /// </summary>
 /// <remarks>
 /// A value is put in as Android reads it back as the text it is: a backslash, a quote, an
@@ -26,6 +27,18 @@ public static class AndroidPackageFiles
 
     /// <summary>The resources of a package's module, in its <c>android</c> folder.</summary>
     public const string Resources = "res";
+
+    /// <summary>
+    /// The namespace of what the build reads off a package's Android XML and takes away before Android
+    /// reads it: <c>xmlns:abyss="https://abyssengine.net/android"</c>.
+    /// </summary>
+    public const string Namespace = "https://abyssengine.net/android";
+
+    /// <summary>The attribute that keeps its element only while a yes or no of the settings is yes.</summary>
+    private static readonly XName If = XName.Get("if", Namespace);
+
+    /// <summary>How <see cref="If"/> is written, for the problems.</summary>
+    private const string IfExample = "abyss:if=\"$(settings:ads.MadeForChildren)\" keeps its element while that yes or no of the settings is yes";
 
     /// <summary>Where a game's build writes its packages' files filled: <c>cache/build/android-packages</c>.</summary>
     /// <param name="game">The game's folder.</param>
@@ -91,13 +104,17 @@ public static class AndroidPackageFiles
         return problems;
     }
 
-    /// <summary>Whether a file's text names the project's settings.</summary>
-    private static bool NamesSettings(string file) => File.ReadAllText(file).Contains(SettingsPlaceholders.Opening, StringComparison.Ordinal);
+    /// <summary>Whether a file's text names the project's settings, or what only the build reads, which Android must not.</summary>
+    private static bool NamesSettings(string file)
+    {
+        string text = File.ReadAllText(file);
+        return text.Contains(SettingsPlaceholders.Opening, StringComparison.Ordinal) || text.Contains(Namespace, StringComparison.Ordinal);
+    }
 
     /// <summary>
-    /// Writes <paramref name="to"/> the XML <paramref name="from"/>, each text and attribute naming
-    /// the settings filled: the names of its elements and attributes are the package's own, not
-    /// the game's.
+    /// Writes <paramref name="to"/> the XML <paramref name="from"/>, each element kept by a yes or no
+    /// of the settings kept or dropped, and each text and attribute naming the settings filled: the
+    /// names of its elements and attributes are the package's own, not the game's.
     /// </summary>
     private static void Fill(string from, string to, string where, SettingsPlaceholders settings, List<string> problems)
     {
@@ -111,6 +128,9 @@ public static class AndroidPackageFiles
             problems.Add($"{where} could not be read: {unread.Message}");
             return;
         }
+
+        // Before the rest is filled, so what a dropped element names needs no value.
+        Keep(document, where, settings, problems);
 
         foreach (XText text in document.DescendantNodes().OfType<XText>().Where(text => Names(text.Value)))
         {
@@ -128,6 +148,70 @@ public static class AndroidPackageFiles
         document.Save(writer);
 
         static bool Names(string text) => text.Contains(SettingsPlaceholders.Opening, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Drops each element whose <c>abyss:if</c> names a yes or no of the settings that is no, with
+    /// all it holds, and takes the build's own attributes and their namespace off what is left, as
+    /// Android knows neither.
+    /// </summary>
+    private static void Keep(XDocument document, string where, SettingsPlaceholders settings, List<string> problems)
+    {
+        foreach (XElement element in document.Descendants().Where(element => element.Attributes().Any(Ours)).ToList())
+        {
+            // One inside an element dropped already went with it.
+            if (element.Document is null)
+            {
+                continue;
+            }
+
+            foreach (XAttribute unknown in element.Attributes().Where(attribute => Ours(attribute) && attribute.Name != If).ToList())
+            {
+                problems.Add($"{where} has abyss:{unknown.Name.LocalName}, which the build does not know: {IfExample}");
+                unknown.Remove();
+            }
+
+            if (element.Attribute(If) is not { } condition)
+            {
+                continue;
+            }
+
+            condition.Remove();
+            if (element.Parent is null)
+            {
+                problems.Add($"{where} has abyss:if on the element that holds the rest, which the file cannot be without: put it on the elements inside");
+                continue;
+            }
+
+            int told = problems.Count;
+            string value = settings.Fill(condition.Value, where, problems);
+            if (problems.Count > told)
+            {
+                continue;
+            }
+
+            if (value == "false")
+            {
+                // With the line it stood on, which would be left blank.
+                if (element.PreviousNode is XText space && string.IsNullOrWhiteSpace(space.Value))
+                {
+                    space.Remove();
+                }
+
+                element.Remove();
+            }
+            else if (value != "true")
+            {
+                problems.Add($"{where} has abyss:if=\"{condition.Value}\", which is not a yes or no: {IfExample}");
+            }
+        }
+
+        foreach (XAttribute declaration in document.Descendants().Attributes().Where(attribute => attribute.IsNamespaceDeclaration && attribute.Value == Namespace).ToList())
+        {
+            declaration.Remove();
+        }
+
+        static bool Ours(XAttribute attribute) => attribute.Name.Namespace == Namespace;
     }
 
     /// <summary>

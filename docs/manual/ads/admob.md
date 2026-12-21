@@ -30,7 +30,7 @@ Where the law needs the player's consent, AdMob asks with Google's own form, the
 
 ## Made for children
 
-With **Made For Children** ticked in **Project Settings ▸ Ads**, every ad request tells AdMob it's for a child, and AdMob shows only ads rated for general audiences. The consent form is told the player is under the age of consent.
+With **Made For Children** ticked in **Project Settings ▸ Ads**, every ad request tells AdMob it's for a child, and AdMob shows only ads rated for general audiences. The consent form is told the player is under the age of consent. The build for Android also leaves out the advertising ID permission (`com.google.android.gms.permission.AD_ID`) that Google's ads SDK asks for, as Google Play's [Families policy](https://support.google.com/googleplay/android-developer/answer/9893335) asks of a game made only for children.
 
 ## How AdMob shows ads
 

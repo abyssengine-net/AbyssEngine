@@ -310,7 +310,14 @@ A value in the manifest or in a resource can be one each game sets, such as a ga
 <string name="game_services_project_id" translatable="false">$(settings:games.ProjectId)</string>
 ```
 
-Only the editor fills them in. A build with `dotnet publish` stops at a package whose files name settings.
+An element of the manifest or of a resource can be kept only while a yes-or-no setting is on. Declare the namespace `xmlns:abyss="https://abyssengine.net/android"` and put `abyss:if="$(settings:ads.MadeForChildren)"` on the element: the build keeps it while that setting is on, and leaves it out, with everything inside it, while it's off. Android never sees the attribute or the namespace. This line takes a permission another library asks for out of the app, only for games made for children:
+
+```xml
+<uses-permission android:name="com.google.android.gms.permission.AD_ID"
+    tools:node="remove" abyss:if="$(settings:ads.MadeForChildren)" />
+```
+
+Only the editor's build reads settings and `abyss:if`. A build with `dotnet publish` stops at a package whose files use either.
 
 ### Call Java from C#
 
