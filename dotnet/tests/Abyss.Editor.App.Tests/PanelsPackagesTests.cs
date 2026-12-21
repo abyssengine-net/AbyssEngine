@@ -37,6 +37,50 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// What the Package Manager last did is said on its buttons' row, so neither they nor the lists
+    /// above them move as it comes: one line, cut where the window ends, the whole of it in a tooltip
+    /// while the pointer rests on it.
+    /// </summary>
+    [Fact]
+    public void ThePackageManagersNoteLeavesItsButtonsWhereTheyAre()
+    {
+        using var folder = new Folders("textures/wall.png");
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (EditorViewModel editor, Panels panels) = Browsing(gui, folder, []);
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Window"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Window/" + Panels.PackagesTitle))));
+        Settle(gui, panels);
+        string[] kept = ["new", "add", "details"];
+        (Vector2 Min, Vector2 Max)[] before = [.. kept.Select(place => panels.PackagePlaces[place])];
+        Assert.False(panels.PackagePlaces.ContainsKey("note"), "nothing said yet");
+
+        // A file that is not there, its name longer than the row: refused, its path in why.
+        Assert.False(editor.Packages.Add(Path.Combine(folder.Home, new string('x', 120) + ".abypackage")));
+        Settle(gui, panels);
+
+        string? note = editor.Packages.Note;
+        Assert.NotNull(note);
+        Assert.True(editor.Packages.Refused);
+        Assert.Equal(before, kept.Select(place => panels.PackagePlaces[place]));
+        (Vector2 Min, Vector2 Max) said = panels.PackagePlaces["note"];
+        (Vector2 Min, Vector2 Max) add = panels.PackagePlaces["add"];
+        Assert.True(said.Min.X >= add.Max.X, $"the note starts at {said.Min.X}, before Add from File ends at {add.Max.X}");
+        Assert.True(said.Min.Y >= add.Min.Y && said.Max.Y <= add.Max.Y, $"the note from {said.Min.Y} to {said.Max.Y}, off the buttons' row from {add.Min.Y} to {add.Max.Y}");
+        Assert.True(said.Max.X <= panels.PackagePlaces["details"].Max.X, $"the note ends at {said.Max.X}, past the window at {panels.PackagePlaces["details"].Max.X}");
+        Assert.Null(panels.PackageNoteTooltip);
+
+        // Long enough for the library's wait before a tooltip, the pointer still.
+        Vector2 at = Center(said);
+        for (int frame = 0; frame < 60; frame++)
+        {
+            Frame(gui, panels, GuiInputProbe.At(at.X, at.Y));
+        }
+
+        Assert.Equal(note, panels.PackageNoteTooltip);
+    }
+
+    /// <summary>
     /// Preferences' Packages > Allow Unsigned is off to begin with; ticked, the preferences' file says so at once
     /// and the Package Manager adds unsigned packages without asking, and unticked it asks again.
     /// </summary>

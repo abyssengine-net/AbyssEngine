@@ -76,6 +76,9 @@ internal sealed partial class Panels
     /// <summary>Where the Package Manager's controls were drawn this frame: <c>row:acme.demo</c>, <c>install</c>, <c>remove</c>...</summary>
     internal IReadOnlyDictionary<string, (Vector2 Min, Vector2 Max)> PackagePlaces => _packagePlaces;
 
+    /// <summary>What the tooltip over the Package Manager's cut note said this frame: the whole note, while the pointer rests on it.</summary>
+    internal string? PackageNoteTooltip { get; private set; }
+
     /// <summary>Opens Edit > Preferences, or brings it forward.</summary>
     internal void OpenPreferences()
     {
@@ -429,7 +432,7 @@ internal sealed partial class Panels
     /// Window > Package Manager: the game's packages and the registry's beside each other, the one
     /// picked shown on the right - what its manifest says, what it needs and whether the game has
     /// it - with Install for one of the registry's, Export and Remove for one of the game's, and New
-    /// Package and Add from File under the list.
+    /// Package and Add from File under the list, what was last done beside them.
     /// </summary>
     private void DrawPackages()
     {
@@ -464,7 +467,7 @@ internal sealed partial class Panels
             (string? note, bool refused) = packages.Store.Note is { } got
                 ? (got, packages.Store.Refused)
                 : (packages.Note, packages.Refused);
-            float footer = ImGui.GetFrameHeightWithSpacing() + (note is null ? 0f : ImGui.GetTextLineHeightWithSpacing());
+            float footer = ImGui.GetFrameHeightWithSpacing();
             float sources = MathF.Min(em * 10f, ImGui.GetContentRegionAvail().X * 0.25f);
             float list = MathF.Min(em * 16f, (ImGui.GetContentRegionAvail().X - sources) * 0.45f);
 
@@ -571,22 +574,21 @@ internal sealed partial class Panels
 
             ImGui.EndDisabled();
             Tooltips.ForItem("Copies a package's file into the registry, every file checked against its hash, to install from there");
-            ImGui.SameLine();
-            Said(packages.RegistryFolder);
+            Placed(_packagePlaces, "add");
 
+            // Beside the buttons, so they never move: one line cut to the room there is, the
+            // whole of it under the pointer.
+            PackageNoteTooltip = null;
             if (note is not null)
             {
-                ImGui.PushTextWrapPos(0f);
-                if (refused)
+                ImGui.SameLine();
+                string shown = Fit(note.ReplaceLineEndings(" "), ImGui.GetContentRegionAvail().X);
+                Said(shown, refused ? WarningColor : null);
+                Placed(_packagePlaces, "note");
+                if (shown != note)
                 {
-                    Said(note, WarningColor);
+                    Tooltips.ForItem(() => PackageNoteTooltip = note);
                 }
-                else
-                {
-                    Said(note);
-                }
-
-                ImGui.PopTextWrapPos();
             }
 
             DrawExportPopup(packages);
