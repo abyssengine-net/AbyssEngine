@@ -155,6 +155,29 @@
       ]
     },
     {
+      "name": "Abyss.Ads.AdMob",
+      "types": [
+        {
+          "page": "abyss.ads.admob.admobplugin",
+          "title": "AdMobPlugin",
+          "kind": "Class",
+          "summary": "AdMob as a network of Ads: added as the game's plugins build, and picked where the game runs on Android."
+        },
+        {
+          "page": "abyss.ads.admob.admobsettings",
+          "title": "AdMobSettings",
+          "kind": "Class",
+          "summary": "What only AdMob needs to show the slots of Project Settings > Ads: Project Settings > Ads > AdMob, kept in settings/ads-admob.json, which a built game carries."
+        },
+        {
+          "page": "abyss.ads.admob.admobslot",
+          "title": "AdMobSlot",
+          "kind": "Class",
+          "summary": "A slot of Project Settings > Ads by the ad unit AdMob made for it."
+        }
+      ]
+    },
+    {
       "name": "Abyss.Analytics",
       "types": [
         {

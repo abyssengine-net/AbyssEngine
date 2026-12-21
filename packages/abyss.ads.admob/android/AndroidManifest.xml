@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The game's app in AdMob, by the app ID Project Settings > Ads > AdMob gives
+  (res/values/abyss_ads_admob.xml). The ads SDK is given it in code as it starts; the User Messaging
+  Platform, which asks for the player's consent, reads it here.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/abyss_admob_app_id" />
+    </application>
+</manifest>

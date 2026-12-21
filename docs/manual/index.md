@@ -35,7 +35,7 @@ Abyss is a game engine built on Bevy. You write your game in C#, with Rust where
 | Multiplayer | [Servers, players and messages](multiplayer/messages.md), [Replication](multiplayer/replication.md) |
 | Analytics | [Analytics](analytics/analytics.md), [GameAnalytics](analytics/gameanalytics.md) |
 | Purchases | [In-app purchases](purchases/purchases.md), [the Test Store](purchases/test-store.md), [stores](purchases/stores.md) |
-| Ads | [Ads](ads/ads.md), [Test Ads](ads/test-ads.md) |
+| Ads | [Ads](ads/ads.md), [Test Ads](ads/test-ads.md), [AdMob](ads/admob.md) |
 | Achievements | [Achievements](achievements/achievements.md) |
 | Leaderboards | [Leaderboards](leaderboards/leaderboards.md) |
 | Steam | [Steam](steam/steam.md) |

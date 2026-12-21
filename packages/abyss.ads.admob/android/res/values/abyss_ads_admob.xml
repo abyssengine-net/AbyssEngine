@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app ID of AdMob's Apps > App settings, which the manifest names: Google's demo app ID until the game has its own. -->
+    <string name="abyss_admob_app_id" translatable="false">$(settings:ads-admob.AndroidAppId)</string>
+</resources>

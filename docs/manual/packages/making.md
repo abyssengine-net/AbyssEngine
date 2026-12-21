@@ -302,6 +302,8 @@ Name the Maven libraries the Java code uses in `package.json`, each at one exact
 
 A build for Android makes each such package a module of the app, built in a Java package named after the package's id: `acme.fx-pack` builds as `acme.fx_pack`. Set `"namespace"` in the same `android` object to use another. The Java code gets the game's activity from `net.abyssengine.Abyss.activity()`.
 
+A view the Java code puts over the game, such as a banner, is placed inside `Abyss.safeArea()`: how far in from each edge of the game's view the camera's cutout and any shown system bars reach, in the view's pixels. `Abyss.watchSafeArea(runnable)` runs on the UI thread each time that changes. To keep the game's own UI clear of the view, tell C# what it covers and call [`world.Display.SetCovered`](../ui/style-sheets.md#the-safe-area).
+
 A value in the manifest or in a resource can be one each game sets, such as a game services project ID. Write `$(settings:games.ProjectId)` in an attribute or an element's text, and the editor's build fills in the member `ProjectId` of the settings kept in `settings/games.json`, escaped so Android reads it as plain text. The settings are declared and named as for [iOS](#ios-code):
 
 ```xml

@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <Compile Include="..\..\..\packages\abyss.ads\scripts\**\*.cs" Link="Package\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- AdMob's network, without its calls into its Java, which only a package built for Android makes. -->
+    <Compile Include="..\..\..\packages\abyss.ads.admob\scripts\**\*.cs" Exclude="..\..\..\packages\abyss.ads.admob\scripts\AdMobAds.cs" Link="AdMob\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

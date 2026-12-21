@@ -6,7 +6,7 @@ The Ads package shows ads in a game: a banner over the game, full-screen ads bet
 
 Ads is the package `abyss.ads`. Install it from **Window ▸ Package Manager** (see [Using packages](../packages/using.md)).
 
-In the editor, the game's ads come from [Test Ads](test-ads.md), which draws stand-ins over the **Game** view. A built game shows them from an ad network's package that runs on its platform. Where none does, as on a desktop, no ad is shown.
+In the editor, the game's ads come from [Test Ads](test-ads.md), which draws stand-ins over the **Game** view. A built game shows them from an ad network's package that runs on its platform, such as [AdMob](admob.md) on Android. Where none does, as on a desktop, no ad is shown.
 
 ## Slots
 
@@ -155,6 +155,7 @@ Ads decides what is asked and when: it loads ahead, tries a failed load again la
 ## See also
 
 - [Test Ads](test-ads.md)
+- [AdMob](admob.md)
 - [In-app purchases](../purchases/purchases.md)
 - [Using packages](../packages/using.md)
 - [Project settings declared in code](../concepts/csharp.md#project-settings-declared-in-code)

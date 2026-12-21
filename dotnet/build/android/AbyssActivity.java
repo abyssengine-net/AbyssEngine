@@ -177,6 +177,7 @@ public class AbyssActivity extends GameActivity {
         int bottom = Math.max(0, covered.bottom - (window.getHeight() - at[1] - content.getHeight()));
         int right = Math.max(0, covered.right - (window.getWidth() - at[0] - content.getWidth()));
         abyssSafeArea(top, right, bottom, left);
+        Abyss.measuredSafeArea(top, right, bottom, left);
     }
 
     /** Tells the engine how far up the keyboard reaches, as it stands still there. */

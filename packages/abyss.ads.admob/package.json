@@ -1,0 +1,20 @@
+{
+  "abyssPackage": 1,
+  "id": "abyss.ads.admob",
+  "displayName": "Ads: AdMob",
+  "namespace": "Abyss.Ads.AdMob",
+  "version": "0.1.0",
+  "description": "Google AdMob for Ads: a game built for Android shows the slots of Project Settings > Ads from AdMob, with Google's consent form where the law needs it, and Google's test ads while Test Ads is on.",
+  "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
+  "copyright": "© Null Software LLC, 2026",
+  "license": "MIT OR Apache-2.0",
+  "engine": "^0.22.0",
+  "category": "tools/monetization",
+  "platforms": ["android"],
+  "exclusive": "ads-network",
+  "keywords": ["ads", "admob", "google", "banner", "interstitial", "rewarded", "consent", "ump", "android"],
+  "dependencies": { "abyss.ads": "^0.1.0" },
+  "android": {
+    "dependencies": ["com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0", "com.google.android.ump:user-messaging-platform:4.0.0"]
+  }
+}

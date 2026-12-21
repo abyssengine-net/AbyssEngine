@@ -183,7 +183,8 @@
           "title": "Ads",
           "pages": [
             { "path": "ads/ads", "title": "Ads" },
-            { "path": "ads/test-ads", "title": "Test Ads" }
+            { "path": "ads/test-ads", "title": "Test Ads" },
+            { "path": "ads/admob", "title": "AdMob" }
           ]
         },
         {
