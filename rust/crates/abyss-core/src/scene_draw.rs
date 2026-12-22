@@ -237,6 +237,8 @@ impl Plugin for SceneDrawPlugin {
                 .after(crate::animation::AnimatorsSettled)
                 .before(bevy_transform::TransformSystems::Propagate),
         );
+        // The grid's material and shaders.
+        crate::scene_grid::install(app);
         // The game's sky once the game's camera's skybox is worked out for the frame.
         app.add_systems(PostUpdate, crate::scene_sky::follow.after(crate::skybox::show));
     }

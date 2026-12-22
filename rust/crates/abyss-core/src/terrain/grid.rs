@@ -16,8 +16,9 @@
 //!
 //! # On the ground, and not twice
 //!
-//! Drawn with the blended surfaces, after the ground, its depth nudged toward the camera by the
-//! pipeline's bias, as it lies on the very triangles the patch draws. Where the ground lies on the
+//! Drawn after the ground, over the picture of it it reads, as the editor's grid is (see
+//! [`crate::scene_grid`]), its depth nudged toward the camera by the pipeline's bias, as it lies on
+//! the very triangles the patch draws. Where the ground lies on the
 //! grid's plane, within the lift the editor's grid has off it, that grid is seen over the ground,
 //! so the twin draws nothing there: a flat terrain's lines are the editor's, not two of them.
 
@@ -96,6 +97,11 @@ impl Material for TerrainGridMaterial {
 
     fn alpha_mode(&self) -> AlphaMode {
         AlphaMode::Blend
+    }
+
+    /// Its lines are dark over bright ground, as the editor's grid's are.
+    fn reads_view_transmission_texture(&self) -> bool {
+        true
     }
 
     /// Lines over the ground are no surface: nothing of them is in the depth or the shadows.

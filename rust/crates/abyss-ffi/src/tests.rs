@@ -3617,7 +3617,7 @@ fn the_scene_panels_grid_crosses_the_abi() {
         // Given the engine's camera, as a world that renders has.
         let bevy = (*world).world.bevy_world_mut();
         bevy.init_resource::<bevy_asset::Assets<bevy_mesh::Mesh>>();
-        bevy.init_resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>();
+        bevy.init_resource::<bevy_asset::Assets<abyss_core::scene_grid::SceneGridMaterial>>();
         let camera = bevy.spawn_empty().id();
         bevy.insert_resource(abyss_core::render::EngineCamera { entity: camera, shown: true });
         assert_eq!(abyss_world_set_scene_grid(world, 1, 0), ABYSS_OK);

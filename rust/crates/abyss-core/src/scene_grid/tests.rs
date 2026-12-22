@@ -1,5 +1,6 @@
 //! The Scene panel's grid: its spacing by distance, its lines fading out, made once for the engine's
-//! camera alone, shown and hidden, and put under the camera on the ground or upright.
+//! camera alone, shown and hidden, put under the camera on the ground or upright, and drawn over the
+//! picture behind it.
 
 use bevy_asset::Assets;
 use bevy_camera::visibility::{RenderLayers, Visibility};
@@ -8,10 +9,13 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::system::RunSystemOnce;
 use bevy_math::{Quat, Vec3};
 use bevy_mesh::{Mesh, PrimitiveTopology, VertexAttributeValues};
-use bevy_pbr::StandardMaterial;
+use bevy_pbr::{Material, MeshMaterial3d, ScreenSpaceTransmission};
 use bevy_transform::components::Transform;
 
-use super::{SCENE_GRID_LAYER, SceneGrid, follow, grid_mesh, grid_shown, set_scene_grid, spacing};
+use super::{
+    SCENE_GRID_LAYER, SceneGrid, SceneGridMaterial, follow, grid_mesh, grid_shown, set_scene_grid,
+    spacing,
+};
 use crate::render::EngineCamera;
 
 /// A tenth of a unit close to the ground, then a unit, ten and a hundred, ten times as far each.
@@ -63,18 +67,20 @@ fn the_grids_lines_fade_toward_their_ends() {
 fn world_with_camera(at: Vec3, projection: Projection) -> (World, Entity) {
     let mut world = World::new();
     world.init_resource::<Assets<Mesh>>();
-    world.init_resource::<Assets<StandardMaterial>>();
+    world.init_resource::<Assets<SceneGridMaterial>>();
     let camera = world.spawn((Transform::from_translation(at), projection)).id();
     world.insert_resource(EngineCamera { entity: camera, shown: true });
     (world, camera)
 }
 
 /// Asked for the first time, the grid is made on its own layer, which the engine's camera is
-/// given beside its own; hidden and shown again as asked, and made once.
+/// given beside its own, with the copy of its picture the lines are drawn over; hidden and shown
+/// again as asked, and made once.
 #[test]
 fn the_grid_is_made_once_for_the_engines_camera() {
     let (mut world, camera) = world_with_camera(Vec3::new(0.0, 5.0, 8.0), Projection::default());
     assert!(!grid_shown(&world));
+    assert!(world.get::<ScreenSpaceTransmission>(camera).is_none(), "no copy without a grid");
 
     set_scene_grid(&mut world, true, false);
     let grid = world.resource::<SceneGrid>().entity;
@@ -85,6 +91,11 @@ fn the_grid_is_made_once_for_the_engines_camera() {
         world.get::<RenderLayers>(camera),
         Some(&RenderLayers::from_layers(&[0, SCENE_GRID_LAYER]))
     );
+    let copied = world.get::<ScreenSpaceTransmission>(camera).expect("the camera copies");
+    assert_eq!(copied.steps, 1, "once a frame");
+    let material = world.get::<MeshMaterial3d<SceneGridMaterial>>(grid).expect("its material");
+    let material = world.resource::<Assets<SceneGridMaterial>>().get(&material.0).unwrap();
+    assert!(material.reads_view_transmission_texture(), "drawn over the copy");
 
     set_scene_grid(&mut world, false, false);
     assert!(!grid_shown(&world));
@@ -150,4 +161,42 @@ fn the_grid_follows_the_camera() {
     world.get_mut::<Transform>(camera).unwrap().translation = Vec3::new(1000.0, 0.0, 50.0);
     world.run_system_once(follow).unwrap();
     assert_eq!(world.get::<Transform>(grid).unwrap().translation, was);
+}
+
+/// The grid's stages compose and are WGSL naga takes, given what they read of Bevy's in place of
+/// Bevy's own (bevy_pbr 0.20.1, `src/render/`): over the picture behind where the camera copies
+/// one, and gray where it does not.
+#[test]
+fn the_grids_shaders_are_valid() {
+    use crate::shading::composed::{composed, module, valid};
+
+    let stand_ins: [(&[&str], &str); 5] = [
+        (&["mesh_functions"], "@group(2) @binding(0) var<storage> mesh: array<mat4x4<f32>>;
+            fn get_world_from_local(instance_index: u32) -> mat4x4<f32> { return mesh[instance_index]; }
+            fn mesh_position_local_to_world(world_from_local: mat4x4<f32>, vertex_position: vec4<f32>) -> vec4<f32> { return world_from_local * vertex_position; }"),
+        (&["view_transformations"], "fn position_world_to_clip(world_pos: vec3<f32>) -> vec4<f32> { return vec4<f32>(world_pos, 1.0); }"),
+        (&["pbr_types"], "struct PbrInput { frag_coord: vec4<f32>, world_position: vec4<f32>, }
+            fn pbr_input_new() -> PbrInput { var pbr_input: PbrInput; return pbr_input; }"),
+        (&["pbr_functions"], "import bevy_pbr::render::pbr_types::PbrInput;
+            fn main_pass_post_lighting_processing(pbr_input: PbrInput, input_color: vec4<f32>) -> vec4<f32> { return input_color; }"),
+        (&["mesh_view_bindings"], "@if(VIEW_TRANSMISSION_TEXTURE)
+            @group(0) @binding(24) var view_transmission_texture: texture_2d<f32>;"),
+    ];
+    let mut modules: Vec<(wesl::syntax::ModulePath, &str)> = stand_ins
+        .iter()
+        .map(|(path, source)| (module("bevy_pbr", &[&["render"][..], path].concat()), *source))
+        .collect();
+    modules.push((module("abyss_core", &["grid_lines"]), super::LINES_SOURCE));
+    let grid = module("abyss_core", &["scene_grid"]);
+    modules.push((grid.clone(), super::GRID_SOURCE));
+
+    for flags in [&[][..], &["VIEW_TRANSMISSION_TEXTURE"]] {
+        let shader = composed(&grid, &modules, flags, "");
+        assert_eq!(valid(&shader, &format!("the grid {flags:?}")), ["vertex", "fragment"]);
+        assert_eq!(
+            shader.contains("view_transmission_texture"),
+            !flags.is_empty(),
+            "reads the copy only where there is one"
+        );
+    }
 }

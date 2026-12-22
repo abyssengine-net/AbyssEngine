@@ -1146,13 +1146,18 @@ mod drawn {
             );
         }
 
-        // And the Scene panel's grid on the ground, drawn in the editor alone.
+        // And the Scene panel's grid on the ground, drawn in the editor alone, over the picture
+        // behind it where the camera copies one and gray where it does not.
         #[cfg(feature = "editor")]
         {
             let grid = module("abyss_core", &["terrain_grid"]);
             modules.push((grid.clone(), super::super::grid::GRID_SOURCE));
-            let shader = composed(&grid, &modules, &["VERTEX_OUTPUT_INSTANCE_INDEX"], constants);
-            assert_eq!(valid(&shader, "the grid"), ["vertex", "fragment"]);
+            modules.push((module("abyss_core", &["grid_lines"]), crate::scene_grid::LINES_SOURCE));
+            for copied in [&[][..], &["VIEW_TRANSMISSION_TEXTURE"]] {
+                let flags = [&["VERTEX_OUTPUT_INSTANCE_INDEX"][..], copied].concat();
+                let shader = composed(&grid, &modules, &flags, constants);
+                assert_eq!(valid(&shader, &format!("the grid {copied:?}")), ["vertex", "fragment"]);
+            }
         }
     }
 
@@ -1259,7 +1264,9 @@ mod drawn {
             ("bevy_pbr", &["render", "pbr_prepass_functions"], "fn calculate_motion_vector(world_position: vec4<f32>, previous_world_position: vec4<f32>) -> vec2<f32> { return (world_position - previous_world_position).xy; }"),
             ("bevy_pbr", &["render", "mesh_view_bindings"], "struct View { viewport: vec4<f32>, }
                 @group(0) @binding(0) var<uniform> view: View;
-                @group(0) @binding(1) var screen_space_ambient_occlusion_texture: texture_2d<f32>;"),
+                @group(0) @binding(1) var screen_space_ambient_occlusion_texture: texture_2d<f32>;
+                @if(VIEW_TRANSMISSION_TEXTURE)
+                @group(0) @binding(24) var view_transmission_texture: texture_2d<f32>;"),
             ("bevy_pbr", &["ssao", "utils"], "fn ssao_multibounce(visibility: f32, base_color: vec3<f32>) -> vec3<f32> { return vec3<f32>(visibility) * base_color; }"),
             ("bevy_pbr", &["decal", "clustered"], "import bevy_pbr::render::pbr_types::PbrInput;
                 fn apply_decals(pbr_input: ptr<function, PbrInput>) {}"),
@@ -1624,7 +1631,7 @@ mod drawn {
         let mut world = drawing_world();
         let app = world.app_mut().unwrap();
         app.init_asset::<TerrainGridMaterial>();
-        app.init_asset::<bevy_pbr::StandardMaterial>();
+        app.init_asset::<crate::scene_grid::SceneGridMaterial>();
         app.add_systems(
             bevy_app::PostUpdate,
             crate::scene_grid::follow.before(bevy_transform::TransformSystems::Propagate),
@@ -1677,6 +1684,10 @@ mod drawn {
             *bevy.query_filtered::<&Transform, With<SceneGridLines>>().single(bevy).unwrap();
         let ground = bevy.resource::<Assets<TerrainMaterial>>().get(&ground).unwrap().clone();
         let grid = bevy.resource::<Assets<TerrainGridMaterial>>().get(&grid).unwrap().clone();
+        assert!(
+            bevy_pbr::Material::reads_view_transmission_texture(&grid),
+            "drawn over the picture behind it, as the editor's grid is"
+        );
         assert_eq!((grid.ground, &grid.heights), (ground.ground, &ground.heights));
         assert_eq!(grid.grid.middle, lines.translation.extend(10.0), "lines ten apart from 40 up");
         assert_eq!(grid.grid.shade, shade(10.0));

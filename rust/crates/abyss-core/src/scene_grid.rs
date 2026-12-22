@@ -24,18 +24,37 @@
 //! A terrain's hills stand in front of the lines at height zero, so on the ground each terrain
 //! draws the lines itself where they cross it, at the grid's spacing, gray and fading as it does
 //! (`crate::terrain::grid`), from [`SceneGrid::on_ground`] and [`shade`].
+//!
+//! # Seen on bright ground
+//!
+//! A gray line shows on the dark sky and on dark ground, but on sunlit ground about as bright as
+//! itself it is lost. So a line is drawn over what is behind it: dark where that is bright, gray
+//! where it is dark (`scene_grid/grid_lines.wesl`, which a terrain's grid draws with too). What is
+//! behind is the picture of the opaque surfaces and the sky, which Bevy copies for a material that
+//! reads it ([`SceneGridMaterial`]), drawing such materials after the opaque ones and before the
+//! blended ones (bevy_pbr 0.20.1, `src/material.rs:1744-1750`, `src/transmission/node.rs:69-81`): the
+//! engine's camera is given [`ScreenSpaceTransmission`] with the grid, the copy being made in the
+//! frames where something reads it, so while the grid is shown, once a frame.
 
-use bevy_asset::{Assets, RenderAssetUsages};
+use bevy_app::{App, Plugin};
+use bevy_asset::{Asset, Assets, Handle, RenderAssetUsages};
 use bevy_camera::Projection;
 use bevy_camera::visibility::{NoFrustumCulling, RenderLayers, Visibility};
-use bevy_color::{Color, ColorToComponents, LinearRgba};
+use bevy_color::{ColorToComponents, LinearRgba};
 use bevy_ecs::prelude::*;
 use bevy_light::{NotShadowCaster, NotShadowReceiver};
 use bevy_material::AlphaMode;
 use bevy_math::{Quat, Vec3, Vec4};
-use bevy_mesh::{Mesh, Mesh3d, PrimitiveTopology};
+use bevy_mesh::{Mesh, Mesh3d, MeshVertexBufferLayoutRef, PrimitiveTopology};
 use bevy_pbr::wireframe::NoWireframe;
-use bevy_pbr::{MeshMaterial3d, StandardMaterial};
+use bevy_pbr::{
+    Material, MaterialPipeline, MaterialPipelineKey, MeshMaterial3d, ScreenSpaceTransmission,
+};
+use bevy_reflect::TypePath;
+use bevy_render::render_resource::{
+    AsBindGroup, RenderPipelineDescriptor, SpecializedMeshPipelineError,
+};
+use bevy_shader::{Shader, ShaderRef};
 use bevy_transform::components::Transform;
 
 use crate::engine::EngineOwned;
@@ -60,6 +79,91 @@ const LIFT: f32 = 0.002;
 const GRAY: f32 = 0.55;
 const FAINT: f32 = 0.22;
 const STRONG: f32 = 0.45;
+
+/// The module drawing a line of the grid over what is behind it, `abyss_core::grid_lines`, which the
+/// grid's stages and a terrain's grid's import.
+const LINES_SHADER: Handle<Shader> =
+    bevy_asset::uuid_handle!("070c17f9-5c19-4b4f-8bb8-705867a45892");
+
+pub(crate) const LINES_SOURCE: &str = include_str!("scene_grid/grid_lines.wesl");
+
+/// Both stages drawing the grid.
+const GRID_SHADER: Handle<Shader> =
+    bevy_asset::uuid_handle!("f1d594e3-a66f-4188-84cc-dc365a68b6cc");
+
+pub(crate) const GRID_SOURCE: &str = include_str!("scene_grid/scene_grid.wesl");
+
+/// How the grid's lines are drawn: unlit, blended, each over what is behind it; see the module's
+/// notes. Its gray and how much of it shows are the mesh's colors ([`grid_mesh`]).
+#[derive(Asset, AsBindGroup, TypePath, Clone, Debug, Default)]
+pub struct SceneGridMaterial {}
+
+impl Material for SceneGridMaterial {
+    fn vertex_shader() -> ShaderRef {
+        ShaderRef::Handle(GRID_SHADER)
+    }
+
+    fn fragment_shader() -> ShaderRef {
+        ShaderRef::Handle(GRID_SHADER)
+    }
+
+    fn alpha_mode(&self) -> AlphaMode {
+        AlphaMode::Blend
+    }
+
+    /// The picture behind its lines, for them to be seen on bright ground.
+    fn reads_view_transmission_texture(&self) -> bool {
+        true
+    }
+
+    /// Lines are no surface: nothing of them is in the depth or the shadows.
+    fn enable_prepass() -> bool {
+        false
+    }
+
+    fn enable_shadows() -> bool {
+        false
+    }
+
+    fn specialize(
+        _: &MaterialPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        layout: &MeshVertexBufferLayoutRef,
+        _: MaterialPipelineKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        let vertex = layout.0.get_layout(&[
+            Mesh::ATTRIBUTE_POSITION.at_shader_location(0),
+            Mesh::ATTRIBUTE_COLOR.at_shader_location(1),
+        ])?;
+        descriptor.vertex.buffers = vec![vertex];
+        Ok(())
+    }
+}
+
+/// Gives the editor's world the grid's material and its shaders.
+pub(crate) fn install(app: &mut App) {
+    if !app.is_plugin_added::<bevy_pbr::MaterialPlugin<SceneGridMaterial>>() {
+        app.add_plugins(bevy_pbr::MaterialPlugin::<SceneGridMaterial>::default());
+    }
+    app.add_plugins(GridAssets);
+}
+
+/// Puts the grid's shaders where its materials find them, last, as a terrain's are put
+/// (`crate::terrain`).
+struct GridAssets;
+
+impl Plugin for GridAssets {
+    fn build(&self, _: &mut App) {}
+
+    fn finish(&self, app: &mut App) {
+        if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
+            let lines = Shader::from_wesl(LINES_SOURCE, "embedded://abyss_core/grid_lines.wesl");
+            shaders.insert(LINES_SHADER.id(), lines).ok();
+            let grid = Shader::from_wesl(GRID_SOURCE, "embedded://abyss_core/scene_grid.wesl");
+            shaders.insert(GRID_SHADER.id(), grid).ok();
+        }
+    }
+}
 
 /// Whether the grid is drawn, and where.
 #[derive(Resource, Debug, Clone, Copy)]
@@ -99,9 +203,14 @@ pub fn set_scene_grid(world: &mut World, shown: bool, upright: bool) {
                 return;
             };
 
-            // The engine's camera sees the grid's layer beside the scene's.
+            // The engine's camera sees the grid's layer beside the scene's, and copies its picture
+            // for the lines to be drawn over.
             let seen = world.get::<RenderLayers>(camera).cloned().unwrap_or_default();
-            world.entity_mut(camera).insert(seen.with(SCENE_GRID_LAYER));
+            let mut camera = world.entity_mut(camera);
+            camera.insert(seen.with(SCENE_GRID_LAYER));
+            if !camera.contains::<ScreenSpaceTransmission>() {
+                camera.insert(ScreenSpaceTransmission::default());
+            }
             world.insert_resource(SceneGrid { entity, shown: !shown, upright });
             entity
         }
@@ -130,14 +239,7 @@ pub fn grid_shown(world: &World) -> bool {
 /// Makes the grid's entity, its mesh and its material.
 fn make(world: &mut World) -> Option<Entity> {
     let mesh = world.get_resource_mut::<Assets<Mesh>>()?.add(grid_mesh());
-    let material = world.get_resource_mut::<Assets<StandardMaterial>>()?.add(StandardMaterial {
-        base_color: Color::WHITE,
-        unlit: true,
-        alpha_mode: AlphaMode::Blend,
-        fog_enabled: false,
-        cull_mode: None,
-        ..StandardMaterial::default()
-    });
+    let material = world.get_resource_mut::<Assets<SceneGridMaterial>>()?.add(SceneGridMaterial {});
 
     Some(
         world

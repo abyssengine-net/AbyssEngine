@@ -1,15 +1,10 @@
 // The Scene panel's grid on a terrain's ground: a patch's points placed on the ground as its main
 // pass places them (`terrain_vertex.wesl`), drawn as nothing but the editor's lines where they
-// cross it, as the editor's grid draws them (`crate::scene_grid`). How and why:
-// `crate::terrain::grid`.
+// cross it, as the editor's grid draws them (`crate::scene_grid`, `grid_lines.wesl`). How and
+// why: `crate::terrain::grid`.
 
-import bevy_pbr::render::{
-    mesh_functions,
-    pbr_functions::main_pass_post_lighting_processing,
-    pbr_types::pbr_input_new,
-    view_transformations::position_world_to_clip,
-};
-import abyss_core::terrain::placed;
+import bevy_pbr::render::{mesh_functions, view_transformations::position_world_to_clip};
+import abyss_core::{grid_lines::line, terrain::placed};
 
 // The editor's grid as a terrain's grid draws it (`GridUniform`).
 struct Grid {
@@ -65,9 +60,5 @@ fn fragment(in: OnGround) -> @location(0) vec4<f32> {
     // Where the ground lies on the plane, within the editor's lines' lift, they are seen over it.
     let theirs = abs(in.world.y) <= abs(grid.middle.y);
     let alpha = select(max(faint, strong) * fade, 0.0, theirs);
-
-    var pbr_input = pbr_input_new();
-    pbr_input.frag_coord = in.position;
-    pbr_input.world_position = vec4(in.world, 1.0);
-    return main_pass_post_lighting_processing(pbr_input, vec4(vec3(grid.shade.x), alpha));
+    return line(in.position, in.world, grid.shade.x, alpha);
 }
