@@ -1813,6 +1813,10 @@ internal sealed partial class Panels
                 {
                     DrawEnumChoice(numbers.Field, numbers.Label);
                 }
+                else if (numbers.Field.Asset != FieldAsset.None)
+                {
+                    DrawReferenceSlot(numbers.Field, numbers.Label);
+                }
                 else
                 {
                     s_rowRule = numbers.Component is { } component ? RuleAt(component, numbers.Field.Name) : null;

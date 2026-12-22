@@ -11,7 +11,8 @@ namespace Abyss.Editor.App.Tests;
 public sealed partial class PanelsTests
 {
     /// <summary>
-    /// A Terrain picked has its brushes in its Inspector; Raise chosen there shows its settings and
+    /// A Terrain picked has its brushes in its Inspector, and its Data a slot of its file, not that
+    /// file's identity as two numbers; Raise chosen there shows its settings and
     /// takes the handle away. A press over the ground raises it, one step of the undo that gives the
     /// Terrain its file; a drag with Shift lowers it; Escape gives a stroke up; and W gives the handle
     /// back with no brush chosen.
@@ -49,6 +50,7 @@ public sealed partial class PanelsTests
         Assert.Null(panels.PlaceOfInspectorItem("terrain:brush:size"));
         (Vector2 Min, Vector2 Max) raise = Assert.IsType<(Vector2, Vector2)>(panels.PlaceOfInspectorItem("terrain:brush:Raise"));
         Assert.NotNull(panels.PlaceOfInspectorItem("terrain:brush:Paint"));
+        Assert.NotNull(panels.PlaceOfInspectorItem("file-slot:pick"));
 
         Click(gui, panels, (raise.Min + raise.Max) / 2f);
         TerrainPainting painting = editor.TerrainPainting;

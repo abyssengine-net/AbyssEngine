@@ -565,9 +565,10 @@ internal sealed partial class Panels
     /// controller, a UI Document's document, a data asset, or a <see cref="FileRef"/>'s file of a
     /// package's own kind, a scene, or a camera's Target Texture. A slot showing the prefab, model, sound clip, controller, document, file or scene
     /// it names, which takes one dropped on it from the Project panel, and whose button lists the
-    /// project's, None first. Set on every entity picked, as one change.
+    /// project's, None first. Set on every entity picked, as one change. Labeled <paramref name="label"/>, the
+    /// field's own name where none is given.
     /// </summary>
-    private void DrawReferenceSlot(FieldViewModel field)
+    private void DrawReferenceSlot(FieldViewModel field, string? label = null)
     {
         ImGui.PushID(field.Name);
         bool clip = field.Asset == FieldAsset.Audio;
@@ -591,7 +592,7 @@ internal sealed partial class Panels
             : texture ? "Drop a render texture here, or pick one with the button: the camera draws into it in place of the screen"
             : video ? "Drop a video here, or pick one with the button"
             : "Drop a prefab or a model here, or pick one with the button";
-        float width = Named(Words.Of(field.Name), field.Tooltip ?? said, code: field.Name);
+        float width = Named(label ?? Words.Of(field.Name), field.Tooltip ?? said, code: field.Name);
         ProjectViewModel project = _editor.Project;
 
         (Vector4? tint, string shown, string? named) = field.Referenced switch
