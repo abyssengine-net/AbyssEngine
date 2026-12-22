@@ -1390,12 +1390,13 @@ fn keep_maps(
             );
         }
         kept.present[index] = array.present;
-        match &kept.arrays[index] {
-            Some(handle) => {
-                images.insert(handle.id(), array.image).ok();
-            }
-            None => kept.arrays[index] = Some(images.add(array.image)),
-        }
+        // A new image each time, never the old one's handle given new texels: Bevy writes an
+        // image put in place of one alike as its largest mipmap of every layer, one after another,
+        // and none of the smaller (bevy_render 0.20.1, src/texture/gpu_image.rs:70-99). The
+        // array's texels are layer by layer, each layer's mipmaps after it, so every layer but
+        // the first would be drawn from the ones before it. A new texture is written whole, in
+        // the image's own order.
+        kept.arrays[index] = Some(images.add(array.image));
     }
     true
 }

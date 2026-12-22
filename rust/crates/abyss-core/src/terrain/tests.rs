@@ -1473,6 +1473,52 @@ mod drawn {
         assert_eq!(uniform.ranges[0].y, ground.ranges(4)[1]);
     }
 
+    /// A terrain's layers changed make their maps' arrays again as new images, never the old ones
+    /// given new texels, which Bevy writes as every layer's largest mipmap one after another
+    /// (bevy_render 0.20.1, `texture/gpu_image.rs:70-99`), drawing each layer but the first from
+    /// the texels of the ones before it: a map on the second layer, its tint changed, is read from
+    /// a new array whose second layer is the map.
+    #[test]
+    fn layers_changed_make_their_arrays_as_new_images() {
+        let mut world = drawing_world();
+        hold(world.bevy_world_mut(), [4, 4], &rolling(129, false).written()).unwrap();
+        let map = image(4, TextureFormat::Rgba8UnormSrgb, 3, 20);
+        let each = map.data.as_ref().unwrap().len();
+        let map = world.bevy_world_mut().resource_mut::<Assets<Image>>().add(map);
+        let terrain = world
+            .bevy_world_mut()
+            .spawn((
+                Terrain {
+                    size: Vec3::new(128.0, 10.0, 128.0),
+                    data: [4, 4],
+                    layers: vec![
+                        TerrainLayer::default(),
+                        TerrainLayer { color_map: map, ..TerrainLayer::default() },
+                    ],
+                },
+                Transform::default(),
+                GlobalTransform::default(),
+            ))
+            .id();
+        let color_maps = |world: &mut crate::AbyssWorld| {
+            let bevy = world.bevy_world();
+            let (_, material) = bevy.resource::<Assets<TerrainMaterial>>().iter().next().unwrap();
+            material.color_maps.id()
+        };
+        step(&mut world);
+        let before = color_maps(&mut world);
+
+        let bevy = world.bevy_world_mut();
+        bevy.get_mut::<Terrain>(terrain).unwrap().layers[1].tint = Color::WHITE;
+        step(&mut world);
+        let after = color_maps(&mut world);
+        assert_ne!(before, after, "the array made again is a new image");
+        let images = world.bevy_world().resource::<Assets<Image>>();
+        let data = images.get(after).unwrap().data.as_ref().unwrap();
+        assert!(data[..each].iter().all(|&byte| byte == 0));
+        assert!(data[each..each * 2].iter().all(|&byte| byte == 20));
+    }
+
     /// A world that keeps terrains and draws them with none of the renderer: the assets drawing
     /// makes.
     fn drawing_world() -> crate::AbyssWorld {
