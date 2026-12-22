@@ -18,6 +18,12 @@
 //! the camera's distance from the ground: lines a tenth apart close to it, then one, ten and a
 //! hundred units (see [`spacing`]). On the ground, the XZ plane, or upright on the XY plane in the
 //! panel's 2D view.
+//!
+//! # On a terrain
+//!
+//! A terrain's hills stand in front of the lines at height zero, so on the ground each terrain
+//! draws the lines itself where they cross it, at the grid's spacing, gray and fading as it does
+//! (`crate::terrain::grid`), from [`SceneGrid::on_ground`] and [`shade`].
 
 use bevy_asset::{Assets, RenderAssetUsages};
 use bevy_camera::Projection;
@@ -26,7 +32,7 @@ use bevy_color::{Color, ColorToComponents, LinearRgba};
 use bevy_ecs::prelude::*;
 use bevy_light::{NotShadowCaster, NotShadowReceiver};
 use bevy_material::AlphaMode;
-use bevy_math::{Quat, Vec3};
+use bevy_math::{Quat, Vec3, Vec4};
 use bevy_mesh::{Mesh, Mesh3d, PrimitiveTopology};
 use bevy_pbr::wireframe::NoWireframe;
 use bevy_pbr::{MeshMaterial3d, StandardMaterial};
@@ -64,6 +70,14 @@ pub struct SceneGrid {
     shown: bool,
     /// Whether it stands on the XY plane, for the 2D view, rather than lies on the XZ plane.
     upright: bool,
+}
+
+impl SceneGrid {
+    /// The grid's entity while it is drawn on the ground, the XZ plane; none while it is hidden or
+    /// upright for the 2D view.
+    pub(crate) fn on_ground(&self) -> Option<Entity> {
+        (self.shown && !self.upright).then_some(self.entity)
+    }
 }
 
 /// Marks the grid's entity.
@@ -177,6 +191,13 @@ pub fn grid_mesh() -> Mesh {
     Mesh::new(PrimitiveTopology::LineList, RenderAssetUsages::RENDER_WORLD)
         .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colors)
+}
+
+/// The lines' gray, how much of it shows of a line and of every tenth at the middle, and how far
+/// from the middle they reach, in units, with lines `step` apart: as [`grid_mesh`] shades them and
+/// [`follow`] scales them.
+pub(crate) fn shade(step: f32) -> Vec4 {
+    Vec4::new(GRAY, FAINT, STRONG, REACH as f32 * step)
 }
 
 /// How far apart the grid's lines are with the camera `distance` from its plane: a tenth of a

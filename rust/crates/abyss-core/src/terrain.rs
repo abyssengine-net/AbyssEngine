@@ -68,6 +68,8 @@ pub mod brush;
 pub mod data;
 #[cfg(feature = "3d")]
 mod draw;
+#[cfg(all(feature = "3d", feature = "editor"))]
+pub mod grid;
 pub mod lod;
 #[cfg(test)]
 mod tests;

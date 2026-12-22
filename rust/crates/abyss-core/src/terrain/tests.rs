@@ -1145,6 +1145,15 @@ mod drawn {
                 ["fragment"]
             );
         }
+
+        // And the Scene panel's grid on the ground, drawn in the editor alone.
+        #[cfg(feature = "editor")]
+        {
+            let grid = module("abyss_core", &["terrain_grid"]);
+            modules.push((grid.clone(), super::super::grid::GRID_SOURCE));
+            let shader = composed(&grid, &modules, &["VERTEX_OUTPUT_INSTANCE_INDEX"], constants);
+            assert_eq!(valid(&shader, "the grid"), ["vertex", "fragment"]);
+        }
     }
 
     /// What the terrain shaders read of Bevy's, with the names and types Bevy's have (bevy_pbr
@@ -1228,7 +1237,8 @@ mod drawn {
                 N: vec3<f32>,
                 V: vec3<f32>,
                 flags: u32,
-            }"),
+            }
+            fn pbr_input_new() -> PbrInput { var pbr_input: PbrInput; return pbr_input; }"),
             ("bevy_pbr", &["render", "pbr_fragment"], "import bevy_pbr::render::pbr_types::PbrInput;
                 @if(PREPASS_PIPELINE)
                 import bevy_pbr::prepass::io::VertexOutput;
@@ -1572,6 +1582,119 @@ mod drawn {
         assert_eq!(shown(&mut world), 0);
         world.bevy_world_mut().entity_mut(parent).insert(Visibility::Inherited);
         assert_eq!(shown(&mut world), near);
+    }
+
+    /// With the Scene panel's grid on the ground, each patch drawn has a twin drawing the grid on its
+    /// ground: the same patch where it is, seen as it is, on the grid's layer alone, and a patch of
+    /// its terrain, which picking skips; its material holds the terrain's numbers and heights and
+    /// where the grid is. None before the grid is first shown; hidden with the grid and while it
+    /// stands upright for 2D; and taken away with its terrain.
+    #[cfg(feature = "editor")]
+    #[test]
+    fn the_scene_grid_lies_on_a_terrains_ground() {
+        use bevy_ecs::query::{With, Without};
+        use bevy_pbr::MeshMaterial3d;
+
+        use super::super::grid::{TerrainGridMaterial, TerrainGridPatch};
+        use crate::scene_grid::{SCENE_GRID_LAYER, SceneGridLines, set_scene_grid, shade};
+
+        type Drawn = (Patch, Aabb, GlobalTransform, Visibility);
+        // The patches seen, the terrain's own or their twins, by patch.
+        fn seen<F: bevy_ecs::query::QueryFilter>(world: &mut crate::AbyssWorld) -> Vec<Drawn> {
+            let bevy = world.bevy_world_mut();
+            let mut found: Vec<Drawn> = bevy
+                .query_filtered::<(&MeshTag, &Aabb, &GlobalTransform, &Visibility), (With<TerrainPatch>, F)>()
+                .iter(bevy)
+                .filter(|(.., visibility)| **visibility != Visibility::Hidden)
+                .map(|(tag, bounds, global, visibility)| {
+                    (Patch::of_tag(tag.value), *bounds, *global, *visibility)
+                })
+                .collect();
+            found.sort_by_key(|(patch, ..)| *patch);
+            found
+        }
+        let twins = |world: &mut crate::AbyssWorld| {
+            let bevy = world.bevy_world_mut();
+            bevy.query_filtered::<(&TerrainPatch, &RenderLayers), With<TerrainGridPatch>>()
+                .iter(bevy)
+                .map(|(patch, layers)| (patch.terrain, layers.clone()))
+                .collect::<Vec<_>>()
+        };
+
+        let mut world = drawing_world();
+        let app = world.app_mut().unwrap();
+        app.init_asset::<TerrainGridMaterial>();
+        app.init_asset::<bevy_pbr::StandardMaterial>();
+        app.add_systems(
+            bevy_app::PostUpdate,
+            crate::scene_grid::follow.before(bevy_transform::TransformSystems::Propagate),
+        );
+        hold(world.bevy_world_mut(), [1, 1], &rolling(513, false).written()).unwrap();
+        let place = Transform::from_xyz(10.0, 0.0, -4.0);
+        let bevy = world.bevy_world_mut();
+        let size = Vec3::new(1000.0, 60.0, 1000.0);
+        let terrain = bevy
+            .spawn((
+                Terrain { size, data: [1, 1], ..Terrain::default() },
+                place,
+                GlobalTransform::from(place),
+            ))
+            .id();
+        let camera = bevy
+            .spawn((Camera3d::default(), Camera::default(), Transform::from_xyz(10.0, 40.0, -4.0)))
+            .id();
+        bevy.insert_resource(crate::render::EngineCamera { entity: camera, shown: true });
+        step(&mut world);
+        step(&mut world);
+        assert!(twins(&mut world).is_empty(), "none before the grid is shown");
+
+        set_scene_grid(world.bevy_world_mut(), true, false);
+        step(&mut world);
+        let own = seen::<Without<TerrainGridPatch>>(&mut world);
+        assert!(!own.is_empty());
+        assert_eq!(seen::<With<TerrainGridPatch>>(&mut world), own, "a twin of each patch seen");
+        let all = twins(&mut world);
+        assert!(
+            all.iter()
+                .all(|(of, layers)| *of == terrain
+                    && *layers == RenderLayers::layer(SCENE_GRID_LAYER))
+        );
+
+        let bevy = world.bevy_world_mut();
+        let ground = bevy
+            .query_filtered::<&MeshMaterial3d<TerrainMaterial>, Without<TerrainGridPatch>>()
+            .iter(bevy)
+            .next()
+            .map(|material| material.0.clone())
+            .unwrap();
+        let grid = bevy
+            .query::<&MeshMaterial3d<TerrainGridMaterial>>()
+            .iter(bevy)
+            .next()
+            .map(|material| material.0.clone())
+            .unwrap();
+        let lines =
+            *bevy.query_filtered::<&Transform, With<SceneGridLines>>().single(bevy).unwrap();
+        let ground = bevy.resource::<Assets<TerrainMaterial>>().get(&ground).unwrap().clone();
+        let grid = bevy.resource::<Assets<TerrainGridMaterial>>().get(&grid).unwrap().clone();
+        assert_eq!((grid.ground, &grid.heights), (ground.ground, &ground.heights));
+        assert_eq!(grid.grid.middle, lines.translation.extend(10.0), "lines ten apart from 40 up");
+        assert_eq!(grid.grid.shade, shade(10.0));
+
+        set_scene_grid(world.bevy_world_mut(), false, false);
+        step(&mut world);
+        assert!(seen::<With<TerrainGridPatch>>(&mut world).is_empty(), "hidden with the grid");
+        set_scene_grid(world.bevy_world_mut(), true, true);
+        step(&mut world);
+        assert!(seen::<With<TerrainGridPatch>>(&mut world).is_empty(), "and upright");
+        set_scene_grid(world.bevy_world_mut(), true, false);
+        step(&mut world);
+        assert_eq!(seen::<With<TerrainGridPatch>>(&mut world), own, "and shown again");
+
+        world.bevy_world_mut().entity_mut(terrain).remove::<Terrain>();
+        step(&mut world);
+        step(&mut world);
+        assert!(twins(&mut world).is_empty(), "taken away with the terrain");
     }
 
     /// A click on a drawn terrain, and a rectangle round it in the Scene view, find the Terrain,

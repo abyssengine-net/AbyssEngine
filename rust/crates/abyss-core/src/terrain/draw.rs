@@ -259,6 +259,9 @@ pub(super) fn install(app: &mut App) {
         app.add_plugins(bevy_pbr::MaterialPlugin::<TerrainMaterial>::default());
     }
     app.add_plugins(TerrainAssets);
+    // And the editor's grid on their ground; see `super::grid`.
+    #[cfg(feature = "editor")]
+    super::grid::install(app);
     drawing(app);
 }
 
@@ -274,11 +277,18 @@ pub(super) fn install(app: &mut App) {
 /// hidden, a hole in the ground for that frame.
 pub(crate) fn drawing(app: &mut App) {
     app.init_resource::<DrawnTerrains>();
+    #[cfg(not(feature = "editor"))]
+    let kept = (forget_terrains, draw_terrains).chain();
+    // And in the editor the Scene panel's grid on their ground, once their patches are kept, so a
+    // twin of one shown or made this frame is seen this frame too; see `super::grid`.
+    #[cfg(feature = "editor")]
+    let kept = {
+        app.init_resource::<super::grid::TerrainGrids>();
+        (forget_terrains, draw_terrains, super::grid::draw_grids).chain()
+    };
     app.add_systems(
         PostUpdate,
-        (forget_terrains, draw_terrains)
-            .chain()
-            .after(super::want_files)
+        kept.after(super::want_files)
             .before(VisibilitySystems::VisibilityPropagate)
             .in_set(super::TerrainsRead),
     );
@@ -801,6 +811,17 @@ pub fn stretched(texels: &[u8], width: u32, height: u32, to_width: u32, to_heigh
 /// What the engine keeps of each terrain it draws, by its entity.
 #[derive(Resource, Default)]
 pub(crate) struct DrawnTerrains(HashMap<Entity, TerrainDrawn>);
+
+#[cfg(feature = "editor")]
+impl DrawnTerrains {
+    /// Each terrain drawn: its entity, its material, and its patches, the first drawing the patches
+    /// chosen and the rest hidden.
+    pub(super) fn each(
+        &self,
+    ) -> impl Iterator<Item = (Entity, &Handle<TerrainMaterial>, &[Entity])> {
+        self.0.iter().map(|(entity, kept)| (*entity, &kept.material, kept.patches.as_slice()))
+    }
+}
 
 /// What the engine keeps of a terrain it draws: its material, its textures and what they were made
 /// of, and its patches.

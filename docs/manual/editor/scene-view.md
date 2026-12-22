@@ -11,7 +11,7 @@ The Scene view shows your scene through the editor's own camera. You use it to s
 | **Center** / **Pivot** | Z | Puts the handle at the center of the selection, or on the entity you selected last. |
 | **Local** / **Global** | X | Aligns the handle with the entity you selected last, or with the world. |
 | Magnet | | Snaps without holding Ctrl. See [Snapping](#snapping). |
-| **Grid** | | Shows a grid one unit apart. |
+| **Grid** | | Shows a grid one unit apart. On a terrain, it follows the ground. |
 | **Sky** | | Shows the game camera's sky and fog. See [The sky](#the-sky). |
 | **Lighting** | | Uses the scene's lights or the editor's. See [Lighting](#lighting). |
 | **Gizmos** | | Shows the icons of lights and cameras, the shapes of what you selected, and the lines your game draws. Turn it off to see the scene as the game shows it. The selection's handles stay. |
