@@ -196,7 +196,8 @@ public sealed class Joints3DEditing : IPlugin
             || carried.Contains(world.Component<SphereCollider3D>().Id)
             || carried.Contains(world.Component<CapsuleCollider3D>().Id)
             || carried.Contains(world.Component<CylinderCollider3D>().Id)
-            || carried.Contains(world.Component<MeshCollider3D>().Id);
+            || carried.Contains(world.Component<MeshCollider3D>().Id)
+            || carried.Contains(world.Component<TerrainCollider3D>().Id);
     }
 
     /// <summary>Whether a joint moves the body of <paramref name="body"/>: a Dynamic one that is no character; none for the world, which nothing moves.</summary>

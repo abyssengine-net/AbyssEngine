@@ -391,6 +391,7 @@ public sealed class Physics3DPlugin : IPlugin
         Gather<CylinderCollider3D>(target, physics, idle, global, world.Component<CylinderCollider3D>(), turn, static (in CylinderCollider3D cylinder, Vector3 scale) =>
             Cylinder(cylinder, scale) with { Density = cylinder.Density });
         GatherMeshes(target, physics, idle, global, world.Component<MeshCollider3D>(), turn);
+        GatherTerrains(target, world, physics, idle, global, world.Component<TerrainCollider3D>(), turn);
 
         // The layer of each entity not on Default.
         ComponentLayout layer = world.LayoutOf("EntityLayer")!;
@@ -495,6 +496,62 @@ public sealed class Physics3DPlugin : IPlugin
                         Density = meshCollider.Density,
                         Mesh = mesh,
                         MeshMade = (carried.Value, revision),
+                        Collider = entity,
+                    };
+
+                    if (onBody)
+                    {
+                        physics.ShapesOf(body).Add(spec.Placed(rotation, offset));
+                    }
+                    else
+                    {
+                        physics.Placed[entity] = new Pose3D(offset, rotation);
+                        physics.GroundScales[entity] = scale;
+                        physics.ShapesOf(entity).Add(spec);
+                    }
+                }
+            }
+        });
+
+    /// <summary>
+    /// A system finding each terrain collider, of its entity's own Terrain's ground: scaled, turned and
+    /// flipped as the entity is, in the units of the body it is on and where it is on it, or, on none,
+    /// where its GlobalTransform puts it as ground. One on a Dynamic body, or whose entity has no
+    /// Terrain, meets nothing.
+    /// </summary>
+    private static void GatherTerrains(Schedule target, World world, PhysicsWorld3D physics, Func<bool> idle, ComponentType<GlobalTransform> global, ComponentType<TerrainCollider3D> collider, ResourceType<Turn> turn) =>
+        target.Add("Physics 3D TerrainCollider3D", [global.Read(), collider.Read()], default, [turn.Write()], context =>
+        {
+            if (idle())
+            {
+                return;
+            }
+
+            foreach (Chunk chunk in context.Chunks)
+            {
+                ReadOnlySpan<GlobalTransform> globals = chunk.GetReadOnlySpan<GlobalTransform>(0);
+                ReadOnlySpan<TerrainCollider3D> colliders = chunk.GetReadOnlySpan<TerrainCollider3D>(1);
+                ReadOnlySpan<ulong> entities = chunk.Entities;
+                for (int row = 0; row < entities.Length; row++)
+                {
+                    ulong entity = entities[row];
+                    bool onBody = physics.BodyOf(entity, out ulong body, out Frame3D frame);
+                    if (onBody && physics.Dynamic.Contains(body))
+                    {
+                        continue;
+                    }
+
+                    (nint ground, ulong version) = physics.GroundOf(world, entity);
+                    if (ground == 0)
+                    {
+                        continue;
+                    }
+
+                    (Vector3 scale, Quaternion rotation, Vector3 offset) = (onBody ? frame : Frame3D.Of(globals[row])).SignedParts();
+                    var spec = new ShapeSpec3D(ShapeKind3D.Terrain, scale, Vector3.Zero, Quaternion.Identity, false, colliders[row].Material.Id)
+                    {
+                        Mesh = ground,
+                        MeshMade = (entity, version),
                         Collider = entity,
                     };
 

@@ -350,8 +350,9 @@ pub fn apply_region(world: &mut World, file: [u64; 2], bytes: &[u8]) -> AbyssRes
 }
 
 impl Stroke {
-    /// Makes `dab` on `data`, a terrain `size` across, high and long; the samples it changed, or
-    /// `None` where it is off the terrain.
+    /// Makes `dab` on `data`, a terrain `size` across, high and long; the samples it reached, or
+    /// `None` where it is off the terrain or changed none of them, so a brush with nothing left to
+    /// do, such as Lower on the ground at its lowest, makes no edit.
     fn dab(
         &mut self,
         data: &mut TerrainData,
@@ -376,6 +377,7 @@ impl Stroke {
         let toward = |reached: f32| 1.0 - (-RATE * strength * reached * dab.seconds).exp();
         let full = f32::from(u16::MAX);
         let row = res as usize;
+        let mut changed = false;
         match self.tool {
             BrushTool::Raise | BrushTool::Lower => {
                 let sign = if self.tool == BrushTool::Raise { 1.0 } else { -1.0 };
@@ -386,7 +388,7 @@ impl Stroke {
                     let was = f32::from(self.heights[at]) / full;
                     let amount = (self.amount[at] + step * reached(i, j)).clamp(-was, 1.0 - was);
                     self.amount[at] = amount;
-                    heights[at] = ((was + amount) * full).round() as u16;
+                    changed |= set(&mut heights[at], ((was + amount) * full).round() as u16);
                 });
             }
             BrushTool::Flatten | BrushTool::SetHeight => {
@@ -401,7 +403,10 @@ impl Stroke {
                     let taken = self.amount[at] + (1.0 - self.amount[at]) * toward(reached(i, j));
                     self.amount[at] = taken;
                     let was = f32::from(self.heights[at]) / full;
-                    heights[at] = ((was + (target - was) * taken) * full).round() as u16;
+                    changed |= set(
+                        &mut heights[at],
+                        ((was + (target - was) * taken) * full).round() as u16,
+                    );
                 });
             }
             BrushTool::Paint => {
@@ -415,19 +420,31 @@ impl Stroke {
                     let mut blended: [f32; MAX_LAYERS] =
                         std::array::from_fn(|index| f32::from(was[index]) * (1.0 - taken));
                     blended[layer] += taken * f32::from(FULL);
-                    weights[at] = normalized(blended);
+                    changed |= set(&mut weights[at], normalized(blended));
                 });
             }
-            BrushTool::Smooth => smooth(data, region, dab, |i, j| toward(reached(i, j))),
+            BrushTool::Smooth => changed = smooth(data, region, dab, |i, j| toward(reached(i, j))),
         }
-        Some(region)
+        changed.then_some(region)
     }
+}
+
+/// Sets `value` to `to`: whether that changed it.
+fn set<T: PartialEq>(value: &mut T, to: T) -> bool {
+    let changed = *value != to;
+    *value = to;
+    changed
 }
 
 /// Smooths `region` of `data`'s heights: each sample toward the average of the square around it
 /// as far as `toward` says, the square an eighth of the dab's radius out, a sample at least;
-/// every average from the ground as it was before the dab.
-fn smooth(data: &mut TerrainData, region: Region, dab: Dab, toward: impl Fn(u32, u32) -> f32) {
+/// every average from the ground as it was before the dab. Whether it changed any height.
+fn smooth(
+    data: &mut TerrainData,
+    region: Region,
+    dab: Dab,
+    toward: impl Fn(u32, u32) -> f32,
+) -> bool {
     let res = data.resolution();
     let out = ((dab.radius.min_element() / 8.0).round() as u32).max(1);
     let area = region.grown(out, res);
@@ -445,6 +462,7 @@ fn smooth(data: &mut TerrainData, region: Region, dab: Dab, toward: impl Fn(u32,
     }
     let row = res as usize;
     let (heights, _) = data.parts_mut();
+    let mut changed = false;
     each(region, |i, j| {
         // The square around the sample, within the area: within the grid, as the area is.
         let low = UVec2::new(i, j).saturating_sub(UVec2::splat(out)).max(area.from) - area.from;
@@ -458,8 +476,9 @@ fn smooth(data: &mut TerrainData, region: Region, dab: Dab, toward: impl Fn(u32,
         let average = (total as f64 / count) as f32;
         let at = j as usize * row + i as usize;
         let was = f32::from(heights[at]);
-        heights[at] = (was + (average - was) * toward(i, j)).round() as u16;
+        changed |= set(&mut heights[at], (was + (average - was) * toward(i, j)).round() as u16);
     });
+    changed
 }
 
 /// Calls `visit` with each sample of `region`, row by row along X.

@@ -26,6 +26,9 @@ Each is unchanged unless said otherwise, with its license file beside it.
   its `renetcode` transport are not used.
 - **wgpu-hal is changed**: `src/vulkan/descriptor.rs` carries the fix of
   [gfx-rs/wgpu#10264](https://github.com/gfx-rs/wgpu/pull/10264). Only a game built for Android uses this copy.
+- **Recast & Detour is changed**: a tile's tree of polygons is not asked of a box that misses the tile
+  (`dtNavMesh::queryPolygonsInTile` and `dtNavMeshQuery::queryPolygonsInTile`), which it would clamp into the
+  tile and find the polygons along its edge: a box high over a floor would find the floor.
 - **`shim/abyss_recast.cpp`** follows Recast's demo (`RecastDemo`, zlib, Mikko Mononen) for its tiled bake
   and its crowd's avoidance settings.
 - **The editor's binding to Dear ImGui**, `dotnet/src/Abyss.DearImGui`, is made from

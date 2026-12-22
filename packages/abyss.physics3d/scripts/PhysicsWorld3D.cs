@@ -19,6 +19,9 @@ internal enum ShapeKind3D
 
     /// <summary>A mesh's hull.</summary>
     Hull,
+
+    /// <summary>A terrain's ground: Jolt's height field of its heights.</summary>
+    Terrain,
 }
 
 /// <summary>
@@ -30,15 +33,16 @@ internal enum ShapeKind3D
 /// </summary>
 internal sealed record ShapeSpec3D(ShapeKind3D Kind, Vector3 Size, Vector3 Position, Quaternion Rotation, bool Sensor, AssetGuid Material)
 {
-    /// <summary>The mesh of a mesh's triangles or hull, as Jolt holds it; zero for any other shape.</summary>
+    /// <summary>The mesh of a mesh's triangles or hull, or of a terrain's ground, as Jolt holds it; zero for any other shape.</summary>
     public nint Mesh { get; init; }
 
     /// <summary>
-    /// Which mesh a mesh's triangles or hull are of, and the revision of its data they were made at:
-    /// what tells one from another where Jolt's mesh of new data is made where an old one was let go of,
-    /// at the same address. None for any other shape.
+    /// Which mesh a mesh's triangles or hull are of, and the revision of its data they were made at, or
+    /// which entity a terrain's ground is of, and the version of its ground: what tells one from another
+    /// where Jolt's mesh of new data is made where an old one was let go of, at the same address. None
+    /// for any other shape.
     /// </summary>
-    public (ulong Mesh, uint Revision) MeshMade { get; init; }
+    public (ulong Mesh, ulong Revision) MeshMade { get; init; }
 
     /// <summary>The entity of the collider it is made of: its body's own, or one under it.</summary>
     public ulong Collider { get; init; }
@@ -73,6 +77,7 @@ internal sealed record ShapeSpec3D(ShapeKind3D Kind, Vector3 Size, Vector3 Posit
             ShapeKind3D.Cylinder => Jolt.PartKind.Cylinder,
             ShapeKind3D.Mesh => Jolt.PartKind.Mesh,
             ShapeKind3D.Hull => Jolt.PartKind.Hull,
+            ShapeKind3D.Terrain => Jolt.PartKind.Heights,
             _ => Jolt.PartKind.Box,
         },
         Size,
@@ -343,7 +348,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         Forget();
     }
 
-    /// <summary>Lets go of what the systems found this step, which the next finds again, and of the meshes no collider asked for.</summary>
+    /// <summary>Lets go of what the systems found this step, which the next finds again, and of the meshes and grounds no collider asked for.</summary>
     internal void Forget()
     {
         Shapes.Clear();
@@ -358,6 +363,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         Joints.Clear();
         GroundScales.Clear();
         ForgetMeshesUnasked();
+        ForgetGroundsUnasked();
     }
 
     /// <summary>The Jolt world made where there is none, with what the settings say of it.</summary>
@@ -671,6 +677,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         _casts = null;
 
         ForgetMeshes();
+        ForgetGrounds();
         ForgetJoints();
         _bodies.Clear();
         _steered.Clear();

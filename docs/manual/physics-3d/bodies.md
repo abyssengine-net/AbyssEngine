@@ -83,6 +83,12 @@ To build the shapes on import, turn on **Physics 3D** under **Baking** in the mo
 
 A mesh your code creates gets its shape on the engine thread. To build it on your own thread, call `MeshShape3D.Prepare(data)` there and pass the shape to `physics.CreateMesh(data, shape)`. Pass `hull: true` to `Prepare` for a collider that uses the hull.
 
+### Terrain Collider 3D
+
+Uses the entity's own [Terrain](../graphics/terrain.md), so its hills collide as they're drawn, every height of them, and it moves, turns and scales with the entity. It works on ground and on Static or Kinematic bodies. On a Dynamic body it collides with nothing, and the Inspector says so. Its only property is **Material**.
+
+The ground collides only from above, so something under it passes up through it. Its shape is built the first time the game steps with it, and again only when the terrain's file or **Size** changes.
+
 ## Edit Collider
 
 1. Click **Edit Collider** in a box, sphere, capsule or cylinder collider's section.
@@ -127,4 +133,4 @@ Change them from a system with `ResMut<Physics3DSettings>`. A change during Play
 - [What touched and what is in the way](queries.md)
 - [Joints](joints.md)
 - [Characters](characters.md)
-- Scripting API: [Rigidbody3D](../../api/abyss.physics3d.rigidbody3d.md), [BoxCollider3D](../../api/abyss.physics3d.boxcollider3d.md), [SphereCollider3D](../../api/abyss.physics3d.spherecollider3d.md), [CapsuleCollider3D](../../api/abyss.physics3d.capsulecollider3d.md), [CylinderCollider3D](../../api/abyss.physics3d.cylindercollider3d.md), [MeshCollider3D](../../api/abyss.physics3d.meshcollider3d.md), [MeshShape3D](../../api/abyss.physics3d.meshshape3d.md), [PhysicsMaterial3D](../../api/abyss.physics3d.physicsmaterial3d.md), [Physics3D](../../api/abyss.physics3d.physics3d.md), [Physics3DSettings](../../api/abyss.physics3d.physics3dsettings.md)
+- Scripting API: [Rigidbody3D](../../api/abyss.physics3d.rigidbody3d.md), [BoxCollider3D](../../api/abyss.physics3d.boxcollider3d.md), [SphereCollider3D](../../api/abyss.physics3d.spherecollider3d.md), [CapsuleCollider3D](../../api/abyss.physics3d.capsulecollider3d.md), [CylinderCollider3D](../../api/abyss.physics3d.cylindercollider3d.md), [MeshCollider3D](../../api/abyss.physics3d.meshcollider3d.md), [TerrainCollider3D](../../api/abyss.physics3d.terraincollider3d.md), [MeshShape3D](../../api/abyss.physics3d.meshshape3d.md), [PhysicsMaterial3D](../../api/abyss.physics3d.physicsmaterial3d.md), [Physics3D](../../api/abyss.physics3d.physics3d.md), [Physics3DSettings](../../api/abyss.physics3d.physics3dsettings.md)

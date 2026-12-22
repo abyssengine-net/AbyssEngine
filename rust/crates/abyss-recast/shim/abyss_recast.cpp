@@ -14,6 +14,7 @@
 // abyss_recast_error: Recast's own error log for a bake, or what the call found wrong.
 
 #include <Recast.h>
+#include <RecastAlloc.h>
 #include <DetourAlloc.h>
 #include <DetourCommon.h>
 #include <DetourCrowd.h>
@@ -23,6 +24,7 @@
 #include <DetourTileCache.h>
 #include <DetourTileCacheBuilder.h>
 
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <cstdarg>
@@ -114,6 +116,10 @@ constexpr int MaxSearchNodes = 4096;
 // cuts into one or leaves it.
 constexpr int TileCells = 64;
 
+// How near, seen from above, an agent is to a corner of its path it has passed, in meters: the crowd's
+// own (DetourPathCorridor.cpp, MIN_TARGET_DIST).
+constexpr float PassedCorner = 0.01f;
+
 // The most layers of floor a tile of the scene stacks, one over another, and how many it is expected
 // to have on average, which the tile cache's room is made for.
 constexpr int MaxLayers = 32;
@@ -143,6 +149,8 @@ struct SetHeader
     int32_t Layers;
     dtNavMeshParams Mesh;
     dtTileCacheParams Cache;
+    float DetailDistance; // How far apart the floor's heights are sampled across a polygon, in meters; 0 for not at all.
+    float DetailError;    // How far a polygon's surface may stray from them, in meters.
 };
 
 // A bake's layers are kept as they are: a pack compresses what it holds.
@@ -186,17 +194,170 @@ struct Links
     std::vector<unsigned int> Ids;
 };
 
-// Each polygon a tile is built with flagged as its area is, and the navmesh's links given to it, which
-// Detour keeps in the tile each starts in (dtCreateNavMeshData).
+// The floor under each polygon of the tile `params` builds, followed as Recast's detail mesh follows it
+// (rcBuildPolyMeshDetail): heights sampled `distance` apart across the polygon, its edges first, and
+// kept where its surface strays from them by more than `error`, in meters. Detour's tile cache builds
+// none (DetourTileCache.cpp, dtTileCache::buildNavMeshTile), leaving each polygon as flat as its
+// corners, a meter above the ground in a terrain's hollow; so the floor is read again from the tile's
+// layer, the one floor a tile keeps, as a heightfield of a span a cell joined as the layer joins
+// them. A layer keeps each cell along its tile's edge as high as the one across it (RecastLayers.cpp,
+// rcBuildHeightfieldLayers), so two tiles' detail meets along their edge. Null where the layer could
+// not be read or the detail made, leaving the polygons flat.
+rcPolyMeshDetail* Follow(dtTileCache* cache, const dtNavMeshCreateParams& params, float distance, float error)
+{
+    dtCompressedTile* tile = cache->getTileAt(params.tileX, params.tileY, params.tileLayer);
+    dtTileCacheLayer* layer = nullptr;
+    if (tile == nullptr || dtStatusFailed(dtDecompressTileCacheLayer(cache->getAlloc(), cache->getCompressor(), tile->data, tile->dataSize, &layer)))
+    {
+        return nullptr;
+    }
+
+    const int width = layer->header->width;
+    const int height = layer->header->height;
+    const int cells = width * height;
+    int spans = 0;
+    for (int i = 0; i < cells; ++i)
+    {
+        spans += layer->areas[i] != DT_TILECACHE_NULL_AREA ? 1 : 0;
+    }
+
+    rcCompactHeightfield* floor = rcAllocCompactHeightfield();
+    rcPolyMesh* mesh = rcAllocPolyMesh();
+    rcPolyMeshDetail* detail = rcAllocPolyMeshDetail();
+    bool made = false;
+    do
+    {
+        if (floor == nullptr || mesh == nullptr || detail == nullptr || spans == 0)
+        {
+            break;
+        }
+
+        floor->cells = static_cast<rcCompactCell*>(rcAlloc(sizeof(rcCompactCell) * static_cast<size_t>(cells), RC_ALLOC_TEMP));
+        floor->spans = static_cast<rcCompactSpan*>(rcAlloc(sizeof(rcCompactSpan) * static_cast<size_t>(spans), RC_ALLOC_TEMP));
+        mesh->verts = static_cast<unsigned short*>(rcAlloc(sizeof(unsigned short) * 3 * static_cast<size_t>(params.vertCount), RC_ALLOC_TEMP));
+        mesh->polys = static_cast<unsigned short*>(rcAlloc(sizeof(unsigned short) * 2 * static_cast<size_t>(params.nvp * params.polyCount), RC_ALLOC_TEMP));
+        mesh->regs = static_cast<unsigned short*>(rcAlloc(sizeof(unsigned short) * static_cast<size_t>(params.polyCount), RC_ALLOC_TEMP));
+        if (floor->cells == nullptr || floor->spans == nullptr || mesh->verts == nullptr || mesh->polys == nullptr || mesh->regs == nullptr)
+        {
+            break;
+        }
+
+        floor->width = width;
+        floor->height = height;
+        floor->spanCount = spans;
+        floor->cs = params.cs;
+        floor->ch = params.ch;
+        dtVcopy(floor->bmin, params.bmin);
+        dtVcopy(floor->bmax, params.bmax);
+        std::memset(floor->cells, 0, sizeof(rcCompactCell) * static_cast<size_t>(cells));
+        int span = 0;
+        for (int z = 0; z < height; ++z)
+        {
+            for (int x = 0; x < width; ++x)
+            {
+                const int i = x + z * width;
+                if (layer->areas[i] == DT_TILECACHE_NULL_AREA)
+                {
+                    continue;
+                }
+
+                floor->cells[i].index = static_cast<unsigned int>(span);
+                floor->cells[i].count = 1;
+                rcCompactSpan& s = floor->spans[span++];
+                s.y = layer->heights[i];
+                s.reg = 0;
+                s.h = 0;
+                s.con = 0;
+                // The layer's low four bits: joined to the cell that way, a floor of the same layer.
+                for (int direction = 0; direction < 4; ++direction)
+                {
+                    const int ax = x + rcGetDirOffsetX(direction);
+                    const int az = z + rcGetDirOffsetY(direction);
+                    const bool joined = (layer->cons[i] & (1 << direction)) != 0 && ax >= 0 && az >= 0 && ax < width && az < height
+                        && layer->areas[ax + az * width] != DT_TILECACHE_NULL_AREA;
+                    rcSetCon(s, direction, joined ? 0 : RC_NOT_CONNECTED);
+                }
+            }
+        }
+
+        // No polygon's region is known, as a layer keeps none, so each finds its floor from its middle
+        // outward, as Recast does a polygon made of several (getHeightData, RC_MULTIPLE_REGS).
+        std::memcpy(mesh->verts, params.verts, sizeof(unsigned short) * 3 * static_cast<size_t>(params.vertCount));
+        std::memcpy(mesh->polys, params.polys, sizeof(unsigned short) * 2 * static_cast<size_t>(params.nvp * params.polyCount));
+        std::fill(mesh->regs, mesh->regs + params.polyCount, RC_MULTIPLE_REGS);
+        mesh->nverts = params.vertCount;
+        mesh->npolys = params.polyCount;
+        mesh->maxpolys = params.polyCount;
+        mesh->nvp = params.nvp;
+        dtVcopy(mesh->bmin, params.bmin);
+        dtVcopy(mesh->bmax, params.bmax);
+        mesh->cs = params.cs;
+        mesh->ch = params.ch;
+        mesh->borderSize = 0;
+        mesh->maxEdgeError = cache->getParams()->maxSimplificationError;
+
+        // Its log off: what it says is no error of the call building the tile.
+        rcContext quiet(false);
+        made = rcBuildPolyMeshDetail(&quiet, *mesh, *floor, distance, error, *detail) && detail->nmeshes == params.polyCount;
+    } while (false);
+
+    rcFreePolyMesh(mesh);
+    rcFreeCompactHeightfield(floor);
+    dtFreeTileCacheLayer(cache->getAlloc(), layer);
+    if (!made)
+    {
+        rcFreePolyMeshDetail(detail);
+        return nullptr;
+    }
+
+    return detail;
+}
+
+// Each polygon a tile is built with flagged as its area is, its surface following the floor under it,
+// and the navmesh's links given to it, which Detour keeps in the tile each starts in
+// (dtCreateNavMeshData).
 struct ByArea final : public dtTileCacheMeshProcess
 {
     const Links* Joined = nullptr;
+    // The tile cache whose layers the floor is read from again, and how closely it is followed, as
+    // Follow takes them: a distance of 0 for not at all.
+    dtTileCache* Cache = nullptr;
+    float DetailDistance = 0.0f;
+    float DetailError = 0.0f;
+    // The detail of the tile last built, kept until the next: Detour copies it after process returns.
+    rcPolyMeshDetail* Detail = nullptr;
+
+    ByArea() = default;
+    ByArea(const ByArea&) = delete;
+    ByArea& operator=(const ByArea&) = delete;
+    ~ByArea() override { rcFreePolyMeshDetail(Detail); }
 
     void process(dtNavMeshCreateParams* params, unsigned char* polyAreas, unsigned short* polyFlags) override
     {
         for (int i = 0; i < params->polyCount; ++i)
         {
             polyFlags[i] = FlagOf(polyAreas[i]);
+        }
+
+        rcFreePolyMeshDetail(Detail);
+        Detail = Cache != nullptr && DetailDistance > 0.0f ? Follow(Cache, *params, DetailDistance, DetailError) : nullptr;
+        if (Detail != nullptr)
+        {
+            params->detailMeshes = Detail->meshes;
+            params->detailVerts = Detail->verts;
+            params->detailVertsCount = Detail->nverts;
+            params->detailTris = Detail->tris;
+            params->detailTriCount = Detail->ntris;
+            // Without its tree a tile bounds each polygon by its corners alone, which a point on the
+            // floor of a hollow under it is outside of; the tree bounds it by its detail
+            // (DetourNavMeshBuilder.cpp, createBVTree). The tree is asked only of a box reaching the
+            // tile (Detour's queryPolygonsInTile, changed for it), so the tile reaches as high as its
+            // detail, which Recast lifts a cell's height over the floor it samples.
+            params->buildBvTree = true;
+            for (int i = 0; i < Detail->nverts; ++i)
+            {
+                params->bmax[1] = dtMax(params->bmax[1], Detail->verts[i * 3 + 1]);
+            }
         }
 
         if (Joined != nullptr && !Joined->Radii.empty())
@@ -584,9 +745,12 @@ NavMesh* Load(const unsigned char* data, size_t size)
     }
 
     navmesh->Process.Joined = &navmesh->Joined;
+    navmesh->Process.DetailDistance = header.DetailDistance;
+    navmesh->Process.DetailError = header.DetailError;
     navmesh->Mesh = dtAllocNavMesh();
     navmesh->Query = dtAllocNavMeshQuery();
     navmesh->Cache = dtAllocTileCache();
+    navmesh->Process.Cache = navmesh->Cache;
     dtTileCacheParams cache = header.Cache;
     cache.maxObstacles = MaxObstacles;
     if (dtStatusFailed(navmesh->Mesh->init(&header.Mesh))
@@ -907,6 +1071,8 @@ ABYSS_RECAST_API int32_t abyss_recast_bake(
     header.Cache.walkableClimb = s.AgentClimb;
     header.Cache.maxSimplificationError = s.EdgeMaxError;
     header.Cache.maxObstacles = MaxObstacles;
+    header.DetailDistance = config.detailSampleDist;
+    header.DetailError = config.detailSampleMaxError;
 
     t_error.clear();
     Context context;
@@ -1636,7 +1802,10 @@ ABYSS_RECAST_API void abyss_recast_agent_hold(void* navmesh, int32_t agent, cons
 }
 
 // The corners of the path agent `agent` walks from where it is to its end, up to `max_corners`, three
-// floats each, into `out_corners` (which may be null to count them). Returns how many.
+// floats each, into `out_corners` (which may be null to count them). Returns how many. A corner it is
+// within a centimeter of, seen from above, is passed, as the crowd passes it and stops at the end
+// (DetourPathCorridor.cpp, dtPathCorridor::findCorners, MIN_TARGET_DIST): so where the crowd stops at
+// its end none of the way is left, on a slope too, where that centimeter is more along the ground.
 ABYSS_RECAST_API int32_t abyss_recast_agent_path(void* navmesh, int32_t agent, float* out_corners, int32_t max_corners)
 {
     auto* held = static_cast<NavMesh*>(navmesh);
@@ -1653,11 +1822,19 @@ ABYSS_RECAST_API int32_t abyss_recast_agent_path(void* navmesh, int32_t agent, f
     }
 
     float corners[MaxAgentCorners * 3];
+    unsigned char flags[MaxAgentCorners];
     int count = 0;
-    held->Query->findStraightPath(walking->npos, walking->corridor.getTarget(), walking->corridor.getPath(), walking->corridor.getPathCount(), corners, nullptr, nullptr, &count, MaxAgentCorners);
+    held->Query->findStraightPath(walking->npos, walking->corridor.getTarget(), walking->corridor.getPath(), walking->corridor.getPathCount(), corners, flags, nullptr, &count, MaxAgentCorners);
+    int passed = 0;
+    while (passed < count && (flags[passed] & DT_STRAIGHTPATH_OFFMESH_CONNECTION) == 0 && dtVdist2DSqr(&corners[passed * 3], walking->npos) <= dtSqr(PassedCorner))
+    {
+        ++passed;
+    }
+
+    count -= passed;
     if (out_corners != nullptr)
     {
-        std::memcpy(out_corners, corners, sizeof(float) * 3 * static_cast<size_t>(dtMin(count, max_corners)));
+        std::memcpy(out_corners, &corners[passed * 3], sizeof(float) * 3 * static_cast<size_t>(dtMin(count, max_corners)));
     }
 
     return count;

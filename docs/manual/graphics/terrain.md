@@ -61,6 +61,10 @@ Each layer is a surface. Where layers overlap, they're blended by how much of ea
 
 A terrain whose layers have no mask map is drawn without reading masks at all, so masks cost nothing until a layer has one.
 
+## Collide and navigate
+
+To make bodies and characters stand on a terrain, add a [Terrain Collider 3D](../physics-3d/bodies.md#terrain-collider-3d) to its entity, from the Physics 3D package. A [Nav Mesh Surface 3D](../navigation/navmeshes.md#nav-mesh-surface-3d) bakes a terrain's ground when its **Geometry** is **Meshes**, and its Terrain Collider 3D when it's **Colliders**.
+
 ## Terrains from code
 
 `world.Terrains` reads a terrain's ground at a place in the world, straight along the terrain's own Y onto its ground. A place past its edge reads its edge.
@@ -73,10 +77,14 @@ Vector3 up = world.Terrains.NormalAt(terrain, transform.Translation);
 int surface = world.Terrains.LayerAt(terrain, transform.Translation);
 ```
 
+`world.Terrains.Ground` reads its whole ground at once: its heights, its size, and a version that changes only when the ground does. Its `Triangles` are the ground as it's drawn.
+
 A terrain's file is read once and kept, so the first read may read the file and every read after it is quick. In a game's Rust, the `GameTerrains` system parameter reads the same: `height_at`, `normal_at` and `layer_at`.
 
 ## See also
 
 - [Meshes and materials](meshes-and-materials.md)
 - [Textures](textures.md)
-- Scripting API: [WorldTerrains](../../api/abyss.core.worldterrains.md), [World](../../api/abyss.core.world.md)
+- [Bodies and colliders](../physics-3d/bodies.md)
+- [Navmeshes](../navigation/navmeshes.md)
+- Scripting API: [WorldTerrains](../../api/abyss.core.worldterrains.md), [TerrainGround](../../api/abyss.core.terrainground.md), [World](../../api/abyss.core.world.md)

@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Abyss.Core;
+using Abyss.Native;
 using Abyss.Physics3D;
 
 [assembly: AbyssPlugin<Colliders3DGeometry>]
@@ -17,7 +18,8 @@ namespace Abyss.Physics3D;
 /// nearest Rigidbody 3D is Static; triggers collide with nothing and are left out. Each shape is as
 /// Physics 3D builds it: a box is its six faces, scaled with its entity; a sphere, a capsule and a
 /// cylinder are faces approximating their curves, the radius scaled by the larger scale across, as
-/// their shapes are; and a mesh collider is its entity's mesh triangles, convex or not.
+/// their shapes are; a mesh collider is its entity's mesh triangles, convex or not; and a terrain
+/// collider is two triangles a cell of its entity's Terrain, every one of its heights.
 /// </remarks>
 [EditorOnly]
 public sealed class Colliders3DGeometry : IPlugin, IStaticGeometry3D
@@ -50,11 +52,12 @@ public sealed class Colliders3DGeometry : IPlugin, IStaticGeometry3D
         ComponentId capsule = world.Component<CapsuleCollider3D>().Id;
         ComponentId cylinder = world.Component<CylinderCollider3D>().Id;
         ComponentId mesh = world.Component<MeshCollider3D>().Id;
+        ComponentId terrain = world.Component<TerrainCollider3D>().Id;
 
         foreach (ulong entity in entities)
         {
             ComponentId[] carried = world.ComponentsOf(entity);
-            if (!carried.Any(component => component == box || component == sphere || component == capsule || component == cylinder || component == mesh)
+            if (!carried.Any(component => component == box || component == sphere || component == capsule || component == cylinder || component == mesh || component == terrain)
                 || !StandsStill(world, entity, rigidbody))
             {
                 continue;
@@ -88,9 +91,27 @@ public sealed class Colliders3DGeometry : IPlugin, IStaticGeometry3D
             {
                 Mesh(positions, indices, frame, geometry);
             }
+
+            if (carried.Contains(terrain) && Ground(world, entity) is { } ground)
+            {
+                Mesh(positions, indices, frame, ground.Triangles());
+            }
         }
 
         return new MeshGeometry([.. positions], [.. indices]);
+    }
+
+    /// <summary>The ground of the Terrain on <paramref name="entity"/>; none where it has none, or its file cannot be read.</summary>
+    private static TerrainGround? Ground(World world, ulong entity)
+    {
+        try
+        {
+            return world.Terrains.Ground(entity);
+        }
+        catch (AbyssException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Whether an entity's colliders stand still: no Rigidbody 3D on it or above it, or the nearest Static.</summary>

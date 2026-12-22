@@ -1,5 +1,5 @@
-//! Terrains: their ground read by a game's code, and their files made and handed over by the
-//! editor; see `abyss_core::terrain`.
+//! Terrains: their ground read by a game's code and by the packages that meet it, and their files
+//! made and handed over by the editor; see `abyss_core::terrain`.
 
 use super::*;
 
@@ -73,6 +73,63 @@ pub unsafe extern "C" fn abyss_terrains_layer_at(
         let layer = handle.world.terrain_layer_at(entity, [x, y, z])?;
         // SAFETY: forwarded to the caller's obligation on `out_layer`.
         unsafe { write_out(out_layer, layer, "out_layer") }
+    })
+}
+
+/// Writes the version of the ground of the Terrain on `entity` to `out_version`: never 0, it
+/// changes only as the terrain's heights, its size or the file it names do, so what is made of its
+/// ground is made again only then. Its file is read now where the world does not hold it yet.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_version` must be valid for writing a `u64`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_terrains_ground_version(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    out_version: *mut u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let ground = handle.world.terrain_ground(entity)?;
+        // SAFETY: forwarded to the caller's obligation on `out_version`.
+        unsafe { write_out(out_version, ground.version, "out_version") }
+    })
+}
+
+/// Writes the ground of the Terrain on `entity`: its version, as
+/// [`abyss_terrains_ground_version`] says it, to `out_version`; how many samples a side it has to
+/// `out_resolution`; its width along X, the height its highest ground stands at and its length
+/// along Z to `out_size`; and where its heights are to `out_heights`, one a sample, row by row
+/// from its corner toward -X and -Z, each row along X, 0 to 65535 from its ground to its full
+/// height. The world keeps the heights until its next call that reads a terrain's ground.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_version` must be valid for writing a `u64`, `out_resolution`
+/// a `u32`, `out_size` three `f32`s and `out_heights` a pointer.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_terrains_ground(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    out_version: *mut u64,
+    out_resolution: *mut u32,
+    out_size: *mut [f32; 3],
+    out_heights: *mut *const u16,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let ground = handle.world.terrain_ground(entity)?;
+        let data = handle.terrain_ground.insert(ground.data);
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe {
+            write_out(out_version, ground.version, "out_version")?;
+            write_out(out_resolution, data.resolution(), "out_resolution")?;
+            write_out(out_size, ground.size.to_array(), "out_size")?;
+            write_out(out_heights, data.heights().as_ptr(), "out_heights")
+        }
     })
 }
 

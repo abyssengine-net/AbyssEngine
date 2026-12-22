@@ -195,3 +195,22 @@ public partial struct MeshCollider3D
     [Tooltip("How heavy its hull is for its size, in kilograms a cubic meter: what its body's mass is made of where the Rigidbody 3D says Use Auto Mass. Triangles weigh nothing.")]
     public float Density = 1f;
 }
+
+/// <summary>
+/// The ground of the entity's own Terrain, as what it meets things with: every one of its heights, as
+/// drawn, scaled, turned and flipped with the entity. Ground, or on a body that moves only as it is
+/// moved; on a Dynamic body it meets nothing, a terrain having no inside to weigh, which the Inspector
+/// says, and so where the entity has no Terrain.
+/// </summary>
+/// <remarks>
+/// The ground is made a shape once, and again only as it changes: as its file is read anew, or the
+/// Terrain's Size changes. It meets things from above alone, so what is under it falls on.
+/// </remarks>
+[AbyssComponent(Page = "manual/physics-3d/bodies#terrain-collider-3d")]
+[StructLayout(LayoutKind.Sequential)]
+public partial struct TerrainCollider3D
+{
+    /// <summary>What it is made of; none for Physics 3D's settings' default.</summary>
+    [Tooltip("What it is made of; none for Physics 3D's Default Material.")]
+    public AssetRef<PhysicsMaterial3D> Material;
+}

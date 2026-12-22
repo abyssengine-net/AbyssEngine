@@ -29,6 +29,7 @@ public sealed partial class Physics3DTests : IDisposable
     private readonly ComponentType<CapsuleCollider3D> _capsule;
     private readonly ComponentType<CylinderCollider3D> _cylinder;
     private readonly ComponentType<MeshCollider3D> _meshCollider;
+    private readonly ComponentType<TerrainCollider3D> _terrainCollider;
     private readonly ComponentType<CharacterController3D> _character;
 
     public Physics3DTests()
@@ -42,6 +43,7 @@ public sealed partial class Physics3DTests : IDisposable
         _capsule = CapsuleCollider3D.Register(_world);
         _cylinder = CylinderCollider3D.Register(_world);
         _meshCollider = MeshCollider3D.Register(_world);
+        _terrainCollider = TerrainCollider3D.Register(_world);
         _character = CharacterController3D.Register(_world);
         FixedJoint3D.Register(_world);
         BallJoint3D.Register(_world);

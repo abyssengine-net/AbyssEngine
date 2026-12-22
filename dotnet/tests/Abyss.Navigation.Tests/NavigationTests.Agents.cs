@@ -46,6 +46,38 @@ public sealed partial class NavigationTests
         }
     }
 
+    /// <summary>
+    /// An agent sent up a slope arrives at its end: the crowd stops it within a centimeter of it seen from
+    /// above, which is more than a centimeter along the slope.
+    /// </summary>
+    [Fact]
+    public void AnAgentSentUpASlopeArrives()
+    {
+        float rise = MathF.Tan(MathF.PI / 6f);
+        ulong ramp = Carrying(
+            Entity("Ramp", Vector3.Zero),
+            Mesh([new(-10f, 0f, -10f), new(10f, 20f * rise, -10f), new(10f, 20f * rise, 10f), new(-10f, 0f, 10f)], [0, 2, 1, 0, 3, 2]));
+        NavMeshSurface3D surface = Surface(ramp, new NavMeshSurface3D());
+        Assert.True(NavigationEditing.Bake(_world, ramp, ref surface));
+        Put(ramp, surface);
+        Run();
+
+        (Schedule playing, _) = Playing();
+        using (playing)
+        {
+            var end = new Vector3(6f, 16f * rise, 0f);
+            ulong walker = Agent("Walker", new Vector3(-6f, 4f * rise, 0f), new NavMeshAgent3D { Destination = end, HasDestination = true });
+            Assert.True(Play(playing, 600, () => AgentOf(walker).Arrived), $"{AgentOf(walker).RemainingDistance} from its end");
+            // Seen from above; and as high as the navmesh is over a slope, each a twelfth of a meter with
+            // the default cells: a cell's height of rounding up as the scene is sampled, a cell's rise
+            // across the slope (0.1), and the cell's height Recast lifts its detail by.
+            Vector3 at = Where(walker);
+            Assert.InRange(Vector2.Distance(new Vector2(at.X, at.Z), new Vector2(end.X, end.Z)), 0f, 0.02f);
+            Assert.InRange(at.Y - end.Y, 0f, 0.27f);
+            Assert.Equal(0f, AgentOf(walker).RemainingDistance);
+        }
+    }
+
     /// <summary>An agent whose Target names an entity walks to it, and to where it is next as it moves on.</summary>
     [Fact]
     public void AnAgentFollowsItsTargetWhereverItGoes()

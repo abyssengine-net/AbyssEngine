@@ -12,7 +12,7 @@
 //! Between samples, a cell is two triangles parted by the diagonal from its `(i, j)` corner to its
 //! `(i + 1, j + 1)` one: what [`TerrainData::height_at`] reads, what is drawn up close, and what
 //! Jolt's height field makes of the same samples (Jolt 5.6.0,
-//! `Jolt/Physics/Collision/Shape/HeightFieldShape.cpp`, `GetTriangleVertices`).
+//! `Jolt/Physics/Collision/Shape/HeightFieldShape.cpp`, the picture in `CalculateActiveEdges`).
 //!
 //! # Its file
 //!

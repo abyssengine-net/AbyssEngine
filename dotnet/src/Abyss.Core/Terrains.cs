@@ -7,7 +7,7 @@ namespace Abyss.Core;
 /// <summary>
 /// Terrains, as a game reads their ground from its code: the height of an entity's <c>Terrain</c>'s
 /// ground under a point, which way is up from it there, and which of its layers is most there, all in
-/// the world.
+/// the world; and its whole ground, as a collider meets it and a navmesh is baked from it.
 /// </summary>
 /// <remarks>
 /// A terrain spreads along its entity's X and Z and rises along its Y, so a point is read along the
@@ -67,6 +67,144 @@ public readonly unsafe struct WorldTerrains(World world)
         }
 
         return (int)layer;
+    }
+
+    /// <summary>
+    /// The version of the ground of the Terrain on an entity, never 0, which changes only as its ground
+    /// does: as its heights, its size or the file it names change. What a collider of it asks each
+    /// step, reading the ground again only as this changes.
+    /// </summary>
+    /// <exception cref="AbyssException">As <see cref="HeightAt"/> says.</exception>
+    public ulong GroundVersion(ulong entity)
+    {
+        ulong version;
+        lock (world.TerrainsLock)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_terrains_ground_version(world.CheckedHandle, entity, &version));
+        }
+
+        return version;
+    }
+
+    /// <summary>
+    /// The ground of the Terrain on an entity as it is now: its size, its heights and their version, in
+    /// the terrain's own units, as a collider meets it and a navmesh is baked from it.
+    /// </summary>
+    /// <exception cref="AbyssException">As <see cref="HeightAt"/> says.</exception>
+    public TerrainGround Ground(ulong entity)
+    {
+        lock (world.TerrainsLock)
+        {
+            ulong version;
+            uint resolution;
+            Vector3 size;
+            ushort* first;
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_terrains_ground(world.CheckedHandle, entity, &version, &resolution, (float*)&size, &first));
+            ushort[] heights = new ReadOnlySpan<ushort>(first, checked((int)(resolution * resolution))).ToArray();
+            return new TerrainGround(version, (int)resolution, size, heights);
+        }
+    }
+}
+
+/// <summary>
+/// A Terrain's ground as <see cref="WorldTerrains.Ground"/> read it: how large it is and its heights,
+/// in the terrain's own units, its entity's origin in the middle of its lowest ground.
+/// </summary>
+/// <remarks>
+/// Its heights are a square grid of <see cref="Resolution"/> samples a side, sample <c>(i, j)</c>
+/// <c>i</c> along X and <c>j</c> along Z, <c>(0, 0)</c> at its corner toward -X and -Z. Between samples
+/// each cell is two triangles parted by the diagonal from its <c>(i, j)</c> corner to its
+/// <c>(i + 1, j + 1)</c> one, as it is drawn up close and as Physics 3D meets it.
+/// </remarks>
+public sealed class TerrainGround
+{
+    private readonly ushort[] _heights;
+
+    internal TerrainGround(ulong version, int resolution, Vector3 size, ushort[] heights)
+    {
+        Version = version;
+        Resolution = resolution;
+        Size = size;
+        _heights = heights;
+    }
+
+    /// <summary>Its version, as <see cref="WorldTerrains.GroundVersion"/> says it.</summary>
+    public ulong Version { get; }
+
+    /// <summary>How many samples a side its heights are: one more than a power of two, 129 to 2049.</summary>
+    public int Resolution { get; }
+
+    /// <summary>How wide it is along X, how high its highest ground can stand, and how long it is along Z.</summary>
+    public Vector3 Size { get; }
+
+    /// <summary>Its heights, row by row from <c>(0, 0)</c>, each row along X: 0 at its lowest ground, 65535 at <see cref="Size"/>'s Y.</summary>
+    public ReadOnlySpan<ushort> Heights => _heights;
+
+    /// <summary>Where sample <c>(i, j)</c> is, in the terrain's own units.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">A sample off its grid.</exception>
+    public Vector3 PointAt(int i, int j)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(i);
+        ArgumentOutOfRangeException.ThrowIfNegative(j);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(i, Resolution);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(j, Resolution);
+        float cells = Resolution - 1;
+        return new Vector3(
+            ((i / cells) - 0.5f) * Size.X,
+            _heights[(j * Resolution) + i] / (float)ushort.MaxValue * Size.Y,
+            ((j / cells) - 0.5f) * Size.Z);
+    }
+
+    /// <summary>
+    /// Its ground as triangles in the terrain's own units, each counter-clockwise seen from above:
+    /// through every <paramref name="step"/>th sample along each side and the last, so a larger step
+    /// is coarser ground of fewer triangles.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A step less than 1.</exception>
+    public MeshGeometry Triangles(int step = 1)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(step, 1);
+        int cells = Resolution - 1;
+        var through = new List<int>((cells / step) + 2);
+        for (int at = 0; at < cells; at += step)
+        {
+            through.Add(at);
+        }
+
+        through.Add(cells);
+        int side = through.Count;
+        var positions = new Vector3[side * side];
+        for (int z = 0; z < side; z++)
+        {
+            for (int x = 0; x < side; x++)
+            {
+                positions[(z * side) + x] = PointAt(through[x], through[z]);
+            }
+        }
+
+        // Split on the diagonal the ground is drawn and met with, and wound so each faces up: a
+        // triangle's front is the side its corners go counter-clockwise from.
+        var indices = new uint[(side - 1) * (side - 1) * 6];
+        int next = 0;
+        for (int z = 0; z + 1 < side; z++)
+        {
+            for (int x = 0; x + 1 < side; x++)
+            {
+                uint corner = (uint)((z * side) + x);
+                uint along = corner + 1;
+                uint across = corner + (uint)side;
+                uint far = across + 1;
+                indices[next++] = corner;
+                indices[next++] = far;
+                indices[next++] = along;
+                indices[next++] = corner;
+                indices[next++] = across;
+                indices[next++] = far;
+            }
+        }
+
+        return new MeshGeometry(positions, indices);
     }
 }
 

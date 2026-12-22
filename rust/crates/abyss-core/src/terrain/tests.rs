@@ -572,6 +572,66 @@ fn the_editor_hands_the_world_what_it_wrote() {
     assert!(bevy.resource::<TerrainFiles>().peek([5, 5]).is_none());
 }
 
+/// A Terrain's ground keeps its version while nothing about it changes, moved or not, and is given
+/// a newer one as its file is held again, its size changes or it names another file; another
+/// Terrain's is its own; a size that is no number is the same as itself; a Terrain gone is
+/// forgotten at the next frame; one whose file is not read cannot be had.
+#[test]
+fn a_grounds_version_changes_only_as_the_ground_does() {
+    let mut world = headless();
+    let bevy = world.bevy_world_mut();
+    hold(bevy, [5, 5], &rolling(129, false).written()).unwrap();
+    let size = Vec3::new(64.0, 8.0, 32.0);
+    let spawn = |bevy: &mut World| {
+        bevy.spawn((
+            Terrain { size, data: [5, 5], ..Terrain::default() },
+            Transform::default(),
+            GlobalTransform::default(),
+        ))
+        .id()
+    };
+    let (entity, other) = (spawn(bevy), spawn(bevy));
+
+    let first = ground(bevy, entity).unwrap();
+    assert_ne!(first.version, 0);
+    assert_eq!(first.size, size);
+    assert_eq!(*first.data, rolling(129, false));
+    assert_eq!(ground(bevy, entity).unwrap().version, first.version, "nothing changed");
+    assert_ne!(ground(bevy, other).unwrap().version, first.version, "another Terrain's");
+    *bevy.get_mut::<GlobalTransform>(entity).unwrap() = GlobalTransform::from_xyz(9.0, 1.0, 0.0);
+    assert_eq!(ground(bevy, entity).unwrap().version, first.version, "moved");
+
+    hold(bevy, [5, 5], &one_raised(129, 3, 3).written()).unwrap();
+    let held = ground(bevy, entity).unwrap();
+    assert!(held.version > first.version);
+    assert_eq!(*held.data, one_raised(129, 3, 3));
+
+    bevy.get_mut::<Terrain>(entity).unwrap().size.y = 9.0;
+    let taller = ground(bevy, entity).unwrap();
+    assert!(taller.version > held.version);
+    assert_eq!(taller.size.y, 9.0);
+
+    bevy.get_mut::<Terrain>(entity).unwrap().size.y = f32::NAN;
+    let no_number = ground(bevy, entity).unwrap().version;
+    assert!(no_number > taller.version);
+    assert_eq!(ground(bevy, entity).unwrap().version, no_number);
+
+    bevy.get_mut::<Terrain>(entity).unwrap().data = [0; 2];
+    let flat = ground(bevy, entity).unwrap();
+    assert!(flat.version > no_number);
+    assert!(flat.data.heights().iter().all(|&height| height == 0));
+
+    bevy.entity_mut(other).despawn();
+    step(&mut world);
+    let kept = &world.bevy_world().resource::<KeptGrounds>().kept;
+    assert!(!kept.contains_key(&other), "forgotten");
+    assert!(kept.contains_key(&entity));
+
+    let unread = spawn(world.bevy_world_mut());
+    world.bevy_world_mut().get_mut::<Terrain>(unread).unwrap().data = [1, 2];
+    assert!(matches!(ground(world.bevy_world_mut(), unread), Err(AbyssError::InvalidTerrain(_))));
+}
+
 #[cfg(feature = "editor")]
 mod sculpted {
     use bevy_math::UVec2;
@@ -650,6 +710,30 @@ mod sculpted {
         assert_eq!(at(&raised, 64, 90), 0);
         let ended = ended.expect("it changed the ground");
         assert_eq!(TerrainData::read(&ended.written).unwrap(), raised);
+    }
+
+    /// A stroke that changes the heights gives the ground a newer version, which what meets it is
+    /// made again by; one that changes nothing, or paints, leaves it as it was.
+    #[test]
+    fn a_stroke_gives_the_ground_a_newer_version() {
+        let (mut world, entity) = sculpting(&TerrainData::flat(129).unwrap(), Transform::default());
+        let before = ground(world.bevy_world_mut(), entity).unwrap().version;
+        held_still(&mut world, entity, BrushTool::Lower, reaching(16.0), Vec3::ZERO, 1.0);
+        assert_eq!(
+            ground(world.bevy_world_mut(), entity).unwrap().version,
+            before,
+            "at its lowest"
+        );
+        held_still(&mut world, entity, BrushTool::Raise, reaching(16.0), Vec3::ZERO, 1.0);
+        let raised = ground(world.bevy_world_mut(), entity).unwrap();
+        assert!(raised.version > before);
+        assert_eq!(*raised.data, now(&world));
+
+        let paint = Brush { layer: 1, ..reaching(16.0) };
+        held_still(&mut world, entity, BrushTool::Paint, paint, Vec3::ZERO, 1.0);
+        let painted = ground(world.bevy_world_mut(), entity).unwrap();
+        assert_eq!(painted.version, raised.version, "painted");
+        assert_eq!(*painted.data, now(&world), "its weights read as painted all the same");
     }
 
     /// A stroke's steps add up however small: a thousand steps at a hundredth of the strength,

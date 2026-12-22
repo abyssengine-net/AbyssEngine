@@ -29,6 +29,7 @@ public sealed class ThirdPersonTests : IDisposable
         _capsule = CapsuleCollider3D.Register(_world);
         CylinderCollider3D.Register(_world);
         MeshCollider3D.Register(_world);
+        TerrainCollider3D.Register(_world);
         CharacterController3D.Register(_world);
         FixedJoint3D.Register(_world);
         BallJoint3D.Register(_world);

@@ -164,6 +164,7 @@ schedule.Add("Remove the dead", [health.Read()], static context =>
 
 - A **Terrain** (Entity > 3D Object > Terrain) is ground made in the editor: its heights and how much of each layer is where live in a `.abyterrain` file beside its scene, so save a new scene before changing a terrain. A game reads it and never changes it.
 - `world.Terrains.HeightAt(terrain, point)` gives the world height of its ground under a point, read along the terrain's own Y; `NormalAt` which way is up from the ground there, and `LayerAt` which of its layers is most there, the first 0 (for footsteps or wheel spray). A point past its edge reads its edge. The file is read once and kept, so reading every frame is cheap. To stand something on the ground, set its Y from `HeightAt` in a system; never read the file yourself.
+- For bodies and characters to stand on it, add Physics 3D's **Terrain Collider 3D** to the terrain's entity: ground, or on a Static or Kinematic body (on a Dynamic body it meets nothing). A Nav Mesh Surface 3D bakes the terrain's ground with Geometry **Meshes**, and its Terrain Collider 3D with **Colliders**. `world.Terrains.Ground(terrain)` reads the whole ground at once, with a `Version` that changes only as the ground does.
 
 ## Preferences, layers, random
 
@@ -231,7 +232,7 @@ A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; n
 - [Transforms and parents](https://abyssengine.net/docs/manual/scripting/transforms): Transform and GlobalTransform members, ResolveTransforms, parents, children, names.
 - [Tweens](https://abyssengine.net/docs/manual/animation/tweens): parameters, the `Fields` keys, eases, stopping and awaiting.
 - [Splines](https://abyssengine.net/docs/manual/animation/splines): knots and their modes, editing in the Scene view, `world.Splines`.
-- [Terrain](https://abyssengine.net/docs/manual/graphics/terrain): its settings and file, heights from other tools, sculpting and painting with brushes, layers and their maps, `world.Terrains`.
+- [Terrain](https://abyssengine.net/docs/manual/graphics/terrain): its settings and file, heights from other tools, sculpting and painting with brushes, layers and their maps, colliding and baking navmeshes, `world.Terrains`.
 - [Lists](https://abyssengine.net/docs/manual/scripting/lists): `[AbyssList]`, `DynamicList<T>` members, lists in spawns and scenes.
 - [Texts](https://abyssengine.net/docs/manual/scripting/texts): `SharedText` vs fixed texts, lifetime, parallel limits.
 - [Player preferences](https://abyssengine.net/docs/manual/scripting/preferences): the folder per platform, kept types, shared copies, raw files.

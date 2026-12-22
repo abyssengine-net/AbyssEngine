@@ -142,6 +142,64 @@ fn a_terrain_s_file_crosses_the_abi() {
     }
 }
 
+/// A terrain's ground crosses the boundary: its version, kept while nothing changes and newer as
+/// its file is held anew, its samples a side, its size and its heights, row by row from its corner
+/// toward -X and -Z. A file not held, and nowhere to write, are refused.
+#[test]
+fn a_terrain_s_ground_crosses_the_abi() {
+    use abyss_core::terrain::{Terrain, TerrainData};
+    use bevy_math::Vec3;
+
+    unsafe {
+        let mut world = ptr::null_mut();
+        assert_eq!(abyss_world_create(ptr::null(), &mut world), ABYSS_OK);
+        let terrain =
+            Terrain { size: Vec3::new(64.0, 20.0, 32.0), data: [4, 2], ..Terrain::default() };
+        let entity = (*world).world.bevy_world_mut().spawn(terrain).id().to_bits();
+        let refused = AbyssError::InvalidTerrain(String::new()).code();
+        let mut version = 0;
+        assert_eq!(abyss_terrains_ground_version(world, entity, &mut version), refused);
+
+        // One sample raised, 5 along X and 3 along Z.
+        let mut heights = vec![0u16; 129 * 129];
+        heights[129 * 3 + 5] = 40000;
+        let mut first_layer = [0; 8];
+        first_layer[0] = 255;
+        let data = TerrainData::new(129, heights.clone(), vec![first_layer; 129 * 129]).unwrap();
+        let written = data.written();
+        let hold = || abyss_terrains_hold(world, 4, 2, written.as_ptr(), written.len() as u64);
+        assert_eq!(hold(), ABYSS_OK);
+        assert_eq!(abyss_terrains_ground_version(world, entity, &mut version), ABYSS_OK);
+        assert_ne!(version, 0);
+
+        let (mut read, mut resolution, mut size, mut first) = (0, 0, [0.0; 3], ptr::null());
+        let code =
+            abyss_terrains_ground(world, entity, &mut read, &mut resolution, &mut size, &mut first);
+        assert_eq!(code, ABYSS_OK);
+        assert_eq!((read, resolution, size), (version, 129, [64.0, 20.0, 32.0]));
+        assert_eq!(slice::from_raw_parts(first, 129 * 129), heights.as_slice());
+
+        let mut again = 0;
+        assert_eq!(abyss_terrains_ground_version(world, entity, &mut again), ABYSS_OK);
+        assert_eq!(again, version, "nothing changed");
+        assert_eq!(hold(), ABYSS_OK);
+        assert_eq!(abyss_terrains_ground_version(world, entity, &mut again), ABYSS_OK);
+        assert!(again > version, "held anew");
+
+        let code = abyss_terrains_ground(
+            world,
+            entity,
+            ptr::null_mut(),
+            &mut resolution,
+            &mut size,
+            &mut first,
+        );
+        assert_eq!(code, AbyssError::NullArgument("").code());
+
+        abyss_world_destroy(world);
+    }
+}
+
 /// A brush's stroke crosses the boundary, its step by pointer laid out as the C# mirror is: begun,
 /// moved and ended as the rectangle it changed, before and after, and the whole file, which put
 /// back undo and redo it; one cancelled, and one ended with no step, change nothing; a ray meets

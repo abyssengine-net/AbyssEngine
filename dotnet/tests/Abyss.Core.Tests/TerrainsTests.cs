@@ -155,6 +155,70 @@ public sealed class TerrainsTests : IDisposable
             new() { Radius = 16f, Strength = 1f, Falloff = 0.5f, Seconds = seconds };
     }
 
+    /// <summary>
+    /// A Terrain's whole ground reads as its file holds it: its size, its samples a side and its heights,
+    /// row by row from its corner toward -X and -Z, flat for one naming no file; its version stays while
+    /// nothing changes and is newer once its file is held anew. Its triangles go through every step-th
+    /// sample and the last, each facing up, split on the diagonal it is drawn with. An entity with no
+    /// Terrain, a step of none and a sample off the grid are refused.
+    /// </summary>
+    [Fact]
+    public void ATerrainsGroundIsReadWholeWithItsVersion()
+    {
+        (World maker, ulong flat, ulong rock) = Made("""{ "Terrain": { "size.x": 128.0, "size.y": 20.0, "size.z": 64.0 } }""", "{}", AssetDatabase.Empty);
+        TerrainGround level = maker.Terrains.Ground(flat);
+        Assert.Equal(513, level.Resolution);
+        Assert.Equal(new Vector3(128f, 20f, 64f), level.Size);
+        Assert.True(level.Heights.IndexOfAnyExcept((ushort)0) < 0);
+        Assert.NotEqual(0UL, level.Version);
+        Assert.Equal(level.Version, maker.Terrains.GroundVersion(flat));
+        Assert.Equal(AbyssStatus.ComponentNotPresent, Assert.Throws<AbyssException>(() => maker.Terrains.Ground(rock)).Status);
+
+        // One sample at the top, 5 along X and 3 along Z.
+        ushort[] raw = new ushort[129 * 129];
+        raw[(3 * 129) + 5] = ushort.MaxValue;
+        byte[] file = maker.TerrainWithHeights(flat, MemoryMarshal.AsBytes(raw.AsSpan()), TerrainHeightsFormat.Raw);
+        string path = Path.Combine(_root, "scenes", "Level", "Ground" + World.TerrainExtension);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, file);
+        AssetDatabase database = AssetDatabase.Open(_root);
+        AssetGuid id = database.IdOf("scenes/Level/Ground" + World.TerrainExtension);
+        (World world, ulong ground, _) = Made(
+            $$"""{ "Terrain": { "size.x": 128.0, "size.y": 20.0, "size.z": 64.0, "data": { "file": "scenes/Level/Ground.abyterrain", "guid": "{{id}}" } } }""",
+            "{}",
+            database);
+
+        TerrainGround read = world.Terrains.Ground(ground);
+        Assert.Equal(129, read.Resolution);
+        Assert.Equal(raw, read.Heights.ToArray());
+        Assert.Equal(new Vector3(-59f, 20f, -30.5f), read.PointAt(5, 3));
+        Assert.Equal(new Vector3(64f, 0f, 32f), read.PointAt(128, 128));
+        Assert.Equal(read.Version, world.Terrains.GroundVersion(ground));
+        world.HoldTerrain(new FileRef(id), file);
+        Assert.True(world.Terrains.GroundVersion(ground) > read.Version, "held anew");
+
+        MeshGeometry whole = read.Triangles();
+        Assert.Equal(129 * 129, whole.Positions.Length);
+        Assert.Equal(128 * 128 * 2, whole.Triangles);
+        Assert.Equal(read.PointAt(5, 3), whole.Positions[(3 * 129) + 5]);
+        Assert.Equal([0u, 130u, 1u, 0u, 129u, 130u], whole.Indices[..6]);
+        for (int at = 0; at < whole.Indices.Length; at += 3)
+        {
+            Vector3 a = whole.Positions[whole.Indices[at]];
+            Vector3 up = Vector3.Cross(whole.Positions[whole.Indices[at + 1]] - a, whole.Positions[whole.Indices[at + 2]] - a);
+            Assert.True(up.Y > 0f, $"triangle {at / 3} faces up");
+        }
+
+        // Through samples 0, 48, 96 and the last, 128.
+        MeshGeometry coarse = read.Triangles(48);
+        Assert.Equal(16, coarse.Positions.Length);
+        Assert.Equal(18, coarse.Triangles);
+        Assert.Equal(read.PointAt(128, 96), coarse.Positions[(2 * 4) + 3]);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => read.Triangles(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => read.PointAt(129, 0));
+    }
+
     private static void AssertRefused(Action call) =>
         Assert.Equal(AbyssStatus.InvalidTerrain, Assert.Throws<AbyssException>(call).Status);
 

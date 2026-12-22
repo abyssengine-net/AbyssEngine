@@ -42,6 +42,9 @@ internal static partial class Jolt
         Mesh = 3,
         Hull = 4,
         Cylinder = 5,
+
+        /// <summary>A terrain's ground, its mesh made by <see cref="CreateHeights(TerrainGround)"/>.</summary>
+        Heights = 6,
     }
 
     /// <summary>How a body moves, as Jolt's <c>EMotionType</c>.</summary>
@@ -67,7 +70,7 @@ internal static partial class Jolt
     /// One part of a body: one collider's shape in the body's own space, what it is made of and whose
     /// it is: <c>abyss_jolt_part</c>. A box's half sizes are <see cref="Size"/>; a sphere's radius its
     /// X; a capsule's radius its X and half the length of its middle its Y, along the part's own Y; a
-    /// mesh's triangles or its hull, <see cref="Mesh"/>, scaled by it.
+    /// mesh's triangles or its hull, <see cref="Mesh"/>, scaled by it, and a terrain's ground the same.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public readonly record struct Part(
@@ -277,6 +280,15 @@ internal static partial class Jolt
     [LibraryImport(Library, EntryPoint = "abyss_jolt_create_mesh")]
     public static unsafe partial nint CreateMesh(Vector3* positions, int count, uint* indices, int indexCount);
 
+    /// <summary>
+    /// A terrain's ground as a mesh colliders are made of, shared as one's triangles are: its heights,
+    /// <paramref name="resolution"/> a side, row by row from its corner toward -X and -Z, each 0 to 65535
+    /// from its ground to <paramref name="size"/>'s Y; its size's X wide and Z long about its origin.
+    /// Let go of as a mesh is. Zero for fewer than two samples a side, or a size that is none.
+    /// </summary>
+    [LibraryImport(Library, EntryPoint = "abyss_jolt_create_heights")]
+    public static unsafe partial nint CreateHeights(ushort* heights, int resolution, Vector3* size);
+
     /// <summary>Lets go of a mesh; the bodies made of it keep what they were made of.</summary>
     [LibraryImport(Library, EntryPoint = "abyss_jolt_destroy_mesh")]
     public static partial void DestroyMesh(nint mesh);
@@ -346,6 +358,16 @@ internal static partial class Jolt
         fixed (uint* indices = geometry.Indices)
         {
             return CreateMesh(positions, geometry.Positions.Length, indices, geometry.Indices.Length);
+        }
+    }
+
+    /// <summary>A terrain's ground as a mesh of its heights; zero for a ground Jolt cannot make one of.</summary>
+    public static unsafe nint CreateHeights(TerrainGround ground)
+    {
+        Vector3 size = ground.Size;
+        fixed (ushort* heights = ground.Heights)
+        {
+            return CreateHeights(heights, ground.Resolution, &size);
         }
     }
 

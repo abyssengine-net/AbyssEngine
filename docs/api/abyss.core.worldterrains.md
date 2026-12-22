@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-Terrains, as a game reads their ground from its code: the height of an entity's `Terrain`'s ground under a point, which way is up from it there, and which of its layers is most there, all in the world.
+Terrains, as a game reads their ground from its code: the height of an entity's `Terrain`'s ground under a point, which way is up from it there, and which of its layers is most there, all in the world; and its whole ground, as a collider meets it and a navmesh is baked from it.
 
 ```csharp
 public readonly struct WorldTerrains
@@ -20,7 +20,7 @@ A terrain spreads along its entity's X and Z and rises along its Y, so a point i
 public WorldTerrains(World world)
 ```
 
-Terrains, as a game reads their ground from its code: the height of an entity's `Terrain`'s ground under a point, which way is up from it there, and which of its layers is most there, all in the world.
+Terrains, as a game reads their ground from its code: the height of an entity's `Terrain`'s ground under a point, which way is up from it there, and which of its layers is most there, all in the world; and its whole ground, as a collider meets it and a navmesh is baked from it.
 
 **Parameters**
 
@@ -76,6 +76,38 @@ Which of the Terrain on an entity's layers is most there under `point`, the firs
 
 - `entity`
 - `point`
+
+**Exceptions**
+
+- `AbyssException`: As [`WorldTerrains.HeightAt`](abyss.core.worldterrains.md#heightat) says.
+
+### GroundVersion
+
+```csharp
+public ulong GroundVersion(ulong entity)
+```
+
+The version of the ground of the Terrain on an entity, never 0, which changes only as its ground does: as its heights, its size or the file it names change. What a collider of it asks each step, reading the ground again only as this changes.
+
+**Parameters**
+
+- `entity`
+
+**Exceptions**
+
+- `AbyssException`: As [`WorldTerrains.HeightAt`](abyss.core.worldterrains.md#heightat) says.
+
+### Ground
+
+```csharp
+public TerrainGround Ground(ulong entity)
+```
+
+The ground of the Terrain on an entity as it is now: its size, its heights and their version, in the terrain's own units, as a collider meets it and a navmesh is baked from it.
+
+**Parameters**
+
+- `entity`
 
 **Exceptions**
 

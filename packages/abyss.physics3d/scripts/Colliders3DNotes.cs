@@ -7,8 +7,9 @@ using Abyss.Physics3D;
 namespace Abyss.Physics3D;
 
 /// <summary>
-/// What the Inspector says under a mesh collider that will not meet things as its fields alone say: one
-/// that is its mesh's hull, on a Dynamic body or as a trigger, and one whose entity carries no mesh.
+/// What the Inspector says under a collider that will not meet things as its fields alone say: a mesh
+/// collider that is its mesh's hull, on a Dynamic body or as a trigger, and one whose entity carries no
+/// mesh; a terrain collider on a Dynamic body, and one whose entity has no Terrain.
 /// </summary>
 [EditorOnly]
 public sealed class Colliders3DNotes : IPlugin
@@ -37,6 +38,18 @@ public sealed class Colliders3DNotes : IPlugin
 
             return OnDynamic(world, entity)
                 ? "Its body is Dynamic, so it is its mesh's hull: triangles have no inside to weigh or to push out of."
+                : null;
+        });
+
+        schedule.NoteInEditor(static (World world, ulong entity, in TerrainCollider3D _) =>
+        {
+            if (world.ComponentByName("Terrain") is not { } terrain || !world.ComponentsOf(entity).Contains(terrain))
+            {
+                return "Its entity has no Terrain, so it meets nothing: a Terrain Collider 3D is made of its entity's own Terrain.";
+            }
+
+            return OnDynamic(world, entity)
+                ? "Its body is Dynamic, so it meets nothing: a terrain has no inside to weigh or to push out of."
                 : null;
         });
     }

@@ -746,6 +746,11 @@ void dtNavMeshQuery::queryPolygonsInTile(const dtMeshTile* tile, const float* qm
 		const float* tbmax = tile->header->bmax;
 		const float qfac = tile->header->bvQuantFactor;
 
+		// Abyss Engine: a box that misses the tile overlaps none of its polygons. Clamped into the
+		// tile, as below, it would find those along its edge: a box high over a tile's floor its top.
+		if (!dtOverlapBounds(qmin, qmax, tbmin, tbmax))
+			return;
+
 		// Calculate quantized box
 		unsigned short bmin[3], bmax[3];
 		// dtClamp query box to world box.

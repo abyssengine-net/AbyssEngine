@@ -2,6 +2,8 @@
 
 A navmesh is the area agents can walk. A bake builds it from a level's floors, keeping an agent's width from walls, with the steps and slopes the agent can climb.
 
+A navmesh follows the floor's rises and dips, such as a terrain's hills and hollows. It lies a little above the floor, closer for an agent type with a smaller **Radius**.
+
 ## The Navigation package
 
 Navigation is the package `abyss.navigation`, built on [Recast & Detour](https://github.com/recastnavigation/recastnavigation) 1.6.0. Install it from **Window ▸ Package Manager** (see [Using packages](../packages/using.md)).
@@ -21,6 +23,8 @@ A Nav Mesh Surface 3D bakes into one navmesh for one agent type. Put it on the t
 | **Collect** | **Children** bakes this entity and those under it. **Scene** bakes the whole scene. |
 | **Layers** | The layers to bake. |
 | **Baked** | The navmesh file. **Bake** fills it. |
+
+With **Meshes** or **Both**, the bake uses every mesh it collects, and the ground of every [Terrain](../graphics/terrain.md), as finely as the navmesh is sampled.
 
 With **Colliders** or **Both**, the bake uses [Physics 3D](../physics-3d/bodies.md) colliders that stand still. Triggers and moving bodies are left out.
 

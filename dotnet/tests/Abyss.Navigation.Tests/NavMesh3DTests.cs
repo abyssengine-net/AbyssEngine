@@ -59,6 +59,25 @@ public sealed partial class NavMesh3DTests
             return Face(foot + new Vector3(0f, 0f, -2f), foot + new Vector3(run, rise, -2f), foot + new Vector3(run, rise, 2f), foot + new Vector3(0f, 0f, 2f), up);
         }
 
+        /// <summary>
+        /// A bowl <paramref name="size"/> meters across, a meter a face, its bottom at height 0 in the middle
+        /// and its edges <paramref name="depth"/> above it halfway along each side.
+        /// </summary>
+        public Scene Bowl(int size, float depth)
+        {
+            float half = size / 2f;
+            Vector3 At(int x, int z) => new(x - half, depth * (((x - half) * (x - half)) + ((z - half) * (z - half))) / (half * half), z - half);
+            for (int z = 0; z < size; z++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Face(At(x, z), At(x + 1, z), At(x + 1, z + 1), At(x, z + 1), Vector3.UnitY);
+                }
+            }
+
+            return this;
+        }
+
         public byte[] Bake(NavMeshBake3D settings) => NavMesh3D.Bake([.. Vertices], [.. Triangles], settings);
 
         public byte[] Bake() => Bake(new NavMeshBake3D());
@@ -107,6 +126,23 @@ public sealed partial class NavMesh3DTests
         Assert.False(navmesh.FindPath(new(3f, 30f, 3f), new(0f, 0f, 0f)).Found);
         navmesh.SearchExtents = new(2f, 40f, 2f);
         Assert.True(navmesh.ClosestPoint(new(3f, 30f, 3f), out _));
+    }
+
+    /// <summary>
+    /// A navmesh follows a curved floor between its polygons' corners: the bottom of a bowl, which no
+    /// corner is near, is found where it is within a short reach of it, and what is drawn goes down to it.
+    /// </summary>
+    [Fact]
+    public void ANavmeshFollowsACurvedFloor()
+    {
+        using NavMesh3D navmesh = NavMesh3D.Load(new Scene().Bowl(32, 4f).Bake());
+        navmesh.SearchExtents = new(0.5f, 0.5f, 0.5f);
+
+        Assert.True(navmesh.ClosestPoint(new(0f, 0.1f, 0f), out Vector3 bottom), "nothing near the bottom");
+        Assert.InRange(bottom.Y, 0f, 0.3f);
+        Assert.True(navmesh.ClosestPoint(new(8f, 1.1f, 0f), out Vector3 side), "nothing near the side");
+        Assert.InRange(side.Y, 1f, 1.3f);
+        Assert.InRange(navmesh.Triangles().Min(corner => corner.Y), 0f, 0.3f);
     }
 
     /// <summary>A gentle ramp is walked up to its top; a steep one is not, and a path to its top ends short.</summary>

@@ -12,6 +12,6 @@ public enum NavMeshGeometry3D
 
 | Name | Value | Description |
 | --- | --- | --- |
-| `Meshes` | 0 | What is drawn: every mesh. |
+| `Meshes` | 0 | What is drawn: every mesh, and every Terrain's ground, as finely as the navmesh is sampled. |
 | `Colliders` | 1 | The colliders that do not move, as a physics package has them. |
 | `Both` | 2 | Both. |

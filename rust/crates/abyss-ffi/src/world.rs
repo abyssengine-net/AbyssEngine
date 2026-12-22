@@ -202,6 +202,7 @@ pub unsafe extern "C" fn abyss_world_create(
             ui_parts: Vec::new(),
             #[cfg(feature = "editor")]
             terrain_bytes: Vec::new(),
+            terrain_ground: None,
         });
         // SAFETY: forwarded to the caller's obligation on `out_world`.
         unsafe { write_out(out_world, Box::into_raw(handle), "out_world") }

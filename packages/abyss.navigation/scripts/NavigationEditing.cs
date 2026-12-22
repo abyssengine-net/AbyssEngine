@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using Abyss.Core;
+using Abyss.Native;
 using Abyss.Navigation;
 
 [assembly: AbyssPlugin<NavigationEditing>]
@@ -35,12 +36,13 @@ public partial struct NavigationView
 /// </summary>
 /// <remarks>
 /// <para>
-/// A bake gathers the triangles the surface is baked from (the meshes of the entities it collects, as
-/// placed now, the colliders a physics package provides through <see cref="IStaticGeometry3D"/>, or
-/// both) on its layers and enabled, and has Recast build its agent type's navmesh from them. The
-/// navmesh is written beside the scene, in a folder named after the scene, under the surface's name
-/// (<c>scenes/Level1/Ground.abynav</c>), rewritten in place on each bake so it keeps its identity. The
-/// surface's reference to it is the undo step; the file stays as written.
+/// A bake gathers the triangles the surface is baked from (the meshes and Terrains of the entities it
+/// collects, as placed now, the colliders a physics package provides through
+/// <see cref="IStaticGeometry3D"/>, or both) on its layers and enabled, and has Recast build its agent
+/// type's navmesh from them. The navmesh is written beside the scene, in a folder named after the
+/// scene, under the surface's name (<c>scenes/Level1/Ground.abynav</c>), rewritten in place on each
+/// bake so it keeps its identity. The surface's reference to it is the undo step; the file stays as
+/// written.
 /// </para>
 /// <para>
 /// Clear removes the surface's reference to its bake. The file stays among the assets, and the next
@@ -235,15 +237,21 @@ public sealed partial class NavigationEditing : IPlugin
 
         if (surface.Geometry is NavMeshGeometry3D.Meshes or NavMeshGeometry3D.Both)
         {
+            ComponentId? terrain = world.ComponentByName("Terrain");
+            float cell = world.Settings<NavigationSettings>().AgentType(surface.AgentType).Bake().Cell;
             foreach ((ulong one, int area) in areaOf)
             {
-                if (world.MeshCarried(one) is not { Value: not 0 } mesh || world.MeshGeometry(mesh) is not { } geometry)
+                if (world.MeshCarried(one) is { Value: not 0 } mesh && world.MeshGeometry(mesh) is { } geometry)
                 {
-                    continue;
+                    GlobalTransform placed = Placed(world, one, global);
+                    Add(vertices, triangles, areas, area, geometry, point => Apply(placed, point));
                 }
 
-                GlobalTransform placed = Placed(world, one, global);
-                Add(vertices, triangles, areas, area, geometry, point => Apply(placed, point));
+                if (terrain is { } carried && world.ComponentsOf(one).Contains(carried) && Ground(world, one) is { } ground)
+                {
+                    GlobalTransform placed = Placed(world, one, global);
+                    Add(vertices, triangles, areas, area, ground.Triangles(Step(ground, placed, cell)), point => Apply(placed, point));
+                }
             }
         }
 
@@ -763,6 +771,39 @@ public sealed partial class NavigationEditing : IPlugin
             triangles.Add(first + (int)geometry.Indices[at + 2]);
             areas.Add((byte)Math.Clamp(area, 0, 63));
         }
+    }
+
+    /// <summary>The ground of the Terrain on <paramref name="entity"/>; none where its file cannot be read.</summary>
+    private static TerrainGround? Ground(World world, ulong entity)
+    {
+        try
+        {
+            return world.Terrains.Ground(entity);
+        }
+        catch (AbyssException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// How many of a terrain's samples apart its triangles are baked from: the most, a power of two, that
+    /// are no wider apart along X or Z, where <paramref name="placed"/> puts them, than a cell Recast
+    /// samples the scene in, as triangles finer than a cell are no more ground to it, only more to read.
+    /// </summary>
+    internal static int Step(TerrainGround ground, in GlobalTransform placed, float cell)
+    {
+        float cells = ground.Resolution - 1;
+        float apart = MathF.Max(
+            ground.Size.X / cells * placed.AxisX.AsVector3().Length(),
+            ground.Size.Z / cells * placed.AxisZ.AsVector3().Length());
+        int step = 1;
+        while (step * 2 < cells && step * 2 * apart <= cell)
+        {
+            step *= 2;
+        }
+
+        return step;
     }
 
     private static T Read<T>(World world, ulong entity)

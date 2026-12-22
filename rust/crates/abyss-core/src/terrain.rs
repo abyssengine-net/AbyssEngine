@@ -39,7 +39,9 @@
 //! # From game code
 //!
 //! C# (`world.Terrains`) and Rust ([`GameTerrains`]) read the ground's height, which way is up, and
-//! which layer is most there, at a place in the world.
+//! which layer is most there, at a place in the world. Physics 3D's Terrain Collider 3D and
+//! Navigation's bakes read its whole ground and its version ([`ground`]), so a collider is made
+//! again only as the ground changes.
 
 use std::sync::Arc;
 
@@ -193,8 +195,8 @@ pub struct Edit {
 }
 
 /// What the world keeps of a file's terrain: it, read or handed over, the bounds of its squares,
-/// which version of it this is, newer each time one is held or edited, and its edits since it was
-/// last held whole.
+/// which version of it this is, newer each time one is held or edited, the version its heights
+/// last changed at, and its edits since it was last held whole.
 #[derive(Clone, Debug)]
 pub struct Held {
     /// The heights and weights.
@@ -203,6 +205,9 @@ pub struct Held {
     pub bounds: Arc<lod::Bounds>,
     /// Its version, 0 for the flat ground of a terrain naming no file.
     pub version: u64,
+    /// The version its heights last changed at: its own where it was held whole, or edited there
+    /// since; what is made of its heights alone, such as a collider, is made again only by it.
+    pub heights: u64,
     /// Its edits in place since it was held whole, the latest last, up to [`KEPT_EDITS`].
     pub edits: Arc<Vec<Edit>>,
 }
@@ -211,7 +216,13 @@ impl Held {
     /// `data`, held as version `version`.
     fn of(data: TerrainData, version: u64) -> Self {
         let bounds = lod::Bounds::of(&data);
-        Self { data: Arc::new(data), bounds: Arc::new(bounds), version, edits: Arc::default() }
+        Self {
+            data: Arc::new(data),
+            bounds: Arc::new(bounds),
+            version,
+            heights: version,
+            edits: Arc::default(),
+        }
     }
 
     /// What changed since version `version`: its edits since, together; `None` where it was
@@ -303,6 +314,9 @@ impl TerrainFiles {
             edits.remove(0);
         }
         held.version = self.versions;
+        if changed.heights {
+            held.heights = self.versions;
+        }
         Ok(Some(changed))
     }
 
@@ -325,11 +339,45 @@ impl TerrainFiles {
     }
 }
 
+/// A Terrain's ground as Physics 3D meets it and Navigation bakes it: its size, its heights as the
+/// world holds them, and its version ([`ground`]).
+#[derive(Clone, Debug)]
+pub struct Ground {
+    /// Its version, never 0, which changes only as its heights, its size or the file it names do.
+    pub version: u64,
+    /// Its width along X, the height its highest ground stands at, and its length along Z, in
+    /// units.
+    pub size: Vec3,
+    /// Its heights and weights.
+    pub data: Arc<TerrainData>,
+}
+
+/// What each Terrain's ground was last asked for of, by its entity, and the version the next
+/// change makes: so a Terrain whose ground did not change keeps its version ([`ground`]).
+#[derive(Resource, Debug, Default)]
+pub(crate) struct KeptGrounds {
+    /// The version the last change made.
+    last: u64,
+    kept: HashMap<Entity, KeptGround>,
+}
+
+/// What one Terrain's ground was of as it was last asked for, and the version it was given: its
+/// file, the version that file's heights last changed at, and its size, by its bits so a size that
+/// is no number is the same as itself.
+#[derive(Debug)]
+struct KeptGround {
+    file: [u64; 2],
+    held: u64,
+    size: [u32; 3],
+    version: u64,
+}
+
 /// Gives a world Terrains: their type, and the keeping of their files' terrains.
 pub fn install(app: &mut App) {
     app.register_type::<Terrain>();
     app.register_type::<TerrainLayer>();
     app.init_resource::<TerrainFiles>();
+    app.init_resource::<KeptGrounds>();
     app.add_systems(PostUpdate, want_files.in_set(TerrainsRead));
     // After what places and animates every entity, whose systems reach every component, so a
     // terrain is read and drawn where it is this frame; before Bevy says which assets changed, so
@@ -354,9 +402,19 @@ pub(crate) fn install_rendering(app: &mut App) {
     draw::install(app);
 }
 
-/// Asks for each file a Terrain names that is not kept, so it is read at the next tick; and makes
-/// the flat ground of one naming none, so what only reads the world finds it.
-fn want_files(terrains: Query<&Terrain>, files: Option<ResMut<TerrainFiles>>) {
+/// Asks for each file a Terrain names that is not kept, so it is read at the next tick; makes the
+/// flat ground of one naming none, so what only reads the world finds it; and forgets the grounds
+/// of Terrains gone.
+fn want_files(
+    terrains: Query<&Terrain>,
+    files: Option<ResMut<TerrainFiles>>,
+    grounds: Option<ResMut<KeptGrounds>>,
+) {
+    if let Some(mut grounds) = grounds
+        && grounds.kept.keys().any(|entity| !terrains.contains(*entity))
+    {
+        grounds.kept.retain(|entity, _| terrains.contains(*entity));
+    }
     let Some(mut files) = files else {
         return;
     };
@@ -393,6 +451,35 @@ pub fn held_of(world: &mut World, entity: Entity) -> AbyssResult<Held> {
     }
     files.want(file);
     Err(AbyssError::InvalidTerrain(format!("its file {} is not read yet", file_text(file))))
+}
+
+/// The ground of the Terrain on `entity` as it is now, and its version: the one it was last given
+/// where its file, the version that file's heights last changed at and its size are as they were,
+/// else a new one. Its weights and its own transform are not among it: painting leaves the ground
+/// as it was, and what meets it places it as its entity is.
+///
+/// # Errors
+///
+/// Those of [`held_of`].
+pub fn ground(world: &mut World, entity: Entity) -> AbyssResult<Ground> {
+    let (_, size, file) = placed(world, entity)?;
+    let held = held_of(world, entity)?;
+    let bits = size.to_array().map(f32::to_bits);
+    let mut grounds = world.get_resource_or_insert_with(KeptGrounds::default);
+    let version = match grounds.kept.get(&entity) {
+        Some(kept) if kept.file == file && kept.held == held.heights && kept.size == bits => {
+            kept.version
+        }
+        _ => {
+            grounds.last += 1;
+            let version = grounds.last;
+            grounds
+                .kept
+                .insert(entity, KeptGround { file, held: held.heights, size: bits, version });
+            version
+        }
+    };
+    Ok(Ground { version, size, data: held.data })
 }
 
 /// Keeps `bytes`, a terrain's file as [`TerrainData::written`] writes one, as what `file` holds:

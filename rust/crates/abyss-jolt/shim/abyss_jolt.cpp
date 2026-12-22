@@ -23,6 +23,7 @@
 // them: its triangles one shape of Jolt's, scaled for each collider by a shape of its own that says
 // which collider it is, so what a collider is is found by the first shape down the way from its
 // body's to the sub-shape that says one; and its hull, a collider's own made of its corners scaled.
+// A terrain's ground is such a mesh too (abyss_jolt_create_heights), its heights Jolt's height field.
 
 #include <Jolt/Jolt.h>
 
@@ -47,6 +48,7 @@
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
 #include <Jolt/Physics/Collision/Shape/CylinderShape.h>
 #include <Jolt/Physics/Collision/Shape/EmptyShape.h>
+#include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/ScaledShape.h>
@@ -109,6 +111,7 @@ enum : int32_t
     ABYSS_JOLT_MESH = 3,
     ABYSS_JOLT_HULL = 4,
     ABYSS_JOLT_CYLINDER = 5,
+    ABYSS_JOLT_HEIGHTS = 6,
 };
 
 struct AbyssMesh;
@@ -118,7 +121,8 @@ struct AbyssJoint;
 // One part of a body: one collider's shape, in the body's own space, what it is made of, and whose it
 // is. A box's half sizes are x, y and z; a sphere's radius x; a capsule's radius x and half the length
 // of its middle y, along its own Y; a cylinder's radius x and half its height y, along its own Y; a
-// mesh's triangles or its hull, mesh, scaled by x, y and z.
+// mesh's triangles or its hull, mesh, scaled by x, y and z; a terrain's ground, mesh as
+// abyss_jolt_create_heights made it, scaled the same.
 struct abyss_jolt_part
 {
     int32_t kind;
@@ -992,8 +996,10 @@ static Ref<Shape> abyss_part_shape(const abyss_jolt_part &part, AbyssBody &recor
 
         break;
     case ABYSS_JOLT_MESH:
+    case ABYSS_JOLT_HEIGHTS:
     {
-        // The mesh's triangles, shared, scaled by a shape of the collider's own, which says whose it is.
+        // The mesh's triangles, or a terrain's height field, shared, scaled by a shape of the collider's
+        // own, which says whose it is.
         Vec3 scale;
         const Shape *triangles = part.mesh != nullptr && abyss_mesh_scale(part, scale) ? abyss_triangles_of(*part.mesh) : nullptr;
         if (triangles != nullptr)
@@ -2158,6 +2164,58 @@ ABYSS_JOLT_API AbyssMesh *abyss_jolt_create_mesh(const abyss_jolt_vec3 *position
         mesh->triangles.push_back(IndexedTriangle(indices[at], indices[at + 1], indices[at + 2]));
     }
 
+    return mesh.release();
+}
+
+// How far a terrain's ground may be from its heights as Jolt keeps them, in the terrain's own units: a
+// centimeter, well within a character's skin. Jolt packs each sample in as few bits as keep it this
+// close (HeightFieldShapeSettings::CalculateBitsPerSampleForError).
+static constexpr float ABYSS_GROUND_ERROR = 0.01f;
+
+// A terrain's ground, as a mesh colliders are made of, shared as one's triangles are: its heights,
+// resolution a side, row by row from its corner toward -X and -Z, each row along X, each 0 to 65535
+// from its ground to size's y; size's x wide and its z long about its entity's origin, in the middle
+// of its lowest ground. One shape of Jolt's, a height field, whose samples lie as the engine's do and
+// whose cells are parted by the same diagonal, from (x, y) to (x + 1, y + 1) (HeightFieldShape.cpp,
+// the picture in CalculateActiveEdges), so it is the ground as drawn up close. Jolt pads a side to its
+// block size with samples that meet nothing. Null for fewer than two samples a side, or a size that
+// is none.
+ABYSS_JOLT_API AbyssMesh *abyss_jolt_create_heights(const uint16_t *heights, int32_t resolution, const abyss_jolt_vec3 *size)
+{
+    abyss_start();
+    if (heights == nullptr || size == nullptr || resolution < 2 || !(size->x > 0.0f) || !(size->z > 0.0f) || !(size->y >= 0.0f)
+        || !std::isfinite(size->x) || !std::isfinite(size->y) || !std::isfinite(size->z))
+    {
+        return nullptr;
+    }
+
+    // Filled in place, as a sample list of the largest terrain is 16 MB of floats.
+    uint32 count = uint32(resolution);
+    float cells = float(count - 1);
+    HeightFieldShapeSettings settings;
+    settings.mOffset = Vec3(-size->x / 2.0f, 0.0f, -size->z / 2.0f);
+    settings.mScale = Vec3(size->x / cells, 1.0f, size->z / cells);
+    settings.mSampleCount = count;
+    settings.mHeightSamples.resize(size_t(count) * count);
+    float rise = size->y / 65535.0f;
+    for (size_t at = 0; at < settings.mHeightSamples.size(); ++at)
+    {
+        settings.mHeightSamples[at] = float(heights[at]) * rise;
+    }
+
+    settings.mBitsPerSample = settings.CalculateBitsPerSampleForError(ABYSS_GROUND_ERROR);
+    ShapeSettings::ShapeResult result = settings.Create();
+    if (result.HasError())
+    {
+        abyss_trace("a terrain's ground could not be made a collider: %s", result.GetError().c_str());
+        return nullptr;
+    }
+
+    // Nothing else to work out: it has no hull, and is never saved.
+    auto mesh = std::make_unique<AbyssMesh>();
+    mesh->shape = result.Get();
+    mesh->shapeTried = true;
+    mesh->hullTried = true;
     return mesh.release();
 }
 

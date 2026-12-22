@@ -44,6 +44,18 @@ impl AbyssWorld {
         terrain::layer_at(self.try_bevy_world_mut()?, target, Vec3::from_array(point))
     }
 
+    /// The ground of the Terrain on `entity` and its version, which changes only as its heights,
+    /// its size or the file it names do: what Physics 3D meets and Navigation bakes; see
+    /// [`terrain::ground`].
+    ///
+    /// # Errors
+    ///
+    /// Those of [`terrain_height_at`](Self::terrain_height_at).
+    pub fn terrain_ground(&mut self, entity: u64) -> AbyssResult<terrain::Ground> {
+        let target = self.terrain_read(entity)?;
+        terrain::ground(self.try_bevy_world_mut()?, target)
+    }
+
     /// The entity `entity` packs, its Terrain's file read where the world does not hold it.
     fn terrain_read(&mut self, entity: u64) -> AbyssResult<Entity> {
         let target = entity_of(entity)?;

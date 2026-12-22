@@ -50,6 +50,16 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_terrains_layer_at(nint world, ulong entity, float x, float y, float z, uint* outLayer);
 
+    /// <summary>Writes the version of the ground of the Terrain on <c>entity</c>: never 0, it changes only as the terrain's heights, its size or the file it names do.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_terrains_ground_version(nint world, ulong entity, ulong* outVersion);
+
+    /// <summary>Writes the ground of the Terrain on <c>entity</c>: its version, its samples a side, its size, and where its heights are, row by row from its corner toward -X and -Z; the world keeps them until its next call that reads a terrain's ground.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_terrains_ground(nint world, ulong entity, ulong* outVersion, uint* outResolution, float* outSize, ushort** outHeights);
+
     /// <summary>Writes how many samples a side the Terrain on <c>entity</c> has.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

@@ -3934,6 +3934,12 @@
           "summary": "What World.TakeEntities keeps under one token."
         },
         {
+          "page": "abyss.core.terrainground",
+          "title": "TerrainGround",
+          "kind": "Class",
+          "summary": "A Terrain's ground as WorldTerrains.Ground read it: how large it is and its heights, in the terrain's own units, its entity's origin in the middle of its lowest ground."
+        },
+        {
           "page": "abyss.core.textimport",
           "title": "TextImport",
           "kind": "Record",
@@ -4351,7 +4357,7 @@
           "page": "abyss.core.worldterrains",
           "title": "WorldTerrains",
           "kind": "Struct",
-          "summary": "Terrains, as a game reads their ground from its code: the height of an entity's Terrain's ground under a point, which way is up from it there, and which of its layers is most there, all in the world."
+          "summary": "Terrains, as a game reads their ground from its code: the height of an entity's Terrain's ground under a point, which way is up from it there, and which of its layers is most there, all in the world; and its whole ground, as a collider meets it and a navmesh is baked from it."
         },
         {
           "page": "abyss.core.worldtilemaps",
@@ -5376,7 +5382,7 @@
           "page": "abyss.physics3d.colliders3dnotes",
           "title": "Colliders3DNotes",
           "kind": "Class",
-          "summary": "What the Inspector says under a mesh collider that will not meet things as its fields alone say: one that is its mesh's hull, on a Dynamic body or as a trigger, and one whose entity carries no mesh."
+          "summary": "What the Inspector says under a collider that will not meet things as its fields alone say: a mesh collider that is its mesh's hull, on a Dynamic body or as a trigger, and one whose entity carries no mesh; a terrain collider on a Dynamic body, and one whose entity has no Terrain."
         },
         {
           "page": "abyss.physics3d.collision3d",
@@ -5545,6 +5551,12 @@
           "title": "SpringJoint3D",
           "kind": "Struct",
           "summary": "Two bodies pulled toward SpringJoint3D.Distance apart by a spring of SpringJoint3D.Frequency and SpringJoint3D.DampingRatio: the body this is on and SpringJoint3D.ConnectedBody, or a point in the world where that is none."
+        },
+        {
+          "page": "abyss.physics3d.terraincollider3d",
+          "title": "TerrainCollider3D",
+          "kind": "Struct",
+          "summary": "The ground of the entity's own Terrain, as what it meets things with: every one of its heights, as drawn, scaled, turned and flipped with the entity."
         },
         {
           "page": "abyss.physics3d.trigger3d",

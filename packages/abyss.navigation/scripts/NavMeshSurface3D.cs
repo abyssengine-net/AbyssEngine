@@ -6,7 +6,7 @@ namespace Abyss.Navigation;
 /// <summary>What a <see cref="NavMeshSurface3D"/> is baked from.</summary>
 public enum NavMeshGeometry3D
 {
-    /// <summary>What is drawn: every mesh.</summary>
+    /// <summary>What is drawn: every mesh, and every Terrain's ground, as finely as the navmesh is sampled.</summary>
     Meshes,
 
     /// <summary>The colliders that do not move, as a physics package has them.</summary>
