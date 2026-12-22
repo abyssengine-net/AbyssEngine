@@ -204,6 +204,36 @@ fn a_ray_meets_the_ground_where_it_is() {
     assert!(terrain.ray_hit(Vec3::new(500.0, 100.0, 0.0), Vec3::NEG_Y, size).is_none());
 }
 
+/// A ray from far away meets flat ground, which lies on the floor of the terrain's box: as the
+/// Scene view's orthographic camera casts it, from as far behind the camera as its far plane is in
+/// front, half a million units for a terrain 500 across.
+#[test]
+fn a_ray_from_far_away_meets_flat_ground() {
+    let size = Vec3::new(500.0, 100.0, 500.0);
+    let terrain = TerrainData::flat(513).unwrap();
+    let toward = Vec3::new(20.0, 0.0, -35.0);
+    let ways = [
+        Vec3::new(0.3, -0.8, -0.5).normalize(),
+        Vec3::NEG_Y,
+        Vec3::new(1e-4, -1.0, 2e-4).normalize(),
+    ];
+    let distances = [1_000.0f32, 50_000.0, 500_000.0, 5_000_000.0, 50_000_000.0];
+    for (far, way) in distances.into_iter().flat_map(|far| ways.map(|way| (far, way))) {
+        let origin = toward - way * far;
+        let t = terrain
+            .ray_hit(origin, way, size)
+            .unwrap_or_else(|| panic!("a ray {way} from {far} away misses the flat ground"));
+        let hit = origin + way * t;
+        // Where it was aimed, as near as an f32 origin that far away can say: about a ten
+        // millionth of the distance.
+        let near = 0.5 + far * 2e-7;
+        assert!(
+            (hit.x - toward.x).abs() < near && (hit.z - toward.z).abs() < near,
+            "{hit} from {far} away"
+        );
+    }
+}
+
 /// Heights written as a 16-bit picture or raw read back as they were; a file of another resolution
 /// a terrain may have sets it, one of none is fitted to the terrain's; a picture not square, or raw
 /// bytes that are no square, is refused.

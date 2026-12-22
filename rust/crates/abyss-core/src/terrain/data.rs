@@ -328,9 +328,17 @@ impl TerrainData {
         let half = Vec3::new(size.x, 0.0, size.z) / 2.0;
         // In cells across, and in the terrain's heights, 0 to 1, up.
         let scale = Vec3::new(cells / size.x, 1.0 / size.y.max(f32::EPSILON), cells / size.z);
-        let start = (origin + half) * scale;
         let way = direction * scale;
-        let (enter, leave) = slab(start, way, Vec3::new(cells, 1.0, cells))?;
+        let bounds = Vec3::new(cells, 1.0, cells);
+        let far = (origin + half) * scale;
+        // Measured from where the ray enters the grid's box rather than from its origin, which can
+        // be millions of lengths away: the Scene view's orthographic camera casts its rays from as
+        // far behind it as its far plane is in front. At such distances an f32 keeps too little for
+        // the cells' tests to meet ground lying on the box's floor.
+        let (into, _) = slab(far, way, bounds)?;
+        let skip = into.max(0.0);
+        let start = far + way * skip;
+        let (enter, leave) = slab(start, way, bounds)?;
 
         // Cell by cell along the ray's way across, from where it enters the grid's box to where
         // it leaves, each cell's two triangles tested.
@@ -345,7 +353,7 @@ impl TerrainData {
         let last = cells as i64 - 1;
         loop {
             if let Some(hit) = self.cell_hit(cell, start, way, t, leave) {
-                return Some(hit);
+                return Some(skip + hit);
             }
             // The next cell the ray goes into, by which of its sides it leaves through first.
             let next_x = if flat.x.abs() > f32::EPSILON {
