@@ -5,6 +5,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace Abyss.Editor.ViewModels.Tests;
 
@@ -127,6 +128,42 @@ public sealed class WebBuildSupportTests : IDisposable
             Assert.Matches("^[0-9a-f]{64}$", tool.Sha256);
             Assert.True(tool.Size > 0);
         });
+    }
+
+    /// <summary>
+    /// An editor built here in Release gives the engine's packages their web libraries as it gives
+    /// them Android's: built from the same crates, into the same packages' native/wasi-wasm, with the
+    /// WASI SDK Web Build Support installs. A library built once and left there lacks the entry points
+    /// its package's C# gained since, and a web build of a game using the package fails to link.
+    /// </summary>
+    [Fact]
+    public void AnEditorBuiltHereGivesTheEnginesPackagesTheirWebLibraries()
+    {
+        XDocument project = XDocument.Load(Path.Combine(Repository(), "dotnet", "src", "Abyss.Editor.App", "Abyss.Editor.App.csproj"));
+        XElement Target(string name) => project.Root!.Elements("Target").Single(target => (string?)target.Attribute("Name") == name);
+        static string[] Crates(XElement target) =>
+            [.. target.Elements("Exec").SelectMany(exec => Regex.Matches((string)exec.Attribute("Command")!, @"-p (\S+)")).Select(match => match.Groups[1].Value).Order()];
+        static string[] Filled(XElement target, string runtime) =>
+            [.. target.Elements("Copy")
+                .Select(copy => Regex.Match((string?)copy.Attribute("DestinationFolder") ?? string.Empty, @"^\$\(AbyssEnginePackages\)(abyss\.[a-z0-9.]+)\\native\\" + Regex.Escape(runtime) + "$"))
+                .Where(match => match.Success)
+                .Select(match => match.Groups[1].Value)
+                .Order()];
+
+        XElement android = Target("AbyssEngineAndroidNatives");
+        XElement web = Target("AbyssEngineWebNatives");
+        Assert.Contains("AbyssEngineWebNatives", ((string)Target("AbyssEnginePackages").Attribute("DependsOnTargets")!).Split(';'));
+        Assert.Contains("'$(Configuration)' == 'Release'", (string)web.Attribute("Condition")!, StringComparison.Ordinal);
+        Assert.NotEmpty(Crates(android));
+        Assert.Equal(Crates(android), Crates(web));
+        Assert.All(web.Elements("Exec"), exec => Assert.Contains("--release --target wasm32-wasip1", (string)exec.Attribute("Command")!, StringComparison.Ordinal));
+        Assert.NotEmpty(Filled(android, "%(_AbyssAndroidTarget.Runtime)"));
+        Assert.Equal(Filled(android, "%(_AbyssAndroidTarget.Runtime)"), Filled(web, "wasi-wasm"));
+
+        Assert.Equal(WebBuildSupport.WasiSdkVersion, web.Descendants("_AbyssWasiSdkVersion").Single().Value);
+        Assert.EndsWith(Path.Combine("AbyssEngine", "WebBuildSupport"), WebBuildSupport.Folder, StringComparison.Ordinal);
+        Assert.Contains(web.Descendants("_AbyssWasiSdk"), sdk => sdk.Value == @"$(LOCALAPPDATA)\AbyssEngine\WebBuildSupport\wasi-sdk-$(_AbyssWasiSdkVersion)");
+        Assert.Contains(web.Descendants("_AbyssWasiSdk"), sdk => sdk.Value == "$(HOME)/.local/share/AbyssEngine/WebBuildSupport/wasi-sdk-$(_AbyssWasiSdkVersion)");
     }
 
     private static string Repository()

@@ -196,7 +196,7 @@
     <AbyssBox2DProfile Condition="'$(AbyssBox2DProfile)' == ''">debug</AbyssBox2DProfile>
   </PropertyGroup>
 
-  <Target Name="AbyssEnginePackages" BeforeTargets="AssignTargetPaths" DependsOnTargets="AbyssEngineAndroidNatives;AbyssEngineIOSNatives">
+  <Target Name="AbyssEnginePackages" BeforeTargets="AssignTargetPaths" DependsOnTargets="AbyssEngineAndroidNatives;AbyssEngineIOSNatives;AbyssEngineWebNatives">
     <PropertyGroup>
       <_AbyssPhysics2DNative>$(AbyssEnginePackages)abyss.physics2d\native\</_AbyssPhysics2DNative>
       <_AbyssPhysics3DNative>$(AbyssEnginePackages)abyss.physics3d\native\</_AbyssPhysics3DNative>
@@ -330,6 +330,48 @@
     <Copy Condition="'@(_AbyssIOSTarget)' != '' AND Exists('$(AbyssTargetRoot)%(_AbyssIOSTarget.Identity)\release\librecast.a')"
           SourceFiles="$(AbyssTargetRoot)%(_AbyssIOSTarget.Identity)\release\librecast.a"
           DestinationFolder="$(AbyssEnginePackages)abyss.navigation\native\%(_AbyssIOSTarget.Runtime)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!--
+    The web's libraries of the engine's packages where this computer has the WASI SDK, a Release
+    build only: Box2D's, Jolt Physics' and Recast & Detour's for wasm32-wasip1, built by cargo with
+    the WASI SDK's clang as the engine's build server builds them (.github/workflows/natives.yml),
+    into each package's native/wasi-wasm; so a game made with an editor built here builds for the web
+    with libraries that have every entry point its packages' C# calls. The SDK is WASI_SDK_PATH's,
+    else the one Web Build Support installed (WebBuildSupport.Folder, LocalApplicationData's, which
+    .NET puts in XDG_DATA_HOME or ~/.local/share on Linux), of the version Abyss.Web.targets names.
+    With none, or a cargo that fails, as without Rust's wasm32-wasip1 target, the build goes on
+    without them, saying so; -p:AbyssWebNatives=false leaves them out.
+  -->
+  <Target Name="AbyssEngineWebNatives" Condition="'$(Configuration)' == 'Release' AND '$(AbyssWebNatives)' != 'false'">
+    <PropertyGroup>
+      <_AbyssWasiSdkVersion>29.0</_AbyssWasiSdkVersion>
+      <_AbyssWasiSdk Condition="'$(WASI_SDK_PATH)' != '' AND Exists('$(WASI_SDK_PATH)')">$(WASI_SDK_PATH)</_AbyssWasiSdk>
+      <_AbyssWasiSdk Condition="'$(_AbyssWasiSdk)' == '' AND '$(LOCALAPPDATA)' != '' AND Exists('$(LOCALAPPDATA)\AbyssEngine\WebBuildSupport\wasi-sdk-$(_AbyssWasiSdkVersion)')">$(LOCALAPPDATA)\AbyssEngine\WebBuildSupport\wasi-sdk-$(_AbyssWasiSdkVersion)</_AbyssWasiSdk>
+      <_AbyssWasiSdk Condition="'$(_AbyssWasiSdk)' == '' AND '$(XDG_DATA_HOME)' != '' AND Exists('$(XDG_DATA_HOME)/AbyssEngine/WebBuildSupport/wasi-sdk-$(_AbyssWasiSdkVersion)')">$(XDG_DATA_HOME)/AbyssEngine/WebBuildSupport/wasi-sdk-$(_AbyssWasiSdkVersion)</_AbyssWasiSdk>
+      <_AbyssWasiSdk Condition="'$(_AbyssWasiSdk)' == '' AND '$(HOME)' != '' AND Exists('$(HOME)/.local/share/AbyssEngine/WebBuildSupport/wasi-sdk-$(_AbyssWasiSdkVersion)')">$(HOME)/.local/share/AbyssEngine/WebBuildSupport/wasi-sdk-$(_AbyssWasiSdkVersion)</_AbyssWasiSdk>
+      <_AbyssWasiBin Condition="'$(_AbyssWasiSdk)' != ''">$([MSBuild]::NormalizeDirectory('$(_AbyssWasiSdk)', 'bin'))</_AbyssWasiBin>
+      <_AbyssWasiExe Condition="$([MSBuild]::IsOSPlatform('Windows'))">.exe</_AbyssWasiExe>
+    </PropertyGroup>
+
+    <Message Condition="'$(_AbyssWasiSdk)' == ''" Importance="high"
+             Text="abyss: no WASI SDK $(_AbyssWasiSdkVersion) on this computer, so the engine's packages carry no web libraries built here" />
+    <Message Condition="'$(_AbyssWasiSdk)' != ''" Importance="high"
+             Text="abyss: cargo build -p abyss-box2d -p abyss-jolt -p abyss-recast --release --target wasm32-wasip1, the packages' libraries for the web with the WASI SDK in $(_AbyssWasiSdk)" />
+    <Exec Condition="'$(_AbyssWasiSdk)' != ''"
+          Command="&quot;$(AbyssCargo)&quot; build -p abyss-box2d -p abyss-jolt -p abyss-recast --release --target wasm32-wasip1"
+          WorkingDirectory="$(AbyssRustRoot)"
+          EnvironmentVariables="CC_wasm32_wasip1=$(_AbyssWasiBin)clang$(_AbyssWasiExe);CXX_wasm32_wasip1=$(_AbyssWasiBin)clang++$(_AbyssWasiExe);AR_wasm32_wasip1=$(_AbyssWasiBin)llvm-ar$(_AbyssWasiExe)"
+          ContinueOnError="WarnAndContinue" />
+    <Copy Condition="'$(_AbyssWasiSdk)' != '' AND Exists('$(AbyssTargetRoot)wasm32-wasip1\release\libbox2d.a')"
+          SourceFiles="$(AbyssTargetRoot)wasm32-wasip1\release\libbox2d.a"
+          DestinationFolder="$(AbyssEnginePackages)abyss.physics2d\native\wasi-wasm" SkipUnchangedFiles="true" />
+    <Copy Condition="'$(_AbyssWasiSdk)' != '' AND Exists('$(AbyssTargetRoot)wasm32-wasip1\release\libjolt.a')"
+          SourceFiles="$(AbyssTargetRoot)wasm32-wasip1\release\libjolt.a"
+          DestinationFolder="$(AbyssEnginePackages)abyss.physics3d\native\wasi-wasm" SkipUnchangedFiles="true" />
+    <Copy Condition="'$(_AbyssWasiSdk)' != '' AND Exists('$(AbyssTargetRoot)wasm32-wasip1\release\librecast.a')"
+          SourceFiles="$(AbyssTargetRoot)wasm32-wasip1\release\librecast.a"
+          DestinationFolder="$(AbyssEnginePackages)abyss.navigation\native\wasi-wasm" SkipUnchangedFiles="true" />
   </Target>
 
   <!-- Where it goes, worked out as the build runs: OutDir is the SDK's to set, after this file is read. -->
