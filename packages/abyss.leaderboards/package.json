@@ -3,12 +3,12 @@
   "id": "abyss.leaderboards",
   "displayName": "Leaderboards",
   "namespace": "Abyss.Leaderboards",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Leaderboards: the game's leaderboards, listed in Project Settings, submitted to and loaded one way whichever service keeps them, such as Steam, with Test Leaderboards in the editor.",
   "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
   "copyright": "© Null Software LLC, 2026",
   "license": "MIT OR Apache-2.0",
-  "engine": "^0.21.0",
+  "engine": "^0.22.0",
   "category": "tools/utilities",
   "keywords": ["leaderboards", "high scores", "scores", "ranking", "steam"]
 }
