@@ -17,7 +17,7 @@ rust-version.workspace = true
 # AVFoundation on macOS), and the packs a build writes, compressed through `zstd`. On by default,
 # for this crate's own tests; `abyss-ffi` asks for it for the library the editor loads. See
 # `src/lib.rs`.
-default = ["editor", "audio", "gamepads", "ui", "3d", "video"]
+default = ["editor", "audio", "gamepads", "ui", "3d", "clouds", "video"]
 # The engine's modules, each left out of a game's executable that uses nothing of it, and with it
 # the crates and systems it is made of: a game is built with only what it uses, so a small game is a
 # small executable. Their data - components, settings, the pack's entries - is in every build, so a
@@ -47,6 +47,10 @@ ui = [
 # are in every build, so a scene and a model read the same; its plugins, which are its systems, its
 # render passes and its shaders, are not installed, and so not linked.
 3d = []
+# Clouds: a band of volumetric clouds a 3D camera sees around a curved world, marched through two
+# 3D noises the engine makes on the GPU; see `src/clouds.rs`. Its `Clouds` component is in every
+# build; its passes and shaders are not.
+clouds = ["3d"]
 # Video: an MP4 played into a render texture, decoded by the platform's own decoders - Media
 # Foundation on Windows, AVFoundation on macOS and iOS, MediaCodec on Android, GStreamer on Linux
 # (loaded as a video is played), a browser's WebCodecs - its sound through the engine's audio where
@@ -98,6 +102,7 @@ editor = [
     "gamepads",
     "ui",
     "3d",
+    "clouds",
     "video",
     "dep:gltf",
     "dep:bevy_gltf",

@@ -339,6 +339,10 @@ pub enum AbyssError {
     /// a version this engine does not read, or cut short; a resolution there is none of; heights from
     /// another tool's file that are no square; or a layer there is none of. See `crate::terrain`.
     InvalidTerrain(String),
+    /// A camera's clouds that cannot be what is asked: an entity that is no camera, a number that is
+    /// not one, a share outside 0 to 1, a size not above 0, a band out of reach or upside down, or a
+    /// quality there is none of. See `crate::clouds`.
+    InvalidClouds(String),
     /// An asset that exists and whose bytes have not arrived yet.
     ///
     /// **A fact about timing rather than a failure.** The id is real and usable - an entity can
@@ -485,6 +489,7 @@ impl AbyssError {
             Self::InvalidFont(_) => -108,
             Self::UnknownKnotMode(_) => -109,
             Self::InvalidTerrain(_) => -110,
+            Self::InvalidClouds(_) => -111,
             Self::AppIsDriving => -28,
             Self::AppExited => -29,
             Self::Panic => -99,
@@ -768,6 +773,7 @@ impl fmt::Display for AbyssError {
                 "{code} is not a way a spline turns at a knot; they are 0 (auto), 1 (mirrored), 2 (broken) and 3 (corner)"
             ),
             Self::InvalidTerrain(why) => write!(f, "that terrain cannot be: {why}"),
+            Self::InvalidClouds(why) => write!(f, "those clouds cannot be: {why}"),
             Self::InvalidSortingLayers(why) => write!(f, "{why}"),
             Self::InvalidInputActions(why) => write!(f, "{why}"),
             Self::InvalidPlayerData(why) => write!(f, "{why}"),

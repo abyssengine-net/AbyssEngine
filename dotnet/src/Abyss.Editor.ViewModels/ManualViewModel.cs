@@ -42,6 +42,7 @@ public sealed class ManualViewModel
         ["Camera"] = "manual/graphics/cameras#camera",
         ["Sky"] = "manual/graphics/cameras#sky",
         ["Skybox"] = "manual/graphics/cameras#skybox",
+        ["Clouds"] = "manual/graphics/clouds",
         ["DistanceFog"] = "manual/graphics/cameras#distance-fog",
         ["Volumetric Fog"] = "manual/graphics/cameras#volumetric-fog",
         ["Fog Volume"] = "manual/graphics/cameras#fog-volume",

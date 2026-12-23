@@ -53,6 +53,16 @@ public sealed class EngineModulesTests
         Assert.Equal([EngineModules.Gamepads], EngineModules.Found(Built(Pack(false, "scenes/main.scene", "textures/hero.png"))));
     }
 
+    /// <summary>A game draws clouds where a scene or prefab it packs needs them, and so 3D, whose cameras draw them.</summary>
+    [Fact]
+    public void AGameUsesCloudsAnd3DWhereASceneNeedsThem()
+    {
+        PackMade cloudy = Pack(false, "scenes/main.scene") with { Modules = new HashSet<string> { EngineModules.Clouds } };
+        Assert.Equal([EngineModules.Gamepads, EngineModules.ThreeD, EngineModules.Clouds], EngineModules.Found(Built(cloudy)));
+        PackMade drawn = Pack(false, "scenes/main.scene") with { Modules = new HashSet<string> { EngineModules.ThreeD } };
+        Assert.Equal([EngineModules.Gamepads, EngineModules.ThreeD], EngineModules.Found(Built(drawn)));
+    }
+
     /// <summary>A game plays video where any pack holds one, and so sound, which a video's tracks play through.</summary>
     [Fact]
     public void AGameUsesVideoAndSoundWhereAPackHoldsAVideo()
@@ -79,11 +89,11 @@ public sealed class EngineModulesTests
         Assert.Null(EngineModules.Said("  Restored\n  abyss: built game.exe\n"));
 
         Assert.Equal(
-            "Orbit's executable has the engine's modules gamepads and ui, and is built without audio, 3d and video, as nothing in it uses them",
+            "Orbit's executable has the engine's modules gamepads and ui, and is built without audio, 3d, clouds and video, as nothing in it uses them",
             EngineModules.Told("Orbit", [EngineModules.Gamepads, EngineModules.Ui]));
-        Assert.Equal("Orbit's executable has the engine's modules audio, gamepads, ui, 3d and video", EngineModules.Told("Orbit", EngineModules.All));
+        Assert.Equal("Orbit's executable has the engine's modules audio, gamepads, ui, 3d, clouds and video", EngineModules.Told("Orbit", EngineModules.All));
         Assert.Equal(
-            "Orbit's executable has the engine's modules none, and is built without audio, gamepads, ui, 3d and video, as nothing in it uses them",
+            "Orbit's executable has the engine's modules none, and is built without audio, gamepads, ui, 3d, clouds and video, as nothing in it uses them",
             EngineModules.Told("Orbit", []));
     }
 
@@ -112,6 +122,9 @@ public sealed class EngineModulesTests
         Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("Camera3d")] })));
         Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("PointLight")] })));
         Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("Terrain")] })));
+        Assert.Equal(
+            [EngineModules.ThreeD, EngineModules.Clouds],
+            EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("Camera3d"), Component("Clouds")] })));
 
         // Drawn in 3D unless flat, by default too.
         Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("ParticleEmitter", notFlat)] })));

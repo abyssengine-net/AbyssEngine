@@ -781,6 +781,33 @@ impl AbyssWorld {
         crate::sky::sky_of(self.try_bevy_world()?, entity)
     }
 
+    /// Gives a camera of the game's the clouds `clouds` says, or takes its clouds away; see
+    /// [`crate::clouds::set_clouds`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and as
+    /// [`crate::clouds::set_clouds`] says.
+    pub fn set_clouds_of(
+        &mut self,
+        camera: u64,
+        clouds: Option<&crate::clouds::CameraClouds>,
+    ) -> AbyssResult<()> {
+        let entity = entity_of(camera)?;
+        self.reshaping(entity, |world, _| crate::clouds::set_clouds(world, entity, clouds))
+    }
+
+    /// The clouds a camera of the game's has; see [`crate::clouds::clouds_of`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and
+    /// [`AbyssError::InvalidClouds`] for an entity that is no camera.
+    pub fn clouds_of(&mut self, camera: u64) -> AbyssResult<Option<crate::clouds::CameraClouds>> {
+        let entity = entity_of(camera)?;
+        crate::clouds::clouds_of(self.try_bevy_world()?, entity)
+    }
+
     /// Gives a camera of the game's the skybox `sky` says, or takes its skybox away; see
     /// [`crate::skybox::set_skybox`].
     ///

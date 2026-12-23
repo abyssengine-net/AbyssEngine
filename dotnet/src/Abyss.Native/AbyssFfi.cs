@@ -258,6 +258,9 @@ public static class AbyssStatus
     /// <summary>A terrain's heights or weights that cannot be what is asked: a file that cannot be read, is no terrain's, is of a version this engine does not read, or is cut short; a resolution there is none of; heights from another tool's file that are no square; or a layer there is none of.</summary>
     public const int InvalidTerrain = -110;
 
+    /// <summary>A camera's clouds that cannot be what is asked: an entity that is no camera, a number that is not one, a share outside 0 to 1, a size not above 0, a band out of reach or upside down, or a quality there is none of.</summary>
+    public const int InvalidClouds = -111;
+
     /// <summary>Vertex data could not describe a mesh; the message says how.</summary>
     public const int InvalidMesh = -34;
 
@@ -1018,7 +1021,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 252;
+    public const uint ExpectedAbiVersion = 253;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]

@@ -86,6 +86,9 @@ ui abyss_ui_value
 3d abyss_fog_volume_set
 3d abyss_light
 3d abyss_light_set
+clouds "Clouds"
+clouds abyss_camera_clouds
+clouds abyss_camera_set_clouds
 video abyss_video_add_sound
 video abyss_video_pause
 video abyss_video_play

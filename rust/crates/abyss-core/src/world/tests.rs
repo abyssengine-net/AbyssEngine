@@ -312,6 +312,25 @@ fn a_camera_s_effects_stamp_the_version_only_as_they_come_and_go() {
         };
         world.set_sky_of(camera, on.then_some(&sky)).unwrap();
     });
+    each(&mut world, "clouds", &|world, how, on| {
+        let clouds = crate::clouds::CameraClouds {
+            coverage: 0.2 * how,
+            density: 1.0,
+            cloud_type: 0.5,
+            bottom: 1500.0,
+            top: 4000.0,
+            wind: [8.0, 3.0],
+            shape_size: 9000.0,
+            detail_size: 700.0,
+            erosion: 0.45,
+            weather_size: 40000.0,
+            color: [1.0; 3],
+            silver_lining: 0.6,
+            fade_distance: 40000.0,
+            quality: 1,
+        };
+        world.set_clouds_of(camera, on.then_some(&clouds)).unwrap();
+    });
     each(&mut world, "volumetric fog", &|world, how, on| {
         let fog = crate::volumetric::CameraVolumetricFog {
             ambient_color: [0.6, 0.7, 0.8, 1.0],

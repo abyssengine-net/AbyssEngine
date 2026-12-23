@@ -202,7 +202,7 @@
       "none") and what its compiled C# calls (AbyssEngineModulesOf); a build told neither, as `dotnet
       publish` alone is, has every module, and one told AbyssEngineModules has those alone.
     -->
-    <AbyssEngineModulesAll>audio;gamepads;ui;3d;video</AbyssEngineModulesAll>
+    <AbyssEngineModulesAll>audio;gamepads;ui;3d;clouds;video</AbyssEngineModulesAll>
     <AbyssPlayerOptLevel>3</AbyssPlayerOptLevel>
     <AbyssPlayerOptLevel Condition="'$(AbyssPlayerOptimize)' == 'size'">"s"</AbyssPlayerOptLevel>
     <AbyssPlayerTargetDir Condition="'$(AbyssPlayerOptimize)' == 'size'">$([MSBuild]::NormalizeDirectory('$(AbyssTargetRoot)', 'player-size'))</AbyssPlayerTargetDir>

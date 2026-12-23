@@ -125,6 +125,7 @@ public sealed class InspectorViewModel : IComponentHost
         Editors.Register(new CameraEditor());
         Editors.Register(new SkyEditor());
         Editors.Register(new SkyboxEditor());
+        Editors.Register(new CloudsEditor());
         Editors.Register(new VolumetricFogEditor());
         Editors.Register(new FogVolumeEditor());
         Editors.Register(new LightEditor());

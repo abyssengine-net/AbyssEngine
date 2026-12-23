@@ -353,6 +353,8 @@ fn compare(
                                 crate::skybox::same_image(world, entity, probe)
                             } else if crate::volumetric::is_fog_volume(world, component) {
                                 crate::volumetric::same_density(world, entity, probe)
+                            } else if crate::clouds::is_clouds(world, component) {
+                                crate::clouds::same_texture(world, entity, probe, &choice.path)
                             } else if crate::particles::field::is_force_field(world, component) {
                                 crate::particles::field::same_vector_field(world, entity, probe)
                             } else if crate::terrain::is_terrain(world, component) {

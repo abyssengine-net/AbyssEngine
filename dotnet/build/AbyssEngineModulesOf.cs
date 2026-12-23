@@ -102,6 +102,12 @@ public sealed class AbyssEngineModulesOf : Task
             Log.LogMessage(MessageImportance.High, "abyss: the game uses the engine's audio, as its videos are heard through it");
         }
 
+        // Clouds are drawn by a 3D camera.
+        if (used.Contains("clouds") && used.Add("3d"))
+        {
+            Log.LogMessage(MessageImportance.High, "abyss: the game uses the engine's 3d, as its clouds are drawn by a 3D camera");
+        }
+
         Modules = Items(all.Where(used.Contains));
         return true;
     }

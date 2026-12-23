@@ -177,6 +177,16 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_camera_sky(nint world, ulong camera, void* outSky, uint* outHas);
 
+    /// <summary>Gives a camera of the game's clouds, or takes them away for null; see <c>abyss_core::clouds::set_clouds</c>.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_camera_set_clouds(nint world, ulong camera, void* clouds);
+
+    /// <summary>The clouds a camera of the game's has, and whether it has any.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_camera_clouds(nint world, ulong camera, void* outClouds, uint* outHas);
+
     /// <summary>Gives a camera of the game's a skybox, or takes it away for a null one; see <c>abyss_core::skybox::set_skybox</c>.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

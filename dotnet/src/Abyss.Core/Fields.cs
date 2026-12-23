@@ -157,6 +157,25 @@ public static class Fields
         public static Field<UiLength> Height { get; } = Field<UiLength>.Of("Node.height");
     }
 
+    /// <summary>A camera's clouds.</summary>
+    public static class Clouds
+    {
+        /// <summary>How much of the sky is cloud, from 0 (clear) to 1 (overcast).</summary>
+        public static Field<float> Coverage { get; } = Field<float>.Of("Clouds.coverage");
+
+        /// <summary>How thick each cloud is.</summary>
+        public static Field<float> Density { get; } = Field<float>.Of("Clouds.density");
+
+        /// <summary>What the clouds are like, from 0 (flat sheets) to 1 (towering heaps).</summary>
+        public static Field<float> CloudType { get; } = Field<float>.Of("Clouds.cloud_type");
+
+        /// <summary>Where the wind blows them, in meters a second along X and Z.</summary>
+        public static Field<Vector2> Wind { get; } = Field<Vector2>.Of("Clouds.wind.x\nClouds.wind.y");
+
+        /// <summary>Their color, in sRGB from 0 to 1, its alpha unused.</summary>
+        public static Field<Vector4> Color { get; } = Field<Vector4>.Of(ColorOf("Clouds.color"));
+    }
+
     /// <summary>A color's four parts as a clip's curves name them: red, green, blue and how see-through.</summary>
     private static string ColorOf(string field) => $"{field}.r\n{field}.g\n{field}.b\n{field}.a";
 }

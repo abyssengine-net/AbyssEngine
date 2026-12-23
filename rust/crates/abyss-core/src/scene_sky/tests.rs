@@ -172,6 +172,36 @@ fn the_scene_panel_draws_the_game_s_fog() {
     assert_eq!(fogged(&mut world), (None, None), "gone with the switch");
 }
 
+/// The Scene panel draws the clouds of the game's camera while the switch is on, from a camera that
+/// draws clouds and no sky too; followed as they change; not in an orthographic view, which stands
+/// far from where the game's camera sees them; and gone with the switch.
+#[test]
+fn the_scene_panel_draws_the_game_s_clouds() {
+    let mut world = World::new();
+    let engine = engine(&mut world);
+    let game = camera(&mut world, 0);
+    world.entity_mut(game).insert(crate::clouds::Clouds { coverage: 0.7, ..Default::default() });
+    let clouded = |world: &mut World| {
+        world.run_system_once(follow).expect("it runs");
+        world.get::<crate::clouds::Clouds>(engine).map(|clouds| clouds.coverage)
+    };
+
+    assert_eq!(clouded(&mut world), None, "not until the switch is on");
+    set_scene_sky(&mut world, true);
+    assert_eq!(clouded(&mut world), Some(0.7), "a camera with clouds and no sky");
+
+    world.get_mut::<crate::clouds::Clouds>(game).unwrap().coverage = 0.2;
+    assert_eq!(clouded(&mut world), Some(0.2), "followed as they change");
+
+    world.entity_mut(engine).insert(Projection::Orthographic(OrthographicProjection::default_3d()));
+    assert_eq!(clouded(&mut world), None, "not in an orthographic view");
+    world.entity_mut(engine).insert(Projection::Perspective(PerspectiveProjection::default()));
+    assert_eq!(clouded(&mut world), Some(0.2));
+
+    set_scene_sky(&mut world, false);
+    assert_eq!(clouded(&mut world), None, "gone with the switch");
+}
+
 /// While the Scene panel's own lighting is off, the sky's light is left out of it, the sky still
 /// drawn; switched on again, the sky lights it again.
 #[test]

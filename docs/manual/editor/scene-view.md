@@ -95,7 +95,7 @@ Some selected components draw their shape with dots you can drag, such as a ligh
 
 ## The sky
 
-**Sky** is on by default. It draws the game camera's [Sky](../graphics/cameras.md#sky) or [Skybox](../graphics/cameras.md#skybox) behind the scene, and lights the scene with the Skybox as the game does. It also draws the camera's [Distance Fog](../graphics/cameras.md#distance-fog) and [Volumetric Fog](../graphics/cameras.md#volumetric-fog), in the perspective view only.
+**Sky** is on by default. It draws the game camera's [Sky](../graphics/cameras.md#sky) or [Skybox](../graphics/cameras.md#skybox) behind the scene, and lights the scene with the Skybox as the game does. It also draws the camera's [Clouds](../graphics/clouds.md), [Distance Fog](../graphics/cameras.md#distance-fog) and [Volumetric Fog](../graphics/cameras.md#volumetric-fog), in the perspective view only.
 
 ## Lighting
 

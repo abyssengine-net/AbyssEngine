@@ -511,6 +511,59 @@ pub unsafe extern "C" fn abyss_camera_sky(
     })
 }
 
+/// Gives a camera of the game's the clouds `clouds` says - `camera` an entity with a projection -
+/// keeping the textures they have, or takes its clouds away where `clouds` is null; see
+/// `abyss_core::clouds::set_clouds`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `clouds` must be null or valid for reading an
+/// `abyss_core::clouds::CameraClouds`.
+#[module("clouds")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_camera_set_clouds(
+    world: *mut AbyssWorldHandle,
+    camera: u64,
+    clouds: *const abyss_core::clouds::CameraClouds,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: the caller guarantees `clouds` is null or valid for a read.
+        let clouds = unsafe { clouds.as_ref() };
+
+        handle.world.set_clouds_of(camera, clouds)
+    })
+}
+
+/// The clouds a camera of the game's has: them to `out_clouds` and 1 to `out_has` where it has
+/// some, 0 where it has none; see `abyss_core::clouds::clouds_of`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_clouds` must be valid for writing an
+/// `abyss_core::clouds::CameraClouds`, and `out_has` a `u32`.
+#[module("clouds")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_camera_clouds(
+    world: *mut AbyssWorldHandle,
+    camera: u64,
+    out_clouds: *mut abyss_core::clouds::CameraClouds,
+    out_has: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let clouds = handle.world.clouds_of(camera)?;
+
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe {
+            write_out(out_clouds, clouds.unwrap_or_default(), "out_clouds")?;
+            write_out(out_has, u32::from(clouds.is_some()), "out_has")
+        }
+    })
+}
+
 /// Gives a camera of the game's the skybox `sky` says - `camera` an entity with a projection,
 /// `sky`'s image a cubemap `abyss_asset_load_cubemap` gave - or takes its skybox away where `sky`
 /// is null; see `abyss_core::skybox::set_skybox`.

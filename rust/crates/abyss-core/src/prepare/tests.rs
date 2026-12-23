@@ -93,6 +93,7 @@ fn a_camera_is_copied_as_it_draws_and_nothing_more() {
             Camera { order: 2, ..Default::default() },
             bevy_render::view::Msaa::Off,
             bevy_light::VolumetricFog { step_count: 32, ..Default::default() },
+            crate::clouds::Clouds { coverage: 0.6, ..Default::default() },
             Transform::from_xyz(3.0, 2.0, 1.0),
             GlobalTransform::from(place),
             bevy_ecs::hierarchy::ChildOf(player),
@@ -112,6 +113,11 @@ fn a_camera_is_copied_as_it_draws_and_nothing_more() {
         copy.get::<bevy_light::VolumetricFog>().map(|fog| fog.step_count),
         Some(32),
         "its fog's pipelines are made with the rest"
+    );
+    assert_eq!(
+        copy.get::<crate::clouds::Clouds>().map(|clouds| clouds.coverage),
+        Some(0.6),
+        "and its clouds'"
     );
     assert_eq!(copy.get::<Camera>().map(|copied| copied.order), Some(2 - 1_000));
     assert_eq!(copy.get::<Transform>(), Some(&place), "where the camera is in the world");

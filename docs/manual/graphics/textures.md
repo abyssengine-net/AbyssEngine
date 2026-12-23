@@ -113,7 +113,7 @@ A 3D texture is imported as it is, with no mipmaps, Max Size or compression. Use
 
 The preview shows a 3D texture as a cube of smoke, thicker where the channel shown is brighter. Drag across it to turn the cube. **Slice** shows one slice at a time.
 
-Only a Fog Volume's **Density Texture** takes a 3D texture. From code, `World.LoadVolume` loads one.
+A Fog Volume's **Density Texture**, a Particle Force Field's **Vector Field** and the **Shape Texture** and **Detail Texture** of [Clouds](clouds.md) take a 3D texture. From code, `World.LoadVolume` loads one.
 
 ## Noise textures
 

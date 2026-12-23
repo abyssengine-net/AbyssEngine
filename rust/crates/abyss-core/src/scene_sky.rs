@@ -1,17 +1,17 @@
 //! The editor's Scene panel sky and fog: what the game's camera draws in the air (its [`Sky`] or
-//! skybox, and its distance and volumetric fog), drawn in the Scene panel's view too while the
-//! panel's Sky switch is on.
+//! skybox, its clouds, and its distance and volumetric fog), drawn in the Scene panel's view too
+//! while the panel's Sky switch is on.
 //!
 //! # The game's camera
 //!
-//! Of the game's active 3D cameras that draw a sky or fog, excluding the engine's own
+//! Of the game's active 3D cameras that draw a sky, clouds or fog, excluding the engine's own
 //! ([`EngineOwned`]), the one drawn first: the lowest `order`, as Bevy orders them, then the one
 //! created first. Its sky is the one behind the rest.
 //!
 //! # Copied onto the engine's camera
 //!
 //! Its `Sky`, Bevy's skybox and environment map light (which [`crate::skybox`] made from its
-//! Skybox), and Bevy's `DistanceFog` and `VolumetricFog` are copied onto the engine's camera each
+//! Skybox), its [`Clouds`], and Bevy's `DistanceFog` and `VolumetricFog` are copied onto the engine's camera each
 //! frame they differ from what that camera has, and removed while the switch is off or no camera
 //! draws one. So a sky or fog changed in the Inspector, or by a playing game, shows in the Scene
 //! panel the same frame, and so does the sky's light, unless the panel's own lighting is off
@@ -28,13 +28,15 @@
 //! 90-degree perspective camera would see it (see [`crate::sky`]), and the sky's light lights them
 //! like any view, by the direction each surface faces. They leave the fog out too: an
 //! orthographic view stands far from what it shows, and fog thickens with distance from the
-//! camera, so it would hide everything.
+//! camera, so it would hide everything. And the clouds, which are seen from where the camera
+//! stands, so from far off they would hang somewhere else than the game's camera sees them.
 
 use bevy_camera::{Camera, Camera3d, Projection};
 use bevy_ecs::prelude::*;
 use bevy_light::VolumetricFog;
 use bevy_pbr::DistanceFog;
 
+use crate::clouds::Clouds;
 use crate::engine::EngineOwned;
 use crate::render::EngineCamera;
 use crate::sky::Sky;
@@ -60,13 +62,14 @@ pub fn scene_sky_shown(world: &World) -> bool {
 }
 
 /// What a camera draws in the air, as [`follow`] copies it: its sky, skybox and the light that
-/// gives, and its distance and volumetric fog.
+/// gives, its distance and volumetric fog, and its clouds.
 type Air<'a> = (
     Option<&'a Sky>,
     Option<&'a bevy_light::Skybox>,
     Option<&'a bevy_light::EnvironmentMapLight>,
     Option<&'a DistanceFog>,
     Option<&'a VolumetricFog>,
+    Option<&'a Clouds>,
 );
 
 /// A camera as [`follow`] reads it.
@@ -91,15 +94,19 @@ pub(crate) fn follow(
     let game = sky.is_some_and(|sky| sky.shown).then(|| {
         cameras
             .iter()
-            .filter(|(_, camera, _, (sky, skybox, _, fog, volumetric), owned)| {
+            .filter(|(_, camera, _, (sky, skybox, _, fog, volumetric, clouds), owned)| {
                 !owned
                     && camera.is_active
-                    && (sky.is_some() || skybox.is_some() || fog.is_some() || volumetric.is_some())
+                    && (sky.is_some()
+                        || skybox.is_some()
+                        || fog.is_some()
+                        || volumetric.is_some()
+                        || clouds.is_some())
             })
             .min_by_key(|(entity, camera, ..)| (camera.order, *entity))
     });
-    let (sky, skybox, light, fog, volumetric) =
-        game.flatten().map_or((None, None, None, None, None), |(_, _, _, air, _)| air);
+    let (sky, skybox, light, fog, volumetric, clouds) =
+        game.flatten().map_or((None, None, None, None, None, None), |(_, _, _, air, _)| air);
     let perspective = !matches!(projection, Some(Projection::Orthographic(_)));
 
     let mut camera = commands.entity(engine.entity);
@@ -111,6 +118,7 @@ pub(crate) fn follow(
     // An orthographic view stands far off what it shows, which distance fog would wash out.
     give(&mut camera, fog.cloned().filter(|_| perspective), had.3, same_reflected);
     give(&mut camera, volumetric.copied().filter(|_| perspective), had.4, same_reflected);
+    give(&mut camera, clouds.cloned().filter(|_| perspective), had.5, |wanted, had| wanted == had);
 }
 
 /// Puts `wanted` on the camera where it differs from what it `had`, or takes it off for none.

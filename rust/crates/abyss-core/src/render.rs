@@ -426,6 +426,9 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // What draws Terrains, patches of one grid lifted from their heights; see `crate::terrain`.
     #[cfg(feature = "3d")]
     crate::terrain::install_rendering(app);
+    // A camera's clouds, after its sky; see `crate::clouds`.
+    #[cfg(feature = "clouds")]
+    crate::clouds::install_rendering(app);
     // The Scene panel lit by the editor's lights while its own are switched off; see
     // `crate::scene_lighting`.
     #[cfg(feature = "editor")]

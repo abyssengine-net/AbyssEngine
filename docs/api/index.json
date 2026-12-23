@@ -814,6 +814,12 @@
           "summary": "A camera's bloom: bright areas spread a glow, as light does in an eye or a lens."
         },
         {
+          "page": "abyss.core.cameraclouds",
+          "title": "CameraClouds",
+          "kind": "Record struct",
+          "summary": "A band of volumetric clouds a 3D camera sees in its sky, between two altitudes over a world as curved as the Earth: from below, inside or above, lit by the brightest directional light it sees and by the sky around them, drifting with the wind."
+        },
+        {
           "page": "abyss.core.cameradepthoffield",
           "title": "CameraDepthOfField",
           "kind": "Record struct",
@@ -962,6 +968,12 @@
           "title": "ClipSettings",
           "kind": "Record",
           "summary": "How a model's clips are imported, alongside its meshes: whether at all, which loop, and the events, curves and sync markers on each, by clip name, as the model's Inspector edits them."
+        },
+        {
+          "page": "abyss.core.cloudquality",
+          "title": "CloudQuality",
+          "kind": "Enum",
+          "summary": "How many pixels and steps a camera's clouds are drawn with: how much they cost."
         },
         {
           "page": "abyss.core.collidercast",
@@ -1430,6 +1442,12 @@
           "title": "Fields.BorderColor",
           "kind": "Class",
           "summary": "A UI element's border."
+        },
+        {
+          "page": "abyss.core.fields.clouds",
+          "title": "Fields.Clouds",
+          "kind": "Class",
+          "summary": "A camera's clouds."
         },
         {
           "page": "abyss.core.fields.directionallight",

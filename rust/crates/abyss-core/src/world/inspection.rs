@@ -642,6 +642,21 @@ impl AbyssWorld {
             values.push((crate::volumetric::DENSITY_CHOICE.to_owned(), json));
         }
 
+        // And a camera's clouds' textures; see `crate::clouds`.
+        if crate::clouds::is_clouds(world, id) {
+            for path in [
+                crate::clouds::SHAPE_CHOICE,
+                crate::clouds::DETAIL_CHOICE,
+                crate::clouds::WEATHER_CHOICE,
+            ] {
+                if let Some(json) =
+                    crate::clouds::texture_choice(world, &self.asset_registry, entity, path)
+                {
+                    values.push((path.to_owned(), json));
+                }
+            }
+        }
+
         // And a Particle Force Field's Vector Field; see `crate::particles::field`.
         if crate::particles::field::is_force_field(world, id)
             && let Some(json) =
@@ -836,6 +851,20 @@ impl AbyssWorld {
         {
             let chosen = self.with_registry(|world, registry| {
                 crate::volumetric::choose_density(world, registry, entity, json)
+            });
+            return chosen;
+        }
+
+        // And a camera's clouds' textures.
+        if matches!(
+            path,
+            crate::clouds::SHAPE_CHOICE
+                | crate::clouds::DETAIL_CHOICE
+                | crate::clouds::WEATHER_CHOICE
+        ) && crate::clouds::is_clouds(world, id)
+        {
+            let chosen = self.with_registry(|world, registry| {
+                crate::clouds::choose_texture(world, registry, entity, path, json)
             });
             return chosen;
         }

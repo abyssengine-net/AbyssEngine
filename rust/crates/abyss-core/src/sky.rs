@@ -476,7 +476,7 @@ struct SkyKey {
 
 /// The shader's switch for each way Bevy maps a picture (bevy_core_pipeline 0.20.1,
 /// `src/tonemapping/mod.rs:216-256`).
-fn tonemapping_def(tonemapping: Tonemapping) -> &'static str {
+pub(crate) fn tonemapping_def(tonemapping: Tonemapping) -> &'static str {
     match tonemapping {
         Tonemapping::None | Tonemapping::Linear => "TONEMAP_METHOD_LINEAR",
         Tonemapping::Reinhard => "TONEMAP_METHOD_REINHARD",
@@ -632,7 +632,7 @@ fn prepare_bind_groups(
     clippy::type_complexity,
     reason = "what a camera's sky is drawn with, as Bevy writes a query of it"
 )]
-fn draw(
+pub(crate) fn draw(
     view: ViewQuery<(
         &ExtractedCamera,
         &ViewTarget,

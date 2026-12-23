@@ -299,6 +299,22 @@ fn kept_choices(type_id: TypeId) -> Vec<Choice> {
         });
     }
 
+    // A camera's clouds' three textures, kept as a Fog Volume's density texture is; see
+    // `crate::clouds`.
+    if type_id == TypeId::of::<crate::clouds::Clouds>() {
+        for path in [
+            crate::clouds::SHAPE_CHOICE,
+            crate::clouds::DETAIL_CHOICE,
+            crate::clouds::WEATHER_CHOICE,
+        ] {
+            choices.push(Choice {
+                path: path.to_owned(),
+                type_id: TypeId::of::<bevy_asset::Handle<bevy_image::Image>>(),
+                variants: Vec::new(),
+            });
+        }
+    }
+
     // A Particle Force Field's Vector Field, kept as a Fog Volume's density texture is; see
     // `crate::particles::field`.
     if type_id == TypeId::of::<crate::particles::field::ParticleForceField>() {

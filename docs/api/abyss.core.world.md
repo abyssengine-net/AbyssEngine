@@ -2135,6 +2135,39 @@ public IReadOnlyList<FieldHint> HintsInEditor(ComponentId component, IReadOnlyLi
 - `component`
 - `hints`
 
+### SetClouds
+
+```csharp
+public void SetClouds(ulong camera, CameraClouds? clouds)
+```
+
+Gives a camera of the game's - a scene's camera - the clouds `clouds` says, keeping the textures they have, or takes its clouds away for null. Writes nothing where it has those clouds already, so it may be asked every frame: a sky clouding over, say.
+
+**Parameters**
+
+- `camera`
+- `clouds`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidClouds` for an entity that is no camera, a share outside 0 to 1, a density, size or fade distance not above 0, a top not above the bottom, a band below 0 or above 100,000 meters, a quality that names none, or a number that is not one.
+
+### CloudsOf
+
+```csharp
+public CameraClouds? CloudsOf(ulong camera)
+```
+
+The clouds a camera of the game's has; null where it has none.
+
+**Parameters**
+
+- `camera`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidClouds` for an entity that is no camera.
+
 ### ReloadController
 
 ```csharp

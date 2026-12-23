@@ -22,11 +22,14 @@ public static class EngineModules
     /// <summary>3D: Bevy's renderer of meshes, lit by 3D lights, with the engine's sky, skybox, fog and 3D particles.</summary>
     public const string ThreeD = "3d";
 
+    /// <summary>Clouds: a 3D camera's band of volumetric clouds, with the passes and the noise that draw them; 3D with it.</summary>
+    public const string Clouds = "clouds";
+
     /// <summary>Video: what plays the videos a game packs, decoded by the platform's own decoders, their sound through the engine's audio.</summary>
     public const string Video = "video";
 
     /// <summary>Every module, in the build's order (<c>AbyssEngineModulesAll</c> in <c>dotnet/build/Abyss.Game.targets</c>).</summary>
-    public static IReadOnlyList<string> All { get; } = [Audio, Gamepads, Ui, ThreeD, Video];
+    public static IReadOnlyList<string> All { get; } = [Audio, Gamepads, Ui, ThreeD, Clouds, Video];
 
     /// <summary>What the build says before the modules it builds a game's executable with.</summary>
     private const string Building = "abyss: the engine's modules in this build: ";
@@ -69,7 +72,7 @@ public static class EngineModules
 
     /// <summary>
     /// What a scene holds that only 3D draws, by the name a scene writes a component under: a 3D camera,
-    /// Bevy's lights and what they cast, the sky, the skybox, fog and a Terrain. A mesh and its material are an
+    /// Bevy's lights and what they cast, the sky, the skybox, clouds, fog and a Terrain. A mesh and its material are an
     /// entity's own keys rather than components (<see cref="SceneEntity.Mesh"/>), and listed for a scene
     /// that writes them as components anyway.
     /// </summary>
@@ -78,8 +81,11 @@ public static class EngineModules
         "Camera3d", "Mesh3d", "MeshMaterial3d", "DirectionalLight", "PointLight", "SpotLight", "AmbientLight",
         "EnvironmentMapLight", "LightProbe", "IrradianceVolume", "Skybox", "Sky", "FogVolume", "VolumetricFog",
         "VolumetricLight", "DistanceFog", "NotShadowCaster", "NotShadowReceiver", "TransmittedShadowReceiver",
-        "ScreenSpaceAmbientOcclusion", "ScreenSpaceReflections", "Terrain",
+        "ScreenSpaceAmbientOcclusion", "ScreenSpaceReflections", "Terrain", CloudsComponent,
     };
+
+    /// <summary>The name a scene writes a camera's clouds under: what only the clouds module draws.</summary>
+    private const string CloudsComponent = "Clouds";
 
     /// <summary>
     /// What draws in 3D unless its <c>flat</c> is on, which draws it among sprites instead: a particle
@@ -91,7 +97,8 @@ public static class EngineModules
     /// The modules a game uses by what its packs hold, every pack an add-on too, in the build's order: audio
     /// where any holds a sound clip or a video, whose sound it plays; gamepads always; the interface where any holds a UI document, a style
     /// sheet or a font, which only the interface draws text in; 3D where any holds a model, or a scene or
-    /// prefab that needs it (<see cref="PackMade.Modules"/>); video where any holds a video.
+    /// prefab that needs it (<see cref="PackMade.Modules"/>); clouds where a scene or prefab needs them; video
+    /// where any holds a video.
     /// </summary>
     public static IReadOnlyList<string> Found(PackBuilt built)
     {
@@ -109,9 +116,15 @@ public static class EngineModules
             found.Add(Ui);
         }
 
-        if (built.Packs.Any(pack => pack.Modules.Contains(ThreeD) || pack.Held.Any(ModelImporter.IsModel)))
+        bool clouds = built.Packs.Any(pack => pack.Modules.Contains(Clouds));
+        if (clouds || built.Packs.Any(pack => pack.Modules.Contains(ThreeD) || pack.Held.Any(ModelImporter.IsModel)))
         {
             found.Add(ThreeD);
+        }
+
+        if (clouds)
+        {
+            found.Add(Clouds);
         }
 
         if (videos)
@@ -125,7 +138,8 @@ public static class EngineModules
     /// <summary>
     /// The modules what a scene or a prefab holds needs, as it is packed, every instance in it written out:
     /// 3D for an entity drawn with a mesh or a material of its own, or one holding what only 3D draws
-    /// (<see cref="ThreeDComponents"/>), or a particle emitter, a trail, a line or a UI panel not drawn flat.
+    /// (<see cref="ThreeDComponents"/>), or a particle emitter, a trail, a line or a UI panel not drawn flat;
+    /// and clouds for a camera with clouds.
     /// </summary>
     public static IEnumerable<string> OfScene(SceneDocument document)
     {
@@ -134,7 +148,8 @@ public static class EngineModules
             entity.Mesh is not null
             || entity.Material is not null
             || entity.Components.Any(component => ThreeDComponents.Contains(component.Name) || (FlatOrThreeD.Contains(component.Name) && !Flat(component))));
-        return threeD ? [ThreeD] : [];
+        bool clouds = document.Entities.Any(entity => entity.Components.Any(component => component.Name == CloudsComponent));
+        return clouds ? [ThreeD, Clouds] : threeD ? [ThreeD] : [];
     }
 
     /// <summary>Whether a component that draws flat or in 3D says flat: its <c>flat</c> field on; a component that writes none is off, as by default.</summary>

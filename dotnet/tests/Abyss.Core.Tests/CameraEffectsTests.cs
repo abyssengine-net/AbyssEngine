@@ -35,9 +35,49 @@ public sealed class CameraEffectsTests
     public void EachIsLaidOutAsTheEngines()
     {
         Assert.Equal(60, Unsafe.SizeOf<CameraSky>());
+        Assert.Equal(68, Unsafe.SizeOf<CameraClouds>());
         Assert.Equal(24, Unsafe.SizeOf<SkyboxLayout>());
         Assert.Equal(40, Unsafe.SizeOf<CameraBloom>());
         Assert.Equal(24, Unsafe.SizeOf<CameraDepthOfField>());
+    }
+
+    /// <summary>
+    /// A camera starts with no clouds; given some it has them, read back as given; taken away it has
+    /// none; and clouds that cannot be drawn, and an entity that is no camera, are refused, the
+    /// clouds left as they were.
+    /// </summary>
+    [Fact]
+    public void AGamesCameraHasTheCloudsItIsGiven()
+    {
+        using World world = World.Create();
+        ulong camera = Camera(world);
+        Assert.Null(world.CloudsOf(camera));
+
+        CameraClouds morning = CameraClouds.Default with { Coverage = 0.3f, Bottom = 1200f, Top = 2500f, Wind = new Vector2(12f, 0f), Quality = CloudQuality.High };
+        world.SetClouds(camera, morning);
+        Assert.Equal(morning, world.CloudsOf(camera));
+
+        CameraClouds[] refused =
+        [
+            morning with { Coverage = 1.5f },
+            morning with { Density = 0f },
+            morning with { Top = 1000f },
+            morning with { Top = 200_000f },
+            morning with { Quality = (CloudQuality)3 },
+            morning with { Wind = new Vector2(float.NaN, 0f) },
+        ];
+        foreach (CameraClouds nothing in refused)
+        {
+            Assert.Equal(AbyssStatus.InvalidClouds, Assert.Throws<AbyssException>(() => world.SetClouds(camera, nothing)).Status);
+        }
+
+        Assert.Equal(morning, world.CloudsOf(camera));
+        world.SetClouds(camera, null);
+        Assert.Null(world.CloudsOf(camera));
+
+        ulong plain = Plain(world);
+        Assert.Equal(AbyssStatus.InvalidClouds, Assert.Throws<AbyssException>(() => world.CloudsOf(plain)).Status);
+        Assert.Equal(AbyssStatus.InvalidClouds, Assert.Throws<AbyssException>(() => world.SetClouds(plain, morning)).Status);
     }
 
     /// <summary>

@@ -74,6 +74,8 @@ world.SetSky(camera, CameraSky.Gradient(top: new Vector3(0.25f, 0.47f, 0.86f), h
 
 The sky's light casts no shadows, so add a **Directional Light** turned to match the sun. A camera can have a Sky or a Skybox, but not both. Only 3D cameras draw them.
 
+For clouds in either sky, add [Clouds](clouds.md) to the camera.
+
 From code, `LoadCubemap` loads a cubemap and `World.SetSkybox` sets the skybox. A cubemap only your code loads must be addressable to be in a build (see [Addresses and labels](../concepts/assets.md#addresses-and-labels)).
 
 ```csharp
@@ -259,6 +261,7 @@ if (context.Input.Pointer is Vector2 pointer
 ## See also
 
 - [Camera shots](camera-shots.md)
+- [Clouds](clouds.md)
 - [Lights](lights.md)
 - [Textures](textures.md)
 - [Render textures](render-textures.md)
