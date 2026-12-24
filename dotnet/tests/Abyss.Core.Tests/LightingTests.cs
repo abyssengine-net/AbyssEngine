@@ -4,9 +4,9 @@ using Abyss.Native;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// A scene's lights changed as a game plays: a light's color and strength, and the ambient light a
-/// camera sees by, read back as told; what is no light or no camera, and a strength less than
-/// nothing, refused.
+/// A scene's lights changed as a game plays: a light's color and strength, the sun a directional
+/// light is, and the ambient light a camera sees by, read back as told; what is no light or no
+/// camera, and a strength less than nothing, refused.
 /// </summary>
 public sealed class LightingTests
 {
@@ -78,5 +78,36 @@ public sealed class LightingTests
         ulong sun = Spawned(world, "DirectionalLight");
         Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetAmbientLight(sun, night)).Status);
         Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.AmbientLightOf(sun)).Status);
+    }
+
+    /// <summary>
+    /// A directional light is no sun until it is made one, then the sun told, laid out as the engine
+    /// reads it, and no sun again for null; a disk not wider than nothing, or a brightness or a glare
+    /// below nothing is refused, the sun as it was, and so is what is no directional light.
+    /// </summary>
+    [Fact]
+    public void ADirectionalLightIsTheSunItIsTold()
+    {
+        Assert.Equal(12, System.Runtime.CompilerServices.Unsafe.SizeOf<LightSun>());
+        using World world = World.Create();
+        ulong sun = Spawned(world, "DirectionalLight");
+        Assert.Null(world.SunOf(sun));
+
+        LightSun wide = LightSun.Default with { DiskSize = 2f, DiskBrightness = 3f, Glare = 0.5f };
+        world.SetSun(sun, wide);
+        Assert.Equal(wide, world.SunOf(sun));
+
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetSun(sun, wide with { DiskSize = 0f })).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetSun(sun, wide with { DiskBrightness = -1f })).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetSun(sun, wide with { DiskSize = float.NaN })).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetSun(sun, wide with { Glare = -0.5f })).Status);
+        Assert.Equal(wide, world.SunOf(sun));
+
+        world.SetSun(sun, null);
+        Assert.Null(world.SunOf(sun));
+
+        ulong lamp = Spawned(world, "PointLight");
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetSun(lamp, LightSun.Default)).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SunOf(lamp)).Status);
     }
 }

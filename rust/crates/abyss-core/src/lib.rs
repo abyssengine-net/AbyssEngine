@@ -159,6 +159,7 @@ pub mod skybox;
 pub mod snapshot;
 pub mod spline;
 pub mod sprite;
+pub mod sun;
 pub mod system;
 pub mod terrain;
 pub mod text;

@@ -71,6 +71,7 @@ ui abyss_ui_value
 3d "PointLight"
 3d "Skybox"
 3d "SpotLight"
+3d "Sun"
 3d "VolumetricFog"
 3d abyss_camera_ambient
 3d abyss_camera_fog
@@ -86,6 +87,8 @@ ui abyss_ui_value
 3d abyss_fog_volume_set
 3d abyss_light
 3d abyss_light_set
+3d abyss_light_set_sun
+3d abyss_light_sun
 clouds "Clouds"
 clouds abyss_camera_clouds
 clouds abyss_camera_set_clouds

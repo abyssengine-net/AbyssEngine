@@ -781,6 +781,33 @@ impl AbyssWorld {
         crate::sky::sky_of(self.try_bevy_world()?, entity)
     }
 
+    /// Makes a directional light of the game's the sun `sun` says, or no sun; see
+    /// [`crate::sun::set_sun`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and as
+    /// [`crate::sun::set_sun`] says.
+    pub fn set_sun_of(
+        &mut self,
+        light: u64,
+        sun: Option<&crate::sun::LightSun>,
+    ) -> AbyssResult<()> {
+        let entity = entity_of(light)?;
+        self.reshaping(entity, |world, _| crate::sun::set_sun(world, entity, sun))
+    }
+
+    /// The sun a directional light of the game's is; see [`crate::sun::sun_of`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and
+    /// [`AbyssError::InvalidLight`] for an entity that is no directional light.
+    pub fn sun_of(&mut self, light: u64) -> AbyssResult<Option<crate::sun::LightSun>> {
+        let entity = entity_of(light)?;
+        crate::sun::sun_of(self.try_bevy_world()?, entity)
+    }
+
     /// Gives a camera of the game's the clouds `clouds` says, or takes its clouds away; see
     /// [`crate::clouds::set_clouds`].
     ///

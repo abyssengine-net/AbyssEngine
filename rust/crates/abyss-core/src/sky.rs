@@ -1,5 +1,6 @@
 //! A sky behind everything a camera sees: a color straight up, one at the horizon and one straight
-//! down, blended by the view's elevation, and a glow toward each directional light.
+//! down, blended by the view's elevation, a glow toward each directional light, and the disk of
+//! each that is a [`Sun`] (see [`crate::sun`]).
 //!
 //! # Where and how it is drawn
 //!
@@ -93,6 +94,7 @@ use bevy_shader::{Shader, ShaderDefVal};
 use bevy_transform::components::GlobalTransform;
 
 use crate::hint::{ColorUsage, Range, Tooltip};
+use crate::sun::{Sun, WIDEST_DISK};
 
 /// How many directional lights a sky glows toward, the first the world holds that the camera sees.
 pub const LIGHTS: usize = 4;
@@ -268,7 +270,7 @@ fn sky_as(sky: &Sky) -> CameraSky {
 }
 
 /// What the sky's shader is given for a camera: its colors in linear light, the glow's color
-/// already times its alpha, and the lights it glows toward.
+/// already times its alpha, the lights it glows toward, and the disk of each that is a sun.
 #[derive(Component, ShaderType, Clone, Debug, PartialEq)]
 pub struct SkyUniform {
     /// Straight up, linear.
@@ -285,15 +287,21 @@ pub struct SkyUniform {
     pub toward: [Vec4; LIGHTS],
     /// Each light's color times its illuminance, in lux.
     pub light: [Vec4; LIGHTS],
+    /// Each light's disk: how far from its middle its rim is, in radians, how bright it is times
+    /// the light, and how bright its glare is; no brightness and no glare where it is no sun.
+    pub disk: [Vec4; LIGHTS],
 }
 
-/// A light a sky glows toward: which way it is, and its color times its illuminance.
+/// A light a sky glows toward: which way it is, its color times its illuminance, and the sun it
+/// is, if it is one.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Glowing {
     /// Toward the light, in the world.
     pub toward: Vec3,
     /// Its color, linear, times its illuminance.
     pub light: LinearRgba,
+    /// The sun it is; none where it is no sun.
+    pub sun: Option<Sun>,
 }
 
 /// What `sky` gives its shader, glowing toward the first [`LIGHTS`] of `lights`.
@@ -309,12 +317,20 @@ pub fn uniform_of(sky: &Sky, lights: impl IntoIterator<Item = Glowing>) -> SkyUn
         shape: Vec4::ZERO,
         toward: [Vec4::ZERO; LIGHTS],
         light: [Vec4::ZERO; LIGHTS],
+        disk: [Vec4::ZERO; LIGHTS],
     };
 
     let mut count = 0;
     for (place, glowing) in lights.into_iter().take(LIGHTS).enumerate() {
         uniform.toward[place] = glowing.toward.normalize_or_zero().extend(0.0);
         uniform.light[place] = glowing.light.to_vec4().truncate().extend(0.0);
+        if let Some(sun) = glowing.sun {
+            // Kept within what a game may ask for, as the Inspector may type anything.
+            let across = sun.disk_size.clamp(0.0, WIDEST_DISK);
+            let rim = (across * 0.5).to_radians();
+            uniform.disk[place] =
+                Vec4::new(rim, sun.disk_brightness.max(0.0), sun.glare.max(0.0), 0.0);
+        }
         count = place + 1;
     }
 
@@ -403,6 +419,7 @@ fn extract(
             &GlobalTransform,
             Option<&ViewVisibility>,
             Option<&RenderLayers>,
+            Option<&Sun>,
         )>,
     >,
 ) {
@@ -413,7 +430,7 @@ fn extract(
 }
 
 /// The directional lights among `lights` a camera on `layers` sees, as a sky glows toward them:
-/// those shown, on a layer of the camera's.
+/// those shown, on a layer of the camera's, each with the sun it is.
 #[allow(
     clippy::type_complexity,
     reason = "the lights a camera sees, as Bevy writes a query of them"
@@ -426,19 +443,21 @@ pub fn seen_by<'a>(
             &'a GlobalTransform,
             Option<&'a ViewVisibility>,
             Option<&'a RenderLayers>,
+            Option<&'a Sun>,
         ),
     >,
 ) -> impl Iterator<Item = Glowing> {
     let layers = layers.cloned().unwrap_or_default();
     lights
-        .filter(|(_, _, shown, _)| shown.is_none_or(|shown| shown.get()))
-        .filter(move |(_, _, _, light_layers)| {
+        .filter(|(_, _, shown, _, _)| shown.is_none_or(|shown| shown.get()))
+        .filter(move |(_, _, _, light_layers, _)| {
             light_layers.cloned().unwrap_or_default().intersects(&layers)
         })
-        .map(|(light, placed, _, _)| Glowing {
+        .map(|(light, placed, _, _, sun)| Glowing {
             // Its back, as Bevy gives its own lights toward them (`src/render/light.rs:1733`).
             toward: placed.back().into(),
             light: LinearRgba::from(light.color) * light.illuminance,
+            sun: sun.copied(),
         })
 }
 
@@ -685,6 +704,9 @@ struct Sky {
     shape: vec4<f32>,
     toward: array<vec4<f32>, 4>,
     light: array<vec4<f32>, 4>,
+    // How far from its middle each disk's rim is, in radians, how bright it is times its light, and
+    // how bright its glare is.
+    disk: array<vec4<f32>, 4>,
 }
 
 @group(0) @binding(0) var<uniform> view: View;
@@ -736,10 +758,50 @@ fn glow(ray: vec3<f32>) -> vec3<f32> {
     return lit * view.exposure * sky.glow.rgb;
 }
 
+// The most the suns add: half the largest half float, 65504, so an HDR camera's target is given
+// no infinity, with room left for the sky beneath and the clouds' light over them.
+const BRIGHTEST_SUN: f32 = 32768.0;
+
+// How far a glare's two falloffs reach past its disk's rim before they fall to 1/e of where they
+// start, in radians: a third of a degree, and two and a half degrees.
+const GLARE_NEAR: f32 = 0.0061087;
+const GLARE_FAR: f32 = 0.0436332;
+// A disk's exposed brightness, ten times white, past which its glare hardly grows: below it the
+// glare grows as the disk's light does.
+const GLARE_LEVEL: f32 = 10.0;
+
+// The disk of each light that is a sun and its glare, as the camera's exposure sees them (see
+// `crate::sun`). The disk darkens toward its rim by the Eddington approximation, (2 + 3 cos)/5 of
+// its middle's light where its surface is seen at that angle, and its edge is smoothed over
+// `pixel`, how far apart neighboring pixels look, in radians.
+fn suns(ray: vec3<f32>, pixel: f32) -> vec3<f32> {
+    var lit = vec3<f32>(0.0);
+    let count = u32(sky.shape.z);
+    for (var i = 0u; i < count; i = i + 1u) {
+        let disk = sky.disk[i];
+        let toward = sky.toward[i].xyz;
+        // How far from the disk's middle the ray looks, by its sine and cosine: an arccosine alone
+        // loses the few thousandths of a radian a disk is across, so close to one is its cosine.
+        let away = atan2(length(cross(ray, toward)), dot(ray, toward));
+        let soft = max(pixel, 1e-6);
+        let inside = 1.0 - smoothstep(disk.x - soft * 0.5, disk.x + soft * 0.5, away);
+        let across = min(away / max(disk.x, 1e-6), 1.0);
+        let seen = sqrt(1.0 - across * across);
+        let shine = disk.y * sky.light[i].rgb * view.exposure;
+        let beyond = max(away - disk.x, 0.0);
+        let level = dot(shine, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let glare = disk.z * (0.5 * exp(-beyond / GLARE_NEAR) + 0.08 * exp(-beyond / GLARE_FAR))
+            / (1.0 + level / GLARE_LEVEL);
+        lit += (inside * (0.4 + 0.6 * seen) + glare) * shine;
+    }
+    return min(lit, vec3<f32>(BRIGHTEST_SUN));
+}
+
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let ray = looking(in.position.xy);
-    var color = vec4<f32>(gradient(ray) + glow(ray), 1.0);
+    let pixel = max(length(dpdx(ray)), length(dpdy(ray)));
+    var color = vec4<f32>(gradient(ray) + glow(ray) + suns(ray, pixel), 1.0);
     @if(TONEMAP_IN_SHADER) {
         color = tone_mapping(color, view.color_grading);
         @if(DEBAND_DITHER) {

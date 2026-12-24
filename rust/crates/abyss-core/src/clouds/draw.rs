@@ -84,6 +84,7 @@ use bevy_transform::components::GlobalTransform;
 use super::noise::{self, CloudNoise};
 use super::{Around, Clouds, Worked, sun_of, worked};
 use crate::sky::Sky;
+use crate::sun::Sun;
 
 /// The passes' shared module: the uniform, which way a pixel looks, where a ray crosses the band.
 const COMMON_SHADER: Handle<Shader> =
@@ -282,6 +283,7 @@ fn extract(
             &GlobalTransform,
             Option<&ViewVisibility>,
             Option<&RenderLayers>,
+            Option<&Sun>,
         )>,
     >,
 ) {

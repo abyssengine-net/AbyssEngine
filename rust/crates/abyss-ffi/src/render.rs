@@ -274,6 +274,58 @@ pub unsafe extern "C" fn abyss_light(
     })
 }
 
+/// Makes a directional light of the game's the sun `sun` says, or no sun where `sun` is null; see
+/// `abyss_core::sun::set_sun`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `sun` must be null or valid for reading an
+/// `abyss_core::sun::LightSun`.
+#[module("3d")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_light_set_sun(
+    world: *mut AbyssWorldHandle,
+    light: u64,
+    sun: *const abyss_core::sun::LightSun,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: the caller guarantees `sun` is null or valid for a read.
+        let sun = unsafe { sun.as_ref() };
+
+        handle.world.set_sun_of(light, sun)
+    })
+}
+
+/// The sun a directional light of the game's is: it to `out_sun` and 1 to `out_is` where it is
+/// one, 0 where it is none; see `abyss_core::sun::sun_of`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_sun` must be valid for writing an `abyss_core::sun::LightSun`,
+/// and `out_is` a `u32`.
+#[module("3d")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_light_sun(
+    world: *mut AbyssWorldHandle,
+    light: u64,
+    out_sun: *mut abyss_core::sun::LightSun,
+    out_is: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let sun = handle.world.sun_of(light)?;
+
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe {
+            write_out(out_sun, sun.unwrap_or_default(), "out_sun")?;
+            write_out(out_is, u32::from(sun.is_some()), "out_is")
+        }
+    })
+}
+
 /// Lights what a camera of the game's sees by `ambient`, or by the world's ambient light for null;
 /// see `abyss_core::lighting::set_ambient`.
 ///

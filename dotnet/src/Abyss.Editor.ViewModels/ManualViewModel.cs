@@ -54,6 +54,7 @@ public sealed class ManualViewModel
         ["Vignette"] = "manual/graphics/cameras#vignette",
         ["AutoExposure"] = "manual/graphics/cameras#auto-exposure",
         ["Directional Light"] = "manual/graphics/lights#directional-light",
+        ["Sun"] = "manual/graphics/sun",
         ["CascadeShadowConfig"] = "manual/graphics/lights#cascade-shadow-config",
         ["Point Light"] = "manual/graphics/lights#point-light",
         ["Spot Light"] = "manual/graphics/lights#spot-light",

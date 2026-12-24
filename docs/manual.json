@@ -61,6 +61,7 @@
             { "path": "graphics/camera-shots", "title": "Camera shots" },
             { "path": "graphics/clouds", "title": "Clouds" },
             { "path": "graphics/lights", "title": "Lights" },
+            { "path": "graphics/sun", "title": "Sun" },
             { "path": "graphics/meshes-and-materials", "title": "Meshes and materials" },
             { "path": "graphics/textures", "title": "Textures" },
             { "path": "graphics/render-textures", "title": "Render textures" },

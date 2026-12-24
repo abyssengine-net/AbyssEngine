@@ -2416,6 +2416,12 @@
           "summary": "Which kind of light a SceneLight is."
         },
         {
+          "page": "abyss.core.lightsun",
+          "title": "LightSun",
+          "kind": "Record struct",
+          "summary": "A directional light seen in the sky as the sun: a glaring disk where its light comes from, in the sky of every 3D camera with a CameraSky that sees the light."
+        },
+        {
           "page": "abyss.core.listcolumn-1",
           "title": "ListColumn<T>",
           "kind": "Struct",

@@ -1,6 +1,7 @@
 //! A camera's sky: told and read back as a game gives it, nothing written where it is so already,
-//! refused where it cannot be drawn; and what its shader is given - its colors in linear light, the
-//! glow times its alpha, and the lights its camera sees.
+//! refused where it cannot be drawn; what its shader is given - its colors in linear light, the
+//! glow times its alpha, the lights its camera sees and the disk of each that is a sun - and the
+//! shader itself, composed for each way a camera maps its colors.
 
 use bevy_camera::Camera3d;
 use bevy_camera::visibility::{RenderLayers, ViewVisibility};
@@ -11,8 +12,9 @@ use bevy_light::DirectionalLight;
 use bevy_math::{Vec3, Vec4};
 use bevy_transform::components::{GlobalTransform, Transform};
 
-use super::{CameraSky, Glowing, LIGHTS, Sky, seen_by, set_sky, sky_of, uniform_of};
+use super::{CameraSky, Glowing, LIGHTS, SHADER_SOURCE, Sky, seen_by, set_sky, sky_of, uniform_of};
 use crate::error::AbyssError;
+use crate::sun::Sun;
 use crate::world::{AbyssWorld, WorldSetup};
 
 fn world() -> AbyssWorld {
@@ -108,7 +110,8 @@ fn a_sky_that_cannot_be_drawn_is_refused() {
 
 /// The shader is given the sky's colors in linear light, the glow's color times its alpha, the
 /// horizon's reach in radians, the glow's exponent and how many lights it glows toward, the first
-/// four, each toward it and its color times its illuminance.
+/// four, each toward it, its color times its illuminance, and its disk where it is a sun: half its
+/// size in radians, its brightness and its glare, kept within what a game may ask for.
 #[test]
 fn a_skys_shader_is_given_its_colors_in_linear_light_and_the_lights() {
     let sky = Sky {
@@ -122,6 +125,11 @@ fn a_skys_shader_is_given_its_colors_in_linear_light_and_the_lights() {
     let light = |x: f32| Glowing {
         toward: Vec3::new(x, 2.0, 0.0),
         light: LinearRgba::rgb(1.0, 0.5, 0.25) * 2_000.0,
+        sun: match x as u32 {
+            1 => Some(Sun { disk_size: 2.0, disk_brightness: 3.0, glare: 0.5 }),
+            2 => Some(Sun { disk_size: 200.0, disk_brightness: -1.0, glare: -2.0 }),
+            _ => None,
+        },
     };
     let uniform = uniform_of(&sky, (0..6).map(|i| light(i as f32)));
 
@@ -137,14 +145,18 @@ fn a_skys_shader_is_given_its_colors_in_linear_light_and_the_lights() {
     assert_eq!(uniform.toward[0], Vec4::new(0.0, 1.0, 0.0, 0.0), "toward it, of length one");
     assert!((uniform.toward[3] - Vec3::new(3.0, 2.0, 0.0).normalize().extend(0.0)).length() < 1e-6);
     assert_eq!(uniform.light[1], Vec4::new(2_000.0, 1_000.0, 500.0, 0.0));
+    assert_eq!(uniform.disk[0], Vec4::ZERO, "no sun, no disk");
+    assert!((uniform.disk[1] - Vec4::new(1f32.to_radians(), 3.0, 0.5, 0.0)).length() < 1e-6);
+    assert!((uniform.disk[2] - Vec4::new(45f32.to_radians(), 0.0, 0.0, 0.0)).length() < 1e-6);
 
     let unlit = uniform_of(&sky, []);
     assert_eq!(unlit.shape.z, 0.0);
     assert_eq!(unlit.light, [Vec4::ZERO; LIGHTS]);
+    assert_eq!(unlit.disk, [Vec4::ZERO; LIGHTS]);
 }
 
 /// A sky glows toward the directional lights its camera sees: those shown, on a layer of the
-/// camera's, toward the light's back, which is where it shines from.
+/// camera's, toward the light's back, which is where it shines from; each with the sun it is.
 #[test]
 fn a_sky_glows_toward_the_lights_its_camera_sees() {
     let sun = DirectionalLight { color: Color::WHITE, illuminance: 1_000.0, ..Default::default() };
@@ -153,16 +165,19 @@ fn a_sky_glows_toward_the_lights_its_camera_sees() {
     let shown = ViewVisibility::VISIBLE;
     let elsewhere = RenderLayers::layer(5);
 
+    let disk = Sun::default();
+
     let lights = [
-        (&sun, &shining_down, Some(&shown), None),
-        (&sun, &shining_down, Some(&hidden), None),
-        (&sun, &shining_down, None, Some(&elsewhere)),
-        (&sun, &shining_down, None, None),
+        (&sun, &shining_down, Some(&shown), None, Some(&disk)),
+        (&sun, &shining_down, Some(&hidden), None, None),
+        (&sun, &shining_down, None, Some(&elsewhere), None),
+        (&sun, &shining_down, None, None, None),
     ];
     let seen: Vec<Glowing> = seen_by(None, lights.into_iter()).collect();
     assert_eq!(seen.len(), 2, "the shown ones on the camera's layer");
     assert!((seen[0].toward - Vec3::Y).length() < 1e-6, "{}", seen[0].toward);
     assert_eq!(seen[0].light, LinearRgba::WHITE * 1_000.0);
+    assert_eq!((seen[0].sun, seen[1].sun), (Some(disk), None));
 
     let on_five: Vec<Glowing> = seen_by(Some(&elsewhere), lights.into_iter()).collect();
     assert_eq!(on_five.len(), 1, "only the light on layer 5");
@@ -180,4 +195,41 @@ fn a_sky_is_offered_and_starts_as_a_clear_day() {
     assert!(world.add_component(camera.to_bits(), sky).unwrap());
     assert_eq!(world.bevy_world().get::<Sky>(camera), Some(&Sky::default()));
     assert_eq!(Sky::default().sun_color.alpha(), 0.0);
+}
+
+/// The sky's shader composes for each way a camera maps its colors - in HDR, mapped in the shader,
+/// and dithered too - and is WGSL naga takes, given what it reads of Bevy's in place of Bevy's own.
+#[test]
+fn the_skys_shader_is_valid() {
+    use crate::shading::composed::{composed, module, valid};
+
+    let modules = [
+        (
+            module("bevy_render", &["view"]),
+            "struct ColorGrading { exposure: f32, gamma: f32 }
+            struct View {
+                clip_from_view: mat4x4<f32>,
+                view_from_clip: mat4x4<f32>,
+                world_from_view: mat4x4<f32>,
+                exposure: f32,
+                viewport: vec4<f32>,
+                color_grading: ColorGrading,
+            }",
+        ),
+        (
+            module("bevy_render", &["maths"]),
+            "fn powsafe(color: vec3<f32>, power: f32) -> vec3<f32> { return pow(abs(color), vec3<f32>(power)) * sign(color); }",
+        ),
+        (
+            module("bevy_core_pipeline", &["tonemapping"]),
+            "import bevy_render::view::ColorGrading;
+            fn tone_mapping(in: vec4<f32>, grading: ColorGrading) -> vec4<f32> { return in * grading.exposure; }
+            fn screen_space_dither(at: vec2<f32>) -> vec3<f32> { return vec3<f32>(at.x * 0.0); }",
+        ),
+        (module("abyss_core", &["sky"]), SHADER_SOURCE),
+    ];
+    for flags in [&[][..], &["TONEMAP_IN_SHADER"], &["TONEMAP_IN_SHADER", "DEBAND_DITHER"]] {
+        let source = composed(&module("abyss_core", &["sky"]), &modules, flags, "");
+        assert_eq!(valid(&source, &format!("sky {flags:?}")), ["vertex", "fragment"]);
+    }
 }

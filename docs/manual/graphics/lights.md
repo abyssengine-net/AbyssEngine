@@ -20,6 +20,8 @@ Light strength uses physical units. As a guide, 2,000 lux is a bright day and 10
 | **Shadow Depth Bias** and **Shadow Normal Bias** | How far shadows are pushed off the surfaces that cast them. See [Shadows](#shadows). |
 | **Volumetric** | Whether it lights [volumetric fog](cameras.md#volumetric-fog). |
 
+To see the sun in the sky, add a [Sun](sun.md) to the light.
+
 ### Cascade Shadow Config
 
 A directional light draws its shadows into several maps, each covering ground farther from the camera.
@@ -84,6 +86,7 @@ world.SetAmbientLight(camera, new AmbientLighting(new Vector3(0.6f, 0.7f, 1f), 5
 ## See also
 
 - [Cameras](cameras.md)
+- [Sun](sun.md)
 - [Meshes and materials](meshes-and-materials.md)
 - [2D lights](../2d/lights-2d.md)
 - Scripting API: [World](../../api/abyss.core.world.md), [SceneLight](../../api/abyss.core.scenelight.md), [LightKind](../../api/abyss.core.lightkind.md), [AmbientLighting](../../api/abyss.core.ambientlighting.md)

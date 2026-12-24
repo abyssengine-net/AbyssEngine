@@ -129,6 +129,7 @@ public sealed class InspectorViewModel : IComponentHost
         Editors.Register(new VolumetricFogEditor());
         Editors.Register(new FogVolumeEditor());
         Editors.Register(new LightEditor());
+        Editors.Register(new SunEditor());
         Editors.Register(new MeshEditor());
         Editors.Register(new SpriteEditor());
         Editors.Register(new UiStyleSheetsEditor());

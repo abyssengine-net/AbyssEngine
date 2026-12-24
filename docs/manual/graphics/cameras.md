@@ -54,6 +54,8 @@ world.SetProjection(camera, SceneProjection.Perspective(70f, near: 0.05f, far: 1
 | **Sun Color** | The glow toward a directional light. Alpha is its strength. |
 | **Sun Exponent** | How tight the glow is. Higher is smaller. |
 
+To draw the sun's disk in the sky, add a [Sun](sun.md) to the directional light.
+
 From code, `World.SetSky` sets the sky, in sRGB colors. Null removes it.
 
 ```csharp

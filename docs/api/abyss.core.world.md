@@ -6671,6 +6671,39 @@ Why `value` is no value of the property `css` bevy\_flair reads, or null where i
 
 - `AbyssException`: The world has no interface.
 
+### SetSun
+
+```csharp
+public void SetSun(ulong light, LightSun? sun)
+```
+
+Makes a directional light of the game's - a scene's directional light - the sun `sun` says, or no sun for null. Writes nothing where it is so already, so it may be asked every frame: a disk swelling as the sun sets, say.
+
+**Parameters**
+
+- `light`
+- `sun`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidLight` for an entity that is no directional light, a disk not wider than nothing or wider than 90 degrees, a brightness or a glare less than nothing, or a number that is not one.
+
+### SunOf
+
+```csharp
+public LightSun? SunOf(ulong light)
+```
+
+The sun a directional light of the game's is; null where it is none.
+
+**Parameters**
+
+- `light`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidLight` for an entity that is no directional light.
+
 ### RegisterSystem
 
 ```csharp

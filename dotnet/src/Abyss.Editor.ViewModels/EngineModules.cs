@@ -72,7 +72,7 @@ public static class EngineModules
 
     /// <summary>
     /// What a scene holds that only 3D draws, by the name a scene writes a component under: a 3D camera,
-    /// Bevy's lights and what they cast, the sky, the skybox, clouds, fog and a Terrain. A mesh and its material are an
+    /// Bevy's lights and what they cast, the sun, the sky, the skybox, clouds, fog and a Terrain. A mesh and its material are an
     /// entity's own keys rather than components (<see cref="SceneEntity.Mesh"/>), and listed for a scene
     /// that writes them as components anyway.
     /// </summary>
@@ -81,7 +81,7 @@ public static class EngineModules
         "Camera3d", "Mesh3d", "MeshMaterial3d", "DirectionalLight", "PointLight", "SpotLight", "AmbientLight",
         "EnvironmentMapLight", "LightProbe", "IrradianceVolume", "Skybox", "Sky", "FogVolume", "VolumetricFog",
         "VolumetricLight", "DistanceFog", "NotShadowCaster", "NotShadowReceiver", "TransmittedShadowReceiver",
-        "ScreenSpaceAmbientOcclusion", "ScreenSpaceReflections", "Terrain", CloudsComponent,
+        "ScreenSpaceAmbientOcclusion", "ScreenSpaceReflections", "Terrain", "Sun", CloudsComponent,
     };
 
     /// <summary>The name a scene writes a camera's clouds under: what only the clouds module draws.</summary>
