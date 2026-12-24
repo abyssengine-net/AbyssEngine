@@ -20,6 +20,8 @@ use super::{
 };
 use crate::error::AbyssError;
 use crate::import::{ImportSettings, ImportShape};
+use crate::sky::Glowing;
+use crate::sun::Sun;
 use crate::world::{AbyssWorld, WorldSetup};
 
 fn world() -> AbyssWorld {
@@ -185,15 +187,15 @@ fn the_wind_carries_the_noise_within_one_repeat() {
 }
 
 /// What the shaders are given: the band over a world the Earth's size, coverage and the density's
-/// extinction, one over each size, the sun toward it and its light, the light around them in linear
-/// light, the color with its silver lining, the quality's steps, and the shadow's strength, texels
-/// and steps; with no sun, none.
+/// extinction, one over each size, the sun toward it and its light, marked where it goes through
+/// the air, the light around them in linear light, the color with its silver lining, the quality's
+/// steps, and the shadow's strength, texels and steps; with no sun, none.
 #[test]
 fn the_shaders_are_given_the_band_the_sun_and_the_light_around() {
     let clouds = Clouds { density: 2.0, silver_lining: 0.3, ..Clouds::default() };
     let around =
         Around { top: LinearRgba::rgb(0.1, 0.2, 0.6), bottom: LinearRgba::rgb(0.5, 0.5, 0.6) };
-    let sun = (Vec3::new(0.0, 2.0, 0.0), LinearRgba::rgb(3.0, 2.0, 1.0));
+    let sun = (Vec3::new(0.0, 2.0, 0.0), LinearRgba::rgb(3.0, 2.0, 1.0), false);
     let given = worked(&clouds, 0.0, Some(sun), around);
 
     assert_eq!(given.band, Vec4::new(1500.0, 4000.0, WORLD_RADIUS, 40000.0));
@@ -210,21 +212,39 @@ fn the_shaders_are_given_the_band_the_sun_and_the_light_around() {
     assert_eq!(given.steps, CloudQuality::Medium.steps());
     assert_eq!(given.shadow, (0.6, 512, 24), "Shadow Strength, and Medium's texels and steps");
     assert_eq!(given.shape_offset, Vec4::ZERO, "nothing moved at the start");
+    let aired = worked(&clouds, 0.0, Some((sun.0, sun.1, true)), around);
+    assert_eq!(aired.sun, Vec4::new(3.0, 2.0, 1.0, 1.0), "its light through the air");
 
     let dark = worked(&clouds, 0.0, None, around);
     assert_eq!(dark.toward.w, 0.0, "no sun");
     assert_eq!(dark.sun, Vec4::ZERO);
 }
 
-/// The sun is the brightest of the lights the camera sees, by its light's luminance, not its
-/// order; none for none.
+/// The sun is the brightest of the lights the camera sees, by the luminance of its light as the air
+/// leaves it at the clouds, not its order: a sun gone down gives way to a moon still up. It is
+/// given with its light as set, and whether that goes through the air; none for none.
 #[test]
-fn the_sun_is_the_brightest_light() {
-    let moon = (Vec3::new(0.0, 1.0, 1.0), LinearRgba::rgb(0.2, 0.2, 0.3));
-    let sun = (Vec3::new(1.0, 1.0, 0.0), LinearRgba::rgb(8.0, 7.0, 6.0));
-    let red = (Vec3::Y, LinearRgba::rgb(9.0, 0.0, 0.0));
-    assert_eq!(sun_of([moon, sun, red]), Some(sun));
-    assert_eq!(sun_of([sun, moon]), Some(sun));
+fn the_sun_is_the_brightest_light_at_the_clouds() {
+    let glowing = |toward: Vec3, light: LinearRgba, sun: Option<Sun>, sunlight: Vec3| Glowing {
+        toward,
+        light,
+        sun,
+        sunlight,
+    };
+    let moon = glowing(Vec3::new(0.0, 1.0, 1.0), LinearRgba::rgb(0.2, 0.2, 0.3), None, Vec3::ONE);
+    let sun = glowing(
+        Vec3::new(1.0, 1.0, 0.0),
+        LinearRgba::rgb(8.0, 7.0, 6.0),
+        Some(Sun::default()),
+        Vec3::new(0.9, 0.8, 0.7),
+    );
+    let red = glowing(Vec3::Y, LinearRgba::rgb(9.0, 0.0, 0.0), None, Vec3::ONE);
+    let given = Some((sun.toward, sun.light, true));
+    assert_eq!(sun_of([moon, sun, red]), given);
+    assert_eq!(sun_of([sun, moon]), given);
+
+    let set = Glowing { toward: Vec3::new(1.0, -0.1, 0.0), sunlight: Vec3::ZERO, ..sun };
+    assert_eq!(sun_of([set, moon]), Some((moon.toward, moon.light, false)), "the sun gone down");
     assert_eq!(sun_of([]), None);
 }
 
@@ -348,6 +368,7 @@ fn clouds_modules() -> Vec<(wesl::syntax::ModulePath, &'static str)> {
         (module("abyss_core", &["clouds_shading"]), SHADING_SOURCE),
         (module("abyss_core", &["clouds_shade"]), SHADE_SOURCE),
         (module("abyss_core", &["clouds_scene"]), SCENE_SOURCE),
+        (module("abyss_core", &["air"]), crate::air::SHADER_SOURCE),
     ]
 }
 

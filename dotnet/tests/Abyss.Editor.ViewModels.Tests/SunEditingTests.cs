@@ -24,8 +24,8 @@ public sealed class SunEditingTests
     }
 
     /// <summary>
-    /// A Sun a scene keeps is a section of its own, titled Sun, showing its disk's size as the scene
-    /// says, and its brightness and glare as the real sun's.
+    /// A Sun a scene keeps is a section of its own, titled Sun, showing its disk's size and whether it
+    /// goes through the air as the scene says, and its brightness and glare as the real sun's.
     /// </summary>
     [Fact]
     public void TheSunSectionShowsItsDisk()
@@ -35,7 +35,7 @@ public sealed class SunEditingTests
             {
               "abyssScene": 1,
               "assets": [],
-              "entities": [ { "name": "Light", "transform": {}, "components": { "DirectionalLight": {}, "Sun": { "disk_size": 1.5 } } } ]
+              "entities": [ { "name": "Light", "transform": {}, "components": { "DirectionalLight": {}, "Sun": { "disk_size": 1.5, "through_the_air": false } } } ]
             }
             """), world.CreateScene(), AssetDatabase.Empty, PrefabSource.None);
         world.RunBevyFrame();
@@ -45,7 +45,7 @@ public sealed class SunEditingTests
         inspector.Apply(capture.Capture(world));
         InspectorSection sun = inspector.Sections.Single(section => section.Title == "Sun");
         Assert.Equal(
-            [("disk_size", 1.5), ("disk_brightness", 1.0), ("glare", 1.0)],
+            [("disk_size", 1.5), ("disk_brightness", 1.0), ("glare", 1.0), ("through_the_air", 0.0)],
             sun.Lead.Fields.Select(field => (field.Name, Math.Round(Assert.Single(field.Values).Value, 4))));
     }
 

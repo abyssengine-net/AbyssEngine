@@ -54,7 +54,7 @@ world.SetProjection(camera, SceneProjection.Perspective(70f, near: 0.05f, far: 1
 | **Sun Color** | The glow toward a directional light. Alpha is its strength. |
 | **Sun Exponent** | How tight the glow is. Higher is smaller. |
 
-To draw the sun's disk in the sky, add a [Sun](sun.md) to the directional light.
+To draw the sun's disk in the sky, add a [Sun](sun.md) to the directional light. Pick the colors for a high sun: a Sun going **Through the Air** darkens and warms them as it sets (see [Sunset and night](sun.md#sunset-and-night)).
 
 From code, `World.SetSky` sets the sky, in sRGB colors. Null removes it.
 
@@ -95,6 +95,8 @@ world.SetSkybox(camera, new CameraSkybox(day, Brightness: 1000f, Turn: 30f, Ligh
 | **Directional Light Color** | A glow toward a directional light. Clear for none. |
 | **Directional Light Exponent** | How tight the glow is. Higher is smaller. |
 | **Falloff** | **Linear** from **Start** to **End**, **Exponential** by a **Density**, **Exponential Squared** for mist and water, or **Atmospheric**. |
+
+Under a [Sky](#sky) whose sun sets through the air, the fog's color darkens as the Sky's horizon does (see [Sunset and night](sun.md#sunset-and-night)).
 
 Without HDR, a fog of the clear color looks darker than the background, so use a [Sky](#sky) of that color. To set the clear color, call `world.SetClearColor(r, g, b)`.
 

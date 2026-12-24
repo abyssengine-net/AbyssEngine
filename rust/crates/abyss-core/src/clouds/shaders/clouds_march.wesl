@@ -15,6 +15,7 @@ import abyss_core::clouds::{
 };
 import abyss_core::clouds_density::{density, repeating};
 import abyss_core::clouds_scene::span_of;
+import abyss_core::air::sunlight;
 // A Skybox's own light, the diffuse cube it lights its scene with; a black cube where it has none.
 @group(0) @binding(7) var sky_light: texture_cube<f32>;
 
@@ -115,7 +116,19 @@ fn lit(
             strength *= 0.5;
             absorbed *= 0.5;
         }
-        sunlit = clouds.sun.rgb * view.exposure * scattered * powder;
+        var sun = clouds.sun.rgb;
+        if (clouds.sun.w > 0.5) {
+            // Up and the height there on the world whose middle is straight below the camera
+            // (`clouds.wesl`), the air seen from where the light scatters.
+            let from_middle = vec3<f32>(
+                p.x - view.world_position.x,
+                p.y + clouds.band.z,
+                p.z - view.world_position.z,
+            );
+            let distance = length(from_middle);
+            sun *= sunlight(distance - clouds.band.z, dot(from_middle / distance, clouds.toward.xyz));
+        }
+        sunlit = sun * view.exposure * scattered * powder;
     }
     let surrounding = mix(under, over, saturate(h));
     return (sunlit + surrounding * mix(0.5, 1.0, saturate(h))) * clouds.color.rgb;

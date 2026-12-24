@@ -84,8 +84,8 @@ pub(crate) mod noise;
 mod tests;
 
 /// The world's radius under the band, in meters: the Earth's, so the band meets the horizon as a
-/// real sky's clouds do.
-pub const WORLD_RADIUS: f32 = 6_360_000.0;
+/// real sky's clouds do, and the air's, whose sunlight lights them.
+pub const WORLD_RADIUS: f32 = crate::air::WORLD_RADIUS;
 
 /// Where a camera's clouds keep the 3D texture their billows are made of, among their choices.
 pub const SHAPE_CHOICE: &str = "shape_texture";
@@ -503,7 +503,8 @@ pub struct Worked {
     pub weather_offset: Vec4,
     /// Toward the sun; w 1 where there is one.
     pub toward: Vec4,
-    /// The sun's color times its illuminance, linear: the shader multiplies the exposure in.
+    /// The sun's color times its illuminance, linear: the shader multiplies the exposure in; w 1
+    /// where its light goes through the air, which the shader takes at each point it lights.
     pub sun: Vec4,
     /// The light over the tops.
     pub ambient_top: Vec4,
@@ -527,12 +528,12 @@ pub fn drifted(speed: Vec2, seconds: f64, size: f32) -> Vec2 {
     Vec2::new(along(speed.x), along(speed.y))
 }
 
-/// What `clouds` give their shaders at `seconds` into the game, lit by `sun` - toward it, and its
-/// color times its illuminance - and by `around`.
+/// What `clouds` give their shaders at `seconds` into the game, lit by `sun` - toward it, its
+/// color times its illuminance, and whether its light goes through the air - and by `around`.
 pub fn worked(
     clouds: &Clouds,
     seconds: f64,
-    sun: Option<(Vec3, LinearRgba)>,
+    sun: Option<(Vec3, LinearRgba, bool)>,
     around: Around,
 ) -> Worked {
     let linear = |color: LinearRgba| color.to_vec4().truncate().extend(1.0);
@@ -545,9 +546,10 @@ pub fn worked(
     let detail = drifted(clouds.wind * 1.5, seconds, clouds.detail_size);
     let weather = drifted(clouds.wind, seconds, clouds.weather_size);
     let (toward, light) = match sun {
-        Some((toward, light)) => {
-            (toward.normalize_or_zero().extend(1.0), linear(light).truncate().extend(0.0))
-        }
+        Some((toward, light, through_the_air)) => (
+            toward.normalize_or_zero().extend(1.0),
+            linear(light).truncate().extend(if through_the_air { 1.0 } else { 0.0 }),
+        ),
         None => (Vec4::new(0.0, 1.0, 0.0, 0.0), Vec4::ZERO),
     };
     Worked {
@@ -580,10 +582,16 @@ pub fn worked(
     }
 }
 
-/// Which of `lights` - each toward it and its color times its illuminance - is the sun: the
-/// brightest, by its light's luminance.
-pub fn sun_of(lights: impl IntoIterator<Item = (Vec3, LinearRgba)>) -> Option<(Vec3, LinearRgba)> {
-    lights.into_iter().max_by(|(_, a), (_, b)| a.luminance().total_cmp(&b.luminance()))
+/// Which of `lights`, as the air leaves each at the clouds' height, is their sun: the brightest
+/// there, by its light's luminance, so a sun gone down gives way to a moon still up. Toward it, its
+/// color times its illuminance, and whether its light goes through the air.
+pub fn sun_of(
+    lights: impl IntoIterator<Item = crate::sky::Glowing>,
+) -> Option<(Vec3, LinearRgba, bool)> {
+    lights
+        .into_iter()
+        .max_by(|a, b| a.lit().luminance().total_cmp(&b.lit().luminance()))
+        .map(|glowing| (glowing.toward, glowing.light, glowing.through_the_air()))
 }
 
 /// Whether `component` is [`Clouds`].

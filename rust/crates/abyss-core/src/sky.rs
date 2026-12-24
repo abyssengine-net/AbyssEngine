@@ -2,6 +2,17 @@
 //! down, blended by the view's elevation, a glow toward each directional light, and the disk of
 //! each that is a [`Sun`] (see [`crate::sun`]).
 //!
+//! # Through the air
+//!
+//! Where the brightest of the suns a camera sees goes Through the Air, its colors are tinted by
+//! how much sunlight reaches the air each way the camera looks ([`crate::air`]), so they darken
+//! and warm as the sun sets, and each sun going through the air glows and shows its disk in the
+//! color its light has at the camera's height. A camera's fog is tinted as the horizon all the way
+//! around is, in the render world each frame Bevy extracts it (bevy_render 0.20.1's
+//! `ExtractComponent`, which inserts it anew, bevy_extract 0.20.1, `src/extract_component.rs:101-115`),
+//! so a fog of the horizon's color still fogs the world into the sky; and the clouds' light around
+//! them as the sky's top and horizon are.
+//!
 //! # Where and how it is drawn
 //!
 //! [`Sky`] on a 3D camera draws it. After the camera's opaque pass and before its transmissive and
@@ -53,7 +64,7 @@ use bevy_app::{App, Plugin};
 use bevy_asset::{Assets, Handle};
 use bevy_camera::visibility::{RenderLayers, ViewVisibility};
 use bevy_camera::{MainPassResolutionOverride, Viewport};
-use bevy_color::{Color, ColorToComponents, LinearRgba};
+use bevy_color::{Color, ColorToComponents, LinearRgba, Luminance};
 use bevy_core_pipeline::core_3d::{
     CORE_3D_DEPTH_FORMAT, main_opaque_pass_3d, main_transparent_pass_3d,
 };
@@ -64,6 +75,7 @@ use bevy_core_pipeline::tonemapping::{
 use bevy_ecs::prelude::*;
 use bevy_light::DirectionalLight;
 use bevy_math::{Vec3, Vec4};
+use bevy_pbr::DistanceFog;
 use bevy_reflect::Reflect;
 use bevy_reflect::std_traits::ReflectDefault;
 use bevy_render::camera::ExtractedCamera;
@@ -93,6 +105,7 @@ use bevy_render::{
 use bevy_shader::{Shader, ShaderDefVal};
 use bevy_transform::components::GlobalTransform;
 
+use crate::air::{SkyTint, TINT_COLUMNS, TINT_ROWS};
 use crate::hint::{ColorUsage, Range, Tooltip};
 use crate::sun::{Sun, WIDEST_DISK};
 
@@ -290,10 +303,30 @@ pub struct SkyUniform {
     /// Each light's disk: how far from its middle its rim is, in radians, how bright it is times
     /// the light, and how bright its glare is; no brightness and no glare where it is no sun.
     pub disk: [Vec4; LIGHTS],
+    /// Toward the sun whose air tints the colors, w 1 where one does.
+    pub air: Vec4,
+    /// How the colors are tinted, as [`SkyTint::cells`].
+    pub tint: [Vec4; TINT_ROWS * TINT_COLUMNS],
 }
 
-/// A light a sky glows toward: which way it is, its color times its illuminance, and the sun it
-/// is, if it is one.
+/// How the air tints the light around a camera's sky, the top's and the horizon's, which its
+/// clouds' light around them and its fog take: no tint where its sun does not go through the air.
+/// Made in the render world with its [`SkyUniform`].
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub struct SkyAir {
+    /// Straight up.
+    pub zenith: Vec3,
+    /// At the horizon, all the way around.
+    pub horizon: Vec3,
+}
+
+impl SkyAir {
+    /// No tint.
+    pub const NONE: Self = Self { zenith: Vec3::ONE, horizon: Vec3::ONE };
+}
+
+/// A light a sky glows toward: which way it is, its color times its illuminance, the sun it is, if
+/// it is one, and what the air leaves of its light at the camera's height.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Glowing {
     /// Toward the light, in the world.
@@ -302,10 +335,40 @@ pub struct Glowing {
     pub light: LinearRgba,
     /// The sun it is; none where it is no sun.
     pub sun: Option<Sun>,
+    /// What the air leaves of its light at the camera's height, per color: all of it where it is
+    /// no sun going through the air.
+    pub sunlight: Vec3,
 }
 
-/// What `sky` gives its shader, glowing toward the first [`LIGHTS`] of `lights`.
-pub fn uniform_of(sky: &Sky, lights: impl IntoIterator<Item = Glowing>) -> SkyUniform {
+impl Glowing {
+    /// Whether it is a sun going through the air.
+    pub fn through_the_air(&self) -> bool {
+        self.sun.is_some_and(|sun| sun.through_the_air)
+    }
+
+    /// Its light as the air leaves it at the camera's height.
+    pub fn lit(&self) -> LinearRgba {
+        crate::sun::tinted(self.light, self.sunlight)
+    }
+}
+
+/// Which way the brightest of `lights` going through the air is, by its light as the air leaves
+/// it, whose air tints a camera's sky; none where none goes through the air.
+pub fn air_sun<'a>(lights: impl IntoIterator<Item = &'a Glowing>) -> Option<Vec3> {
+    lights
+        .into_iter()
+        .filter(|glowing| glowing.through_the_air())
+        .max_by(|a, b| a.lit().luminance().total_cmp(&b.lit().luminance()))
+        .map(|glowing| glowing.toward)
+}
+
+/// What `sky` gives its shader, glowing toward the first [`LIGHTS`] of `lights`, its colors tinted
+/// by `air`: toward its sun and how, or none.
+pub fn uniform_of(
+    sky: &Sky,
+    lights: impl IntoIterator<Item = Glowing>,
+    air: Option<(Vec3, &SkyTint)>,
+) -> SkyUniform {
     let linear = |color: Color| LinearRgba::from(color).to_vec4().truncate().extend(1.0);
     let sun = LinearRgba::from(sky.sun_color);
 
@@ -318,12 +381,18 @@ pub fn uniform_of(sky: &Sky, lights: impl IntoIterator<Item = Glowing>) -> SkyUn
         toward: [Vec4::ZERO; LIGHTS],
         light: [Vec4::ZERO; LIGHTS],
         disk: [Vec4::ZERO; LIGHTS],
+        air: Vec4::ZERO,
+        tint: [Vec4::ONE; TINT_ROWS * TINT_COLUMNS],
     };
+    if let Some((toward, tint)) = air {
+        uniform.air = toward.normalize_or(Vec3::Y).extend(1.0);
+        uniform.tint = tint.cells.map(|cell| cell.extend(1.0));
+    }
 
     let mut count = 0;
     for (place, glowing) in lights.into_iter().take(LIGHTS).enumerate() {
         uniform.toward[place] = glowing.toward.normalize_or_zero().extend(0.0);
-        uniform.light[place] = glowing.light.to_vec4().truncate().extend(0.0);
+        uniform.light[place] = glowing.lit().to_vec4().truncate().extend(0.0);
         if let Some(sun) = glowing.sun {
             // Kept within what a game may ask for, as the Inspector may type anything.
             let across = sun.disk_size.clamp(0.0, WIDEST_DISK);
@@ -351,7 +420,7 @@ pub(crate) fn install_rendering(app: &mut App) {
 struct SkyPlugin;
 
 impl SyncComponent<bevy_render::RenderApp> for Sky {
-    type Target = (SkyUniform, SkyPipelineId, SkyBindGroup);
+    type Target = (SkyUniform, SkyAir, SkyPipelineId, SkyBindGroup);
 }
 
 impl Plugin for SkyPlugin {
@@ -372,6 +441,7 @@ impl Plugin for SkyPlugin {
             .add_systems(
                 Render,
                 (
+                    tint_fog.after(RenderSystems::ExtractCommands).before(RenderSystems::Prepare),
                     prepare_pipelines.in_set(RenderSystems::Prepare),
                     prepare_bind_groups.in_set(RenderSystems::PrepareBindGroups),
                 ),
@@ -412,7 +482,8 @@ const SHADER: Handle<Shader> = bevy_asset::uuid_handle!("5d2e8f41-9a7c-4b36-8e15
 )]
 fn extract(
     mut commands: Commands,
-    skies: Extract<Query<(RenderEntity, &Sky, Option<&RenderLayers>)>>,
+    mut tints: Local<TintCache>,
+    skies: Extract<Query<(Entity, RenderEntity, &Sky, &GlobalTransform, Option<&RenderLayers>)>>,
     lights: Extract<
         Query<(
             &DirectionalLight,
@@ -423,20 +494,69 @@ fn extract(
         )>,
     >,
 ) {
-    for (entity, sky, layers) in &skies {
-        let uniform = uniform_of(sky, seen_by(layers, lights.iter()));
-        commands.entity(entity).try_insert(uniform);
+    let mut seen = Vec::new();
+    for (camera, entity, sky, placed, layers) in &skies {
+        let altitude = placed.translation().y;
+        seen.clear();
+        seen.extend(seen_by(layers, altitude, lights.iter()));
+        let air = air_sun(&seen).map(|toward| (toward, tints.tint(camera, toward, altitude)));
+        let uniform = uniform_of(sky, seen.iter().copied(), air);
+        let sky_air = air.map_or(SkyAir::NONE, |(_, tint)| SkyAir {
+            zenith: tint.zenith,
+            horizon: tint.horizon,
+        });
+        commands.entity(entity).try_insert((uniform, sky_air));
+    }
+    tints.keep(skies.iter().map(|(camera, ..)| camera));
+}
+
+/// Each camera's sky tint, kept while its sun and height stay where they were: working one out
+/// takes a fraction of a millisecond, and most frames' suns stand still.
+#[derive(Default)]
+struct TintCache(bevy_ecs::entity::EntityHashMap<(Vec3, f32, SkyTint)>);
+
+impl TintCache {
+    /// Camera `camera`'s tint, its sun `toward` it and it `altitude` meters up: worked out again
+    /// only where either moved.
+    fn tint(&mut self, camera: Entity, toward: Vec3, altitude: f32) -> &SkyTint {
+        let kept = self.0.get(&camera).is_some_and(|(sun, height, _)| {
+            // A thousandth of a radian, and a meter: less than a tint changes by.
+            sun.distance(toward) < 1e-3 && (height - altitude).abs() < 1.0
+        });
+        if !kept {
+            self.0.insert(camera, (toward, altitude, crate::air::sky_tint(toward, altitude)));
+        }
+        &self.0[&camera].2
+    }
+
+    /// Forgets the tints of cameras that no longer have a sky.
+    fn keep(&mut self, cameras: impl Iterator<Item = Entity>) {
+        let kept: bevy_ecs::entity::EntityHashSet = cameras.collect();
+        self.0.retain(|camera, _| kept.contains(camera));
     }
 }
 
-/// The directional lights among `lights` a camera on `layers` sees, as a sky glows toward them:
-/// those shown, on a layer of the camera's, each with the sun it is.
+/// Tints each camera's fog as the air tints its sky's horizon all the way around, each frame Bevy
+/// extracts it anew; see the module's notes.
+fn tint_fog(mut fogs: Query<(&mut DistanceFog, &SkyAir)>) {
+    for (mut fog, air) in &mut fogs {
+        if *air != SkyAir::NONE {
+            let linear = LinearRgba::from(fog.color);
+            fog.color = crate::sun::tinted(linear, air.horizon).into();
+        }
+    }
+}
+
+/// The directional lights among `lights` a camera on `layers` `altitude` meters up sees, as a sky
+/// glows toward them: those shown, on a layer of the camera's, each with the sun it is and what the
+/// air leaves of its light there.
 #[allow(
     clippy::type_complexity,
     reason = "the lights a camera sees, as Bevy writes a query of them"
 )]
 pub fn seen_by<'a>(
     layers: Option<&RenderLayers>,
+    altitude: f32,
     lights: impl Iterator<
         Item = (
             &'a DirectionalLight,
@@ -453,11 +573,19 @@ pub fn seen_by<'a>(
         .filter(move |(_, _, _, light_layers, _)| {
             light_layers.cloned().unwrap_or_default().intersects(&layers)
         })
-        .map(|(light, placed, _, _, sun)| Glowing {
+        .map(move |(light, placed, _, _, sun)| {
             // Its back, as Bevy gives its own lights toward them (`src/render/light.rs:1733`).
-            toward: placed.back().into(),
-            light: LinearRgba::from(light.color) * light.illuminance,
-            sun: sun.copied(),
+            let toward: Vec3 = placed.back().into();
+            let sunlight = match sun {
+                Some(sun) if sun.through_the_air => crate::air::sunlight(altitude, toward.y),
+                _ => Vec3::ONE,
+            };
+            Glowing {
+                toward,
+                light: LinearRgba::from(light.color) * light.illuminance,
+                sun: sun.copied(),
+                sunlight,
+            }
         })
 }
 
@@ -707,6 +835,11 @@ struct Sky {
     // How far from its middle each disk's rim is, in radians, how bright it is times its light, and
     // how bright its glare is.
     disk: array<vec4<f32>, 4>,
+    // Toward the sun whose air tints the colors, w 1 where one does.
+    air: vec4<f32>,
+    // How the colors are tinted, row by row from straight down, each row from toward the sun to
+    // away from it (`crate::air::SkyTint`).
+    tint: array<vec4<f32>, 78>,
 }
 
 @group(0) @binding(0) var<uniform> view: View;
@@ -746,6 +879,36 @@ fn gradient(ray: vec3<f32>) -> vec3<f32> {
     let away = smoothstep(0.0, 1.0, min(abs(height) / sky.shape.x, 1.0));
     let beyond = select(sky.bottom.rgb, sky.top.rgb, height >= 0.0);
     return mix(sky.horizon.rgb, beyond, away);
+}
+
+const TINT_ROWS: u32 = 13u;
+const TINT_COLUMNS: u32 = 6u;
+const PI: f32 = 3.14159265;
+
+// How the air tints the colors the ray looks at, between the tint's rows by how high it looks,
+// the square root of its sine spaced evenly, and its columns by how far around from the sun.
+fn tinted(ray: vec3<f32>) -> vec3<f32> {
+    if (sky.air.w < 0.5) {
+        return vec3<f32>(1.0);
+    }
+    let rise = clamp(ray.y, -1.0, 1.0);
+    let row = (sign(rise) * sqrt(abs(rise)) + 1.0) * 0.5 * f32(TINT_ROWS - 1u);
+    // Straight up or down, or the sun straight overhead, every way around is alike.
+    let flat = vec2<f32>(ray.x, ray.z);
+    let sun = sky.air.xz;
+    var around = 0.0;
+    if (dot(flat, flat) > 1e-8 && dot(sun, sun) > 1e-8) {
+        around = acos(clamp(dot(normalize(flat), normalize(sun)), -1.0, 1.0));
+    }
+    let column = around / PI * f32(TINT_COLUMNS - 1u);
+    let low = min(u32(row), TINT_ROWS - 2u);
+    let near = min(u32(column), TINT_COLUMNS - 2u);
+    let up = row - f32(low);
+    let along = column - f32(near);
+    let at = low * TINT_COLUMNS + near;
+    let below = mix(sky.tint[at].rgb, sky.tint[at + 1u].rgb, along);
+    let above = mix(sky.tint[at + TINT_COLUMNS].rgb, sky.tint[at + TINT_COLUMNS + 1u].rgb, along);
+    return mix(below, above, up);
 }
 
 // The fog's glow toward each light, as the camera's exposure sees it.
@@ -801,7 +964,7 @@ fn suns(ray: vec3<f32>, pixel: f32) -> vec3<f32> {
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let ray = looking(in.position.xy);
     let pixel = max(length(dpdx(ray)), length(dpdy(ray)));
-    var color = vec4<f32>(gradient(ray) + glow(ray) + suns(ray, pixel), 1.0);
+    var color = vec4<f32>(gradient(ray) * tinted(ray) + glow(ray) + suns(ray, pixel), 1.0);
     @if(TONEMAP_IN_SHADER) {
         color = tone_mapping(color, view.color_grading);
         @if(DEBAND_DITHER) {

@@ -420,6 +420,9 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // A camera's sky, behind everything it sees; see `crate::sky`.
     #[cfg(feature = "3d")]
     crate::sky::install_rendering(app);
+    // The light of each sun going through the air, tinted by it; see `crate::sun`.
+    #[cfg(feature = "3d")]
+    crate::sun::install_rendering(app);
     // A sky's light in place of the world's flat ambient light; see `crate::skybox`.
     #[cfg(feature = "3d")]
     crate::skybox::install_rendering(app);

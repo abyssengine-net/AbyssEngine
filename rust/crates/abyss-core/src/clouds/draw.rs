@@ -66,7 +66,7 @@ use bevy_render::render_resource::{
     TextureDescriptor, TextureDimension, TextureFormat, TextureSampleType, TextureUsages,
     TextureView, TextureViewDescriptor, VertexState,
 };
-use bevy_render::renderer::{RenderContext, RenderDevice, ViewQuery};
+use bevy_render::renderer::{RenderContext, RenderDevice, RenderQueue, ViewQuery};
 use bevy_render::sync_component::{SyncComponent, SyncComponentPlugin};
 use bevy_render::sync_world::RenderEntity;
 use bevy_render::texture::{FallbackImage, GpuImage};
@@ -83,7 +83,7 @@ use bevy_transform::components::GlobalTransform;
 
 use super::noise::{self, CloudNoise};
 use super::{Around, Clouds, Worked, sun_of, worked};
-use crate::sky::Sky;
+use crate::sky::{Sky, SkyAir};
 use crate::sun::Sun;
 
 /// The passes' shared module: the uniform, which way a pixel looks, where a ray crosses the band.
@@ -123,8 +123,9 @@ pub(crate) const SHADING_SOURCE: &str = include_str!("shaders/clouds_shading.wes
 pub(crate) const SHADE_SOURCE: &str = include_str!("shaders/clouds_shade.wesl");
 pub(crate) const SCENE_SOURCE: &str = include_str!("shaders/clouds_scene.wesl");
 
-/// Each shader, its source and the path its module is named by.
-const SHADERS: [(Handle<Shader>, &str, &str); 10] = [
+/// Each shader, its source and the path its module is named by: the air's too, which the march
+/// lights by.
+const SHADERS: [(Handle<Shader>, &str, &str); 11] = [
     (COMMON_SHADER, COMMON_SOURCE, "embedded://abyss_core/clouds.wesl"),
     (MARCH_SHADER, MARCH_SOURCE, "embedded://abyss_core/clouds_march.wesl"),
     (GATHER_SHADER, GATHER_SOURCE, "embedded://abyss_core/clouds_gather.wesl"),
@@ -135,6 +136,7 @@ const SHADERS: [(Handle<Shader>, &str, &str); 10] = [
     (SHADING_SHADER, SHADING_SOURCE, "embedded://abyss_core/clouds_shading.wesl"),
     (SHADE_SHADER, SHADE_SOURCE, "embedded://abyss_core/clouds_shade.wesl"),
     (SCENE_SHADER, SCENE_SOURCE, "embedded://abyss_core/clouds_scene.wesl"),
+    (crate::air::SHADER, crate::air::SHADER_SOURCE, crate::air::SHADER_PATH),
 ];
 
 /// What the march writes the clouds' light and what still shows behind them into.
@@ -194,6 +196,7 @@ impl Plugin for CloudsPlugin {
             .init_gpu_resource::<SpecializedRenderPipelines<CloudsPipeline>>()
             .init_resource::<CloudsTargets>()
             .init_resource::<CloudNoise>()
+            .init_resource::<AirTable>()
             .add_systems(ExtractSchedule, extract)
             .add_systems(RenderStartup, (init_pipeline, noise::init))
             .add_systems(Render, prepare_views.in_set(RenderSystems::Queue))
@@ -219,6 +222,11 @@ impl Plugin for CloudsPlugin {
         }
     }
 }
+
+/// The air's table on the GPU, made the first time a camera's clouds are bound
+/// ([`crate::air::table_texture`]).
+#[derive(Resource, Default)]
+struct AirTable(Option<TextureView>);
 
 /// A camera's clouds in the render world, as the main world gives them.
 #[derive(Component, Clone)]
@@ -288,10 +296,9 @@ fn extract(
     >,
 ) {
     for (entity, clouds, sky, light, layers) in &cameras {
-        let sun = sun_of(
-            crate::sky::seen_by(layers, lights.iter())
-                .map(|glowing| (glowing.toward, glowing.light)),
-        );
+        // Seen from halfway up the band, where the air leaves the clouds most of their light.
+        let middle = (clouds.bottom + clouds.top) * 0.5;
+        let sun = sun_of(crate::sky::seen_by(layers, middle, lights.iter()));
         let around = sky.map_or_else(Around::default, |sky| Around {
             top: LinearRgba::from(sky.top),
             bottom: LinearRgba::from(sky.horizon),
@@ -418,13 +425,14 @@ fn prepare_views(
         &Msaa,
         &mut CloudsUniform,
         Option<&mut Camera3d>,
+        Option<&SkyAir>,
     )>,
 ) {
     for kept in targets.0.values_mut() {
         kept.seen = false;
     }
 
-    for (entity, clouds, view, camera, msaa, mut uniform, camera_3d) in &mut views {
+    for (entity, clouds, view, camera, msaa, mut uniform, camera_3d, air) in &mut views {
         let Some(full) = camera.physical_viewport_size.filter(|size| size.x > 0 && size.y > 0)
         else {
             continue;
@@ -467,6 +475,8 @@ fn prepare_views(
         );
 
         let own_weather = clouds.weather.is_some_and(|id| is_flat(images.get(id)));
+        // The sky's colors around them, as the air tints them with its sun low or gone.
+        let air = air.unwrap_or(&SkyAir::NONE);
         *uniform = CloudsUniform {
             band: worked.band,
             shape: worked.shape,
@@ -476,14 +486,9 @@ fn prepare_views(
             weather_offset: worked.weather_offset,
             toward: worked.toward,
             sun: worked.sun,
-            ambient_top: worked.ambient_top.truncate().extend(if clouds.sky_light.is_some() {
-                1.0
-            } else {
-                0.0
-            }),
-            ambient_bottom: worked
-                .ambient_bottom
-                .truncate()
+            ambient_top: (worked.ambient_top.truncate() * air.zenith)
+                .extend(if clouds.sky_light.is_some() { 1.0 } else { 0.0 }),
+            ambient_bottom: (worked.ambient_bottom.truncate() * air.horizon)
                 .extend(clouds.sky_light.map_or(0.0, |(_, strength)| strength)),
             color: worked.color,
             march: Vec4::new(
@@ -659,6 +664,9 @@ fn init_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
                 (4, texture_2d(filtered())),
                 (5, sampler(SamplerBindingType::Filtering)),
                 (7, texture_cube(filtered())),
+                // The air's table and its sampler, at the bindings `air.wesl` names.
+                (9, texture_2d(filtered())),
+                (10, sampler(SamplerBindingType::Filtering)),
             ),
         );
         let mut entries = entries.to_vec();
@@ -1042,6 +1050,8 @@ fn prepare_bind_groups(
     pipeline: Res<CloudsPipeline>,
     cache: Res<PipelineCache>,
     device: Res<RenderDevice>,
+    queue: Res<RenderQueue>,
+    mut air: ResMut<AirTable>,
     view_uniforms: Res<ViewUniforms>,
     clouds_uniforms: Res<ComponentUniforms<CloudsUniform>>,
     targets: Res<CloudsTargets>,
@@ -1062,6 +1072,10 @@ fn prepare_bind_groups(
     else {
         return;
     };
+    if views.is_empty() {
+        return;
+    }
+    let air = air.0.get_or_insert_with(|| crate::air::table_texture(&device, &queue));
 
     for (entity, clouds, pipelines, depth, tonemapping) in &views {
         let (Some(made), Some(noise)) = (targets.0.get(&entity), noise.made()) else {
@@ -1089,6 +1103,8 @@ fn prepare_bind_groups(
             (4, weather),
             (5, &pipeline.repeating),
             (7, sky_light),
+            (9, &*air),
+            (10, &pipeline.clamped),
         ))
         .to_vec();
         let mut blend_entries = {

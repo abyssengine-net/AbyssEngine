@@ -10,16 +10,19 @@ namespace Abyss.Core;
 /// <remarks>
 /// Hills and buildings hide the disk and its glare, and clouds and volumetric fog cover them. The
 /// disk is as bright as the light, far brighter than the sky. A camera with a skybox and no Sky draws
-/// none. Laid out as <c>abyss_core::sun::LightSun</c>, 12 bytes.
+/// none. Through the air, the sun reddens and dims near the horizon and is gone below it, and the
+/// scene's light, the sky, the clouds and the fog follow it; the light's color and brightness are
+/// the sun's straight overhead. Laid out as <c>abyss_core::sun::LightSun</c>, 16 bytes.
 /// </remarks>
 /// <param name="DiskSize">How wide the disk is across, in degrees: above 0 and at most 90. The real sun is 0.53.</param>
 /// <param name="DiskBrightness">How bright the disk is, times the light's own brightness: 0 or more, 0 drawing no disk.</param>
 /// <param name="Glare">How bright the glare around the disk is, times the disk's light: 0 or more, 0 drawing none.</param>
+/// <param name="ThroughTheAir">Whether its light reddens near the horizon and is gone below it.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct LightSun(float DiskSize, float DiskBrightness, float Glare)
+public readonly record struct LightSun(float DiskSize, float DiskBrightness, float Glare, bool ThroughTheAir)
 {
-    /// <summary>The sun a light is made in the editor: the real sun's size, as bright as its light, glaring.</summary>
-    public static LightSun Default { get; } = new(0.53f, 1f, 1f);
+    /// <summary>The sun a light is made in the editor: the real sun's size, as bright as its light, glaring, through the air.</summary>
+    public static LightSun Default { get; } = new(0.53f, 1f, 1f, true);
 }
 
 public sealed unsafe partial class World

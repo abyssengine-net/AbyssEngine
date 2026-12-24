@@ -1,12 +1,13 @@
 //! A directional light's sun: told and read back as a game gives it, nothing written where it is
-//! so already, refused where it cannot be, and offered by the Inspector as the real sun.
+//! so already, refused where it cannot be, offered by the Inspector as the real sun, and lighting the
+//! scene as the air leaves its light.
 
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::entity::Entity;
 use bevy_light::{DirectionalLight, PointLight};
 use bevy_transform::components::Transform;
 
-use super::{LightSun, REAL_DISK_SIZE, Sun, set_sun, sun_of};
+use super::{LightSun, REAL_DISK_SIZE, Sun, scene_tint, set_sun, sun_of};
 use crate::error::AbyssError;
 use crate::world::{AbyssWorld, WorldSetup};
 
@@ -18,9 +19,9 @@ fn light(world: &mut AbyssWorld) -> Entity {
     world.bevy_world_mut().spawn(DirectionalLight::default()).id()
 }
 
-/// A sun a little wider than the real one, twice as bright, and glaring half as much.
+/// A sun a little wider than the real one, twice as bright, glaring half as much, through the air.
 fn wide() -> LightSun {
-    LightSun { disk_size: 2.0, disk_brightness: 2.0, glare: 0.5 }
+    LightSun { disk_size: 2.0, disk_brightness: 2.0, glare: 0.5, through_the_air: 1 }
 }
 
 /// A directional light starts as no sun; told one it is one, read back as told; told it again
@@ -36,7 +37,7 @@ fn a_directional_light_is_the_sun_it_is_told() {
     assert_eq!(sun_of(bevy, light).unwrap(), Some(wide()));
     assert_eq!(
         bevy.get::<Sun>(light),
-        Some(&Sun { disk_size: 2.0, disk_brightness: 2.0, glare: 0.5 })
+        Some(&Sun { disk_size: 2.0, disk_brightness: 2.0, glare: 0.5, through_the_air: true })
     );
 
     let told = bevy.entity(light).get_ref::<Sun>().unwrap().last_changed();
@@ -47,6 +48,13 @@ fn a_directional_light_is_the_sun_it_is_told() {
     let dim = LightSun { disk_brightness: 0.0, glare: 0.0, ..wide() };
     set_sun(bevy, light, Some(&dim)).unwrap();
     assert_eq!(sun_of(bevy, light).unwrap(), Some(dim), "no disk and no glare, still a sun");
+
+    let airless = LightSun { through_the_air: 0, ..wide() };
+    set_sun(bevy, light, Some(&airless)).unwrap();
+    assert_eq!(sun_of(bevy, light).unwrap(), Some(airless));
+    assert!(!bevy.get::<Sun>(light).unwrap().through_the_air);
+    set_sun(bevy, light, Some(&LightSun { through_the_air: 7, ..wide() })).unwrap();
+    assert_eq!(sun_of(bevy, light).unwrap(), Some(wide()), "any byte but 0 is through the air");
 
     set_sun(bevy, light, None).unwrap();
     assert_eq!(sun_of(bevy, light).unwrap(), None);
@@ -101,5 +109,78 @@ fn a_sun_is_offered_and_starts_as_the_real_one() {
     let sun = world.component_by_name("Sun").unwrap();
     assert!(world.add_component(light.to_bits(), sun).unwrap());
     let added = world.bevy_world().get::<Sun>(light).copied();
-    assert_eq!(added, Some(Sun { disk_size: REAL_DISK_SIZE, disk_brightness: 1.0, glare: 1.0 }));
+    assert_eq!(
+        added,
+        Some(Sun {
+            disk_size: REAL_DISK_SIZE,
+            disk_brightness: 1.0,
+            glare: 1.0,
+            through_the_air: true
+        })
+    );
+}
+
+/// A sun going through the air lights the scene with what the air leaves of its light at the
+/// ground: all of it overhead, an orange share low, none once it has set; one that does not, as set.
+#[test]
+fn the_scene_is_lit_by_a_sun_as_the_air_leaves_it() {
+    use bevy_math::Vec3;
+
+    let aired = Sun::default();
+    let up = |degrees: f32| Vec3::new(degrees.to_radians().cos(), degrees.to_radians().sin(), 0.0);
+    assert!((scene_tint(&aired, Vec3::Y) - Vec3::ONE).abs().max_element() < 1e-4);
+    let low = scene_tint(&aired, up(5.0));
+    assert_eq!(low, crate::air::sunlight(0.0, up(5.0).y));
+    assert!(low.x > low.y && low.y > low.z && low.x < 1.0, "orange and dimmer {low}");
+    assert_eq!(scene_tint(&aired, up(-2.0)), Vec3::ZERO, "set");
+    let airless = Sun { through_the_air: false, ..aired };
+    assert_eq!(scene_tint(&airless, up(-2.0)), Vec3::ONE);
+}
+
+/// The light Bevy extracted for a sun going through the air is tinted, once, each frame it is
+/// extracted; any other light is left as it is.
+#[cfg(feature = "3d")]
+#[test]
+fn the_light_bevy_lights_the_scene_by_is_tinted() {
+    use bevy_color::LinearRgba;
+    use bevy_ecs::system::RunSystemOnce;
+    use bevy_ecs::world::World;
+    use bevy_math::Vec3;
+    use bevy_pbr::ExtractedDirectionalLight;
+    use bevy_render::sync_world::MainEntity;
+
+    use super::render::{SceneTints, tint};
+
+    let extracted = || ExtractedDirectionalLight {
+        color: LinearRgba::new(2.0, 4.0, 6.0, 1.0),
+        illuminance: 1000.0,
+        transform: Default::default(),
+        shadow_maps_enabled: false,
+        contact_shadows_enabled: false,
+        volumetric: false,
+        affects_lightmapped_mesh_diffuse: true,
+        shadow_depth_bias: 0.0,
+        shadow_normal_bias: 0.0,
+        cascade_shadow_config: Default::default(),
+        cascades: Default::default(),
+        frusta: Default::default(),
+        soft_shadow_size: None,
+        occlusion_culling: false,
+        sun_disk_angular_size: 0.0,
+        sun_disk_intensity: 0.0,
+    };
+    let mut world = World::new();
+    let (sun, other) = (world.spawn_empty().id(), world.spawn_empty().id());
+    let mut tints = SceneTints::default();
+    tints.0.insert(sun, Vec3::new(0.5, 0.25, 0.0));
+    world.insert_resource(tints);
+    let lit = world.spawn((extracted(), MainEntity::from(sun))).id();
+    let left = world.spawn((extracted(), MainEntity::from(other))).id();
+
+    world.run_system_once(tint).unwrap();
+    let color =
+        |world: &World, entity| world.get::<ExtractedDirectionalLight>(entity).unwrap().color;
+    assert_eq!(color(&world, lit), LinearRgba::new(1.0, 1.0, 0.0, 1.0));
+    assert_eq!(color(&world, left), LinearRgba::new(2.0, 4.0, 6.0, 1.0));
+    assert_eq!(world.get::<ExtractedDirectionalLight>(lit).unwrap().illuminance, 1000.0);
 }

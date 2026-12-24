@@ -23,7 +23,8 @@ struct Clouds {
     weather_offset: vec4<f32>,
     // Toward the sun in the world, w 1 where there is a sun.
     toward: vec4<f32>,
-    // The sun's color times its illuminance and the camera's exposure, linear.
+    // The sun's color times its illuminance, linear; w 1 where its light goes through the air,
+    // which leaves each point it lights only some of it (`abyss_core::air`).
     sun: vec4<f32>,
     // The light around the clouds at their tops and at their bases, linear, as the sky is drawn.
     ambient_top: vec4<f32>,
