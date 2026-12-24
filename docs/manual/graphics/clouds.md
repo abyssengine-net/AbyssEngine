@@ -28,6 +28,7 @@ The clouds start as fair weather between 1,500 and 4,000 meters, covering a litt
 | **Weather Texture** | An image that says where clouds gather: its red times **Coverage**, stretched over **Weather Size**. **Built-in** varies coverage across the sky by itself. |
 | **Color** | Tints the light the clouds scatter. |
 | **Silver Lining** | How brightly their edges glow when you look toward the sun. |
+| **Shadow Strength** | How dark their shadows on the ground are, from 0 (none) to 1. See [Shadows](#shadows). |
 | **Fade Distance** | How far away the clouds have thinned out into the sky, in meters. |
 | **Quality** | **Low** marches a sixteenth of the pixels with few steps, for phones. **Medium** marches a quarter. **High** marches a quarter with twice the steps. |
 
@@ -39,11 +40,17 @@ To make your own textures, see [Noise textures](textures.md#noise-textures): **P
 
 The sun lights the clouds at its color and **Illuminance**, as it lights the scene. Under a Sky, the clouds' tops take the Sky's **Top** color and their bases its **Horizon** color. Under a Skybox that lights the scene, they take the Skybox's light instead.
 
-[Volumetric Fog](cameras.md#volumetric-fog) and transparent objects are drawn over the clouds. The clouds cast no shadows.
+[Volumetric Fog](cameras.md#volumetric-fog) and transparent objects are drawn over the clouds.
 
-A WebGL2 build draws clouds only where nothing else was drawn when the camera's **MSAA** is on, so a mountain far behind the clouds hides them too. With **MSAA** off, it draws them as everywhere else.
+A WebGL2 build draws clouds only where nothing else was drawn when the camera's **MSAA** is on, so a mountain far behind the clouds hides them too, and they cast no shadows. With **MSAA** off, it draws them as everywhere else.
 
 In the editor, the Scene view's **Sky** switch draws the game camera's clouds in the perspective view (see [The sky](../editor/scene-view.md#the-sky)).
+
+## Shadows
+
+The clouds cast shadows on the ground under them. A thick cloud's shadow is darker than a thin one's, and **Shadow Strength** sets how dark a thick one gets. The shadows drift with the clouds. They reach about 10 kilometers around the camera and fade out toward there. They also fade out as the sun sinks toward the horizon, and there are none with no sun.
+
+A shadow darkens all the light on a surface, not only the sun's, so its light from the sky and from other lights dims too. A surface up inside the band is shaded only by the cloud above it. Water, glass and other transparent objects get no shadow. **Quality** also sets how finely the shadows are worked out.
 
 ## From code
 

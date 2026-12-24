@@ -39,7 +39,7 @@ public sealed class CloudsEditor : ComponentEditor
         && rows.ChoiceOf(Component, DetailTexture) is { } detail
         && rows.Part(Component, "weather_size") is { } weatherSize
         && rows.ChoiceOf(Component, WeatherTexture) is { } weather
-        && rows.Part(Component, "color", "silver_lining", "fade_distance", "quality") is { } look
+        && rows.Part(Component, "color", "silver_lining", "shadow_strength", "fade_distance", "quality") is { } look
             ?
             [
                 sky,

@@ -326,6 +326,7 @@ fn a_camera_s_effects_stamp_the_version_only_as_they_come_and_go() {
             weather_size: 40000.0,
             color: [1.0; 3],
             silver_lining: 0.6,
+            shadow_strength: 0.6,
             fade_distance: 40000.0,
             quality: 1,
         };

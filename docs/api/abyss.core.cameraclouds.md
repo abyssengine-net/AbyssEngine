@@ -10,14 +10,14 @@ public readonly record struct CameraClouds
 
 ## Remarks
 
-The textures the clouds are made of are kept as they are: a camera's own 3D noise or weather texture is chosen in the Inspector. The color is sRGB. Laid out as `abyss_core::clouds::CameraClouds`, 68 bytes.
+The textures the clouds are made of are kept as they are: a camera's own 3D noise or weather texture is chosen in the Inspector. The color is sRGB. Laid out as `abyss_core::clouds::CameraClouds`, 72 bytes.
 
 ## Constructors
 
 ### CameraClouds
 
 ```csharp
-public CameraClouds(float Coverage, float Density, float CloudType, float Bottom, float Top, Vector2 Wind, float ShapeSize, float DetailSize, float Erosion, float WeatherSize, Vector3 Color, float SilverLining, float FadeDistance, CloudQuality Quality)
+public CameraClouds(float Coverage, float Density, float CloudType, float Bottom, float Top, Vector2 Wind, float ShapeSize, float DetailSize, float Erosion, float WeatherSize, Vector3 Color, float SilverLining, float ShadowStrength, float FadeDistance, CloudQuality Quality)
 ```
 
 A band of volumetric clouds a 3D camera sees in its sky, between two altitudes over a world as curved as the Earth: from below, inside or above, lit by the brightest directional light it sees and by the sky around them, drifting with the wind.
@@ -36,10 +36,11 @@ A band of volumetric clouds a 3D camera sees in its sky, between two altitudes o
 - `WeatherSize`: How far the weather reaches before it repeats, in meters: where clouds gather and where the sky is clear; above 0.
 - `Color`: The clouds' color, tinting the light they scatter.
 - `SilverLining`: How brightly their edges glow looking toward the sun, from 0 to 1.
+- `ShadowStrength`: How dark their shadows on the ground are, from 0 (none) to 1 (as dark as the cloud above is thick).
 - `FadeDistance`: How far away the clouds have thinned out into the sky, in meters; above 0.
 - `Quality`: How many pixels and steps they are drawn with.
 
-The textures the clouds are made of are kept as they are: a camera's own 3D noise or weather texture is chosen in the Inspector. The color is sRGB. Laid out as `abyss_core::clouds::CameraClouds`, 68 bytes.
+The textures the clouds are made of are kept as they are: a camera's own 3D noise or weather texture is chosen in the Inspector. The color is sRGB. Laid out as `abyss_core::clouds::CameraClouds`, 72 bytes.
 
 ## Properties
 
@@ -138,6 +139,14 @@ public float SilverLining { get; init; }
 ```
 
 How brightly their edges glow looking toward the sun, from 0 to 1.
+
+### ShadowStrength
+
+```csharp
+public float ShadowStrength { get; init; }
+```
+
+How dark their shadows on the ground are, from 0 (none) to 1 (as dark as the cloud above is thick).
 
 ### FadeDistance
 

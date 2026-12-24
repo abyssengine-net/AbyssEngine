@@ -77,7 +77,7 @@ public sealed class CloudsEditingTests
         Slot(rows[4], "Detail Texture", CloudsEditor.DetailTexture, volumes: true);
         Shows(rows[5], "weather_size");
         Slot(rows[6], "Weather Texture", CloudsEditor.WeatherTexture, volumes: false);
-        Shows(rows[7], "color", "silver_lining", "fade_distance", "quality");
+        Shows(rows[7], "color", "silver_lining", "shadow_strength", "fade_distance", "quality");
     }
 
     private static InspectorViewModel Carrying(params string[] components)

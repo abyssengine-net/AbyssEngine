@@ -30,12 +30,22 @@
 //! is the camera's Sky, its top's color over their tops and its horizon's under their bases; a
 //! camera with a Skybox lighting its scene uses that sky's own light instead.
 //!
-//! # Drawn in three passes, at fewer pixels
+//! # Their shadows
 //!
-//! See [`draw`]: a smaller target is marched each frame, blended with the frames before it found
-//! where they were, widened to the camera's size and blended over what it drew, after its sky and
-//! before its transmissive and transparent passes. Bevy's volumetric fog is drawn after the whole
-//! main pass, so a fog bank in front of them covers them.
+//! Each frame a square of the ground around the camera is worked out as the sun sees it through
+//! the band, and each surface the camera drew is darkened by the clouds between it and the sun, by
+//! Shadow Strength. It is drawn after the opaque pass, over all of a surface's light, so a cloud's
+//! shadow dims the surface's light from the sky too: the one way Bevy's sun takes a texture of
+//! the engine's, its light textures, needs binding arrays, which macOS, iOS, browsers and many
+//! phones lack (bevy_pbr 0.20.1, `src/decal/clustered.rs:575-584`). Water and glass, drawn later,
+//! get none.
+//!
+//! # Drawn in five passes, at fewer pixels
+//!
+//! See [`draw`]: the shadow and the shade, then a smaller target marched each frame, blended with
+//! the frames before it found where they were, widened to the camera's size and blended over what
+//! it drew, after its sky and before its transmissive and transparent passes. Bevy's volumetric
+//! fog is drawn after the whole main pass, so a fog bank in front of them covers them.
 //!
 //! # Only in a game with clouds
 //!
@@ -121,6 +131,16 @@ impl CloudQuality {
         }
     }
 
+    /// How many texels across and down the clouds' shadow is worked out at, and how many steps
+    /// each takes through the band toward the sun.
+    pub fn shadow(self) -> (u32, u32) {
+        match self {
+            Self::Low => (256, 12),
+            Self::Medium => (512, 24),
+            Self::High => (512, 32),
+        }
+    }
+
     /// The quality a number from C# names; none for a number that names none.
     pub fn from_number(number: u32) -> Option<Self> {
         match number {
@@ -180,6 +200,11 @@ pub struct Clouds {
     #[reflect(@Range(0.0, 1.0))]
     #[reflect(@Tooltip("How brightly their edges glow looking toward the sun."))]
     pub silver_lining: f32,
+    /// How dark their shadows on the ground are, from 0 (none) to 1 (as dark as the cloud above
+    /// is thick).
+    #[reflect(@Range(0.0, 1.0))]
+    #[reflect(@Tooltip("How dark their shadows on the ground are: 0 none, 1 as dark as the cloud above is thick."))]
+    pub shadow_strength: f32,
     /// How far away the clouds have thinned out into the sky behind them, in meters: no farther
     /// are they drawn.
     #[reflect(@Tooltip("How far away the clouds have thinned out into the sky, in meters."))]
@@ -213,6 +238,7 @@ impl Default for Clouds {
             weather_size: 40000.0,
             color: Color::WHITE,
             silver_lining: 0.6,
+            shadow_strength: 0.6,
             fade_distance: 40000.0,
             quality: CloudQuality::Medium,
             shape_texture: Handle::default(),
@@ -223,7 +249,7 @@ impl Default for Clouds {
 }
 
 /// A camera's clouds as a game gives them: [`Clouds`]' numbers, their color sRGB. `#[repr(C)]`,
-/// 68 bytes, mirrored in C#.
+/// 72 bytes, mirrored in C#.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct CameraClouds {
@@ -251,6 +277,8 @@ pub struct CameraClouds {
     pub color: [f32; 3],
     /// How brightly their edges glow toward the sun, from 0 to 1.
     pub silver_lining: f32,
+    /// How dark their shadows on the ground are, from 0 to 1.
+    pub shadow_strength: f32,
     /// How far away they have thinned out into the sky, in meters.
     pub fade_distance: f32,
     /// How many pixels and steps they are drawn with: 0 Low, 1 Medium, 2 High.
@@ -325,6 +353,7 @@ fn checked(clouds: &CameraClouds) -> AbyssResult<CloudQuality> {
         clouds.erosion,
         clouds.weather_size,
         clouds.silver_lining,
+        clouds.shadow_strength,
         clouds.fade_distance,
     ];
     if !numbers.iter().chain(&clouds.wind).chain(&clouds.color).all(|number| number.is_finite()) {
@@ -335,6 +364,7 @@ fn checked(clouds: &CameraClouds) -> AbyssResult<CloudQuality> {
         ("cloud type", clouds.cloud_type),
         ("erosion", clouds.erosion),
         ("silver lining", clouds.silver_lining),
+        ("shadow strength", clouds.shadow_strength),
     ] {
         if !(0.0..=1.0).contains(&share) {
             return Err(AbyssError::InvalidClouds(format!(
@@ -391,6 +421,7 @@ fn clouds_from(clouds: &CameraClouds, quality: CloudQuality) -> Clouds {
         weather_size: clouds.weather_size,
         color: Color::srgb(r, g, b),
         silver_lining: clouds.silver_lining,
+        shadow_strength: clouds.shadow_strength,
         fade_distance: clouds.fade_distance,
         quality,
         ..Clouds::default()
@@ -413,6 +444,7 @@ fn clouds_as(clouds: &Clouds) -> CameraClouds {
         weather_size: clouds.weather_size,
         color: [r, g, b],
         silver_lining: clouds.silver_lining,
+        shadow_strength: clouds.shadow_strength,
         fade_distance: clouds.fade_distance,
         quality: clouds.quality as u32,
     }
@@ -470,6 +502,9 @@ pub struct Worked {
     pub color: Vec4,
     /// Steps along a ray, steps toward the sun.
     pub steps: (u32, u32),
+    /// How dark the shadows on the ground are, and the texels across and steps toward the sun
+    /// they are worked out with.
+    pub shadow: (f32, u32, u32),
 }
 
 /// How far the wind has carried something it moves at `speed` meters a second along X and Z, in
@@ -527,6 +562,10 @@ pub fn worked(
         ambient_bottom: linear(around.bottom),
         color: LinearRgba::from(clouds.color).to_vec4().truncate().extend(clouds.silver_lining),
         steps: clouds.quality.steps(),
+        shadow: {
+            let (side, steps) = clouds.quality.shadow();
+            (clouds.shadow_strength, side, steps)
+        },
     }
 }
 

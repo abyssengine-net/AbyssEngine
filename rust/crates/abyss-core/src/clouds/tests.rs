@@ -1,8 +1,9 @@
 //! A camera's clouds: told and read back as a game gives them, nothing written where they are so
 //! already, refused where they cannot be drawn, their textures kept by their files; what their
 //! shaders are given - the band, the wind within one repeat, the sun the brightest light, where
-//! each frame's march starts, the projection last frame's clouds are looked for through - and the
-//! shaders themselves, composed for every way they are drawn.
+//! each frame's march starts, the projection last frame's clouds are looked for through, how dark
+//! their shadow is as the sun stands and where it lies - and the shaders themselves, composed for
+//! every way they are drawn.
 
 use bevy_asset::{Assets, Handle};
 use bevy_camera::Camera3d;
@@ -44,19 +45,21 @@ fn morning() -> CameraClouds {
         weather_size: 30000.0,
         color: [1.0, 0.95, 0.9],
         silver_lining: 0.4,
+        shadow_strength: 0.35,
         fade_distance: 35000.0,
         quality: CloudQuality::High as u32,
     }
 }
 
-/// The layout C# mirrors, `CameraClouds` in `Abyss.Core/Clouds.cs`: 68 bytes of 4-byte numbers.
+/// The layout C# mirrors, `CameraClouds` in `Abyss.Core/Clouds.cs`: 72 bytes of 4-byte numbers.
 #[test]
 fn a_cameras_clouds_are_laid_out_as_csharp_reads_them() {
-    assert_eq!(std::mem::size_of::<CameraClouds>(), 68);
+    assert_eq!(std::mem::size_of::<CameraClouds>(), 72);
     assert_eq!(std::mem::align_of::<CameraClouds>(), 4);
     assert_eq!(std::mem::offset_of!(CameraClouds, wind), 20);
     assert_eq!(std::mem::offset_of!(CameraClouds, color), 44);
-    assert_eq!(std::mem::offset_of!(CameraClouds, quality), 64);
+    assert_eq!(std::mem::offset_of!(CameraClouds, shadow_strength), 60);
+    assert_eq!(std::mem::offset_of!(CameraClouds, quality), 68);
 }
 
 /// A camera starts with no clouds; told some it has them, read back as told; told them again
@@ -108,6 +111,8 @@ fn clouds_that_cannot_be_drawn_are_refused() {
         CameraClouds { cloud_type: -0.1, ..morning() },
         CameraClouds { erosion: 2.0, ..morning() },
         CameraClouds { silver_lining: -1.0, ..morning() },
+        CameraClouds { shadow_strength: 1.2, ..morning() },
+        CameraClouds { shadow_strength: -0.1, ..morning() },
         CameraClouds { density: 0.0, ..morning() },
         CameraClouds { shape_size: -5.0, ..morning() },
         CameraClouds { detail_size: 0.0, ..morning() },
@@ -181,7 +186,8 @@ fn the_wind_carries_the_noise_within_one_repeat() {
 
 /// What the shaders are given: the band over a world the Earth's size, coverage and the density's
 /// extinction, one over each size, the sun toward it and its light, the light around them in linear
-/// light, the color with its silver lining, and the quality's steps; with no sun, none.
+/// light, the color with its silver lining, the quality's steps, and the shadow's strength, texels
+/// and steps; with no sun, none.
 #[test]
 fn the_shaders_are_given_the_band_the_sun_and_the_light_around() {
     let clouds = Clouds { density: 2.0, silver_lining: 0.3, ..Clouds::default() };
@@ -202,6 +208,7 @@ fn the_shaders_are_given_the_band_the_sun_and_the_light_around() {
     assert_eq!(given.ambient_bottom, Vec4::new(0.5, 0.5, 0.6, 1.0));
     assert_eq!(given.color, Vec4::new(1.0, 1.0, 1.0, 0.3));
     assert_eq!(given.steps, CloudQuality::Medium.steps());
+    assert_eq!(given.shadow, (0.6, 512, 24), "Shadow Strength, and Medium's texels and steps");
     assert_eq!(given.shape_offset, Vec4::ZERO, "nothing moved at the start");
 
     let dark = worked(&clouds, 0.0, None, around);
@@ -297,13 +304,17 @@ fn the_clouds_textures_are_kept_by_their_files() {
 }
 
 /// The clouds' shaders compose for every way they are drawn - the march and the blend reading no
-/// depth, one sample's or a multisampled texture's, the blend mapping colors or not - and the
+/// depth, one sample's or a multisampled texture's, the blend mapping colors or not, the shade
+/// for each depth it reads, the shadow - and the
 /// noise for both its textures, and are WGSL naga takes, given what they read of Bevy's in place of
 /// Bevy's own.
 #[cfg(feature = "clouds")]
 #[test]
 fn the_clouds_shaders_are_valid() {
-    use super::draw::{BLEND_SOURCE, COMMON_SOURCE, GATHER_SOURCE, MARCH_SOURCE, NOISE_SOURCE};
+    use super::draw::{
+        BLEND_SOURCE, COMMON_SOURCE, DENSITY_SOURCE, GATHER_SOURCE, MARCH_SOURCE, NOISE_SOURCE,
+        SHADE_SOURCE, SHADOW_SOURCE,
+    };
     use crate::shading::composed::{composed, module, valid};
 
     let modules = [
@@ -312,6 +323,7 @@ fn the_clouds_shaders_are_valid() {
             "struct ColorGrading { exposure: f32, gamma: f32 }
             struct View {
                 clip_from_world: mat4x4<f32>,
+                world_from_clip: mat4x4<f32>,
                 clip_from_view: mat4x4<f32>,
                 view_from_clip: mat4x4<f32>,
                 world_from_view: mat4x4<f32>,
@@ -336,6 +348,9 @@ fn the_clouds_shaders_are_valid() {
         (module("abyss_core", &["clouds_gather"]), GATHER_SOURCE),
         (module("abyss_core", &["clouds_blend"]), BLEND_SOURCE),
         (module("abyss_core", &["clouds_noise"]), NOISE_SOURCE),
+        (module("abyss_core", &["clouds_density"]), DENSITY_SOURCE),
+        (module("abyss_core", &["clouds_shadow"]), SHADOW_SOURCE),
+        (module("abyss_core", &["clouds_shade"]), SHADE_SOURCE),
     ];
     let shader = |name: &str, flags: &[&str]| -> Vec<String> {
         let source = composed(&module("abyss_core", &[name]), &modules, flags, "");
@@ -350,6 +365,10 @@ fn the_clouds_shaders_are_valid() {
             assert_eq!(shader("clouds_blend", &flags), ["fragment"]);
         }
     }
+    for depth in [&["DEPTH_SINGLE"][..], &["DEPTH_MULTISAMPLED"]] {
+        assert_eq!(shader("clouds_shade", depth), ["fragment"]);
+    }
+    assert_eq!(shader("clouds_shadow", &[]), ["fragment"]);
     assert_eq!(shader("clouds_gather", &[]), ["fragment"]);
     assert_eq!(shader("clouds_noise", &[]), ["vertex", "fragment"]);
     assert_eq!(shader("clouds_noise", &["SHAPE"]), ["vertex", "fragment"]);
@@ -413,4 +432,75 @@ fn clouds_are_looked_for_again_through_the_projection_they_are_drawn_with() {
     let narrow = proj::perspective_infinite_reverse(std::f32::consts::FRAC_PI_4, 1.5, 0.1);
     let expected = 100.0 / (std::f32::consts::FRAC_PI_8).tan();
     assert!((texels_per_radian(narrow, 200) - expected).abs() < 1e-2);
+}
+
+/// The shadow is as dark as Shadow Strength with the sun high, fades out as the sun sinks toward
+/// the horizon, where each cloud's shadow would stretch for kilometers, and there is none with no
+/// sun or one below the horizon.
+#[cfg(feature = "clouds")]
+#[test]
+fn the_clouds_shadow_fades_as_the_sun_sinks() {
+    use super::draw::{LOWEST_SHADOW_SUN, shadow_strength};
+
+    let sun = |rise: f32| Vec3::new((1.0 - rise * rise).sqrt(), rise, 0.0).extend(1.0);
+    assert_eq!(shadow_strength(0.6, sun(1.0)), 0.6);
+    assert_eq!(shadow_strength(0.6, sun(0.5)), 0.6);
+    assert_eq!(shadow_strength(0.6, sun(LOWEST_SHADOW_SUN)), 0.0);
+    assert_eq!(shadow_strength(0.6, sun(-0.2)), 0.0, "below the horizon");
+    let halfway = shadow_strength(0.6, sun(LOWEST_SHADOW_SUN + 0.05));
+    assert!((halfway - 0.3).abs() < 1e-5, "{halfway}");
+    let mut lower = 1.0;
+    for step in (0..=100).rev() {
+        let now = shadow_strength(1.0, sun(step as f32 / 100.0));
+        assert!(now <= lower, "darker as the sun sinks, at {step}");
+        lower = now;
+    }
+
+    assert_eq!(shadow_strength(0.6, Vec4::new(0.0, 1.0, 0.0, 0.0)), 0.0, "no sun");
+    assert_eq!(shadow_strength(0.0, sun(1.0)), 0.0, "no Shadow Strength");
+}
+
+/// The shadow's middle is where the ray toward the sun from the ground under the camera leaves
+/// the band's bottom - straight over the camera with the sun overhead, toward the sun with it low,
+/// over the camera itself in or above the band - so the ground around the camera is in its middle
+/// however the sun stands; and it is kept on whole texels, so it stays put as the camera moves
+/// within one, and its texels stay on the same ground.
+#[cfg(feature = "clouds")]
+#[test]
+fn the_clouds_shadow_lies_around_the_ground_the_camera_sees() {
+    use super::draw::{LOWEST_SHADOW_SUN, SHADOW_REACH, shadow_middle};
+
+    let texel = 2.0 * SHADOW_REACH / 512.0;
+    let bottom = 1500.0;
+    let high = Vec3::Y;
+    let low = Vec3::new(1.0, 1.0, 0.0).normalize();
+    let setting = Vec3::new(0.0, 0.01, -1.0).normalize();
+    for (camera, toward, expected) in [
+        (Vec3::new(100.0, 50.0, -200.0), high, Vec2::new(100.0, -200.0)),
+        (Vec3::new(100.0, 50.0, -200.0), low, Vec2::new(100.0 + 1450.0, -200.0)),
+        (Vec3::new(0.0, 0.0, 0.0), setting, Vec2::new(0.0, setting.z * 1500.0 / LOWEST_SHADOW_SUN)),
+        (Vec3::new(-3000.0, 2500.0, 40.0), low, Vec2::new(-3000.0, 40.0)),
+        (Vec3::new(-3000.0, 9000.0, 40.0), low, Vec2::new(-3000.0, 40.0)),
+    ] {
+        let middle = shadow_middle(camera, toward, bottom, texel);
+        assert!(
+            (middle - expected).abs().max_element() <= texel / 2.0 + 1e-3,
+            "{middle} for a camera at {camera} toward {toward}, where {expected}"
+        );
+        let whole = middle / texel;
+        assert!((whole - whole.round()).abs().max_element() < 1e-3, "{middle} on whole texels");
+    }
+
+    let camera = Vec3::new(1234.5, 80.0, 678.9);
+    let kept = shadow_middle(camera, low, bottom, texel);
+    let mut moves = 0;
+    for step in 1..=200 {
+        let moved = shadow_middle(camera + Vec3::X * step as f32, low, bottom, texel);
+        let by = (moved - kept) / texel;
+        assert!((by - by.round()).abs().max_element() < 1e-3, "moved by whole texels: {by}");
+        moves += usize::from(
+            moved != shadow_middle(camera + Vec3::X * (step - 1) as f32, low, bottom, texel),
+        );
+    }
+    assert!((4..=6).contains(&moves), "200 meters is about five texels, moved {moves} times");
 }

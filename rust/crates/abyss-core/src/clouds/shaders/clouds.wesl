@@ -37,6 +37,11 @@ struct Clouds {
     // pixel sees no cloud; and how far the camera moved since last frame, in march texels as seen
     // from a meter away.
     frame: vec4<f32>,
+    // The middle of the ground the clouds' shadow covers, along the world's X and Z, how far it
+    // reaches from there each way, in meters, and how dark it is, 0 where none is drawn.
+    shadow: vec4<f32>,
+    // Steps toward the sun from each texel of the shadow, and its texels across and down.
+    shadow_march: vec4<f32>,
     // What clip space was last frame, where gathering looks for last frame's clouds: through the
     // projection they are drawn with, a perspective one of 90 degrees for an orthographic camera
     // (`looking`).
@@ -144,6 +149,15 @@ fn altitude_along(y: f32, mu: f32, t: f32) -> f32 {
     let rise = t * (2.0 * from_middle * mu + t);
     let now = sqrt(from_middle * from_middle + rise);
     return y + rise / (now + from_middle);
+}
+
+// How far up the band the point `at` is, 0 at its bottom and 1 at its top, where the band curves
+// down with the world away from the camera: lower by the square of the distance over twice the
+// radius, as a sphere is near where it touches its tangent.
+fn up_band(at: vec3<f32>) -> f32 {
+    let away = at.xz - view.world_position.xz;
+    let curved = at.y + dot(away, away) / (2.0 * clouds.band.z);
+    return (curved - clouds.band.x) / (clouds.band.y - clouds.band.x);
 }
 
 // How far along its first step a pixel's march starts, from 0 to 1. Interleaved gradient noise

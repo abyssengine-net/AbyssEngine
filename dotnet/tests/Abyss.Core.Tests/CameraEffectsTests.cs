@@ -35,7 +35,7 @@ public sealed class CameraEffectsTests
     public void EachIsLaidOutAsTheEngines()
     {
         Assert.Equal(60, Unsafe.SizeOf<CameraSky>());
-        Assert.Equal(68, Unsafe.SizeOf<CameraClouds>());
+        Assert.Equal(72, Unsafe.SizeOf<CameraClouds>());
         Assert.Equal(24, Unsafe.SizeOf<SkyboxLayout>());
         Assert.Equal(40, Unsafe.SizeOf<CameraBloom>());
         Assert.Equal(24, Unsafe.SizeOf<CameraDepthOfField>());
@@ -53,7 +53,7 @@ public sealed class CameraEffectsTests
         ulong camera = Camera(world);
         Assert.Null(world.CloudsOf(camera));
 
-        CameraClouds morning = CameraClouds.Default with { Coverage = 0.3f, Bottom = 1200f, Top = 2500f, Wind = new Vector2(12f, 0f), Quality = CloudQuality.High };
+        CameraClouds morning = CameraClouds.Default with { Coverage = 0.3f, Bottom = 1200f, Top = 2500f, Wind = new Vector2(12f, 0f), ShadowStrength = 0.35f, Quality = CloudQuality.High };
         world.SetClouds(camera, morning);
         Assert.Equal(morning, world.CloudsOf(camera));
 
@@ -61,6 +61,7 @@ public sealed class CameraEffectsTests
         [
             morning with { Coverage = 1.5f },
             morning with { Density = 0f },
+            morning with { ShadowStrength = 1.2f },
             morning with { Top = 1000f },
             morning with { Top = 200_000f },
             morning with { Quality = (CloudQuality)3 },

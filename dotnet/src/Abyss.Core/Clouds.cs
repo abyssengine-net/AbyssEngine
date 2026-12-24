@@ -25,7 +25,7 @@ public enum CloudQuality : uint
 /// <remarks>
 /// The textures the clouds are made of are kept as they are: a camera's own 3D noise or weather
 /// texture is chosen in the Inspector. The color is sRGB. Laid out as
-/// <c>abyss_core::clouds::CameraClouds</c>, 68 bytes.
+/// <c>abyss_core::clouds::CameraClouds</c>, 72 bytes.
 /// </remarks>
 /// <param name="Coverage">How much of the sky is cloud, from 0 (clear) to 1 (overcast).</param>
 /// <param name="Density">How thick each cloud is: 1 a fair-weather cloud, higher hiding more of what is behind it; above 0.</param>
@@ -39,6 +39,7 @@ public enum CloudQuality : uint
 /// <param name="WeatherSize">How far the weather reaches before it repeats, in meters: where clouds gather and where the sky is clear; above 0.</param>
 /// <param name="Color">The clouds' color, tinting the light they scatter.</param>
 /// <param name="SilverLining">How brightly their edges glow looking toward the sun, from 0 to 1.</param>
+/// <param name="ShadowStrength">How dark their shadows on the ground are, from 0 (none) to 1 (as dark as the cloud above is thick).</param>
 /// <param name="FadeDistance">How far away the clouds have thinned out into the sky, in meters; above 0.</param>
 /// <param name="Quality">How many pixels and steps they are drawn with.</param>
 [StructLayout(LayoutKind.Sequential)]
@@ -55,12 +56,13 @@ public readonly record struct CameraClouds(
     float WeatherSize,
     Vector3 Color,
     float SilverLining,
+    float ShadowStrength,
     float FadeDistance,
     CloudQuality Quality)
 {
     /// <summary>The clouds a camera is given in the editor: fair-weather heaps from 1,500 to 4,000 meters, a little under half the sky.</summary>
     public static CameraClouds Default { get; } =
-        new(0.45f, 1f, 0.75f, 1500f, 4000f, new Vector2(8f, 3f), 9000f, 700f, 0.45f, 40000f, Vector3.One, 0.6f, 40000f, CloudQuality.Medium);
+        new(0.45f, 1f, 0.75f, 1500f, 4000f, new Vector2(8f, 3f), 9000f, 700f, 0.45f, 40000f, Vector3.One, 0.6f, 0.6f, 40000f, CloudQuality.Medium);
 }
 
 public sealed unsafe partial class World
