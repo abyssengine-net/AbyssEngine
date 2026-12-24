@@ -14,7 +14,7 @@
 //!    quarter of that, each texel marching one of a block of two by two in turn ([`turn_of`]), as
 //!    a phone reads the noise too slowly to march them all each frame.
 //! 4. **Gather**: each texel blended with the frames before, found where they were by last frame's
-//!    clip space, and how far away its clouds are kept with it; where the camera moved far or what
+//!    clip space, and how far away its clouds are, alike; where the camera moved far or what
 //!    stands in front of the clouds changed, the texels marched around it this frame, averaged,
 //!    stand in for them. A texel not marched this frame keeps what the frames before found.
 //! 5. **Blend**: what was gathered, widened to the camera's size and blended over what it drew,
@@ -137,11 +137,15 @@ const SHADERS: [(Handle<Shader>, &str, &str); 10] = [
 ];
 
 /// What the march writes the clouds' light and what still shows behind them into.
-const LIGHT_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
+pub(super) const LIGHT_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 
 /// What the march writes how far away the clouds are into, and how far each ray went, in meters:
 /// past what a half float keeps of a band tens of kilometers away.
-const DISTANCE_FORMAT: TextureFormat = TextureFormat::Rg32Float;
+pub(super) const DISTANCE_FORMAT: TextureFormat = TextureFormat::Rg32Float;
+
+/// What the gather keeps how far away the clouds are in, times the share of what is behind that
+/// they hide, how far each ray went, and that share, in meters as [`DISTANCE_FORMAT`] is.
+pub(super) const GATHERED_DISTANCE_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
 
 /// The golden ratio's fraction, which each frame's march starts that much further along its step
 /// by ([`march_start`]): any run of frames it steps through spreads evenly over the step.
@@ -358,7 +362,8 @@ struct Targets {
     light: (Texture, TextureView),
     distance: (Texture, TextureView),
     gathered: [(Texture, TextureView); 2],
-    /// How far away what was gathered is, and how far its rays went, as the march writes them.
+    /// How far away what was gathered is, gathered over the frames as its light is
+    /// ([`GATHERED_DISTANCE_FORMAT`]).
     gathered_distance: [(Texture, TextureView); 2],
     /// Which of `gathered` and `gathered_distance` this frame writes.
     now: usize,
@@ -523,8 +528,8 @@ fn made(device: &RenderDevice, size: UVec2, marched: UVec2) -> Targets {
             target(device, size, LIGHT_FORMAT, "abyss_clouds_gathered_b"),
         ],
         gathered_distance: [
-            target(device, size, DISTANCE_FORMAT, "abyss_clouds_gathered_distance_a"),
-            target(device, size, DISTANCE_FORMAT, "abyss_clouds_gathered_distance_b"),
+            target(device, size, GATHERED_DISTANCE_FORMAT, "abyss_clouds_gathered_distance_a"),
+            target(device, size, GATHERED_DISTANCE_FORMAT, "abyss_clouds_gathered_distance_b"),
         ],
         now: 0,
         frame: 0,
@@ -864,7 +869,7 @@ impl SpecializedRenderPipeline for CloudsPipeline {
                 fragment: Some(FragmentState {
                     shader: GATHER_SHADER,
                     shader_defs: depth.defs(),
-                    targets: vec![target_of(LIGHT_FORMAT), target_of(DISTANCE_FORMAT)],
+                    targets: vec![target_of(LIGHT_FORMAT), target_of(GATHERED_DISTANCE_FORMAT)],
                     ..Default::default()
                 }),
                 ..Default::default()

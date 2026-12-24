@@ -1,7 +1,9 @@
 // The clouds' second pass: each texel blended with what the same clouds looked like over the last
 // frames, found where they were by last frame's clip space, so the few steps each frame marches
-// add up to many. How far away they are is kept with them, which the blend keeps them off what
-// stands in front by.
+// add up to many. How far away they are is kept with them, gathered as their light is, which the
+// blend keeps them off what stands in front by: each frame's distance alone flips, where a faint
+// edge hides a little in some frames and nothing in others, between the edge and the farthest a
+// distance may be, and the clouds over something between the two with it.
 //
 // What was there is kept as it is where it can be trusted to be the same clouds. Where it cannot -
 // the camera moved far enough for them to seem to shift in a way the clip space does not follow,
@@ -26,7 +28,8 @@ import abyss_core::clouds_scene::span_of;
 @group(0) @binding(3) var marched_distance: texture_2d<f32>;
 @group(0) @binding(4) var gathered: texture_2d<f32>;
 @group(0) @binding(5) var clamped: sampler;
-// Last frame's distances: how far away what was gathered was, and how far each ray went.
+// Last frame's distances: how far away what was gathered was, as `Gathered` writes it, and how far
+// each ray went.
 @group(0) @binding(7) var gathered_distance: texture_2d<f32>;
 
 // How much of each frame's march goes into what is kept: about the last twelve frames show.
@@ -42,8 +45,16 @@ const MOVED_IN_FRONT_WHOLLY: f32 = 0.1;
 struct Gathered {
     // The clouds' light and the share of what is behind them that still shows, as marched.
     @location(0) color: vec4<f32>,
-    // How far away they are and how far the ray went, in meters, as marched.
+    // How far away they are times the share of what is behind that they hide, in meters; how far
+    // the ray went; and that share: the blend divides the first by the last.
     @location(1) distance: vec4<f32>,
+}
+
+// What was found of a texel: its light, and how far away its clouds are times the share they
+// hide, with that share, which add up over frames and neighbors as the light does.
+struct Found {
+    light: vec4<f32>,
+    far: vec2<f32>,
 }
 
 // Last frame's gathered clouds at `at`, in texels, through a Catmull-Rom spline: as sharp as they
@@ -71,25 +82,45 @@ fn gathered_at(at: vec2<f32>, size: vec2<f32>) -> vec4<f32> {
     return vec4<f32>(max(spline.rgb, vec3<f32>(0.0)), saturate(spline.a));
 }
 
+// What the march's texel `marching` found this frame.
+fn marched_at(marching: vec2<i32>) -> Found {
+    let light = textureLoad(marched, marching, 0);
+    let hides = 1.0 - light.a;
+    return Found(light, vec2<f32>(textureLoad(marched_distance, marching, 0).r * hides, hides));
+}
+
 // The texels marched this frame around the march's texel `marching`, averaged.
-fn marched_around(marching: vec2<i32>) -> vec4<f32> {
+fn marched_around(marching: vec2<i32>) -> Found {
     let last = vec2<i32>(textureDimensions(marched)) - vec2<i32>(1);
-    var around = vec4<f32>(0.0);
+    var light = vec4<f32>(0.0);
+    var far = vec2<f32>(0.0);
     for (var dy = -1; dy <= 1; dy = dy + 1) {
         for (var dx = -1; dx <= 1; dx = dx + 1) {
-            around += textureLoad(marched, clamp(marching + vec2<i32>(dx, dy), vec2<i32>(0), last), 0);
+            let each = marched_at(clamp(marching + vec2<i32>(dx, dy), vec2<i32>(0), last));
+            light += each.light;
+            far += each.far;
         }
     }
-    return around / 9.0;
+    return Found(light / 9.0, far / 9.0);
 }
 
 // What this frame found of a texel with nothing gathered before it: its march, or where the march
 // left it for another frame, the texels it marched around it.
-fn found(marching: vec2<i32>, own: bool) -> vec4<f32> {
+fn found(marching: vec2<i32>, own: bool) -> Found {
     if (own) {
-        return textureLoad(marched, marching, 0);
+        return marched_at(marching);
     }
     return marched_around(marching);
+}
+
+// What the gather writes of `what`, with how far this frame's ray went.
+fn gathered_of(what: Found, went: f32) -> Gathered {
+    return Gathered(what.light, vec4<f32>(what.far.x, went, what.far.y, 0.0));
+}
+
+// `kept` moved toward `other` by `share`, its light and its distance alike.
+fn toward(kept: Found, other: Found, share: f32) -> Found {
+    return Found(mix(kept.light, other.light, share), mix(kept.far, other.far, share));
 }
 
 @fragment
@@ -108,18 +139,17 @@ fn fragment(in: FullScreen) -> Gathered {
     if (!own) {
         went = span_of(uv, ray).y;
     }
-    let now = vec4<f32>(distance, went, 0.0, 0.0);
     if (clouds.frame.y < 0.5) {
-        return Gathered(found(marching, own), now);
+        return gathered_of(found(marching, own), went);
     }
 
     let seen = clouds.previous_clip_from_world * vec4<f32>(view.world_position + ray * distance, 1.0);
     if (seen.w <= 0.0) {
-        return Gathered(found(marching, own), now);
+        return gathered_of(found(marching, own), went);
     }
     let was = seen.xy / seen.w * vec2<f32>(0.5, -0.5) + vec2<f32>(0.5);
     if (any(was < vec2<f32>(0.0)) || any(was > vec2<f32>(1.0))) {
-        return Gathered(found(marching, own), now);
+        return gathered_of(found(marching, own), went);
     }
 
     let last = vec2<i32>(size) - vec2<i32>(1);
@@ -135,14 +165,12 @@ fn fragment(in: FullScreen) -> Gathered {
     let in_front = (changed - MOVED_IN_FRONT) / (MOVED_IN_FRONT_WHOLLY - MOVED_IN_FRONT);
     let doubted = saturate(max(shifted, in_front));
 
-    var past = gathered_at(was * size, size);
+    var past = Found(gathered_at(was * size, size), before.rb);
     if (doubted > 0.0) {
-        past = mix(past, marched_around(marching), doubted);
+        past = toward(past, marched_around(marching), doubted);
     }
     if (own) {
-        return Gathered(mix(past, textureLoad(marched, marching, 0), NEW), now);
+        past = toward(past, marched_at(marching), NEW);
     }
-    // How far away what was there was; where it is mostly replaced, the clouds marched beside it.
-    let kept = select(before.r, distance, doubted >= 0.5);
-    return Gathered(past, vec4<f32>(kept, went, 0.0, 0.0));
+    return gathered_of(past, went);
 }

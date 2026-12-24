@@ -57,7 +57,12 @@ fn fragment(in: FullScreen) -> @location(0) vec4<f32> {
             let seen = view.view_from_clip * vec4<f32>(ndc, scene, 1.0);
             let size = clouds.march.zw;
             let texel = vec2<i32>(clamp(uv * size, vec2<f32>(0.0), size - vec2<f32>(1.0)));
-            if (length(seen.xyz / seen.w) < textureLoad(gathered_distance, texel, 0).r) {
+            // How far away the clouds are, gathered over the frames as their light is. Where none
+            // were found, as on what stands in front of them, whatever was drawn hides them: the
+            // light widened from the texels beside would otherwise fringe it.
+            let far = textureLoad(gathered_distance, texel, 0);
+            let distance = select(clouds.frame.z, far.r / far.b, far.b > 1e-4);
+            if (length(seen.xyz / seen.w) < distance) {
                 cloud = vec4<f32>(0.0, 0.0, 0.0, 1.0);
             }
         }

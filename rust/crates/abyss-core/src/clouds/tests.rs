@@ -2,9 +2,8 @@
 //! already, refused where they cannot be drawn, their textures kept by their files; what their
 //! shaders are given - the band, the wind within one repeat, the sun the brightest light, where
 //! each frame's march starts and which texels it marches, the projection last frame's clouds are
-//! looked for through, how dark
-//! their shadow is as the sun stands and where it lies - and the shaders themselves, composed for
-//! every way they are drawn.
+//! looked for through, how dark their shadow is as the sun stands and where it lies - the shaders
+//! themselves, composed for every way they are drawn, and what the gather keeps.
 
 use bevy_asset::{Assets, Handle};
 use bevy_camera::Camera3d;
@@ -304,21 +303,16 @@ fn the_clouds_textures_are_kept_by_their_files() {
     }
 }
 
-/// The clouds' shaders compose for every way they are drawn - the march, the gather and the blend
-/// reading no depth, one sample's or a multisampled texture's, the blend mapping colors or not and
-/// shading by the shadow for one sample, the shade for a multisampled camera, the shadow - and the
-/// noise for both its textures, and are WGSL naga takes, given what they read of Bevy's in place of
-/// Bevy's own.
+/// The clouds' shaders by their modules' names, and stand-ins for what they read of Bevy's.
 #[cfg(feature = "clouds")]
-#[test]
-fn the_clouds_shaders_are_valid() {
+fn clouds_modules() -> Vec<(wesl::syntax::ModulePath, &'static str)> {
     use super::draw::{
         BLEND_SOURCE, COMMON_SOURCE, DENSITY_SOURCE, GATHER_SOURCE, MARCH_SOURCE, NOISE_SOURCE,
         SCENE_SOURCE, SHADE_SOURCE, SHADING_SOURCE, SHADOW_SOURCE,
     };
-    use crate::shading::composed::{composed, module, valid};
+    use crate::shading::composed::module;
 
-    let modules = [
+    vec![
         (
             module("bevy_render", &["view"]),
             "struct ColorGrading { exposure: f32, gamma: f32 }
@@ -354,7 +348,20 @@ fn the_clouds_shaders_are_valid() {
         (module("abyss_core", &["clouds_shading"]), SHADING_SOURCE),
         (module("abyss_core", &["clouds_shade"]), SHADE_SOURCE),
         (module("abyss_core", &["clouds_scene"]), SCENE_SOURCE),
-    ];
+    ]
+}
+
+/// The clouds' shaders compose for every way they are drawn - the march, the gather and the blend
+/// reading no depth, one sample's or a multisampled texture's, the blend mapping colors or not and
+/// shading by the shadow for one sample, the shade for a multisampled camera, the shadow - and the
+/// noise for both its textures, and are WGSL naga takes, given what they read of Bevy's in place of
+/// Bevy's own.
+#[cfg(feature = "clouds")]
+#[test]
+fn the_clouds_shaders_are_valid() {
+    use crate::shading::composed::{composed, module, valid};
+
+    let modules = clouds_modules();
     let shader = |name: &str, flags: &[&str]| -> Vec<String> {
         let source = composed(&module("abyss_core", &[name]), &modules, flags, "");
         valid(&source, &format!("{name} {flags:?}"))
@@ -376,6 +383,52 @@ fn the_clouds_shaders_are_valid() {
     assert_eq!(shader("clouds_shadow", &[]), ["fragment"]);
     assert_eq!(shader("clouds_noise", &[]), ["vertex", "fragment"]);
     assert_eq!(shader("clouds_noise", &["SHAPE"]), ["vertex", "fragment"]);
+}
+
+/// The gather keeps three numbers as 32-bit floats: how far away the clouds are times how much of
+/// what is behind they hide, in meters, how far each ray went, and that share; and the march and
+/// the gather write every channel their targets keep. The blend tests the clouds' distance only
+/// where the share says some were found: a distance gathered alone, mixed over the frames from
+/// texels that found clouds in front of a far object and texels that found none, flickers over it
+/// as a checker.
+#[cfg(feature = "clouds")]
+#[test]
+fn the_gather_keeps_how_much_the_clouds_hide_beside_their_distance() {
+    use super::draw::{DISTANCE_FORMAT, GATHERED_DISTANCE_FORMAT, LIGHT_FORMAT};
+    use crate::shading::composed::{composed, module};
+
+    let modules = clouds_modules();
+    for (name, targets) in [
+        ("clouds_march", [LIGHT_FORMAT, DISTANCE_FORMAT]),
+        ("clouds_gather", [LIGHT_FORMAT, GATHERED_DISTANCE_FORMAT]),
+    ] {
+        let source = composed(&module("abyss_core", &[name]), &modules, &[], "");
+        let shader = naga::front::wgsl::parse_str(&source).expect(name);
+        let fragment = shader.entry_points.iter().find(|point| point.name == "fragment");
+        let written = fragment.and_then(|point| point.function.result.as_ref()).expect(name);
+        let naga::TypeInner::Struct { members, .. } = &shader.types[written.ty].inner else {
+            panic!("{name} writes its targets as a struct");
+        };
+        for (location, format) in (0u32..).zip(targets) {
+            let member = members
+                .iter()
+                .find(|member| match member.binding {
+                    Some(naga::Binding::Location { location: at, .. }) => at == location,
+                    _ => false,
+                })
+                .unwrap_or_else(|| panic!("{name} writes target {location}"));
+            let channels = match shader.types[member.ty].inner {
+                naga::TypeInner::Vector { size, .. } => size as u32,
+                naga::TypeInner::Scalar(_) => 1,
+                ref other => panic!("{name} writes {other:?} to target {location}"),
+            };
+            assert!(channels >= u32::from(format.components()), "{name} target {location}");
+        }
+    }
+    assert!(GATHERED_DISTANCE_FORMAT.components() >= 3, "{GATHERED_DISTANCE_FORMAT:?}");
+    for format in [DISTANCE_FORMAT, GATHERED_DISTANCE_FORMAT] {
+        assert_eq!(format.block_copy_size(None), Some(4 * u32::from(format.components())));
+    }
 }
 
 /// Each frame's march starts the golden ratio's fraction further along its step, so any frames in
