@@ -1,7 +1,8 @@
 //! A camera's clouds: told and read back as a game gives them, nothing written where they are so
 //! already, refused where they cannot be drawn, their textures kept by their files; what their
 //! shaders are given - the band, the wind within one repeat, the sun the brightest light, where
-//! each frame's march starts, the projection last frame's clouds are looked for through, how dark
+//! each frame's march starts and which texels it marches, the projection last frame's clouds are
+//! looked for through, how dark
 //! their shadow is as the sun stands and where it lies - and the shaders themselves, composed for
 //! every way they are drawn.
 
@@ -303,9 +304,9 @@ fn the_clouds_textures_are_kept_by_their_files() {
     }
 }
 
-/// The clouds' shaders compose for every way they are drawn - the march and the blend reading no
-/// depth, one sample's or a multisampled texture's, the blend mapping colors or not, the shade
-/// for each depth it reads, the shadow - and the
+/// The clouds' shaders compose for every way they are drawn - the march, the gather and the blend
+/// reading no depth, one sample's or a multisampled texture's, the blend mapping colors or not and
+/// shading by the shadow for one sample, the shade for a multisampled camera, the shadow - and the
 /// noise for both its textures, and are WGSL naga takes, given what they read of Bevy's in place of
 /// Bevy's own.
 #[cfg(feature = "clouds")]
@@ -313,7 +314,7 @@ fn the_clouds_textures_are_kept_by_their_files() {
 fn the_clouds_shaders_are_valid() {
     use super::draw::{
         BLEND_SOURCE, COMMON_SOURCE, DENSITY_SOURCE, GATHER_SOURCE, MARCH_SOURCE, NOISE_SOURCE,
-        SHADE_SOURCE, SHADOW_SOURCE,
+        SCENE_SOURCE, SHADE_SOURCE, SHADING_SOURCE, SHADOW_SOURCE,
     };
     use crate::shading::composed::{composed, module, valid};
 
@@ -350,7 +351,9 @@ fn the_clouds_shaders_are_valid() {
         (module("abyss_core", &["clouds_noise"]), NOISE_SOURCE),
         (module("abyss_core", &["clouds_density"]), DENSITY_SOURCE),
         (module("abyss_core", &["clouds_shadow"]), SHADOW_SOURCE),
+        (module("abyss_core", &["clouds_shading"]), SHADING_SOURCE),
         (module("abyss_core", &["clouds_shade"]), SHADE_SOURCE),
+        (module("abyss_core", &["clouds_scene"]), SCENE_SOURCE),
     ];
     let shader = |name: &str, flags: &[&str]| -> Vec<String> {
         let source = composed(&module("abyss_core", &[name]), &modules, flags, "");
@@ -358,18 +361,19 @@ fn the_clouds_shaders_are_valid() {
     };
 
     assert_eq!(shader("clouds", &[]), ["vertex"]);
-    for depth in [&[][..], &["DEPTH_SINGLE"], &["DEPTH_MULTISAMPLED"]] {
-        assert_eq!(shader("clouds_march", depth), ["fragment"]);
+    for depth in [&[][..], &["DEPTH_SINGLE"], &["DEPTH_MULTISAMPLED"], &["DEPTH_SINGLE", "SHADED"]]
+    {
+        if !depth.contains(&"SHADED") {
+            assert_eq!(shader("clouds_march", depth), ["fragment"]);
+            assert_eq!(shader("clouds_gather", depth), ["fragment"]);
+        }
         for mapped in [&[][..], &["TONEMAP_IN_SHADER"], &["TONEMAP_IN_SHADER", "DEBAND_DITHER"]] {
             let flags: Vec<&str> = depth.iter().chain(mapped).copied().collect();
             assert_eq!(shader("clouds_blend", &flags), ["fragment"]);
         }
     }
-    for depth in [&["DEPTH_SINGLE"][..], &["DEPTH_MULTISAMPLED"]] {
-        assert_eq!(shader("clouds_shade", depth), ["fragment"]);
-    }
+    assert_eq!(shader("clouds_shade", &["DEPTH_MULTISAMPLED"]), ["fragment"]);
     assert_eq!(shader("clouds_shadow", &[]), ["fragment"]);
-    assert_eq!(shader("clouds_gather", &[]), ["fragment"]);
     assert_eq!(shader("clouds_noise", &[]), ["vertex", "fragment"]);
     assert_eq!(shader("clouds_noise", &["SHAPE"]), ["vertex", "fragment"]);
 }
@@ -398,6 +402,34 @@ fn each_frame_starts_the_march_where_the_frames_before_left_a_gap() {
             );
         }
     }
+}
+
+/// The march works out each texel of a block once in as many frames as the block has texels, from
+/// any frame on and across the frame's number wrapping, and every texel each frame where its
+/// blocks are one texel. Two by two, the first two frames march one corner and the one across from
+/// it, as a Bayer matrix orders them, so what a few frames found is spread over the block.
+#[cfg(feature = "clouds")]
+#[test]
+fn the_march_works_out_each_texel_of_a_block_in_turn() {
+    use super::draw::turn_of;
+    use bevy_math::UVec2;
+
+    for quality in [CloudQuality::Low, CloudQuality::Medium, CloudQuality::High] {
+        let side = quality.interleave();
+        let turns = side * side;
+        for first in [0u32, 1, 2, 3, 1000, u32::MAX - 1, u32::MAX] {
+            let mut marched: Vec<UVec2> =
+                (0..turns).map(|i| turn_of(first.wrapping_add(i), side)).collect();
+            assert!(marched.iter().all(|turn| turn.x < side && turn.y < side), "{marched:?}");
+            marched.sort_by_key(|turn| (turn.x, turn.y));
+            marched.dedup();
+            assert_eq!(marched.len(), turns as usize, "{quality:?} from {first}");
+        }
+    }
+    assert_eq!(CloudQuality::Low.interleave(), 2);
+    assert_eq!(turn_of(0, 2), UVec2::ZERO);
+    assert_eq!(turn_of(1, 2), UVec2::ONE);
+    assert_eq!(turn_of(4, 2), UVec2::ZERO);
 }
 
 /// Last frame's clouds are looked for through the projection they are drawn with: a perspective

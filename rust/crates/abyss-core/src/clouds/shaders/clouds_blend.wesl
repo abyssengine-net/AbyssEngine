@@ -5,14 +5,19 @@
 //
 // A camera that is not in HDR maps its materials as each is drawn, so the clouds' color is mapped
 // as theirs are (as the sky's is, `crate::sky`), and blended by how much of the pixel they cover.
+//
+// Where SHADED, the clouds' shadow darkens what is behind them too (`clouds_shading.wesl`), in
+// the same pass: a camera of one sample whose clouds cast a shadow.
 
 import abyss_core::clouds::{clouds, view, FullScreen};
 import bevy_render::maths::powsafe;
 @if(TONEMAP_IN_SHADER)
 import bevy_core_pipeline::tonemapping::{tone_mapping, screen_space_dither};
+@if(SHADED)
+import abyss_core::clouds_shading::kept;
 
 @group(0) @binding(2) var gathered: texture_2d<f32>;
-@group(0) @binding(3) var marched_distance: texture_2d<f32>;
+@group(0) @binding(3) var gathered_distance: texture_2d<f32>;
 @group(0) @binding(4) var clamped: sampler;
 @if(DEPTH_MULTISAMPLED)
 @group(0) @binding(7) var depth: texture_depth_multisampled_2d;
@@ -41,6 +46,8 @@ fn depth_at(texel: vec2<i32>) -> f32 {
 fn fragment(in: FullScreen) -> @location(0) vec4<f32> {
     let uv = (in.position.xy - view.viewport.xy) / view.viewport.zw;
     var cloud = textureSampleLevel(gathered, clamped, uv, 0.0);
+    // The share of what is behind the clouds that their shadow keeps, their light not shaded.
+    var shaded = 1.0;
 
     @if(DEPTH_MULTISAMPLED || DEPTH_SINGLE) {
         let scene = depth_at(vec2<i32>(in.position.xy));
@@ -50,9 +57,12 @@ fn fragment(in: FullScreen) -> @location(0) vec4<f32> {
             let seen = view.view_from_clip * vec4<f32>(ndc, scene, 1.0);
             let size = clouds.march.zw;
             let texel = vec2<i32>(clamp(uv * size, vec2<f32>(0.0), size - vec2<f32>(1.0)));
-            if (length(seen.xyz / seen.w) < textureLoad(marched_distance, texel, 0).r) {
+            if (length(seen.xyz / seen.w) < textureLoad(gathered_distance, texel, 0).r) {
                 cloud = vec4<f32>(0.0, 0.0, 0.0, 1.0);
             }
+        }
+        @if(SHADED) {
+            shaded = kept(in.position.xy, scene);
         }
     }
 
@@ -70,5 +80,5 @@ fn fragment(in: FullScreen) -> @location(0) vec4<f32> {
             light = color.rgb * covered;
         }
     }
-    return vec4<f32>(light, through);
+    return vec4<f32>(light, through * shaded);
 }

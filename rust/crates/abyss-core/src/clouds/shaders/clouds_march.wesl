@@ -1,6 +1,8 @@
 // The clouds' first pass: a ray for each texel of a smaller target, stepped through the band of
 // clouds as far as the scene's depth, writing the light the clouds send toward the camera with
-// how much of what is behind them still shows, how far away they are, and how far it went.
+// how much of what is behind them still shows, how far away they are, and how far it went. Where
+// the march works out a block of texels in turn, each of its texels marches one of its block's,
+// this frame's (`turn` in `clouds.wesl`), as the gather reads them.
 //
 // The light follows Hillaire's energy-conserving integration and his approximation of light
 // scattered many times (SIGGRAPH 2016 course "Physically Based Shading in Theory and Practice"),
@@ -9,39 +11,17 @@
 // Cloudscapes of Horizon Zero Dawn", SIGGRAPH 2015).
 
 import abyss_core::clouds::{
-    clouds, view, FullScreen, looking, band_along, altitude_along, up_band, jitter
+    clouds, view, FullScreen, looking, altitude_along, up_band, jitter, marched_texel
 };
 import abyss_core::clouds_density::{density, repeating};
-
-@if(DEPTH_MULTISAMPLED)
-@group(0) @binding(6) var depth: texture_depth_multisampled_2d;
-// One sample's depth is read as a float texture, through a nearest sampler at the texel's middle,
-// for WebGL2: GLSL ES cannot load from a depth texture (naga's back/glsl refuses `textureLoad` on
-// one), and a depth texture read with no sampler keeps GL's linear filter (wgpu-hal sets nearest
-// only for unfilterable float, uint and sint formats, src/gles/device.rs:927-942), with which it
-// is incomplete and reads 0 (GLSL ES 3.0, 3.8.13). Every backend takes a depth texture bound as an
-// unfilterable float one.
-@if(DEPTH_SINGLE)
-@group(0) @binding(6) var depth: texture_2d<f32>;
-@if(DEPTH_SINGLE)
-@group(0) @binding(8) var nearest: sampler;
-
-@if(DEPTH_MULTISAMPLED)
-fn depth_at(texel: vec2<i32>) -> f32 {
-    return textureLoad(depth, texel, 0);
-}
-@if(DEPTH_SINGLE)
-fn depth_at(texel: vec2<i32>) -> f32 {
-    let size = vec2<f32>(textureDimensions(depth));
-    return textureSampleLevel(depth, nearest, (vec2<f32>(texel) + 0.5) / size, 0.0).r;
-}
+import abyss_core::clouds_scene::span_of;
 // A Skybox's own light, the diffuse cube it lights its scene with; a black cube where it has none.
 @group(0) @binding(7) var sky_light: texture_cube<f32>;
 
 const PI: f32 = 3.14159265;
 
 // How many octaves of light scattered more than once are added, each half as strong, half as
-// absorbed and half as forward as the last.
+// absorbed and half as forward as the last: one for each of a ray's `phases`.
 const OCTAVES: u32 = 3u;
 
 // How far toward the sun the light steps reach, as a share of the band's thickness.
@@ -109,14 +89,15 @@ fn around() -> array<vec3<f32>, 2> {
 }
 
 // The light a point sends toward the camera, per unit of light it scatters: the sun's through
-// the cloud toward it, scattered many times, and the light around it, `over` the tops and
-// `under` the bases.
+// the cloud toward it, scattered many times as each octave's phase `phases` turns it, and the
+// light around it, `over` the tops and `under` the bases.
 fn lit(
     p: vec3<f32>,
     h: f32,
     cosine: f32,
     local: f32,
     light_steps: u32,
+    phases: vec3<f32>,
     over: vec3<f32>,
     under: vec3<f32>,
 ) -> vec3<f32> {
@@ -128,13 +109,11 @@ fn lit(
         let powder = mix(1.0 - exp(-local * 120.0), 1.0, saturate(cosine * 0.5 + 0.5));
         var strength = 1.0;
         var absorbed = 1.0;
-        var softened = 1.0;
         var scattered = 0.0;
         for (var octave = 0u; octave < OCTAVES; octave = octave + 1u) {
-            scattered += strength * phase(cosine, softened) * exp(-depth * absorbed);
+            scattered += strength * phases[octave] * exp(-depth * absorbed);
             strength *= 0.5;
             absorbed *= 0.5;
-            softened *= 0.5;
         }
         sunlit = clouds.sun.rgb * view.exposure * scattered * powder;
     }
@@ -144,33 +123,12 @@ fn lit(
 
 @fragment
 fn fragment(in: FullScreen) -> Marched {
-    let size = clouds.march.zw;
-    let uv = in.position.xy / size;
+    // The middle of the gathered clouds' texel this one marches.
+    let texel = vec2<f32>(marched_texel(vec2<i32>(in.position.xy))) + 0.5;
+    let uv = texel / clouds.march.zw;
     let ray = looking(uv);
     let y = view.world_position.y;
-    var span = band_along(y, ray.y);
-
-    // The scene's depth: the farthest of the texels this one covers, so clouds behind an edge are
-    // marched, and the blend keeps them off what stands in front of them.
-    @if(DEPTH_MULTISAMPLED || DEPTH_SINGLE) {
-        let full = view.viewport.zw;
-        let first = vec2<i32>(view.viewport.xy + floor(uv * full - 0.5 * full / size));
-        let across = max(vec2<i32>(ceil(full / size)), vec2<i32>(1));
-        var farthest = 1.0;
-        for (var dy = 0; dy < across.y; dy = dy + 1) {
-            for (var dx = 0; dx < across.x; dx = dx + 1) {
-                let texel = clamp(first + vec2<i32>(dx, dy), vec2<i32>(view.viewport.xy),
-                    vec2<i32>(view.viewport.xy + full) - vec2<i32>(1));
-                farthest = min(farthest, depth_at(texel));
-            }
-        }
-        // Reversed depth: 0 is nothing at all, as far as the sky.
-        if (farthest > 0.0) {
-            let ndc = vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-            let seen = view.view_from_clip * vec4<f32>(ndc, farthest, 1.0);
-            span.y = min(span.y, length(seen.xyz / seen.w));
-        }
-    }
+    let span = span_of(uv, ray);
 
     let most = clouds.frame.z;
     if (span.x >= span.y) {
@@ -187,17 +145,21 @@ fn fragment(in: FullScreen) -> Marched {
     let thickness = clouds.band.y - clouds.band.x;
     let power = 1.0 + saturate((length_along / thickness - 2.0) / 4.0);
     let cosine = dot(ray, clouds.toward.xyz);
+    // Each octave's phase, half as forward as the last: the same at every step of a ray.
+    let phases = vec3<f32>(phase(cosine, 1.0), phase(cosine, 0.5), phase(cosine, 0.25));
     let fade = clouds.band.w;
-    let start = jitter(in.position.xy);
+    let start = jitter(texel);
     let light_around = around();
 
     var light = vec3<f32>(0.0);
     var through = 1.0;
     var weighted = 0.0;
     var hidden = 0.0;
+    // Where each step leaves is where the next enters.
+    var leaves = 0.0;
     for (var i = 0u; i < steps; i = i + 1u) {
-        let enters = pow(f32(i) / f32(steps), power);
-        let leaves = pow(f32(i + 1u) / f32(steps), power);
+        let enters = leaves;
+        leaves = pow(f32(i + 1u) / f32(steps), power);
         let stride = (leaves - enters) * length_along;
         let t = span.x + mix(enters, leaves, start) * length_along;
         let p = view.world_position + ray * t;
@@ -211,7 +173,7 @@ fn fragment(in: FullScreen) -> Marched {
         let extinction = local * clouds.shape.y;
         let kept = exp(-extinction * stride);
         // Energy-conserving: what the step scatters, integrated over its length, as Hillaire does.
-        light += through * lit(p, h, cosine, local, light_steps, light_around[0], light_around[1]) * (1.0 - kept);
+        light += through * lit(p, h, cosine, local, light_steps, phases, light_around[0], light_around[1]) * (1.0 - kept);
         weighted += t * through * (1.0 - kept);
         hidden += through * (1.0 - kept);
         through *= kept;

@@ -1,25 +1,32 @@
-//! What draws a camera's clouds, in the render world: five passes each frame, after its sky and
-//! before its transmissive and transparent passes, the first two only where a shadow is drawn.
+//! What draws a camera's clouds, in the render world: up to five passes each frame, after its sky
+//! and before its transmissive and transparent passes, the first two only where a shadow is drawn.
 //!
 //! 1. **Shadow**: a square of the ground around the camera, [`SHADOW_REACH`] each way, as the sun
 //!    sees it through the band: each texel stepped from the band's bottom up toward the sun.
 //! 2. **Shade**: each pixel the camera drew darkened by the shadow where its ray toward the sun
-//!    leaves the band's bottom, by Shadow Strength as the sun stands ([`shadow_strength`]).
+//!    leaves the band's bottom, by Shadow Strength as the sun stands ([`shadow_strength`]). A
+//!    pass of its own only for a multisampled camera, which darkens only the samples that show a
+//!    surface; a camera of one sample is shaded by the blend, so the picture is read and written
+//!    once, as each pass over all of a phone's pixels costs it milliseconds.
 //! 3. **March**: a target a quarter or a sixteenth the camera's size (its Quality), a ray for each
 //!    texel stepped through the band as far as the scene's depth, each frame's steps starting a
-//!    little further along ([`march_start`]; [`super::noise`] holds the noise it reads).
+//!    little further along ([`march_start`]; [`super::noise`] holds the noise it reads). On Low a
+//!    quarter of that, each texel marching one of a block of two by two in turn ([`turn_of`]), as
+//!    a phone reads the noise too slowly to march them all each frame.
 //! 4. **Gather**: each texel blended with the frames before, found where they were by last frame's
-//!    clip space; where the camera moved far or what stands in front of the clouds changed, this
-//!    frame's texel and its neighbors, averaged, stand in for them.
-//! 5. **Blend**: what was gathered, widened to the camera's size and blended over what it drew.
+//!    clip space, and how far away its clouds are kept with it; where the camera moved far or what
+//!    stands in front of the clouds changed, the texels marched around it this frame, averaged,
+//!    stand in for them. A texel not marched this frame keeps what the frames before found.
+//! 5. **Blend**: what was gathered, widened to the camera's size and blended over what it drew,
+//!    shaded first by the shadow for a camera of one sample.
 //!
 //! # The scene's depth
 //!
-//! The shade, the march and the blend read the camera's depth, which Bevy's main pass is made to
-//! leave readable, as Bevy's own volumetric fog makes it (bevy_pbr 0.20.1,
+//! The shade, the march, the gather and the blend read the camera's depth, which Bevy's main pass
+//! is made to leave readable, as Bevy's own volumetric fog makes it (bevy_pbr 0.20.1,
 //! `src/volumetric_fog/render.rs:698-711`). WebGL2 cannot read a multisampled texture, so a WebGL2
-//! camera with MSAA marches the whole band and blends only where nothing was drawn, the far
-//! plane, as its sky is drawn (`crate::sky`), and its clouds cast no shadow.
+//! camera with MSAA marches the whole band and blends only where nothing was drawn, the far plane,
+//! as its sky is drawn (`crate::sky`), and its clouds cast no shadow.
 
 use std::collections::HashMap;
 use std::f32::consts::FRAC_PI_2;
@@ -92,8 +99,14 @@ const DENSITY_SHADER: Handle<Shader> =
     bevy_asset::uuid_handle!("5f1c8e39-a2d7-4b60-93e4-7c0b6d2f18a5");
 const SHADOW_SHADER: Handle<Shader> =
     bevy_asset::uuid_handle!("b8d4f61a-3c95-4e27-a0f8-61e2c7d9b304");
+/// How the clouds' shadow darkens what the camera drew, which the shade and the blend share.
+const SHADING_SHADER: Handle<Shader> =
+    bevy_asset::uuid_handle!("a36f2d84-7b1e-4c59-8e02-d5c9f1b7a634");
 const SHADE_SHADER: Handle<Shader> =
     bevy_asset::uuid_handle!("0e7a95c2-d14b-4f86-b5a3-9c28f4e1d6b7");
+/// Where a ray stops at the scene's depth, which the march and the gather share.
+const SCENE_SHADER: Handle<Shader> =
+    bevy_asset::uuid_handle!("71c3e0b8-5a26-4d9f-8b14-e6f2a093c5d7");
 /// The engine's noise for clouds ([`super::noise`]).
 pub(crate) const NOISE_SHADER: Handle<Shader> =
     bevy_asset::uuid_handle!("e3b5a720-9c4d-4f18-86e1-0d7f2a3c5b94");
@@ -105,10 +118,12 @@ pub(crate) const BLEND_SOURCE: &str = include_str!("shaders/clouds_blend.wesl");
 pub(crate) const NOISE_SOURCE: &str = include_str!("shaders/clouds_noise.wesl");
 pub(crate) const DENSITY_SOURCE: &str = include_str!("shaders/clouds_density.wesl");
 pub(crate) const SHADOW_SOURCE: &str = include_str!("shaders/clouds_shadow.wesl");
+pub(crate) const SHADING_SOURCE: &str = include_str!("shaders/clouds_shading.wesl");
 pub(crate) const SHADE_SOURCE: &str = include_str!("shaders/clouds_shade.wesl");
+pub(crate) const SCENE_SOURCE: &str = include_str!("shaders/clouds_scene.wesl");
 
 /// Each shader, its source and the path its module is named by.
-const SHADERS: [(Handle<Shader>, &str, &str); 8] = [
+const SHADERS: [(Handle<Shader>, &str, &str); 10] = [
     (COMMON_SHADER, COMMON_SOURCE, "embedded://abyss_core/clouds.wesl"),
     (MARCH_SHADER, MARCH_SOURCE, "embedded://abyss_core/clouds_march.wesl"),
     (GATHER_SHADER, GATHER_SOURCE, "embedded://abyss_core/clouds_gather.wesl"),
@@ -116,7 +131,9 @@ const SHADERS: [(Handle<Shader>, &str, &str); 8] = [
     (NOISE_SHADER, NOISE_SOURCE, "embedded://abyss_core/clouds_noise.wesl"),
     (DENSITY_SHADER, DENSITY_SOURCE, "embedded://abyss_core/clouds_density.wesl"),
     (SHADOW_SHADER, SHADOW_SOURCE, "embedded://abyss_core/clouds_shadow.wesl"),
+    (SHADING_SHADER, SHADING_SOURCE, "embedded://abyss_core/clouds_shading.wesl"),
     (SHADE_SHADER, SHADE_SOURCE, "embedded://abyss_core/clouds_shade.wesl"),
+    (SCENE_SHADER, SCENE_SOURCE, "embedded://abyss_core/clouds_scene.wesl"),
 ];
 
 /// What the march writes the clouds' light and what still shows behind them into.
@@ -140,7 +157,7 @@ pub(super) const SHADOW_REACH: f32 = 10_000.0;
 
 /// The lowest the sun may stand for the clouds to cast a shadow, as the sine of its height over
 /// the horizon, about 3 degrees: lower, each cloud's shadow is stretched over tens of kilometers.
-/// `LOWEST_SUN` in `shaders/clouds_shadow.wesl` and `shaders/clouds_shade.wesl` is the same.
+/// `LOWEST_SUN` in `shaders/clouds_shadow.wesl` and `shaders/clouds_shading.wesl` is the same.
 pub(super) const LOWEST_SHADOW_SUN: f32 = 0.05;
 
 /// How much higher the sun stands, as the sine of its height, when its shadow is at full strength
@@ -203,6 +220,8 @@ impl Plugin for CloudsPlugin {
 pub struct ExtractedClouds {
     worked: Worked,
     reduction: u32,
+    /// How many texels across and down the march works out one of each frame, in turn.
+    interleave: u32,
     shape: Option<AssetId<Image>>,
     detail: Option<AssetId<Image>>,
     weather: Option<AssetId<Image>>,
@@ -228,6 +247,7 @@ pub struct CloudsUniform {
     frame: Vec4,
     shadow: Vec4,
     shadow_march: Vec4,
+    turn: Vec4,
     previous_clip_from_world: Mat4,
 }
 
@@ -278,6 +298,7 @@ fn extract(
             ExtractedClouds {
                 worked: worked(clouds, time.elapsed_secs_f64(), sun, around),
                 reduction: clouds.quality.reduction(),
+                interleave: clouds.quality.interleave(),
                 shape: named(&clouds.shape_texture),
                 detail: named(&clouds.detail_texture),
                 weather: named(&clouds.weather_texture),
@@ -324,16 +345,22 @@ impl DepthUse {
     }
 }
 
-/// A camera's targets, kept from frame to frame: the march's light, its distances last frame and
-/// this one, what was gathered last frame and this one, in turn, and the shadow where one is drawn.
+/// A camera's targets, kept from frame to frame: the march's light and distances, what was
+/// gathered and how far away it is, last frame's and this one's in turn, and the shadow where one
+/// is drawn.
 struct Targets {
+    /// The gathered clouds' texels across and down.
     size: UVec2,
+    /// The march's: fewer where it works out each block of texels in turn.
+    marched: UVec2,
     /// The shadow and its texels across and down; none where the camera's clouds cast none.
     shadow: Option<(u32, (Texture, TextureView))>,
     light: (Texture, TextureView),
-    distance: [(Texture, TextureView); 2],
+    distance: (Texture, TextureView),
     gathered: [(Texture, TextureView); 2],
-    /// Which of `distance` and `gathered` this frame writes.
+    /// How far away what was gathered is, and how far its rays went, as the march writes them.
+    gathered_distance: [(Texture, TextureView); 2],
+    /// Which of `gathered` and `gathered_distance` this frame writes.
     now: usize,
     frame: u32,
     /// Last frame's clip space, as the clouds are looked through, and where the camera was.
@@ -366,8 +393,8 @@ fn target(
 }
 
 /// Each camera's targets made for its size, and its uniform filled with what changes each frame:
-/// the march's size, the frame's number, last frame's clip space. Its depth is left readable
-/// where its clouds read it.
+/// the march's size, the frame's number and turn, last frame's clip space. Its depth is left
+/// readable where its clouds read it.
 #[allow(
     clippy::type_complexity,
     reason = "what a camera's clouds are drawn into, as Bevy writes a query of it"
@@ -396,9 +423,11 @@ fn prepare_views(
             continue;
         };
         let size = (full + UVec2::splat(clouds.reduction - 1)) / clouds.reduction;
-        let made = targets.0.entry(entity).or_insert_with(|| made(&device, size));
-        if made.size != size {
-            *made = self::made(&device, size);
+        let side = clouds.interleave;
+        let marched = (size + UVec2::splat(side - 1)) / side;
+        let made = targets.0.entry(entity).or_insert_with(|| made(&device, size, marched));
+        if made.size != size || made.marched != marched {
+            *made = self::made(&device, size, marched);
         }
         made.seen = true;
 
@@ -411,22 +440,23 @@ fn prepare_views(
         made.now = (made.frame % 2) as usize;
 
         let worked = &clouds.worked;
-        let (strength, side, shadow_steps) = worked.shadow;
+        let (strength, shadow_side, shadow_steps) = worked.shadow;
+        let turn = turn_of(made.frame, side);
         let depth = DepthUse::of(msaa.samples());
         let strength =
             if depth == DepthUse::Tested { 0.0 } else { shadow_strength(strength, worked.toward) };
         if strength <= 0.0 {
             made.shadow = None;
-        } else if made.shadow.as_ref().is_none_or(|(made_side, _)| *made_side != side) {
-            let square = UVec2::splat(side);
+        } else if made.shadow.as_ref().is_none_or(|(made_side, _)| *made_side != shadow_side) {
+            let square = UVec2::splat(shadow_side);
             made.shadow =
-                Some((side, target(&device, square, SHADOW_FORMAT, "abyss_clouds_shadow")));
+                Some((shadow_side, target(&device, square, SHADOW_FORMAT, "abyss_clouds_shadow")));
         }
         let middle = shadow_middle(
             position,
             worked.toward.truncate(),
             worked.band.x,
-            2.0 * SHADOW_REACH / side as f32,
+            2.0 * SHADOW_REACH / shadow_side as f32,
         );
 
         let own_weather = clouds.weather.is_some_and(|id| is_flat(images.get(id)));
@@ -455,14 +485,17 @@ fn prepare_views(
                 size.x as f32,
                 size.y as f32,
             ),
+            // Each texel's marches start along the golden ratio's fractions in turn, one each time
+            // it is marched.
             frame: Vec4::new(
-                march_start(made.frame),
+                march_start(made.frame / (side * side)),
                 if gathered { 1.0 } else { 0.0 },
                 worked.band.w,
                 moved * texels_per_radian(projection, size.y),
             ),
             shadow: Vec4::new(middle.x, middle.y, SHADOW_REACH, strength),
-            shadow_march: Vec4::new(shadow_steps as f32, side as f32, 0.0, 0.0),
+            shadow_march: Vec4::new(shadow_steps as f32, shadow_side as f32, 0.0, 0.0),
+            turn: turn.as_vec2().extend(side as f32).extend(0.0),
             previous_clip_from_world: previous,
         };
         made.previous = Some((now, position));
@@ -478,18 +511,20 @@ fn prepare_views(
     targets.0.retain(|_, kept| kept.seen);
 }
 
-fn made(device: &RenderDevice, size: UVec2) -> Targets {
+fn made(device: &RenderDevice, size: UVec2, marched: UVec2) -> Targets {
     Targets {
         size,
+        marched,
         shadow: None,
-        light: target(device, size, LIGHT_FORMAT, "abyss_clouds_light"),
-        distance: [
-            target(device, size, DISTANCE_FORMAT, "abyss_clouds_distance_a"),
-            target(device, size, DISTANCE_FORMAT, "abyss_clouds_distance_b"),
-        ],
+        light: target(device, marched, LIGHT_FORMAT, "abyss_clouds_light"),
+        distance: target(device, marched, DISTANCE_FORMAT, "abyss_clouds_distance"),
         gathered: [
             target(device, size, LIGHT_FORMAT, "abyss_clouds_gathered_a"),
             target(device, size, LIGHT_FORMAT, "abyss_clouds_gathered_b"),
+        ],
+        gathered_distance: [
+            target(device, size, DISTANCE_FORMAT, "abyss_clouds_gathered_distance_a"),
+            target(device, size, DISTANCE_FORMAT, "abyss_clouds_gathered_distance_b"),
         ],
         now: 0,
         frame: 0,
@@ -504,6 +539,16 @@ fn made(device: &RenderDevice, size: UVec2) -> Targets {
 /// after a few hours of frames.
 pub(super) fn march_start(frame: u32) -> f32 {
     (f64::from(frame) * GOLDEN_FRACTION).fract() as f32
+}
+
+/// Which texel of each block `side` texels across and down the march works out in frame `frame`,
+/// from the block's corner: each in turn over `side` squared frames - for two by two, one corner
+/// and the one across from it, then the other two, as a Bayer matrix orders them, so what a few
+/// frames found is spread over the block.
+pub(super) fn turn_of(frame: u32, side: u32) -> UVec2 {
+    let turn = frame % (side * side);
+    let across = turn % side;
+    UVec2::new(across, (turn / side + across) % side)
 }
 
 /// The projection a camera's clouds are drawn through, which last frame's are looked for by: the
@@ -564,15 +609,18 @@ fn is_flat(image: Option<&GpuImage>) -> bool {
     })
 }
 
-/// The bind group layouts of the five passes, the shade's, the march's and the blend's for each
+/// The bind group layouts of the five passes, the march's, the gather's and the blend's for each
 /// way of reading depth.
 #[derive(Resource)]
 struct CloudsPipeline {
     shadow: BindGroupLayoutDescriptor,
-    shade: [BindGroupLayoutDescriptor; 3],
+    /// A multisampled camera's, the only one with a shade pass.
+    shade: BindGroupLayoutDescriptor,
     march: [BindGroupLayoutDescriptor; 3],
-    gather: BindGroupLayoutDescriptor,
+    gather: [BindGroupLayoutDescriptor; 3],
     blend: [BindGroupLayoutDescriptor; 3],
+    /// The blend's for a camera of one sample whose clouds cast a shadow, which it shades by.
+    shaded_blend: BindGroupLayoutDescriptor,
     repeating: Sampler,
     clamped: Sampler,
     /// What one sample's depth is read through; see [`DepthUse::Single`].
@@ -582,6 +630,17 @@ struct CloudsPipeline {
 fn init_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
     let filtered = || TextureSampleType::Float { filterable: true };
     let unfiltered = || TextureSampleType::Float { filterable: false };
+    // The camera's depth at `binding`, and one sample's nearest sampler at 8.
+    let depth_entries = |depth: DepthUse, binding: u32| match depth {
+        DepthUse::Tested => Vec::new(),
+        DepthUse::Single => vec![
+            texture_2d(unfiltered()).build(binding, ShaderStages::FRAGMENT),
+            sampler(SamplerBindingType::NonFiltering).build(8, ShaderStages::FRAGMENT),
+        ],
+        DepthUse::Multisampled => {
+            vec![texture_depth_2d_multisampled().build(binding, ShaderStages::FRAGMENT)]
+        }
+    };
     let march = |depth: DepthUse| {
         let entries = BindGroupLayoutEntries::with_indices(
             ShaderStages::FRAGMENT,
@@ -596,21 +655,34 @@ fn init_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
             ),
         );
         let mut entries = entries.to_vec();
-        match depth {
-            DepthUse::Tested => {}
-            DepthUse::Single => {
-                entries.push(texture_2d(unfiltered()).build(6, ShaderStages::FRAGMENT));
-                entries.push(
-                    sampler(SamplerBindingType::NonFiltering).build(8, ShaderStages::FRAGMENT),
-                );
-            }
-            DepthUse::Multisampled => {
-                entries.push(texture_depth_2d_multisampled().build(6, ShaderStages::FRAGMENT));
-            }
-        }
+        entries.extend(depth_entries(depth, 6));
         BindGroupLayoutDescriptor::new("abyss_clouds_march_layout", &entries)
     };
-    let blend = |depth: DepthUse| {
+    let gather = |depth: DepthUse| {
+        let entries = BindGroupLayoutEntries::with_indices(
+            ShaderStages::FRAGMENT,
+            (
+                (0, uniform_buffer::<ViewUniform>(true)),
+                (1, uniform_buffer::<CloudsUniform>(true)),
+                (2, texture_2d(filtered())),
+                (3, texture_2d(unfiltered())),
+                (4, texture_2d(filtered())),
+                (5, sampler(SamplerBindingType::Filtering)),
+                (7, texture_2d(unfiltered())),
+            ),
+        );
+        let mut entries = entries.to_vec();
+        entries.extend(depth_entries(depth, 6));
+        BindGroupLayoutDescriptor::new("abyss_clouds_gather_layout", &entries)
+    };
+    // The shadow and its filter, at the bindings `shaders/clouds_shading.wesl` names.
+    let shading = || {
+        [
+            texture_2d(filtered()).build(9, ShaderStages::FRAGMENT),
+            sampler(SamplerBindingType::Filtering).build(10, ShaderStages::FRAGMENT),
+        ]
+    };
+    let blend_entries = |depth: DepthUse| {
         let [lut_texture, lut_sampler] = get_lut_bind_group_layout_entries();
         let entries = BindGroupLayoutEntries::with_indices(
             ShaderStages::FRAGMENT,
@@ -625,20 +697,14 @@ fn init_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
             ),
         );
         let mut entries = entries.to_vec();
-        match depth {
-            DepthUse::Tested => {}
-            DepthUse::Single => {
-                entries.push(texture_2d(unfiltered()).build(7, ShaderStages::FRAGMENT));
-                entries.push(
-                    sampler(SamplerBindingType::NonFiltering).build(8, ShaderStages::FRAGMENT),
-                );
-            }
-            DepthUse::Multisampled => {
-                entries.push(texture_depth_2d_multisampled().build(7, ShaderStages::FRAGMENT));
-            }
-        }
-        BindGroupLayoutDescriptor::new("abyss_clouds_blend_layout", &entries)
+        entries.extend(depth_entries(depth, 7));
+        entries
     };
+    let blend = |depth: DepthUse| {
+        BindGroupLayoutDescriptor::new("abyss_clouds_blend_layout", &blend_entries(depth))
+    };
+    let mut shaded_blend = blend_entries(DepthUse::Single);
+    shaded_blend.extend(shading());
     let shadow = BindGroupLayoutDescriptor::new(
         "abyss_clouds_shadow_layout",
         &BindGroupLayoutEntries::sequential(
@@ -653,47 +719,16 @@ fn init_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
             ),
         ),
     );
-    // One with no depth for `DepthUse::Tested` too, which is never drawn with: no shadow is.
-    let shade = |depth: DepthUse| {
-        let entries = BindGroupLayoutEntries::sequential(
-            ShaderStages::FRAGMENT,
-            (
-                uniform_buffer::<ViewUniform>(true),
-                uniform_buffer::<CloudsUniform>(true),
-                texture_2d(filtered()),
-                sampler(SamplerBindingType::Filtering),
-            ),
-        );
-        let mut entries = entries.to_vec();
-        match depth {
-            DepthUse::Tested => {}
-            DepthUse::Single => {
-                entries.push(texture_2d(unfiltered()).build(4, ShaderStages::FRAGMENT));
-                entries.push(
-                    sampler(SamplerBindingType::NonFiltering).build(5, ShaderStages::FRAGMENT),
-                );
-            }
-            DepthUse::Multisampled => {
-                entries.push(texture_depth_2d_multisampled().build(4, ShaderStages::FRAGMENT));
-            }
-        }
-        BindGroupLayoutDescriptor::new("abyss_clouds_shade_layout", &entries)
-    };
-    let gather = BindGroupLayoutDescriptor::new(
-        "abyss_clouds_gather_layout",
-        &BindGroupLayoutEntries::sequential(
-            ShaderStages::FRAGMENT,
-            (
-                uniform_buffer::<ViewUniform>(true),
-                uniform_buffer::<CloudsUniform>(true),
-                texture_2d(filtered()),
-                texture_2d(unfiltered()),
-                texture_2d(filtered()),
-                sampler(SamplerBindingType::Filtering),
-                texture_2d(unfiltered()),
-            ),
+    let mut shade = BindGroupLayoutEntries::with_indices(
+        ShaderStages::FRAGMENT,
+        (
+            (0, uniform_buffer::<ViewUniform>(true)),
+            (1, uniform_buffer::<CloudsUniform>(true)),
+            (4, texture_depth_2d_multisampled()),
         ),
-    );
+    )
+    .to_vec();
+    shade.extend(shading());
     let every = [DepthUse::Tested, DepthUse::Single, DepthUse::Multisampled];
     let linear = |address: AddressMode, label: &'static str| {
         device.create_sampler(&SamplerDescriptor {
@@ -708,10 +743,14 @@ fn init_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
     };
     commands.insert_resource(CloudsPipeline {
         shadow,
-        shade: every.map(shade),
+        shade: BindGroupLayoutDescriptor::new("abyss_clouds_shade_layout", &shade),
         march: every.map(march),
-        gather,
+        gather: every.map(gather),
         blend: every.map(blend),
+        shaded_blend: BindGroupLayoutDescriptor::new(
+            "abyss_clouds_shaded_blend_layout",
+            &shaded_blend,
+        ),
         repeating: linear(AddressMode::Repeat, "abyss_clouds_repeating"),
         clamped: linear(AddressMode::ClampToEdge, "abyss_clouds_clamped"),
         nearest: device.create_sampler(&SamplerDescriptor {
@@ -725,19 +764,22 @@ fn init_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum CloudsKey {
     Shadow,
+    /// A multisampled camera's shade.
     Shade {
         format: TextureFormat,
         samples: u32,
-        depth: DepthUse,
     },
     March(DepthUse),
-    Gather,
+    Gather(DepthUse),
     Blend {
         format: TextureFormat,
         samples: u32,
         tonemapping: Option<Tonemapping>,
         dither: bool,
         depth: DepthUse,
+        /// Whether it shades what is behind the clouds by their shadow: only with
+        /// [`DepthUse::Single`].
+        shaded: bool,
     },
 }
 
@@ -766,7 +808,8 @@ impl SpecializedRenderPipeline for CloudsPipeline {
                 }),
                 ..Default::default()
             },
-            CloudsKey::Shade { format, samples, depth } => {
+            CloudsKey::Shade { format, samples } => {
+                let depth = DepthUse::Multisampled;
                 // What the camera drew times the share of it kept; its alpha kept.
                 let blend = BlendState {
                     color: BlendComponent {
@@ -782,7 +825,7 @@ impl SpecializedRenderPipeline for CloudsPipeline {
                 };
                 RenderPipelineDescriptor {
                     label: Some("abyss_clouds_shade".into()),
-                    layout: vec![self.shade[depth.index()].clone()],
+                    layout: vec![self.shade.clone()],
                     vertex: vertex(&depth.defs()),
                     fragment: Some(FragmentState {
                         shader: SHADE_SHADER,
@@ -814,21 +857,25 @@ impl SpecializedRenderPipeline for CloudsPipeline {
                 }),
                 ..Default::default()
             },
-            CloudsKey::Gather => RenderPipelineDescriptor {
+            CloudsKey::Gather(depth) => RenderPipelineDescriptor {
                 label: Some("abyss_clouds_gather".into()),
-                layout: vec![self.gather.clone()],
-                vertex: vertex(&[]),
+                layout: vec![self.gather[depth.index()].clone()],
+                vertex: vertex(&depth.defs()),
                 fragment: Some(FragmentState {
                     shader: GATHER_SHADER,
-                    targets: vec![target_of(LIGHT_FORMAT)],
+                    shader_defs: depth.defs(),
+                    targets: vec![target_of(LIGHT_FORMAT), target_of(DISTANCE_FORMAT)],
                     ..Default::default()
                 }),
                 ..Default::default()
             },
-            CloudsKey::Blend { format, samples, tonemapping, dither, depth } => {
+            CloudsKey::Blend { format, samples, tonemapping, dither, depth, shaded } => {
                 // Where the lookup tables are, which Bevy's mapping reads by these two switches
                 // (bevy_core_pipeline 0.20.1, `src/tonemapping/lut_bindings.wesl`).
                 let mut defs = depth.defs();
+                if shaded {
+                    defs.push("SHADED".into());
+                }
                 defs.push(ShaderDefVal::UInt("TONEMAPPING_LUT_TEXTURE_BINDING_INDEX".into(), 5));
                 defs.push(ShaderDefVal::UInt("TONEMAPPING_LUT_SAMPLER_BINDING_INDEX".into(), 6));
                 if let Some(tonemapping) = tonemapping {
@@ -853,7 +900,11 @@ impl SpecializedRenderPipeline for CloudsPipeline {
                 };
                 RenderPipelineDescriptor {
                     label: Some("abyss_clouds_blend".into()),
-                    layout: vec![self.blend[depth.index()].clone()],
+                    layout: vec![if shaded {
+                        self.shaded_blend.clone()
+                    } else {
+                        self.blend[depth.index()].clone()
+                    }],
                     vertex: vertex(&defs),
                     fragment: Some(FragmentState {
                         shader: BLEND_SHADER,
@@ -890,13 +941,23 @@ impl SpecializedRenderPipeline for CloudsPipeline {
 /// synced to there is named by Bevy's public `SyncComponent`, as the sky's are.
 #[derive(Component)]
 pub struct CloudsPipelines {
-    /// The shadow's and the shade's: none where the camera's clouds have no Shadow Strength or
-    /// its depth cannot be read, so a game with none compiles neither.
-    shadow: Option<(CachedRenderPipelineId, CachedRenderPipelineId)>,
+    /// The shadow's and what shades by it: none where the camera's clouds have no Shadow Strength
+    /// or its depth cannot be read, so a game with none compiles neither.
+    shadow: Option<(CachedRenderPipelineId, Shading)>,
     march: CachedRenderPipelineId,
     gather: CachedRenderPipelineId,
+    /// The blend that shades nothing, as where the sun stands too low for a shadow.
     blend: CachedRenderPipelineId,
     depth: DepthUse,
+}
+
+/// What darkens what a camera drew by its clouds' shadow.
+#[derive(Debug, Clone, Copy)]
+enum Shading {
+    /// A shade pass of its own before the march, for a multisampled camera.
+    Pass(CachedRenderPipelineId),
+    /// The blend, shading as it blends, for a camera of one sample.
+    Blend(CachedRenderPipelineId),
 }
 
 #[allow(
@@ -921,27 +982,30 @@ fn prepare_pipelines(
     for (entity, clouds, view, camera, msaa, tonemapping, dither) in &views {
         let depth = DepthUse::of(msaa.samples());
         let mapped = !camera.hdr;
-        let blend = CloudsKey::Blend {
+        let blend = |shaded: bool| CloudsKey::Blend {
             format: view.target_format,
             samples: msaa.samples(),
             tonemapping: tonemapping.copied().filter(|_| mapped),
             dither: mapped && dither == Some(&DebandDither::Enabled),
             depth,
+            shaded,
         };
         // Whatever the sun, so a sunrise does not wait for them.
         let shadow = (clouds.worked.shadow.0 > 0.0 && depth != DepthUse::Tested).then(|| {
-            let shade =
-                CloudsKey::Shade { format: view.target_format, samples: msaa.samples(), depth };
-            (
-                pipelines.specialize(&cache, &pipeline, CloudsKey::Shadow),
-                pipelines.specialize(&cache, &pipeline, shade),
-            )
+            let shading = if depth == DepthUse::Multisampled {
+                let shade =
+                    CloudsKey::Shade { format: view.target_format, samples: msaa.samples() };
+                Shading::Pass(pipelines.specialize(&cache, &pipeline, shade))
+            } else {
+                Shading::Blend(pipelines.specialize(&cache, &pipeline, blend(true)))
+            };
+            (pipelines.specialize(&cache, &pipeline, CloudsKey::Shadow), shading)
         });
         commands.entity(entity).insert(CloudsPipelines {
             shadow,
             march: pipelines.specialize(&cache, &pipeline, CloudsKey::March(depth)),
-            gather: pipelines.specialize(&cache, &pipeline, CloudsKey::Gather),
-            blend: pipelines.specialize(&cache, &pipeline, blend),
+            gather: pipelines.specialize(&cache, &pipeline, CloudsKey::Gather(depth)),
+            blend: pipelines.specialize(&cache, &pipeline, blend(false)),
             depth,
         });
     }
@@ -950,7 +1014,8 @@ fn prepare_pipelines(
 /// What a camera draws its clouds with bound, in the render world: each pass's.
 #[derive(Component)]
 pub struct CloudsBindGroups {
-    /// The shadow's and the shade's, where a shadow is drawn.
+    /// The shadow's and what shades by it, the shade pass or the blend ([`Shading`]), where a
+    /// shadow is drawn.
     shadow: Option<(BindGroup, BindGroup)>,
     march: BindGroup,
     gather: BindGroup,
@@ -1030,29 +1095,41 @@ fn prepare_bind_groups(
                 (0, view_binding.clone()),
                 (1, clouds_binding.clone()),
                 (2, &made.gathered[made.now].1),
-                (3, &made.distance[made.now].1),
+                (3, &made.gathered_distance[made.now].1),
                 (4, &pipeline.clamped),
                 (5, lut_texture),
                 (6, lut_sampler),
             ))
             .to_vec()
         };
+        let mut gather_entries = BindGroupEntries::with_indices((
+            (0, view_binding.clone()),
+            (1, clouds_binding.clone()),
+            (2, &made.light.1),
+            (3, &made.distance.1),
+            (4, &made.gathered[1 - made.now].1),
+            (5, &pipeline.clamped),
+            (7, &made.gathered_distance[1 - made.now].1),
+        ))
+        .to_vec();
         if pipelines.depth != DepthUse::Tested {
             let Some(depth_view) = depth_view else {
                 commands.entity(entity).remove::<CloudsBindGroups>();
                 continue;
             };
-            march_entries.push(bevy_render::render_resource::BindGroupEntry {
-                binding: 6,
-                resource: BindingResource::TextureView(depth_view),
-            });
+            for entries in [&mut march_entries, &mut gather_entries] {
+                entries.push(bevy_render::render_resource::BindGroupEntry {
+                    binding: 6,
+                    resource: BindingResource::TextureView(depth_view),
+                });
+            }
             blend_entries.push(bevy_render::render_resource::BindGroupEntry {
                 binding: 7,
                 resource: BindingResource::TextureView(depth_view),
             });
         }
         if pipelines.depth == DepthUse::Single {
-            for entries in [&mut march_entries, &mut blend_entries] {
+            for entries in [&mut march_entries, &mut gather_entries, &mut blend_entries] {
                 entries.push(bevy_render::render_resource::BindGroupEntry {
                     binding: 8,
                     resource: BindingResource::Sampler(&pipeline.nearest),
@@ -1067,16 +1144,8 @@ fn prepare_bind_groups(
         );
         let gather = device.create_bind_group(
             "abyss_clouds_gather_bind_group",
-            &cache.get_bind_group_layout(&pipeline.gather),
-            &BindGroupEntries::sequential((
-                view_binding.clone(),
-                clouds_binding.clone(),
-                &made.light.1,
-                &made.distance[made.now].1,
-                &made.gathered[1 - made.now].1,
-                &pipeline.clamped,
-                &made.distance[1 - made.now].1,
-            )),
+            &cache.get_bind_group_layout(&pipeline.gather[pipelines.depth.index()]),
+            &gather_entries,
         );
         let blend = device.create_bind_group(
             "abyss_clouds_blend_bind_group",
@@ -1084,7 +1153,7 @@ fn prepare_bind_groups(
             &blend_entries,
         );
         let shadow = match (&made.shadow, pipelines.shadow, depth_view) {
-            (Some((_, (_, shadow_view))), Some(_), Some(depth_view)) => {
+            (Some((_, (_, shadow_view))), Some((_, shading)), Some(depth_view)) => {
                 let shadow = device.create_bind_group(
                     "abyss_clouds_shadow_bind_group",
                     &cache.get_bind_group_layout(&pipeline.shadow),
@@ -1097,26 +1166,42 @@ fn prepare_bind_groups(
                         &pipeline.repeating,
                     )),
                 );
-                let mut shade_entries = BindGroupEntries::sequential((
-                    view_binding.clone(),
-                    clouds_binding.clone(),
-                    shadow_view,
-                    &pipeline.clamped,
-                    depth_view,
-                ))
-                .to_vec();
-                if pipelines.depth == DepthUse::Single {
-                    shade_entries.push(bevy_render::render_resource::BindGroupEntry {
-                        binding: 5,
-                        resource: BindingResource::Sampler(&pipeline.nearest),
-                    });
-                }
-                let shade = device.create_bind_group(
-                    "abyss_clouds_shade_bind_group",
-                    &cache.get_bind_group_layout(&pipeline.shade[pipelines.depth.index()]),
-                    &shade_entries,
-                );
-                Some((shadow, shade))
+                let shading_entries = [
+                    bevy_render::render_resource::BindGroupEntry {
+                        binding: 9,
+                        resource: BindingResource::TextureView(shadow_view),
+                    },
+                    bevy_render::render_resource::BindGroupEntry {
+                        binding: 10,
+                        resource: BindingResource::Sampler(&pipeline.clamped),
+                    },
+                ];
+                let shading = match shading {
+                    Shading::Pass(_) => {
+                        let mut entries = BindGroupEntries::with_indices((
+                            (0, view_binding.clone()),
+                            (1, clouds_binding.clone()),
+                            (4, depth_view),
+                        ))
+                        .to_vec();
+                        entries.extend(shading_entries);
+                        device.create_bind_group(
+                            "abyss_clouds_shade_bind_group",
+                            &cache.get_bind_group_layout(&pipeline.shade),
+                            &entries,
+                        )
+                    }
+                    Shading::Blend(_) => {
+                        let mut entries = blend_entries.clone();
+                        entries.extend(shading_entries);
+                        device.create_bind_group(
+                            "abyss_clouds_shaded_blend_bind_group",
+                            &cache.get_bind_group_layout(&pipeline.shaded_blend),
+                            &entries,
+                        )
+                    }
+                };
+                Some((shadow, shading))
             }
             _ => None,
         };
@@ -1189,13 +1274,19 @@ fn draw(
     let offsets = [view_offset.offset, clouds_offset.index()];
     let viewport = Viewport::from_viewport_and_override(camera.viewport.as_ref(), resolution);
 
-    // The shadow, then the shade over what the camera drew, before the clouds are blended over
-    // it: their light is not shaded. Left out until both pipelines are made, as Bevy makes them
-    // while the game runs.
-    if let (Some((shadow, shade)), Some((_, (_, shadow_view))), Some((shadow_bound, shade_bound))) =
-        (pipelines.shadow, &made.shadow, &bind_groups.shadow)
-        && let (Some(shadow), Some(shade)) =
-            (cache.get_render_pipeline(shadow), cache.get_render_pipeline(shade))
+    // The shadow, then what shades by it: a multisampled camera's shade pass over what it drew,
+    // before the clouds are blended over it, as their light is not shaded; a camera of one
+    // sample's blend, below. Left out until both pipelines are made, as Bevy makes them while the
+    // game runs, so a camera of one sample blends unshaded until then.
+    let mut shaded_blend = None;
+    if let (
+        Some((shadow, shading)),
+        Some((_, (_, shadow_view))),
+        Some((shadow_bound, shading_bound)),
+    ) = (pipelines.shadow, &made.shadow, &bind_groups.shadow)
+        && let Shading::Pass(shading_id) | Shading::Blend(shading_id) = shading
+        && let (Some(shadow), Some(shading_pipeline)) =
+            (cache.get_render_pipeline(shadow), cache.get_render_pipeline(shading_id))
     {
         {
             let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
@@ -1210,26 +1301,31 @@ fn draw(
             pass.set_bind_group(0, shadow_bound, &offsets);
             pass.draw(0..3, 0..1);
         }
-        let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
-            label: Some("abyss_clouds_shade"),
-            color_attachments: &[Some(target.get_color_attachment())],
-            depth_stencil_attachment: None,
-            timestamp_writes: None,
-            occlusion_query_set: None,
-            multiview_mask: None,
-        });
-        if let Some(viewport) = &viewport {
-            pass.set_camera_viewport(viewport);
+        match shading {
+            Shading::Pass(_) => {
+                let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
+                    label: Some("abyss_clouds_shade"),
+                    color_attachments: &[Some(target.get_color_attachment())],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                if let Some(viewport) = &viewport {
+                    pass.set_camera_viewport(viewport);
+                }
+                pass.set_render_pipeline(shading_pipeline);
+                pass.set_bind_group(0, shading_bound, &offsets);
+                pass.draw(0..3, 0..1);
+            }
+            Shading::Blend(_) => shaded_blend = Some((shading_pipeline, shading_bound)),
         }
-        pass.set_render_pipeline(shade);
-        pass.set_bind_group(0, shade_bound, &offsets);
-        pass.draw(0..3, 0..1);
     }
 
     {
         let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
             label: Some("abyss_clouds_march"),
-            color_attachments: &[cleared(&made.light.1), cleared(&made.distance[made.now].1)],
+            color_attachments: &[cleared(&made.light.1), cleared(&made.distance.1)],
             depth_stencil_attachment: None,
             timestamp_writes: None,
             occlusion_query_set: None,
@@ -1242,7 +1338,10 @@ fn draw(
     {
         let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
             label: Some("abyss_clouds_gather"),
-            color_attachments: &[cleared(&made.gathered[made.now].1)],
+            color_attachments: &[
+                cleared(&made.gathered[made.now].1),
+                cleared(&made.gathered_distance[made.now].1),
+            ],
             depth_stencil_attachment: None,
             timestamp_writes: None,
             occlusion_query_set: None,
@@ -1265,7 +1364,8 @@ fn draw(
     if let Some(viewport) = &viewport {
         pass.set_camera_viewport(viewport);
     }
+    let (blend, blend_bound) = shaded_blend.unwrap_or((blend, &bind_groups.blend));
     pass.set_render_pipeline(blend);
-    pass.set_bind_group(0, &bind_groups.blend, &offsets);
+    pass.set_bind_group(0, blend_bound, &offsets);
     pass.draw(0..3, 0..1);
 }

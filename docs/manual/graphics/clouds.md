@@ -30,7 +30,7 @@ The clouds start as fair weather between 1,500 and 4,000 meters, covering a litt
 | **Silver Lining** | How brightly their edges glow when you look toward the sun. |
 | **Shadow Strength** | How dark their shadows on the ground are, from 0 (none) to 1. See [Shadows](#shadows). |
 | **Fade Distance** | How far away the clouds have thinned out into the sky, in meters. |
-| **Quality** | **Low** marches a sixteenth of the pixels with few steps, for phones. **Medium** marches a quarter. **High** marches a quarter with twice the steps. |
+| **Quality** | **Low** marches a sixteenth of the pixels with few steps, a quarter of them each frame in turn, for phones. **Medium** marches a quarter. **High** marches a quarter with twice the steps. |
 
 Each frame marches part of the work and blends it with the frames before. Clouds settle over a few frames after a jump cut, and a change to their settings eases in over a few frames.
 

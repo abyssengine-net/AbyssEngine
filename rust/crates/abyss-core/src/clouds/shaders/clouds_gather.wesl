@@ -1,12 +1,17 @@
 // The clouds' second pass: each texel blended with what the same clouds looked like over the last
 // frames, found where they were by last frame's clip space, so the few steps each frame marches
-// add up to many.
+// add up to many. How far away they are is kept with them, which the blend keeps them off what
+// stands in front by.
 //
 // What was there is kept as it is where it can be trusted to be the same clouds. Where it cannot -
 // the camera moved far enough for them to seem to shift in a way the clip space does not follow,
-// or what stands in front of them changed - this frame's texel and its eight neighbors stand in
+// or what stands in front of them changed - the nine texels marched this frame around it stand in
 // for it, averaged: their marches start spread over their steps as the frames' do (`jitter`), so
 // their average is about as settled, if a little softer.
+//
+// Where the march works out a block of texels in turn (`turn` in `clouds.wesl`), a texel it left
+// for another frame keeps what was there, and works out how far its ray would have gone, so that
+// what stands in front changing is seen there as soon as where it marched.
 //
 // What was there is not held within the range this frame's texels span, as temporal
 // antialiasing holds its past: each frame's march is noisy, and its texels' range often leaves out
@@ -14,14 +19,15 @@
 // so what was held within it would jump to that frame's noise and flicker, and where the clouds
 // changed it would lean to one side of them, leaving the shape of what moved for a few frames.
 
-import abyss_core::clouds::{clouds, view, FullScreen, looking};
+import abyss_core::clouds::{clouds, view, FullScreen, looking, marching_texel, is_marched};
+import abyss_core::clouds_scene::span_of;
 
 @group(0) @binding(2) var marched: texture_2d<f32>;
 @group(0) @binding(3) var marched_distance: texture_2d<f32>;
 @group(0) @binding(4) var gathered: texture_2d<f32>;
 @group(0) @binding(5) var clamped: sampler;
-// Last frame's distances: where the clouds were, and how far each ray went.
-@group(0) @binding(6) var marched_before: texture_2d<f32>;
+// Last frame's distances: how far away what was gathered was, and how far each ray went.
+@group(0) @binding(7) var gathered_distance: texture_2d<f32>;
 
 // How much of each frame's march goes into what is kept: about the last twelve frames show.
 const NEW: f32 = 0.08;
@@ -32,6 +38,13 @@ const NEW: f32 = 0.08;
 // over the texel takes it from meters to kilometers.
 const MOVED_IN_FRONT: f32 = 0.02;
 const MOVED_IN_FRONT_WHOLLY: f32 = 0.1;
+
+struct Gathered {
+    // The clouds' light and the share of what is behind them that still shows, as marched.
+    @location(0) color: vec4<f32>,
+    // How far away they are and how far the ray went, in meters, as marched.
+    @location(1) distance: vec4<f32>,
+}
 
 // Last frame's gathered clouds at `at`, in texels, through a Catmull-Rom spline: as sharp as they
 // were, where a bilinear lookup would blur them a little more each frame the camera turns. Five
@@ -58,26 +71,55 @@ fn gathered_at(at: vec2<f32>, size: vec2<f32>) -> vec4<f32> {
     return vec4<f32>(max(spline.rgb, vec3<f32>(0.0)), saturate(spline.a));
 }
 
-@fragment
-fn fragment(in: FullScreen) -> @location(0) vec4<f32> {
-    let texel = vec2<i32>(in.position.xy);
-    let now = textureLoad(marched, texel, 0);
-    if (clouds.frame.y < 0.5) {
-        return now;
+// The texels marched this frame around the march's texel `marching`, averaged.
+fn marched_around(marching: vec2<i32>) -> vec4<f32> {
+    let last = vec2<i32>(textureDimensions(marched)) - vec2<i32>(1);
+    var around = vec4<f32>(0.0);
+    for (var dy = -1; dy <= 1; dy = dy + 1) {
+        for (var dx = -1; dx <= 1; dx = dx + 1) {
+            around += textureLoad(marched, clamp(marching + vec2<i32>(dx, dy), vec2<i32>(0), last), 0);
+        }
     }
+    return around / 9.0;
+}
 
+// What this frame found of a texel with nothing gathered before it: its march, or where the march
+// left it for another frame, the texels it marched around it.
+fn found(marching: vec2<i32>, own: bool) -> vec4<f32> {
+    if (own) {
+        return textureLoad(marched, marching, 0);
+    }
+    return marched_around(marching);
+}
+
+@fragment
+fn fragment(in: FullScreen) -> Gathered {
+    let texel = vec2<i32>(in.position.xy);
+    let marching = marching_texel(texel);
+    let own = is_marched(texel);
     let size = clouds.march.zw;
     let uv = in.position.xy / size;
     let ray = looking(uv);
-    let marched_now = textureLoad(marched_distance, texel, 0);
+    // How far away the clouds are, as the march found them in the texel's block, and how far the
+    // texel's own ray went.
+    let marched_now = textureLoad(marched_distance, marching, 0);
     let distance = marched_now.r;
+    var went = marched_now.g;
+    if (!own) {
+        went = span_of(uv, ray).y;
+    }
+    let now = vec4<f32>(distance, went, 0.0, 0.0);
+    if (clouds.frame.y < 0.5) {
+        return Gathered(found(marching, own), now);
+    }
+
     let seen = clouds.previous_clip_from_world * vec4<f32>(view.world_position + ray * distance, 1.0);
     if (seen.w <= 0.0) {
-        return now;
+        return Gathered(found(marching, own), now);
     }
     let was = seen.xy / seen.w * vec2<f32>(0.5, -0.5) + vec2<f32>(0.5);
     if (any(was < vec2<f32>(0.0)) || any(was > vec2<f32>(1.0))) {
-        return now;
+        return Gathered(found(marching, own), now);
     }
 
     let last = vec2<i32>(size) - vec2<i32>(1);
@@ -87,22 +129,20 @@ fn fragment(in: FullScreen) -> @location(0) vec4<f32> {
     // up to half as far away by no more than a point that far shifts as the camera moves.
     let shifted = clouds.frame.w / max(distance, 1.0);
     // How much nearer or farther the ray stopped than last frame's at the same place.
-    let went = marched_now.g;
-    let before = clamp(vec2<i32>(was * size), vec2<i32>(0), last);
-    let went_before = textureLoad(marched_before, before, 0).g;
-    let changed = abs(went - went_before) / max(max(went, went_before), 1.0);
+    let was_texel = clamp(vec2<i32>(was * size), vec2<i32>(0), last);
+    let before = textureLoad(gathered_distance, was_texel, 0);
+    let changed = abs(went - before.g) / max(max(went, before.g), 1.0);
     let in_front = (changed - MOVED_IN_FRONT) / (MOVED_IN_FRONT_WHOLLY - MOVED_IN_FRONT);
     let doubted = saturate(max(shifted, in_front));
 
     var past = gathered_at(was * size, size);
     if (doubted > 0.0) {
-        var around = vec4<f32>(0.0);
-        for (var dy = -1; dy <= 1; dy = dy + 1) {
-            for (var dx = -1; dx <= 1; dx = dx + 1) {
-                around += textureLoad(marched, clamp(texel + vec2<i32>(dx, dy), vec2<i32>(0), last), 0);
-            }
-        }
-        past = mix(past, around / 9.0, doubted);
+        past = mix(past, marched_around(marching), doubted);
     }
-    return mix(past, now, NEW);
+    if (own) {
+        return Gathered(mix(past, textureLoad(marched, marching, 0), NEW), now);
+    }
+    // How far away what was there was; where it is mostly replaced, the clouds marched beside it.
+    let kept = select(before.r, distance, doubted >= 0.5);
+    return Gathered(past, vec4<f32>(kept, went, 0.0, 0.0));
 }

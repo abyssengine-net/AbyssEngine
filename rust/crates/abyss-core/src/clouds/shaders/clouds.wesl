@@ -30,7 +30,8 @@ struct Clouds {
     ambient_bottom: vec4<f32>,
     // The clouds' color, linear, and how strongly their edges glow toward the sun, 0 to 1.
     color: vec4<f32>,
-    // Steps along a ray, steps toward the sun, and the march's texels across and down.
+    // Steps along a ray, steps toward the sun, and the texels across and down the clouds are
+    // gathered in, of which the march works out one of each block `turn.z` across and down.
     march: vec4<f32>,
     // How far along its first step every pixel's march starts this frame, before its own spread;
     // 1 where last frame's clouds may be gathered; the most a distance may be, in meters, where a
@@ -42,6 +43,10 @@ struct Clouds {
     shadow: vec4<f32>,
     // Steps toward the sun from each texel of the shadow, and its texels across and down.
     shadow_march: vec4<f32>,
+    // Which texel of each block the march works out this frame, across and down from the block's
+    // corner, and how many texels across and down a block is: 1 where every texel is marched each
+    // frame.
+    turn: vec4<f32>,
     // What clip space was last frame, where gathering looks for last frame's clouds: through the
     // projection they are drawn with, a perspective one of 90 degrees for an orthographic camera
     // (`looking`).
@@ -60,6 +65,21 @@ struct FullScreen {
 fn vertex(@builtin(vertex_index) index: u32) -> FullScreen {
     let corner = vec2<f32>(f32(index & 1u), f32((index >> 1u) & 1u)) * 4.0 - vec2<f32>(1.0);
     return FullScreen(vec4<f32>(corner, 0.0, 1.0));
+}
+
+// The texel of the gathered clouds the march's texel `marching` works out this frame.
+fn marched_texel(marching: vec2<i32>) -> vec2<i32> {
+    return marching * i32(clouds.turn.z) + vec2<i32>(clouds.turn.xy);
+}
+
+// The march's texel that works out the block the gathered clouds' texel `texel` is in.
+fn marching_texel(texel: vec2<i32>) -> vec2<i32> {
+    return texel / i32(clouds.turn.z);
+}
+
+// Whether the march worked out the gathered clouds' texel `texel` this frame.
+fn is_marched(texel: vec2<i32>) -> bool {
+    return all(texel % i32(clouds.turn.z) == vec2<i32>(clouds.turn.xy));
 }
 
 // Which way the point `uv` of the camera's view looks, in the world: 0 to 1 across and down.

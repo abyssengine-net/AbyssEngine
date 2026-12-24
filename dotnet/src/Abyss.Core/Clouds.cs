@@ -7,7 +7,7 @@ namespace Abyss.Core;
 /// <summary>How many pixels and steps a camera's clouds are drawn with: how much they cost.</summary>
 public enum CloudQuality : uint
 {
-    /// <summary>A sixteenth of the pixels and few steps: for phones.</summary>
+    /// <summary>A sixteenth of the pixels, a quarter of them each frame in turn, and few steps: for phones.</summary>
     Low = 0,
 
     /// <summary>A quarter of the pixels.</summary>

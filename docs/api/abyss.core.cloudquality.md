@@ -12,6 +12,6 @@ public enum CloudQuality : uint
 
 | Name | Value | Description |
 | --- | --- | --- |
-| `Low` | 0 | A sixteenth of the pixels and few steps: for phones. |
+| `Low` | 0 | A sixteenth of the pixels, a quarter of them each frame in turn, and few steps: for phones. |
 | `Medium` | 1 | A quarter of the pixels. |
 | `High` | 2 | A quarter of the pixels and twice the steps. |

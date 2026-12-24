@@ -42,10 +42,11 @@
 //!
 //! # Drawn in five passes, at fewer pixels
 //!
-//! See [`draw`]: the shadow and the shade, then a smaller target marched each frame, blended with
-//! the frames before it found where they were, widened to the camera's size and blended over what
-//! it drew, after its sky and before its transmissive and transparent passes. Bevy's volumetric
-//! fog is drawn after the whole main pass, so a fog bank in front of them covers them.
+//! See [`draw`]: the shadow and the shade, then a smaller target marched each frame - on Low a
+//! quarter of it each frame, in turn - blended with the frames before it found where they were,
+//! widened to the camera's size and blended over what it drew, after its sky and before its
+//! transmissive and transparent passes. Bevy's volumetric fog is drawn after the whole main pass,
+//! so a fog bank in front of them covers them.
 //!
 //! # Only in a game with clouds
 //!
@@ -104,7 +105,7 @@ pub const MOST_ALTITUDE: f32 = 100_000.0;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Reflect)]
 #[reflect(Default, Clone)]
 pub enum CloudQuality {
-    /// A sixteenth of the pixels, few steps: for phones.
+    /// A sixteenth of the pixels, a quarter of them each frame in turn, few steps: for phones.
     Low = 0,
     /// A quarter of the pixels.
     #[default]
@@ -119,6 +120,16 @@ impl CloudQuality {
         match self {
             Self::Low => 4,
             Self::Medium | Self::High => 2,
+        }
+    }
+
+    /// How many texels across, and down, the march works out one of each frame, in turn: on Low
+    /// one of each two by two, as a phone reads the noise too slowly to march every texel each
+    /// frame; the others are gathered from the frames before.
+    pub fn interleave(self) -> u32 {
+        match self {
+            Self::Low => 2,
+            Self::Medium | Self::High => 1,
         }
     }
 
