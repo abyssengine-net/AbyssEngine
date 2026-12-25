@@ -177,18 +177,29 @@ fn each_pass_toward_the_sun_reads_where_the_last_left_off() {
     assert!(widest * fine < 1.0, "{} texels apart", widest * fine);
 }
 
-/// The shader reads toward the sun as many times, and by the shares, Rust says it does.
+/// The shader reads toward the sun as many times, and by the shares, Rust says it does. The shares
+/// are held to a millionth of themselves, not to their last digit: `f32::powi` rounds differently
+/// on different platforms, and COARSE comes out 0.22129452 on Windows and 0.22129464 on macOS.
 #[test]
 fn the_shader_reads_as_rust_says() {
-    let [fine, middle, coarse] = shares();
-    for line in [
-        format!("const READS: u32 = {READS}u;"),
-        format!("const FINE: f32 = {fine};"),
-        format!("const MIDDLE: f32 = {middle};"),
-        format!("const COARSE: f32 = {coarse};"),
-        format!("const MEASURED: u32 = {MEASURED}u;"),
-    ] {
+    for line in
+        [format!("const READS: u32 = {READS}u;"), format!("const MEASURED: u32 = {MEASURED}u;")]
+    {
         assert!(SHADER_SOURCE.contains(&line), "{line}");
+    }
+    let [fine, middle, coarse] = shares();
+    for (name, share) in [("FINE", fine), ("MIDDLE", middle), ("COARSE", coarse)] {
+        let start = format!("const {name}: f32 = ");
+        let written: f32 = SHADER_SOURCE
+            .lines()
+            .find_map(|line| line.strip_prefix(start.as_str())?.strip_suffix(';'))
+            .unwrap_or_else(|| panic!("no {start}"))
+            .parse()
+            .unwrap();
+        assert!(
+            (written - share).abs() <= share * 1e-6,
+            "{name}: {written} in the shader, {share} in Rust"
+        );
     }
 }
 
