@@ -509,6 +509,22 @@ fn the_march_works_out_each_texel_of_a_block_in_turn() {
     assert_eq!(turn_of(4, 2), UVec2::ZERO);
 }
 
+/// A texel with nothing gathered before it takes the texels marched around it where the march
+/// works out a block in turn, as the rest of its block does: its own march alone, noisier than
+/// their average, stood out of them as a grid of dots over clouds coming into view. Where every
+/// texel is marched each frame, it takes its own.
+#[cfg(feature = "clouds")]
+#[test]
+fn clouds_coming_into_view_take_what_was_marched_around_them() {
+    use super::draw::GATHER_SOURCE;
+
+    let found = GATHER_SOURCE.split("fn found(").nth(1).expect("the gather's found");
+    let body = &found[..found.find("\n}").expect("its end")];
+    let own = body.find("return marched_at(marching);").expect("a texel's own march");
+    assert!(body[..own].contains("if (own && clouds.turn.z < 1.5) {"), "{body}");
+    assert!(body[own..].contains("return marched_around(marching);"), "{body}");
+}
+
 /// Last frame's clouds are looked for through the projection they are drawn with: a perspective
 /// camera's own, and for an orthographic camera the perspective one of 90 degrees its clouds look
 /// through, where a direction one up and `aspect` across is the view's corner. Through the

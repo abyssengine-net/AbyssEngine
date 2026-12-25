@@ -105,9 +105,11 @@ fn marched_around(marching: vec2<i32>) -> Found {
 }
 
 // What this frame found of a texel with nothing gathered before it: its march, or where the march
-// left it for another frame, the texels it marched around it.
+// works out a block in turn, the texels it marched around it, for every texel of the block alike.
+// There one texel's own march among three neighbors' averages stands out of them, noisier, as a
+// grid of dots over clouds coming into view, which the gather takes a dozen frames to soften.
 fn found(marching: vec2<i32>, own: bool) -> Found {
-    if (own) {
+    if (own && clouds.turn.z < 1.5) {
         return marched_at(marching);
     }
     return marched_around(marching);
