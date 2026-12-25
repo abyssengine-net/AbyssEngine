@@ -40,7 +40,7 @@ To make your own textures, see [Noise textures](textures.md#noise-textures): **P
 
 The sun lights the clouds at its color and **Illuminance**, as it lights the scene. Under a Sky, the clouds' tops take the Sky's **Top** color and their bases its **Horizon** color. Under a Skybox that lights the scene, they take the Skybox's light instead.
 
-A [Sun](sun.md) going **Through the Air** reddens the clouds as it sets, and they stay lit a little after the ground is dark, their tops longest. The Sky's colors around them darken with it (see [Sunset and night](sun.md#sunset-and-night)).
+A [Sun](sun.md) going **Through the Air** reddens the clouds as it sets, and they stay lit a little after the ground is dark, their tops longest. The Sky's colors around them darken with it (see [Sunset and night](sun.md#sunset-and-night)). Its light shines through the gaps between the clouds in shafts (see [Light shafts](sun.md#light-shafts)).
 
 [Volumetric Fog](cameras.md#volumetric-fog) and transparent objects are drawn over the clouds.
 

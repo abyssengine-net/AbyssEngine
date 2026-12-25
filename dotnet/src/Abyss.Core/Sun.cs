@@ -12,17 +12,19 @@ namespace Abyss.Core;
 /// disk is as bright as the light, far brighter than the sky. A camera with a skybox and no Sky draws
 /// none. Through the air, the sun reddens and dims near the horizon and is gone below it, and the
 /// scene's light, the sky, the clouds and the fog follow it; the light's color and brightness are
-/// the sun's straight overhead. Laid out as <c>abyss_core::sun::LightSun</c>, 16 bytes.
+/// the sun's straight overhead. Shafts of its light fan out through gaps in the clouds and around
+/// hills and buildings in front of it. Laid out as <c>abyss_core::sun::LightSun</c>, 20 bytes.
 /// </remarks>
 /// <param name="DiskSize">How wide the disk is across, in degrees: above 0 and at most 90. The real sun is 0.53.</param>
 /// <param name="DiskBrightness">How bright the disk is, times the light's own brightness: 0 or more, 0 drawing no disk.</param>
 /// <param name="Glare">How bright the glare around the disk is, times the disk's light: 0 or more, 0 drawing none.</param>
 /// <param name="ThroughTheAir">Whether its light reddens near the horizon and is gone below it.</param>
+/// <param name="Shafts">How strong the light shafts around what hides the sun are: 0 or more, 0 drawing none.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct LightSun(float DiskSize, float DiskBrightness, float Glare, bool ThroughTheAir)
+public readonly record struct LightSun(float DiskSize, float DiskBrightness, float Glare, bool ThroughTheAir, float Shafts)
 {
-    /// <summary>The sun a light is made in the editor: the real sun's size, as bright as its light, glaring, through the air.</summary>
-    public static LightSun Default { get; } = new(0.53f, 1f, 1f, true);
+    /// <summary>The sun a light is made in the editor: the real sun's size, as bright as its light, glaring, through the air, with shafts.</summary>
+    public static LightSun Default { get; } = new(0.53f, 1f, 1f, true, 1f);
 }
 
 public sealed unsafe partial class World
@@ -34,8 +36,8 @@ public sealed unsafe partial class World
     /// </summary>
     /// <exception cref="AbyssException">
     /// <see cref="AbyssStatus.InvalidLight"/> for an entity that is no directional light, a disk not
-    /// wider than nothing or wider than 90 degrees, a brightness or a glare less than nothing, or a
-    /// number that is not one.
+    /// wider than nothing or wider than 90 degrees, a brightness, a glare or shafts less than
+    /// nothing, or a number that is not one.
     /// </exception>
     public void SetSun(ulong light, LightSun? sun)
     {

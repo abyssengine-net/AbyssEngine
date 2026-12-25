@@ -7,7 +7,7 @@ use bevy_ecs::entity::Entity;
 use bevy_light::{DirectionalLight, PointLight};
 use bevy_transform::components::Transform;
 
-use super::{LightSun, REAL_DISK_SIZE, Sun, scene_tint, set_sun, sun_of};
+use super::{LightSun, REAL_DISK_SIZE, Sun, disk_radius, scene_tint, set_sun, sun_of};
 use crate::error::AbyssError;
 use crate::world::{AbyssWorld, WorldSetup};
 
@@ -19,9 +19,10 @@ fn light(world: &mut AbyssWorld) -> Entity {
     world.bevy_world_mut().spawn(DirectionalLight::default()).id()
 }
 
-/// A sun a little wider than the real one, twice as bright, glaring half as much, through the air.
+/// A sun a little wider than the real one, twice as bright, glaring half as much, through the air,
+/// its shafts a quarter as strong.
 fn wide() -> LightSun {
-    LightSun { disk_size: 2.0, disk_brightness: 2.0, glare: 0.5, through_the_air: 1 }
+    LightSun { disk_size: 2.0, disk_brightness: 2.0, glare: 0.5, through_the_air: 1, shafts: 0.25 }
 }
 
 /// A directional light starts as no sun; told one it is one, read back as told; told it again
@@ -37,7 +38,13 @@ fn a_directional_light_is_the_sun_it_is_told() {
     assert_eq!(sun_of(bevy, light).unwrap(), Some(wide()));
     assert_eq!(
         bevy.get::<Sun>(light),
-        Some(&Sun { disk_size: 2.0, disk_brightness: 2.0, glare: 0.5, through_the_air: true })
+        Some(&Sun {
+            disk_size: 2.0,
+            disk_brightness: 2.0,
+            glare: 0.5,
+            through_the_air: true,
+            shafts: 0.25
+        })
     );
 
     let told = bevy.entity(light).get_ref::<Sun>().unwrap().last_changed();
@@ -80,6 +87,8 @@ fn a_sun_that_cannot_be_is_refused() {
         LightSun { disk_brightness: f32::INFINITY, ..wide() },
         LightSun { glare: -0.1, ..wide() },
         LightSun { glare: f32::NAN, ..wide() },
+        LightSun { shafts: -1.0, ..wide() },
+        LightSun { shafts: f32::INFINITY, ..wide() },
     ];
     for sun in refused {
         let result = set_sun(bevy, light, Some(&sun));
@@ -115,13 +124,15 @@ fn a_sun_is_offered_and_starts_as_the_real_one() {
             disk_size: REAL_DISK_SIZE,
             disk_brightness: 1.0,
             glare: 1.0,
-            through_the_air: true
+            through_the_air: true,
+            shafts: 1.0
         })
     );
 }
 
 /// A sun going through the air lights the scene with what the air leaves of its light at the
-/// ground: all of it overhead, an orange share low, none once it has set; one that does not, as set.
+/// ground: all of it overhead, an orange share low, a share of it while some of its disk shows,
+/// none once it has set; one that does not, as set.
 #[test]
 fn the_scene_is_lit_by_a_sun_as_the_air_leaves_it() {
     use bevy_math::Vec3;
@@ -130,9 +141,12 @@ fn the_scene_is_lit_by_a_sun_as_the_air_leaves_it() {
     let up = |degrees: f32| Vec3::new(degrees.to_radians().cos(), degrees.to_radians().sin(), 0.0);
     assert!((scene_tint(&aired, Vec3::Y) - Vec3::ONE).abs().max_element() < 1e-4);
     let low = scene_tint(&aired, up(5.0));
-    assert_eq!(low, crate::air::sunlight(0.0, up(5.0).y));
+    assert_eq!(low, crate::air::sunlight(0.0, up(5.0).y, disk_radius(&aired)));
     assert!(low.x > low.y && low.y > low.z && low.x < 1.0, "orange and dimmer {low}");
     assert_eq!(scene_tint(&aired, up(-2.0)), Vec3::ZERO, "set");
+    let wide = Sun { disk_size: 6.0, ..aired };
+    assert!(scene_tint(&wide, up(-2.0)).x > 0.0, "its top still over the horizon");
+    assert_eq!(scene_tint(&wide, up(-3.1)), Vec3::ZERO, "all of it gone down");
     let airless = Sun { through_the_air: false, ..aired };
     assert_eq!(scene_tint(&airless, up(-2.0)), Vec3::ONE);
 }

@@ -118,9 +118,10 @@ fn a_sky_that_cannot_be_drawn_is_refused() {
 
 /// The shader is given the sky's colors in linear light, the glow's color times its alpha, the
 /// horizon's reach in radians, the glow's exponent and how many lights it glows toward, the first
-/// four, each toward it, its color times its illuminance as the air leaves it, and its disk where it
-/// is a sun: half its size in radians, its brightness and its glare, kept within what a game may
-/// ask for; and the air's tint, toward its sun, where one goes through the air.
+/// four, each toward it, its color times its illuminance as the air leaves it and before, and its
+/// disk where it is a sun: half its size in radians, its brightness and its glare, kept within what
+/// a game may ask for, and whether it goes through the air; and the air's tint, toward its sun,
+/// where one goes through the air.
 #[test]
 fn a_skys_shader_is_given_its_colors_in_linear_light_and_the_lights() {
     let sky = Sky {
@@ -140,12 +141,14 @@ fn a_skys_shader_is_given_its_colors_in_linear_light_and_the_lights() {
                 disk_brightness: 3.0,
                 glare: 0.5,
                 through_the_air: true,
+                shafts: 1.0,
             }),
             2 => Some(Sun {
                 disk_size: 200.0,
                 disk_brightness: -1.0,
                 glare: -2.0,
                 through_the_air: false,
+                shafts: 0.0,
             }),
             _ => None,
         },
@@ -169,8 +172,9 @@ fn a_skys_shader_is_given_its_colors_in_linear_light_and_the_lights() {
     assert!((uniform.toward[3] - Vec3::new(3.0, 2.0, 0.0).normalize().extend(0.0)).length() < 1e-6);
     assert_eq!(uniform.light[1], Vec4::new(1_000.0, 250.0, 500.0, 0.0), "as the air leaves it");
     assert_eq!(uniform.light[2], Vec4::new(2_000.0, 1_000.0, 500.0, 0.0));
+    assert_eq!(uniform.source[1], Vec4::new(2_000.0, 1_000.0, 500.0, 0.0), "before the air");
     assert_eq!(uniform.disk[0], Vec4::ZERO, "no sun, no disk");
-    assert!((uniform.disk[1] - Vec4::new(1f32.to_radians(), 3.0, 0.5, 0.0)).length() < 1e-6);
+    assert!((uniform.disk[1] - Vec4::new(1f32.to_radians(), 3.0, 0.5, 1.0)).length() < 1e-6);
     assert!((uniform.disk[2] - Vec4::new(45f32.to_radians(), 0.0, 0.0, 0.0)).length() < 1e-6);
 
     assert_eq!(uniform.air, Vec4::new(0.0, 0.0, 1.0, 1.0), "toward the air's sun");
@@ -200,7 +204,7 @@ fn a_sky_is_tinted_by_its_brightest_sun_through_the_air() {
     let risen = glowing(Vec3::Y, 2_000.0, true, 1.0);
     let still = glowing(Vec3::NEG_X, 7_000.0, false, 1.0);
     assert_eq!(
-        air_sun(&[lamp, set, risen, still]),
+        air_sun(&[lamp, set, risen, still]).map(|sun| sun.toward),
         Some(Vec3::Y),
         "500 lux left of 5000, 2000 of 2000"
     );
@@ -253,7 +257,9 @@ fn a_sky_glows_toward_the_lights_its_camera_sees() {
     assert_eq!((seen[0].sun, seen[1].sun), (Some(disk), None));
     assert!((seen[0].sunlight - Vec3::ONE).length() < 1e-4, "overhead, all of it");
     assert_eq!(seen[1].sunlight, Vec3::ONE, "no sun");
-    assert!((seen[2].sunlight - sunlight(300.0, low.y)).length() < 1e-5, "{}", seen[2].sunlight);
+    let wide = crate::sun::disk_radius(&disk);
+    let low_light = sunlight(300.0, low.y, wide);
+    assert!((seen[2].sunlight - low_light).length() < 1e-5, "{}", seen[2].sunlight);
     assert!(seen[2].sunlight.z < 0.2, "low, orange: {}", seen[2].sunlight);
     assert_eq!(seen[3].sunlight, Vec3::ONE, "not through the air");
 
@@ -301,6 +307,7 @@ fn the_skys_shader_is_valid() {
                 clip_from_view: mat4x4<f32>,
                 view_from_clip: mat4x4<f32>,
                 world_from_view: mat4x4<f32>,
+                world_position: vec3<f32>,
                 exposure: f32,
                 viewport: vec4<f32>,
                 color_grading: ColorGrading,
@@ -317,6 +324,7 @@ fn the_skys_shader_is_valid() {
             fn screen_space_dither(at: vec2<f32>) -> vec3<f32> { return vec3<f32>(at.x * 0.0); }",
         ),
         (module("abyss_core", &["sky"]), SHADER_SOURCE),
+        (module("abyss_core", &["air"]), crate::air::SHADER_SOURCE),
     ];
     for flags in [&[][..], &["TONEMAP_IN_SHADER"], &["TONEMAP_IN_SHADER", "DEBAND_DITHER"]] {
         let source = composed(&module("abyss_core", &["sky"]), &modules, flags, "");

@@ -301,7 +301,8 @@ pub(crate) fn spawn_camera(world: &mut World, twin: Entity) -> Entity {
             // Over what the 3D camera drew, which clearing would wipe.
             clear_color: ClearColorConfig::None,
             // Its samples hold the 3D camera's already, which draws nothing after them that a copy
-            // of its picture would bring back, but while it draws volumetric fog; see [`follow`].
+            // of its picture would bring back, but while it draws volumetric fog or light shafts;
+            // see [`follow`].
             msaa_writeback: bevy_camera::MsaaWriteback::Off,
             ..Default::default()
         },
@@ -319,7 +320,8 @@ pub(crate) fn spawn_camera(world: &mut World, twin: Entity) -> Entity {
 }
 
 /// A camera as [`follow`] keeps the twin to it: what it draws, where it is, how it projects, where
-/// it draws to, what it sees, and whether it draws volumetric fog.
+/// it draws to, what it sees, whether it draws volumetric fog, and whether it draws a sky, whose
+/// sun may cast light shafts.
 type Twinned<'a> = (
     &'a mut Camera,
     &'a mut Transform,
@@ -327,15 +329,18 @@ type Twinned<'a> = (
     &'a mut RenderTarget,
     Option<&'a mut RenderLayers>,
     Has<bevy_light::VolumetricFog>,
+    Has<crate::sky::Sky>,
 );
 
 /// Makes the Scene panel's 2D camera the engine's 3D camera's twin: where it is, how it projects,
 /// where it draws, what it sees and whether it draws. Writes nothing that is already so.
 ///
-/// While the 3D camera draws volumetric fog, which the Scene panel's Sky switch gives it
-/// (`crate::scene_sky`), the twin copies the 3D camera's picture into its samples before it draws:
-/// Bevy draws the fog into the picture after the samples are resolved (bevy_pbr 0.20.1,
-/// `src/volumetric_fog/render.rs:408-409`), and the twin's own resolve would draw over it.
+/// While the 3D camera draws volumetric fog, or a sky whose sun casts light shafts, which the Scene
+/// panel's Sky switch gives it (`crate::scene_sky`), the twin copies the 3D camera's picture into
+/// its samples before it draws: Bevy draws the fog into the picture after the samples are resolved
+/// (bevy_pbr 0.20.1, `src/volumetric_fog/render.rs:408-409`), and so are the shafts
+/// (`crate::shafts`), and the twin's own resolve would draw over them. Any sun with Shafts above 0
+/// counts, seen or not: a copy too many costs a frame's copy, one too few the shafts.
 ///
 /// Before transforms are propagated and before Bevy works out what each camera sees, so the frame
 /// the 3D camera moves in is the frame its twin draws from where it went.
@@ -343,14 +348,15 @@ pub(crate) fn follow(
     engine: Option<Res<EngineCamera>>,
     flat: Option<Res<EngineCamera2d>>,
     mut cameras: Query<Twinned>,
+    suns: Query<&crate::sun::Sun, With<bevy_light::DirectionalLight>>,
 ) {
     let (Some(engine), Some(flat)) = (engine, flat) else {
         return;
     };
     let Ok(
         [
-            (seen_by, placed, projected, aimed, layers, fogged),
-            (mut camera, mut transform, mut projection, mut target, twin_layers, _),
+            (seen_by, placed, projected, aimed, layers, fogged, sky),
+            (mut camera, mut transform, mut projection, mut target, twin_layers, ..),
         ],
     ) = cameras.get_many_mut([engine.entity, flat.entity])
     else {
@@ -364,8 +370,12 @@ pub(crate) fn follow(
     if camera.is_active != seen_by.is_active {
         camera.is_active = seen_by.is_active;
     }
-    let writeback =
-        if fogged { bevy_camera::MsaaWriteback::Auto } else { bevy_camera::MsaaWriteback::Off };
+    let shafts = sky && suns.iter().any(|sun| sun.shafts > 0.0);
+    let writeback = if fogged || shafts {
+        bevy_camera::MsaaWriteback::Auto
+    } else {
+        bevy_camera::MsaaWriteback::Off
+    };
     if camera.msaa_writeback != writeback {
         camera.msaa_writeback = writeback;
     }

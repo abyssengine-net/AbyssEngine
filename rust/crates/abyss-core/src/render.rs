@@ -432,6 +432,10 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // A camera's clouds, after its sky; see `crate::clouds`.
     #[cfg(feature = "clouds")]
     crate::clouds::install_rendering(app);
+    // The light shafts around what hides a camera's sun, through gaps in its clouds; see
+    // `crate::shafts`.
+    #[cfg(feature = "3d")]
+    crate::shafts::install_rendering(app);
     // The Scene panel lit by the editor's lights while its own are switched off; see
     // `crate::scene_lighting`.
     #[cfg(feature = "editor")]

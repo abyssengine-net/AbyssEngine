@@ -12,7 +12,17 @@
 //! do ("Precomputed Atmospheric Scattering: a New Implementation", 2017, `atmosphere/demo/demo.cc`:
 //! rising from 10 km to 25 km, gone by 40 km). Light crossing more of it - a low sun, through its
 //! thickest part - turns orange, red, then dark, and none reaches a point the world itself hides
-//! the sun from: where the world's edge stands in front of the sun's disk, as much as shows.
+//! the sun from.
+//!
+//! # The world's edge in front of the disk
+//!
+//! A sun sets as its disk does: where the world's edge stands in front of part of it, the share of
+//! the disk still showing gives its light, in the light of that part's middle, and once its top has
+//! gone down, none. A disk is as wide as its Sun's Disk Size, so a sun drawn wide lights the scene
+//! as long as any of it shows, and no narrower than the real sun ([`SUN_RADIUS`]), so one drawn
+//! small or not at all still sets over a moment rather than at once. A camera's sky shows each
+//! point of a disk in its own light, so a wide one reddens from its bottom up and sinks behind the
+//! world's edge.
 //!
 //! # Relative to the sun straight overhead
 //!
@@ -25,8 +35,9 @@
 //! What crosses to a point is a table over the point's height and the cosine of the sun's angle
 //! from straight up there, laid out as Bruneton lays out his transmittance (`atmosphere/
 //! functions.glsl`, `GetTransmittanceTextureUvFromRMu`), finest toward the horizon, where it
-//! changes fastest. It is worked out once, the first time anything asks, and given the GPU for the
-//! clouds, which read it at each step of their march (`shaders/air.wesl`).
+//! changes fastest. It is worked out once, the first time anything asks, and given the GPU the
+//! first time a sky or clouds are drawn: the clouds read it at each step of their march, and a sky
+//! at each point of a disk (`shaders/air.wesl`).
 //!
 //! # A camera's sky
 //!
@@ -40,17 +51,22 @@
 //! camera looks and how far around from the sun ([`SkyTint`]), worked out on the CPU for each
 //! camera whose sun goes through the air, so drawing the sky reads it and nothing more.
 
+// The table is given the GPU only in a game built with 3D (`crate::render`), for a camera's sky
+// and clouds; without it, that half of this file is unused, and not linked.
+#![cfg_attr(
+    not(feature = "3d"),
+    allow(dead_code, reason = "only a 3D camera's sky and clouds read the table on the GPU")
+)]
+
 use std::sync::OnceLock;
 
+use bevy_ecs::resource::Resource;
 use bevy_math::{DVec3, Vec3};
-#[cfg(feature = "clouds")]
 use bevy_render::render_resource::{
     Extent3d, TextureDataOrder, TextureDescriptor, TextureDimension, TextureFormat, TextureUsages,
     TextureView, TextureViewDescriptor,
 };
-#[cfg(feature = "clouds")]
 use bevy_render::renderer::{RenderDevice, RenderQueue};
-#[cfg(feature = "clouds")]
 use bevy_shader::Shader;
 
 /// The world's radius, in meters: the Earth's, so the air and the clouds meet the horizon as a real
@@ -85,9 +101,9 @@ pub const TABLE_HEIGHT: u32 = 32;
 /// How many steps the table's light is worked out over, along each ray toward the sun.
 const TABLE_STEPS: u32 = 96;
 
-/// Half the real sun's width across, in radians: how far past the world's edge its disk still
-/// shows a part of itself.
-const SUN_RADIUS: f32 = 0.004_625;
+/// Half the real sun's width across, in radians: the narrowest a sun's disk is taken to be as the
+/// world's edge comes in front of it, where it is drawn narrower or not at all.
+pub const SUN_RADIUS: f32 = 0.004_625;
 
 /// How many heights a camera's sky tint has, from straight down to straight up; an odd number, so
 /// one is the horizon.
@@ -210,26 +226,45 @@ pub fn table() -> &'static AirTable {
     TABLE.get_or_init(AirTable::work_out)
 }
 
-/// How much of a sun's light reaches a point `altitude` meters above the ground with the sun `mu`
-/// up from straight overhead there (the cosine of its angle from straight up), per color, against
-/// what reaches it with the sun straight overhead: 1 overhead, orange and dimmer low, none once the
-/// world stands in front of the sun's disk.
-pub fn sunlight(altitude: f32, mu: f32) -> Vec3 {
+/// How far from the world's middle a point `altitude` meters above the ground is, kept within the
+/// air: what the table covers.
+fn within_air(altitude: f32) -> f64 {
     let (ground, top) = (f64::from(WORLD_RADIUS), f64::from(AIR_TOP));
-    let r = (ground + f64::from(altitude)).clamp(ground, top);
-    let edge = -(1.0 - (ground / r).powi(2)).max(0.0).sqrt();
-    // The sun's disk past the world's edge, as a change of the cosine there.
-    let spread = f64::from(SUN_RADIUS) * (1.0 - edge * edge).sqrt();
-    let shown = smoothstep(edge - spread, edge + spread, f64::from(mu));
-    if shown <= 0.0 {
-        return Vec3::ZERO;
-    }
-    table().read(r, f64::from(mu).max(edge)) * shown as f32
+    (ground + f64::from(altitude)).clamp(ground, top)
 }
 
-fn smoothstep(from: f64, to: f64, x: f64) -> f64 {
-    let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
+/// Where the world's edge stands seen from `r` meters from its middle, as the cosine of its angle
+/// from straight up: at the horizon from the ground, lower from higher up.
+fn edge_of(r: f64) -> f64 {
+    let ground = f64::from(WORLD_RADIUS);
+    -(r * r - ground * ground).max(0.0).sqrt() / r
+}
+
+/// How much of a sun's light reaches a point `altitude` meters above the ground with its disk's
+/// middle `mu` up from straight overhead there (the cosine of its angle from straight up), the disk
+/// `radius` radians from its middle to its rim, per color, against what reaches it with the sun
+/// straight overhead: 1 overhead, orange and dimmer low, the share of the disk the world's edge
+/// leaves showing as it comes in front, and none once all of it is behind. A disk narrower than
+/// the real sun is taken as the real sun ([`SUN_RADIUS`]); see the module's notes.
+pub fn sunlight(altitude: f32, mu: f32, radius: f32) -> Vec3 {
+    let r = within_air(altitude);
+    let edge = edge_of(r);
+    let radius = f64::from(radius.max(SUN_RADIUS));
+    let mu = f64::from(mu).clamp(-1.0, 1.0);
+    // Angles from straight up, of the disk's middle and of the world's edge.
+    let (middle, edge_angle) = (mu.acos(), edge.acos());
+    // How far above the world's edge the disk's middle stands, in radii: -1 or less all behind it,
+    // 1 or more all clear of it.
+    let above = ((edge_angle - middle) / radius).clamp(-1.0, 1.0);
+    if above <= -1.0 {
+        return Vec3::ZERO;
+    }
+    // The share of a disk showing over a line `above` radii below its middle: all but the circle's
+    // segment under the line.
+    let shown = 1.0 - (above.acos() - above * (1.0 - above * above).sqrt()) / std::f64::consts::PI;
+    // What shows is lit as its middle is, halfway from the world's edge up to the disk's top.
+    let seen = if above >= 1.0 { mu } else { ((edge_angle + middle - radius) * 0.5).cos() };
+    table().read(r, seen.max(edge)) * shown as f32
 }
 
 /// How a camera's sky is tinted, its sun going through the air: for each of [`TINT_ROWS`] heights
@@ -268,8 +303,9 @@ pub fn tint_column_angle(column: usize) -> f32 {
     std::f32::consts::PI * column as f32 / (TINT_COLUMNS - 1) as f32
 }
 
-/// How a camera `altitude` meters above the ground sees its sky tinted, its sun `toward` the sun.
-pub fn sky_tint(toward: Vec3, altitude: f32) -> SkyTint {
+/// How a camera `altitude` meters above the ground sees its sky tinted, its sun `toward` the sun,
+/// its disk `radius` radians from its middle to its rim.
+pub fn sky_tint(toward: Vec3, altitude: f32, radius: f32) -> SkyTint {
     let toward = toward.normalize_or(Vec3::Y);
     // The sun, turned to stand toward +X: what matters is how far around from it a ray looks.
     let sun = DVec3::new(f64::from(toward.x.hypot(toward.z)), f64::from(toward.y), 0.0);
@@ -280,7 +316,7 @@ pub fn sky_tint(toward: Vec3, altitude: f32) -> SkyTint {
         for column in 0..TINT_COLUMNS {
             let around = f64::from(tint_column_angle(column));
             let ray = DVec3::new(cosine * around.cos(), sine, cosine * around.sin());
-            cells[row * TINT_COLUMNS + column] = ray_tint(ray, sun, altitude);
+            cells[row * TINT_COLUMNS + column] = ray_tint(ray, sun, altitude, radius);
         }
     }
     let middle = TINT_ROWS / 2;
@@ -295,11 +331,12 @@ pub fn sky_tint(toward: Vec3, altitude: f32) -> SkyTint {
     SkyTint { cells, zenith: cells[(TINT_ROWS - 1) * TINT_COLUMNS], horizon }
 }
 
-/// The tint of the sky a camera `altitude` meters up sees along `ray`, its sun `sun`: the sunlight
-/// reaching each stretch of the air along it, weighed by the air there and how much of its light
-/// reaches the camera, against the sun straight overhead's, which is all of it. Where the ray meets
-/// the ground, the ground counts as much as a whole column of air above it.
-fn ray_tint(ray: DVec3, sun: DVec3, altitude: f32) -> Vec3 {
+/// The tint of the sky a camera `altitude` meters up sees along `ray`, its sun `sun` with a disk
+/// `radius` radians wide each side: the sunlight reaching each stretch of the air along it,
+/// weighed by the air there and how much of its light reaches the camera, against the sun straight
+/// overhead's, which is all of it. Where the ray meets the ground, the ground counts as much as a
+/// whole column of air above it.
+fn ray_tint(ray: DVec3, sun: DVec3, altitude: f32, radius: f32) -> Vec3 {
     let (ground, top) = (f64::from(WORLD_RADIUS), f64::from(AIR_TOP));
     let r = (ground + f64::from(altitude).max(0.0)).min(top - 1.0);
     let mu = ray.y;
@@ -324,7 +361,7 @@ fn ray_tint(ray: DVec3, sun: DVec3, altitude: f32) -> Vec3 {
         let through = extinction(h) * stride;
         let seen = (-(depth + through * 0.5)).exp();
         let here = seen * (-h / RAYLEIGH_HEIGHT).exp() * stride;
-        let sunlit = sunlight(h as f32, (at / distance).dot(sun) as f32).as_dvec3();
+        let sunlit = sunlight(h as f32, (at / distance).dot(sun) as f32, radius).as_dvec3();
         lit += here * sunlit;
         weight += here;
         depth += through;
@@ -332,7 +369,7 @@ fn ray_tint(ray: DVec3, sun: DVec3, altitude: f32) -> Vec3 {
     if meets_ground {
         let at = origin + ray * length;
         let here = (-depth).exp() * RAYLEIGH_HEIGHT;
-        let sunlit = sunlight(0.0, (at / at.length()).dot(sun) as f32).as_dvec3();
+        let sunlit = sunlight(0.0, (at / at.length()).dot(sun) as f32, radius).as_dvec3();
         lit += here * sunlit;
         weight += here;
     }
@@ -362,19 +399,28 @@ pub fn half_bits(value: f32) -> u16 {
 }
 
 /// The module that reads the table on the GPU, `abyss_core::air`: its `sunlight` is
-/// [`sunlight`], from the table bound at 9 and a sampler clamped to its edges at 10.
-#[cfg(feature = "clouds")]
+/// [`sunlight`], and its `point_sunlight` the light of one point of a disk, from the table bound
+/// at 9 and a sampler clamped to its edges at 10.
 pub(crate) const SHADER: bevy_asset::Handle<Shader> =
     bevy_asset::uuid_handle!("ec59d5ba-1871-4f8c-9c90-de551f1b1b09");
-#[cfg(feature = "clouds")]
 pub(crate) const SHADER_SOURCE: &str = include_str!("air/shaders/air.wesl");
-#[cfg(feature = "clouds")]
 pub(crate) const SHADER_PATH: &str = "embedded://abyss_core/air.wesl";
+
+/// The table on the GPU, in the render world, made the first time a sky or clouds are bound: as
+/// `shaders/air.wesl` reads it.
+#[derive(Resource, Default)]
+pub(crate) struct AirTableTexture(Option<TextureView>);
+
+impl AirTableTexture {
+    /// The table, made now if it was not yet.
+    pub(crate) fn view(&mut self, device: &RenderDevice, queue: &RenderQueue) -> &TextureView {
+        self.0.get_or_insert_with(|| table_texture(device, queue))
+    }
+}
 
 /// The table on the GPU, as `shaders/air.wesl` reads it: half floats, red, green and blue, and an
 /// alpha of 1 it does not read.
-#[cfg(feature = "clouds")]
-pub(crate) fn table_texture(device: &RenderDevice, queue: &RenderQueue) -> TextureView {
+fn table_texture(device: &RenderDevice, queue: &RenderQueue) -> TextureView {
     let data: Vec<u8> = table()
         .texels()
         .iter()

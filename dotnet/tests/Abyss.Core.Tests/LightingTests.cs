@@ -82,18 +82,18 @@ public sealed class LightingTests
 
     /// <summary>
     /// A directional light is no sun until it is made one, then the sun told, through the air or not,
-    /// laid out as the engine reads it, and no sun again for null; a disk not wider than nothing, or a brightness or a glare
+    /// laid out as the engine reads it, and no sun again for null; a disk not wider than nothing, or a brightness, a glare or shafts
     /// below nothing is refused, the sun as it was, and so is what is no directional light.
     /// </summary>
     [Fact]
     public void ADirectionalLightIsTheSunItIsTold()
     {
-        Assert.Equal(16, System.Runtime.CompilerServices.Unsafe.SizeOf<LightSun>());
+        Assert.Equal(20, System.Runtime.CompilerServices.Unsafe.SizeOf<LightSun>());
         using World world = World.Create();
         ulong sun = Spawned(world, "DirectionalLight");
         Assert.Null(world.SunOf(sun));
 
-        LightSun wide = LightSun.Default with { DiskSize = 2f, DiskBrightness = 3f, Glare = 0.5f };
+        LightSun wide = LightSun.Default with { DiskSize = 2f, DiskBrightness = 3f, Glare = 0.5f, Shafts = 0.25f };
         world.SetSun(sun, wide);
         Assert.Equal(wide, world.SunOf(sun));
         world.SetSun(sun, wide with { ThroughTheAir = false });
@@ -104,6 +104,7 @@ public sealed class LightingTests
         Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetSun(sun, wide with { DiskBrightness = -1f })).Status);
         Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetSun(sun, wide with { DiskSize = float.NaN })).Status);
         Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetSun(sun, wide with { Glare = -0.5f })).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetSun(sun, wide with { Shafts = -1f })).Status);
         Assert.Equal(wide, world.SunOf(sun));
 
         world.SetSun(sun, null);

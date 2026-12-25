@@ -83,6 +83,7 @@ use bevy_transform::components::GlobalTransform;
 
 use super::noise::{self, CloudNoise};
 use super::{Around, Clouds, Worked, sun_of, worked};
+use crate::air::AirTableTexture;
 use crate::sky::{Sky, SkyAir};
 use crate::sun::Sun;
 
@@ -196,7 +197,7 @@ impl Plugin for CloudsPlugin {
             .init_gpu_resource::<SpecializedRenderPipelines<CloudsPipeline>>()
             .init_resource::<CloudsTargets>()
             .init_resource::<CloudNoise>()
-            .init_resource::<AirTable>()
+            .init_resource::<AirTableTexture>()
             .add_systems(ExtractSchedule, extract)
             .add_systems(RenderStartup, (init_pipeline, noise::init))
             .add_systems(Render, prepare_views.in_set(RenderSystems::Queue))
@@ -222,11 +223,6 @@ impl Plugin for CloudsPlugin {
         }
     }
 }
-
-/// The air's table on the GPU, made the first time a camera's clouds are bound
-/// ([`crate::air::table_texture`]).
-#[derive(Resource, Default)]
-struct AirTable(Option<TextureView>);
 
 /// A camera's clouds in the render world, as the main world gives them.
 #[derive(Component, Clone)]
@@ -1051,7 +1047,7 @@ fn prepare_bind_groups(
     cache: Res<PipelineCache>,
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
-    mut air: ResMut<AirTable>,
+    mut air: ResMut<AirTableTexture>,
     view_uniforms: Res<ViewUniforms>,
     clouds_uniforms: Res<ComponentUniforms<CloudsUniform>>,
     targets: Res<CloudsTargets>,
@@ -1075,7 +1071,7 @@ fn prepare_bind_groups(
     if views.is_empty() {
         return;
     }
-    let air = air.0.get_or_insert_with(|| crate::air::table_texture(&device, &queue));
+    let air = air.view(&device, &queue);
 
     for (entity, clouds, pipelines, depth, tonemapping) in &views {
         let (Some(made), Some(noise)) = (targets.0.get(&entity), noise.made()) else {
@@ -1103,7 +1099,7 @@ fn prepare_bind_groups(
             (4, weather),
             (5, &pipeline.repeating),
             (7, sky_light),
-            (9, &*air),
+            (9, air),
             (10, &pipeline.clamped),
         ))
         .to_vec();

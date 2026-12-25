@@ -6686,7 +6686,7 @@ Makes a directional light of the game's - a scene's directional light - the sun 
 
 **Exceptions**
 
-- `AbyssException`: `AbyssStatus.InvalidLight` for an entity that is no directional light, a disk not wider than nothing or wider than 90 degrees, a brightness or a glare less than nothing, or a number that is not one.
+- `AbyssException`: `AbyssStatus.InvalidLight` for an entity that is no directional light, a disk not wider than nothing or wider than 90 degrees, a brightness, a glare or shafts less than nothing, or a number that is not one.
 
 ### SunOf
 

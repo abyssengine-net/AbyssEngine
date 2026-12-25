@@ -208,6 +208,34 @@ fn the_2d_camera_keeps_the_3d_ones_fog() {
     assert_eq!(writeback(&world), bevy_camera::MsaaWriteback::Off);
 }
 
+/// The twin copies the 3D camera's picture into its samples while the 3D camera draws a sky whose
+/// sun casts light shafts, which are drawn after the samples are resolved too; not for a sky with
+/// no such sun, nor for such a sun with no sky.
+#[test]
+fn the_2d_camera_keeps_the_3d_ones_light_shafts() {
+    let (mut world, camera, flat) = world_with_twins(Vec3::ZERO);
+    let mut frame = Schedule::default();
+    frame.add_systems(follow);
+    let writeback = |world: &World| world.get::<Camera>(flat).unwrap().msaa_writeback;
+
+    world.entity_mut(camera).insert(crate::sky::Sky::default());
+    frame.run(&mut world);
+    assert_eq!(writeback(&world), bevy_camera::MsaaWriteback::Off, "no sun");
+
+    let none = crate::sun::Sun { shafts: 0.0, ..Default::default() };
+    let light = world.spawn((bevy_light::DirectionalLight::default(), none)).id();
+    frame.run(&mut world);
+    assert_eq!(writeback(&world), bevy_camera::MsaaWriteback::Off, "a sun with no shafts");
+
+    world.get_mut::<crate::sun::Sun>(light).unwrap().shafts = 1.0;
+    frame.run(&mut world);
+    assert_eq!(writeback(&world), bevy_camera::MsaaWriteback::Auto);
+
+    world.entity_mut(camera).remove::<crate::sky::Sky>();
+    frame.run(&mut world);
+    assert_eq!(writeback(&world), bevy_camera::MsaaWriteback::Off, "no sky");
+}
+
 /// Moved, projected, confined, aimed, switched off and seeing other layers, the 3D camera's twin is
 /// all of those at the next frame; and asked again with nothing changed, it is written nothing.
 #[test]

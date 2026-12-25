@@ -1,6 +1,6 @@
 //! A directional light seen in the sky as the sun: [`Sun`] on a `DirectionalLight` draws a disk
 //! where its light comes from, in the sky of every 3D camera with a [`crate::sky::Sky`] that sees
-//! the light.
+//! the light, and shafts of its light around what hides it ([`crate::shafts`]).
 //!
 //! # The disk
 //!
@@ -31,11 +31,12 @@
 //!
 //! # Through the air
 //!
-//! A sun going Through the Air reddens and dims as it nears the horizon and is gone below it, as
-//! [`crate::air`] works it out, while its light's Color and Illuminance stay as set: they are the
-//! sun straight overhead. The scene is lit by its light so tinted, its glow, disk and glare in a
-//! sky take the tint at the camera's height, the clouds take it at each point of theirs, high ones
-//! staying lit after the ground is dark, and the sky's colors and the fog's darken with it. The
+//! A sun going Through the Air reddens and dims as it nears the horizon and sets as its disk sinks
+//! behind the world's edge, as [`crate::air`] works it out, while its light's Color and Illuminance
+//! stay as set: they are the sun straight overhead. The scene is lit by its light so tinted, its
+//! glow and glare in a sky take the tint at the camera's height and each point of its disk the tint
+//! of its own way there, the clouds take it at each point of theirs, high ones staying lit after
+//! the ground is dark, and the sky's colors and the fog's darken with it. The
 //! light Bevy lights the scene by is tinted in the render world, each frame its light is extracted
 //! (bevy_pbr 0.20.1, `src/render/light.rs:866-893`), before it is prepared (`prepare_lights`, in
 //! `RenderSystems::CreateViews`), so a game that sets or tweens its color still does.
@@ -74,11 +75,21 @@ pub struct Sun {
     /// and Illuminance being the sun straight overhead; see the module's notes.
     #[reflect(@Tooltip("Whether its light reddens near the horizon and is gone below it."))]
     pub through_the_air: bool,
+    /// How strong the shafts of its light through gaps in the clouds and around what stands in
+    /// front of it are; 0 draws none ([`crate::shafts`]).
+    #[reflect(@Tooltip("How strong the light shafts around what hides the sun are: 0 draws none."))]
+    pub shafts: f32,
 }
 
 impl Default for Sun {
     fn default() -> Self {
-        Self { disk_size: REAL_DISK_SIZE, disk_brightness: 1.0, glare: 1.0, through_the_air: true }
+        Self {
+            disk_size: REAL_DISK_SIZE,
+            disk_brightness: 1.0,
+            glare: 1.0,
+            through_the_air: true,
+            shafts: 1.0,
+        }
     }
 }
 
@@ -89,6 +100,7 @@ impl From<&LightSun> for Sun {
             disk_brightness: sun.disk_brightness,
             glare: sun.glare,
             through_the_air: sun.through_the_air != 0,
+            shafts: sun.shafts,
         }
     }
 }
@@ -100,12 +112,13 @@ impl From<&Sun> for LightSun {
             disk_brightness: sun.disk_brightness,
             glare: sun.glare,
             through_the_air: u8::from(sun.through_the_air),
+            shafts: sun.shafts,
         }
     }
 }
 
-/// A sun as a game gives one: [`Sun`]'s numbers. `#[repr(C)]`, 16 bytes, mirrored in C#, whose
-/// `bool` is the byte `through_the_air` is.
+/// A sun as a game gives one: [`Sun`]'s numbers. `#[repr(C)]`, 20 bytes, mirrored in C#, whose
+/// `bool` is the byte `through_the_air` is, three bytes left before `shafts` as in both.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct LightSun {
@@ -117,6 +130,8 @@ pub struct LightSun {
     pub glare: f32,
     /// Whether its light goes through the air: 1, or 0; any other number is taken as 1.
     pub through_the_air: u8,
+    /// How strong its light shafts are.
+    pub shafts: f32,
 }
 
 /// Makes directional light `light` the sun `sun` says, or no sun for none; nothing is written
@@ -125,8 +140,8 @@ pub struct LightSun {
 /// # Errors
 ///
 /// [`AbyssError::InvalidLight`] for an entity that is no directional light, a disk not wider than
-/// nothing or wider than [`WIDEST_DISK`] degrees, a brightness or a glare less than nothing, or a
-/// number that is not one.
+/// nothing or wider than [`WIDEST_DISK`] degrees, a brightness, a glare or shafts less than
+/// nothing, or a number that is not one.
 pub fn set_sun(world: &mut World, light: Entity, sun: Option<&LightSun>) -> AbyssResult<()> {
     if world.get::<DirectionalLight>(light).is_none() {
         return Err(no_directional_light(light));
@@ -137,7 +152,7 @@ pub fn set_sun(world: &mut World, light: Entity, sun: Option<&LightSun>) -> Abys
         return Ok(());
     };
 
-    if ![sun.disk_size, sun.disk_brightness, sun.glare].iter().all(|n| n.is_finite()) {
+    if ![sun.disk_size, sun.disk_brightness, sun.glare, sun.shafts].iter().all(|n| n.is_finite()) {
         return Err(AbyssError::InvalidLight("a number that is not one".into()));
     }
     if sun.disk_size <= 0.0 || sun.disk_size > WIDEST_DISK {
@@ -156,6 +171,12 @@ pub fn set_sun(world: &mut World, light: Entity, sun: Option<&LightSun>) -> Abys
         return Err(AbyssError::InvalidLight(format!(
             "a disk glares no less than nothing, not {}",
             sun.glare
+        )));
+    }
+    if sun.shafts < 0.0 {
+        return Err(AbyssError::InvalidLight(format!(
+            "a sun's shafts are no weaker than none, not {}",
+            sun.shafts
         )));
     }
 
@@ -191,11 +212,18 @@ fn no_directional_light(entity: Entity) -> AbyssError {
     ))
 }
 
+/// How far from its middle a sun's disk reaches, in radians: half its Disk Size, kept within what a
+/// game may ask for, as the Inspector may type anything. The air hides a disk narrower than the
+/// real sun as it hides the real sun ([`crate::air::sunlight`]).
+pub fn disk_radius(sun: &Sun) -> f32 {
+    (sun.disk_size.clamp(0.0, WIDEST_DISK) * 0.5).to_radians()
+}
+
 /// How a sun's light is tinted where it lights the scene, its light coming `toward` it from
 /// there: through the air at the ground, or not at all where it does not go through the air.
 pub fn scene_tint(sun: &Sun, toward: Vec3) -> Vec3 {
     if sun.through_the_air {
-        crate::air::sunlight(0.0, toward.normalize_or(Vec3::Y).y)
+        crate::air::sunlight(0.0, toward.normalize_or(Vec3::Y).y, disk_radius(sun))
     } else {
         Vec3::ONE
     }

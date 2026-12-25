@@ -154,6 +154,7 @@ pub mod scene_sky;
 pub mod seen;
 pub mod session;
 pub mod shading;
+pub mod shafts;
 pub mod shapes;
 pub mod sky;
 pub mod skybox;

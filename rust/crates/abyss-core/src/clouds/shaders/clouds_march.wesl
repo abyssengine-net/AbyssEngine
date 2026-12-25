@@ -117,7 +117,7 @@ fn lit(
             absorbed *= 0.5;
         }
         var sun = clouds.sun.rgb;
-        if (clouds.sun.w > 0.5) {
+        if (clouds.sun.w > 0.0) {
             // Up and the height there on the world whose middle is straight below the camera
             // (`clouds.wesl`), the air seen from where the light scatters.
             let from_middle = vec3<f32>(
@@ -126,7 +126,8 @@ fn lit(
                 p.z - view.world_position.z,
             );
             let distance = length(from_middle);
-            sun *= sunlight(distance - clouds.band.z, dot(from_middle / distance, clouds.toward.xyz));
+            let up = dot(from_middle / distance, clouds.toward.xyz);
+            sun *= sunlight(distance - clouds.band.z, up, clouds.sun.w);
         }
         sunlit = sun * view.exposure * scattered * powder;
     }

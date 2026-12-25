@@ -6,8 +6,10 @@
 //!
 //! Where the brightest of the suns a camera sees goes Through the Air, its colors are tinted by
 //! how much sunlight reaches the air each way the camera looks ([`crate::air`]), so they darken
-//! and warm as the sun sets, and each sun going through the air glows and shows its disk in the
-//! color its light has at the camera's height. A camera's fog is tinted as the horizon all the way
+//! and warm as the sun sets, and each sun going through the air glows in the color its light has
+//! at the camera's height, and shows each point of its disk in the light that point sends along
+//! its own way, read from the air's table on the GPU: a wide disk reddens from its bottom up and
+//! sinks behind the world's edge. A camera's fog is tinted as the horizon all the way
 //! around is, in the render world each frame Bevy extracts it (bevy_render 0.20.1's
 //! `ExtractComponent`, which inserts it anew, bevy_extract 0.20.1, `src/extract_component.rs:101-115`),
 //! so a fog of the horizon's color still fogs the world into the sky; and the clouds' light around
@@ -83,15 +85,16 @@ use bevy_render::extract_component::{
     ComponentUniforms, DynamicUniformIndex, UniformComponentPlugin,
 };
 use bevy_render::render_asset::RenderAssets;
-use bevy_render::render_resource::binding_types::uniform_buffer;
+use bevy_render::render_resource::binding_types::{sampler, texture_2d, uniform_buffer};
 use bevy_render::render_resource::{
-    BindGroup, BindGroupEntries, BindGroupLayoutDescriptor, BindGroupLayoutEntries,
+    AddressMode, BindGroup, BindGroupEntries, BindGroupLayoutDescriptor, BindGroupLayoutEntries,
     CachedRenderPipelineId, ColorTargetState, ColorWrites, CompareFunction, DepthBiasState,
-    DepthStencilState, FragmentState, MultisampleState, PipelineCache, RenderPassDescriptor,
-    RenderPipelineDescriptor, ShaderStages, ShaderType, SpecializedRenderPipeline,
-    SpecializedRenderPipelines, StencilState, StoreOp, TextureFormat, VertexState,
+    DepthStencilState, FilterMode, FragmentState, MultisampleState, PipelineCache,
+    RenderPassDescriptor, RenderPipelineDescriptor, Sampler, SamplerBindingType, SamplerDescriptor,
+    ShaderStages, ShaderType, SpecializedRenderPipeline, SpecializedRenderPipelines, StencilState,
+    StoreOp, TextureFormat, TextureSampleType, VertexState,
 };
-use bevy_render::renderer::{RenderContext, RenderDevice, ViewQuery};
+use bevy_render::renderer::{RenderContext, RenderDevice, RenderQueue, ViewQuery};
 use bevy_render::sync_component::{SyncComponent, SyncComponentPlugin};
 use bevy_render::sync_world::RenderEntity;
 use bevy_render::texture::{FallbackImage, GpuImage};
@@ -105,9 +108,9 @@ use bevy_render::{
 use bevy_shader::{Shader, ShaderDefVal};
 use bevy_transform::components::GlobalTransform;
 
-use crate::air::{SkyTint, TINT_COLUMNS, TINT_ROWS};
+use crate::air::{AirTableTexture, SkyTint, TINT_COLUMNS, TINT_ROWS};
 use crate::hint::{ColorUsage, Range, Tooltip};
-use crate::sun::{Sun, WIDEST_DISK};
+use crate::sun::Sun;
 
 /// How many directional lights a sky glows toward, the first the world holds that the camera sees.
 pub const LIGHTS: usize = 4;
@@ -298,10 +301,14 @@ pub struct SkyUniform {
     pub shape: Vec4,
     /// Toward each light, in the world.
     pub toward: [Vec4; LIGHTS],
-    /// Each light's color times its illuminance, in lux.
+    /// Each light's color times its illuminance, in lux, as the air leaves it at the camera.
     pub light: [Vec4; LIGHTS],
+    /// Each light's color times its illuminance, in lux, before the air: what each point of a disk
+    /// going through the air shows, times what the air leaves of it along that point's way.
+    pub source: [Vec4; LIGHTS],
     /// Each light's disk: how far from its middle its rim is, in radians, how bright it is times
-    /// the light, and how bright its glare is; no brightness and no glare where it is no sun.
+    /// the light, how bright its glare is, and 1 where it goes through the air; no brightness and
+    /// no glare where it is no sun.
     pub disk: [Vec4; LIGHTS],
     /// Toward the sun whose air tints the colors, w 1 where one does.
     pub air: Vec4,
@@ -352,14 +359,13 @@ impl Glowing {
     }
 }
 
-/// Which way the brightest of `lights` going through the air is, by its light as the air leaves
-/// it, whose air tints a camera's sky; none where none goes through the air.
-pub fn air_sun<'a>(lights: impl IntoIterator<Item = &'a Glowing>) -> Option<Vec3> {
+/// The brightest of `lights` going through the air, by its light as the air leaves it, whose air
+/// tints a camera's sky; none where none goes through the air.
+pub fn air_sun<'a>(lights: impl IntoIterator<Item = &'a Glowing>) -> Option<&'a Glowing> {
     lights
         .into_iter()
         .filter(|glowing| glowing.through_the_air())
         .max_by(|a, b| a.lit().luminance().total_cmp(&b.lit().luminance()))
-        .map(|glowing| glowing.toward)
 }
 
 /// What `sky` gives its shader, glowing toward the first [`LIGHTS`] of `lights`, its colors tinted
@@ -380,6 +386,7 @@ pub fn uniform_of(
         shape: Vec4::ZERO,
         toward: [Vec4::ZERO; LIGHTS],
         light: [Vec4::ZERO; LIGHTS],
+        source: [Vec4::ZERO; LIGHTS],
         disk: [Vec4::ZERO; LIGHTS],
         air: Vec4::ZERO,
         tint: [Vec4::ONE; TINT_ROWS * TINT_COLUMNS],
@@ -393,12 +400,14 @@ pub fn uniform_of(
     for (place, glowing) in lights.into_iter().take(LIGHTS).enumerate() {
         uniform.toward[place] = glowing.toward.normalize_or_zero().extend(0.0);
         uniform.light[place] = glowing.lit().to_vec4().truncate().extend(0.0);
+        uniform.source[place] = glowing.light.to_vec4().truncate().extend(0.0);
         if let Some(sun) = glowing.sun {
-            // Kept within what a game may ask for, as the Inspector may type anything.
-            let across = sun.disk_size.clamp(0.0, WIDEST_DISK);
-            let rim = (across * 0.5).to_radians();
-            uniform.disk[place] =
-                Vec4::new(rim, sun.disk_brightness.max(0.0), sun.glare.max(0.0), 0.0);
+            uniform.disk[place] = Vec4::new(
+                crate::sun::disk_radius(&sun),
+                sun.disk_brightness.max(0.0),
+                sun.glare.max(0.0),
+                if sun.through_the_air { 1.0 } else { 0.0 },
+            );
         }
         count = place + 1;
     }
@@ -420,7 +429,16 @@ pub(crate) fn install_rendering(app: &mut App) {
 struct SkyPlugin;
 
 impl SyncComponent<bevy_render::RenderApp> for Sky {
-    type Target = (SkyUniform, SkyAir, SkyPipelineId, SkyBindGroup);
+    type Target = (
+        SkyUniform,
+        SkyAir,
+        SkyPipelineId,
+        SkyBindGroup,
+        crate::shafts::ShaftsLight,
+        crate::shafts::ShaftsUniform,
+        crate::shafts::ShaftsPipelines,
+        crate::shafts::ShaftsBindGroups,
+    );
 }
 
 impl Plugin for SkyPlugin {
@@ -436,6 +454,7 @@ impl Plugin for SkyPlugin {
 
         render_app
             .init_gpu_resource::<SpecializedRenderPipelines<SkyPipeline>>()
+            .init_resource::<AirTableTexture>()
             .add_systems(ExtractSchedule, extract)
             .add_systems(RenderStartup, init_pipeline)
             .add_systems(
@@ -458,11 +477,18 @@ impl Plugin for SkyPlugin {
     fn finish(&self, app: &mut App) {
         // Last, after every plugin that might have made the collection again; as the particles'
         // shaders are put (see `crate::particles::draw`).
+        // The air's, which it reads each point of a disk through, as the clouds put it too.
         if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
             shaders
                 .insert(
                     SHADER.id(),
                     Shader::from_wesl(SHADER_SOURCE, "embedded://abyss_core/sky.wesl"),
+                )
+                .ok();
+            shaders
+                .insert(
+                    crate::air::SHADER.id(),
+                    Shader::from_wesl(crate::air::SHADER_SOURCE, crate::air::SHADER_PATH),
                 )
                 .ok();
         }
@@ -499,34 +525,45 @@ fn extract(
         let altitude = placed.translation().y;
         seen.clear();
         seen.extend(seen_by(layers, altitude, lights.iter()));
-        let air = air_sun(&seen).map(|toward| (toward, tints.tint(camera, toward, altitude)));
+        let air = air_sun(&seen).map(|sun| (sun.toward, tints.tint(camera, sun, altitude)));
         let uniform = uniform_of(sky, seen.iter().copied(), air);
         let sky_air = air.map_or(SkyAir::NONE, |(_, tint)| SkyAir {
             zenith: tint.zenith,
             horizon: tint.horizon,
         });
-        commands.entity(entity).try_insert((uniform, sky_air));
+        // Its light shafts are drawn for the brightest sun it sees, as its sky is lit by them.
+        let shafts = crate::shafts::light_of(&seen);
+        commands.entity(entity).try_insert((
+            uniform,
+            sky_air,
+            shafts,
+            crate::shafts::ShaftsUniform::default(),
+        ));
     }
     tints.keep(skies.iter().map(|(camera, ..)| camera));
 }
 
-/// Each camera's sky tint, kept while its sun and height stay where they were: working one out
-/// takes a fraction of a millisecond, and most frames' suns stand still.
+/// Each camera's sky tint, kept while its sun, its disk's width and its height stay as they were:
+/// working one out takes a fraction of a millisecond, and most frames' suns stand still.
 #[derive(Default)]
-struct TintCache(bevy_ecs::entity::EntityHashMap<(Vec3, f32, SkyTint)>);
+struct TintCache(bevy_ecs::entity::EntityHashMap<(Vec3, f32, f32, SkyTint)>);
 
 impl TintCache {
-    /// Camera `camera`'s tint, its sun `toward` it and it `altitude` meters up: worked out again
-    /// only where either moved.
-    fn tint(&mut self, camera: Entity, toward: Vec3, altitude: f32) -> &SkyTint {
-        let kept = self.0.get(&camera).is_some_and(|(sun, height, _)| {
+    /// Camera `camera`'s tint, its sun `sun` and it `altitude` meters up: worked out again only
+    /// where any of them changed.
+    fn tint(&mut self, camera: Entity, sun: &Glowing, altitude: f32) -> &SkyTint {
+        let (toward, radius) = (sun.toward, sun.sun.as_ref().map_or(0.0, crate::sun::disk_radius));
+        let kept = self.0.get(&camera).is_some_and(|(was, wide, height, _)| {
             // A thousandth of a radian, and a meter: less than a tint changes by.
-            sun.distance(toward) < 1e-3 && (height - altitude).abs() < 1.0
+            was.distance(toward) < 1e-3
+                && (wide - radius).abs() < 1e-3
+                && (height - altitude).abs() < 1.0
         });
         if !kept {
-            self.0.insert(camera, (toward, altitude, crate::air::sky_tint(toward, altitude)));
+            let tint = crate::air::sky_tint(toward, altitude, radius);
+            self.0.insert(camera, (toward, radius, altitude, tint));
         }
-        &self.0[&camera].2
+        &self.0[&camera].3
     }
 
     /// Forgets the tints of cameras that no longer have a sky.
@@ -577,7 +614,9 @@ pub fn seen_by<'a>(
             // Its back, as Bevy gives its own lights toward them (`src/render/light.rs:1733`).
             let toward: Vec3 = placed.back().into();
             let sunlight = match sun {
-                Some(sun) if sun.through_the_air => crate::air::sunlight(altitude, toward.y),
+                Some(sun) if sun.through_the_air => {
+                    crate::air::sunlight(altitude, toward.y, crate::sun::disk_radius(sun))
+                }
                 _ => Vec3::ONE,
             };
             Glowing {
@@ -592,23 +631,37 @@ pub fn seen_by<'a>(
 #[derive(Resource)]
 struct SkyPipeline {
     layout: BindGroupLayoutDescriptor,
+    /// What the air's table is read through, between its texels and clamped to its edges.
+    clamped: Sampler,
 }
 
-fn init_pipeline(mut commands: Commands) {
+fn init_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
     let [lut_texture, lut_sampler] = get_lut_bind_group_layout_entries();
+    // The air's table at 9 and 10, where `crate::air`'s shader reads it.
     let layout = BindGroupLayoutDescriptor::new(
         "abyss_sky_layout",
-        &BindGroupLayoutEntries::sequential(
+        &BindGroupLayoutEntries::with_indices(
             ShaderStages::FRAGMENT,
             (
-                uniform_buffer::<ViewUniform>(true),
-                uniform_buffer::<SkyUniform>(true),
-                lut_texture,
-                lut_sampler,
+                (0, uniform_buffer::<ViewUniform>(true)),
+                (1, uniform_buffer::<SkyUniform>(true)),
+                (2, lut_texture),
+                (3, lut_sampler),
+                (9, texture_2d(TextureSampleType::Float { filterable: true })),
+                (10, sampler(SamplerBindingType::Filtering)),
             ),
         ),
     );
-    commands.insert_resource(SkyPipeline { layout });
+    let clamped = device.create_sampler(&SamplerDescriptor {
+        label: Some("abyss_sky_air"),
+        address_mode_u: AddressMode::ClampToEdge,
+        address_mode_v: AddressMode::ClampToEdge,
+        address_mode_w: AddressMode::ClampToEdge,
+        mag_filter: FilterMode::Linear,
+        min_filter: FilterMode::Linear,
+        ..Default::default()
+    });
+    commands.insert_resource(SkyPipeline { layout, clamped });
 }
 
 /// How a camera's sky is drawn: into what, how many samples, and mapped how, where it maps in its
@@ -744,6 +797,8 @@ fn prepare_bind_groups(
     pipeline: Res<SkyPipeline>,
     cache: Res<PipelineCache>,
     device: Res<RenderDevice>,
+    queue: Res<RenderQueue>,
+    mut air: ResMut<AirTableTexture>,
     view_uniforms: Res<ViewUniforms>,
     skies: Res<ComponentUniforms<SkyUniform>>,
     luts: Res<TonemappingLuts>,
@@ -756,6 +811,10 @@ fn prepare_bind_groups(
     else {
         return;
     };
+    if views.is_empty() {
+        return;
+    }
+    let air = air.view(&device, &queue);
 
     for (entity, tonemapping) in &views {
         let (lut_texture, lut_sampler) =
@@ -763,11 +822,13 @@ fn prepare_bind_groups(
         let bind_group = device.create_bind_group(
             "abyss_sky_bind_group",
             &cache.get_bind_group_layout(&pipeline.layout),
-            &BindGroupEntries::sequential((
-                view_binding.clone(),
-                sky_binding.clone(),
-                lut_texture,
-                lut_sampler,
+            &BindGroupEntries::with_indices((
+                (0, view_binding.clone()),
+                (1, sky_binding.clone()),
+                (2, lut_texture),
+                (3, lut_sampler),
+                (9, air),
+                (10, &pipeline.clamped),
             )),
         );
         commands.entity(entity).insert(SkyBindGroup(bind_group));
@@ -820,6 +881,7 @@ pub(crate) fn draw(
 
 const SHADER_SOURCE: &str = "import bevy_render::view::View;
 import bevy_render::maths::powsafe;
+import abyss_core::air::point_sunlight;
 @if(TONEMAP_IN_SHADER)
 import bevy_core_pipeline::tonemapping::{tone_mapping, screen_space_dither};
 
@@ -831,9 +893,12 @@ struct Sky {
     // How far the horizon reaches in radians, the glow's exponent, how many lights.
     shape: vec4<f32>,
     toward: array<vec4<f32>, 4>,
+    // Each light as the air leaves it at the camera.
     light: array<vec4<f32>, 4>,
-    // How far from its middle each disk's rim is, in radians, how bright it is times its light, and
-    // how bright its glare is.
+    // Each light before the air.
+    source: array<vec4<f32>, 4>,
+    // How far from its middle each disk's rim is, in radians, how bright it is times its light, how
+    // bright its glare is, and 1 where it goes through the air.
     disk: array<vec4<f32>, 4>,
     // Toward the sun whose air tints the colors, w 1 where one does.
     air: vec4<f32>,
@@ -936,26 +1001,36 @@ const GLARE_LEVEL: f32 = 10.0;
 // The disk of each light that is a sun and its glare, as the camera's exposure sees them (see
 // `crate::sun`). The disk darkens toward its rim by the Eddington approximation, (2 + 3 cos)/5 of
 // its middle's light where its surface is seen at that angle, and its edge is smoothed over
-// `pixel`, how far apart neighboring pixels look, in radians.
+// `pixel`, how far apart neighboring pixels look, in radians. Each point of a disk going through
+// the air shows the light that point sends along its own way, none below the world's edge; the
+// glare is the whole disk's, as the air leaves it at the camera.
 fn suns(ray: vec3<f32>, pixel: f32) -> vec3<f32> {
     var lit = vec3<f32>(0.0);
     let count = u32(sky.shape.z);
+    let soft = max(pixel, 1e-6);
     for (var i = 0u; i < count; i = i + 1u) {
         let disk = sky.disk[i];
         let toward = sky.toward[i].xyz;
         // How far from the disk's middle the ray looks, by its sine and cosine: an arccosine alone
         // loses the few thousandths of a radian a disk is across, so close to one is its cosine.
         let away = atan2(length(cross(ray, toward)), dot(ray, toward));
-        let soft = max(pixel, 1e-6);
         let inside = 1.0 - smoothstep(disk.x - soft * 0.5, disk.x + soft * 0.5, away);
-        let across = min(away / max(disk.x, 1e-6), 1.0);
-        let seen = sqrt(1.0 - across * across);
-        let shine = disk.y * sky.light[i].rgb * view.exposure;
+        let whole = disk.y * sky.light[i].rgb * view.exposure;
+        if (inside > 0.0) {
+            let across = min(away / max(disk.x, 1e-6), 1.0);
+            let seen = sqrt(1.0 - across * across);
+            var here = whole;
+            if (disk.w > 0.5) {
+                let sunlit = point_sunlight(view.world_position.y, ray.y, soft);
+                here = disk.y * sky.source[i].rgb * sunlit * view.exposure;
+            }
+            lit += inside * (0.4 + 0.6 * seen) * here;
+        }
         let beyond = max(away - disk.x, 0.0);
-        let level = dot(shine, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let level = dot(whole, vec3<f32>(0.2126, 0.7152, 0.0722));
         let glare = disk.z * (0.5 * exp(-beyond / GLARE_NEAR) + 0.08 * exp(-beyond / GLARE_FAR))
             / (1.0 + level / GLARE_LEVEL);
-        lit += (inside * (0.4 + 0.6 * seen) + glare) * shine;
+        lit += glare * whole;
     }
     return min(lit, vec3<f32>(BRIGHTEST_SUN));
 }
