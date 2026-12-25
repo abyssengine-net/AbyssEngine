@@ -28,6 +28,16 @@
 //! `src/volumetric.rs:22`). A WebGL2 build removes it from a camera as soon as it is added, and
 //! logs that once.
 //!
+//! # Taken off
+//!
+//! Bevy's renderer lets go of a fog box whose `FogVolume` is taken off, but of nothing else: a
+//! camera whose `VolumetricFog` is taken off goes on drawing its fog, and a light whose
+//! `VolumetricLight` is taken off goes on lighting it, the same on Bevy's main. Until Bevy lets go
+//! of them itself, the engine does: it syncs the camera's fog being taken off as Bevy syncs a fog
+//! box's ([`FogTakenOff`]), takes off what Bevy's preparation left beside it
+//! ([`drop_fog_left_behind`]), and has Bevy take the light again ([`unlit`]). A test fails once
+//! Bevy does it, and the engine's then goes.
+//!
 //! # A game's own
 //!
 //! A game sets a camera's fog through [`set_volumetric_fog`] and a fog box through
@@ -41,6 +51,18 @@ use bevy_ecs::component::ComponentId;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::world::World;
 use bevy_light::{FogVolume, VolumetricFog};
+#[cfg(feature = "3d")]
+use {
+    bevy_ecs::change_detection::DetectChangesMut,
+    bevy_ecs::lifecycle::Remove,
+    bevy_ecs::observer::On,
+    bevy_ecs::query::{QueryBuilder, QueryState, Without},
+    bevy_ecs::resource::Resource,
+    bevy_ecs::system::Commands,
+    bevy_light::{DirectionalLight, PointLight, SpotLight, VolumetricLight},
+    bevy_render::RenderApp,
+    bevy_render::sync_component::{SyncComponent, SyncComponentPlugin},
+};
 
 use crate::asset::{AssetRegistry, NO_ASSET};
 use crate::error::{AbyssError, AbyssResult};
@@ -59,9 +81,9 @@ pub const MOST_FOG_STEPS: u32 = 1024;
 /// `bevy_pbr/src/volumetric_fog/mod.rs` (bevy_pbr 0.20.1, `src/volumetric_fog/mod.rs:65`).
 pub const FOG_SHADER: &str = "bevy_pbr/volumetric_fog/volumetric_fog.wesl";
 
-/// Puts the engine's fog shader where Bevy's plugin put its own, and leaves volumetric fog out of a
-/// build for WebGL2; see the module's notes. After `bevy_pbr`'s plugin is built, and before the
-/// renderer starts.
+/// Puts the engine's fog shader where Bevy's plugin put its own, leaves volumetric fog out of a
+/// build for WebGL2, and has the renderer let go of fog taken off; see the module's notes. After
+/// `bevy_pbr`'s plugin is built, and before the renderer starts.
 #[cfg(feature = "3d")]
 pub(crate) fn install_rendering(app: &mut bevy_app::App) {
     if let Some(embedded) =
@@ -75,6 +97,130 @@ pub(crate) fn install_rendering(app: &mut bevy_app::App) {
     }
     #[cfg(feature = "webgl2")]
     install_webgl2(app);
+    forget_what_is_taken_off(app);
+}
+
+/// Bevy's names for what its fog preparation puts beside a camera's `VolumetricFog` on its render
+/// entity each frame, the pipelines and the boxes its fog pass draws by (bevy_pbr 0.20.1,
+/// `src/volumetric_fog/render.rs:97` and `:165`). They are private to bevy_pbr, so they are found
+/// by name, which bevy_ecs keeps only with its `debug` feature, on in every build of the engine
+/// (`rust/Cargo.toml`, `bevy_ecs`).
+#[cfg(feature = "3d")]
+pub(crate) const FOG_LEFT_BEHIND: [&str; 2] = [
+    "bevy_pbr::volumetric_fog::render::ViewVolumetricFogPipelines",
+    "bevy_pbr::volumetric_fog::render::ViewVolumetricFog",
+];
+
+/// Has the renderer let go of a camera's volumetric fog, and of a light's part in it, as each is
+/// taken off; see the module's notes. Nothing where there is no renderer.
+#[cfg(feature = "3d")]
+pub(crate) fn forget_what_is_taken_off(app: &mut bevy_app::App) {
+    let Some(render) = app.get_sub_app_mut(RenderApp) else {
+        return;
+    };
+    render.insert_resource(FogLeftBehind::named(&FOG_LEFT_BEHIND));
+    render.add_systems(bevy_render::ExtractSchedule, drop_fog_left_behind);
+    app.add_plugins(SyncComponentPlugin::<VolumetricFog, FogTakenOff>::default());
+    app.add_observer(unlit);
+}
+
+/// The engine's mark on syncing a camera's `VolumetricFog` being taken off to the render world,
+/// which Bevy's fog plugin syncs for a `FogVolume` alone (bevy_pbr 0.20.1,
+/// `src/volumetric_fog/mod.rs:71`): Bevy's fog extraction puts the camera's fog on its render
+/// entity each frame it has one and never takes it off (`src/volumetric_fog/render.rs:241-281`),
+/// so its preparation goes on and the camera goes on drawing it. Once Bevy syncs it too, adding
+/// both panics, as a component made to require another twice does.
+#[cfg(feature = "3d")]
+pub(crate) struct FogTakenOff;
+
+#[cfg(feature = "3d")]
+impl SyncComponent<RenderApp, FogTakenOff> for VolumetricFog {
+    type Target = VolumetricFog;
+}
+
+/// What of a camera's fog the render world holds once its `VolumetricFog` is gone there: each of
+/// [`FOG_LEFT_BEHIND`] found so far, with a query for the render entities that hold it without
+/// fog.
+#[cfg(feature = "3d")]
+#[derive(Resource)]
+pub(crate) struct FogLeftBehind {
+    /// The names to look for.
+    names: Vec<&'static str>,
+    /// How many components the render world had when it was last looked through for them.
+    looked: usize,
+    /// Each found: its id, and the render entities holding it without `VolumetricFog`.
+    found: Vec<(ComponentId, QueryState<Entity, Without<VolumetricFog>>)>,
+    /// The entities to take one off, kept from frame to frame to spare an allocation.
+    stale: Vec<Entity>,
+}
+
+#[cfg(feature = "3d")]
+impl FogLeftBehind {
+    /// Looks for the components named `names`.
+    pub(crate) fn named(names: &[&'static str]) -> Self {
+        Self { names: names.to_vec(), looked: 0, found: Vec::new(), stale: Vec::new() }
+    }
+}
+
+/// Takes what Bevy's fog preparation left off each render entity whose `VolumetricFog` is gone,
+/// in the extraction right after [`FogTakenOff`] took that off; Bevy prepares it only beside fog
+/// (bevy_pbr 0.20.1, `src/volumetric_fog/render.rs:566-694`), so it is not put back, and the fog
+/// pass, which needs it, skips the camera. The render world is looked through for the names only
+/// on a frame it gained components, as each is registered before it is first put on an entity.
+#[cfg(feature = "3d")]
+pub(crate) fn drop_fog_left_behind(world: &mut World) {
+    world.resource_scope(|world, mut left: bevy_ecs::change_detection::Mut<FogLeftBehind>| {
+        let FogLeftBehind { names, looked, found, stale } = &mut *left;
+        let registered = world.components().len();
+        if found.len() < names.len() && *looked != registered {
+            *looked = registered;
+            let new: Vec<ComponentId> = world
+                .components()
+                .iter_registered()
+                .filter(|(id, info)| {
+                    let name = info.name();
+                    names.iter().any(|wanted| *wanted == &*name)
+                        && found.iter().all(|(had, _)| had != id)
+                })
+                .map(|(id, _)| id)
+                .collect();
+            for id in new {
+                let query =
+                    QueryBuilder::<Entity, Without<VolumetricFog>>::new(world).with_id(id).build();
+                found.push((id, query));
+            }
+        }
+        for (id, query) in found.iter_mut() {
+            stale.extend(query.iter(world));
+            for entity in stale.drain(..) {
+                world.entity_mut(entity).remove_by_id(*id);
+            }
+        }
+    });
+}
+
+/// Has the renderer take a light again once its `VolumetricLight` is taken off, so it stops
+/// lighting fog. Bevy takes a light into the render world only on a frame one of its components
+/// changed, and a component taken off is no change (bevy_pbr 0.20.1, `src/render/light.rs:337-421`),
+/// so a light that does not move lit the fog as before while another light was still volumetric.
+/// As the commands run: nothing for a light despawned since.
+#[cfg(feature = "3d")]
+fn unlit(event: On<Remove<VolumetricLight>>, mut commands: Commands) {
+    let light = event.entity;
+    commands.queue(move |world: &mut World| {
+        let Ok(mut entity) = world.get_entity_mut(light) else {
+            return;
+        };
+        if let Some(mut directional) = entity.get_mut::<DirectionalLight>() {
+            directional.set_changed();
+        }
+        if let Some(mut point) = entity.get_mut::<PointLight>() {
+            point.set_changed();
+        }
+        if let Some(mut spot) = entity.get_mut::<SpotLight>() {
+            spot.set_changed();
+        }
+    });
 }
 
 /// A camera's volumetric fog as a game gives it: Bevy's `VolumetricFog`, field for field.

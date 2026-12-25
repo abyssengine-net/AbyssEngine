@@ -1,6 +1,7 @@
 //! A camera's volumetric fog and a box of fog, as a game sets them: given, read back as given, changed
 //! only where they differ, taken off, and refused outside their ranges; a box's density read from a
-//! 3D texture alone, and kept by its file.
+//! 3D texture alone, and kept by its file; and a camera's fog and a light's part in it let go of by
+//! the renderer once taken off.
 
 use std::path::PathBuf;
 
@@ -8,8 +9,12 @@ use bevy_asset::Assets;
 use bevy_camera::{Camera2d, Camera3d};
 use bevy_ecs::prelude::*;
 use bevy_image::Image;
-use bevy_light::{FogVolume, VolumetricFog};
+use bevy_light::{
+    DirectionalLight, FogVolume, PointLight, SpotLight, VolumetricFog, VolumetricLight,
+};
 use bevy_math::Vec3;
+use bevy_render::RenderApp;
+use bevy_render::sync_world::{RenderEntity, SyncToRenderWorld};
 
 use super::{
     CameraVolumetricFog, DENSITY_CHOICE, FogVolumeSettings, MOST_FOG_STEPS, fog_volume_of,
@@ -352,6 +357,187 @@ fn the_engines_fog_shader_takes_bevys_place() {
     let mut app = with_bevys_fog();
     super::install_rendering(&mut app);
     assert_eq!(fog_shader(&app).as_deref(), Some(include_bytes!("volumetric_fog.wesl").as_slice()));
+}
+
+/// What Bevy's fog preparation puts beside a camera's fog on its render entity, as these tests
+/// stand in for it: Bevy's own needs a GPU to make.
+#[derive(Component)]
+struct Prepared;
+
+/// Bevy's fog preparation as far as these tests need it: [`Prepared`] put beside each render
+/// entity's `VolumetricFog`, each frame (bevy_pbr 0.20.1, `src/volumetric_fog/render.rs:566-694`).
+fn prepare_fog(mut commands: Commands, cameras: Query<Entity, With<VolumetricFog>>) {
+    for camera in &cameras {
+        commands.entity(camera).insert(Prepared);
+    }
+}
+
+/// The render world's schedule in these tests: extraction's commands, then [`prepare_fog`], then
+/// extraction's leftovers despawned.
+#[derive(bevy_ecs::schedule::ScheduleLabel, Debug, Hash, PartialEq, Eq, Clone, Default)]
+struct Drawn;
+
+#[derive(bevy_ecs::schedule::SystemSet, Debug, Hash, PartialEq, Eq, Clone)]
+enum DrawnSteps {
+    Commands,
+    Prepared,
+    Despawned,
+}
+
+fn drawn() -> bevy_ecs::schedule::Schedule {
+    let mut schedule = bevy_ecs::schedule::Schedule::new(Drawn);
+    schedule.configure_sets(
+        (DrawnSteps::Commands, DrawnSteps::Prepared, DrawnSteps::Despawned).chain(),
+    );
+    schedule.add_systems(prepare_fog.in_set(DrawnSteps::Prepared));
+    schedule
+}
+
+/// A world with a render world, synced to it as Bevy's renderer syncs it, and Bevy's fog plugin,
+/// its extraction run as the renderer runs it and its preparation as [`prepare_fog`] has it; with
+/// what the engine adds where `engines`.
+fn with_a_render_world(engines: bool) -> bevy_app::App {
+    use bevy_ecs::schedule::{ScheduleLabel, SystemSet};
+
+    let mut app = bevy_app::App::new();
+    crate::render::enable_assets(&mut app, None);
+    bevy_asset::AssetApp::init_asset::<bevy_mesh::Mesh>(&mut app);
+    app.add_plugins(bevy_extract::extract_plugin::ExtractPlugin::<RenderApp>::new(
+        |_, _| {},
+        drawn,
+        Drawn.intern(),
+        DrawnSteps::Commands.intern(),
+        DrawnSteps::Despawned.intern(),
+    ));
+    app.sub_app_mut(RenderApp).update_schedule = Some(Drawn.intern());
+    app.add_plugins(bevy_pbr::VolumetricFogPlugin);
+    if engines {
+        super::forget_what_is_taken_off(&mut app);
+        app.sub_app_mut(RenderApp)
+            .insert_resource(super::FogLeftBehind::named(&[std::any::type_name::<Prepared>()]));
+    }
+    // Bevy's extraction puts a camera's fog in the render world only while some light is
+    // volumetric (bevy_pbr 0.20.1, `src/volumetric_fog/render.rs:247-258`).
+    app.world_mut().spawn((SyncToRenderWorld::default(), VolumetricLight));
+    app
+}
+
+/// The entity of the render world `entity` is drawn by.
+fn render_entity(app: &bevy_app::App, entity: Entity) -> Entity {
+    app.world().get::<RenderEntity>(entity).expect("synced").id()
+}
+
+/// A camera whose volumetric fog is taken off stops drawing it: its render entity, the same one,
+/// loses the fog and what was prepared beside it, and nothing puts them back; given fog again, it
+/// draws it again. A camera whose fog stays keeps it, and despawning a camera with fog, which takes
+/// its fog off, is quiet.
+#[test]
+fn a_camera_whose_fog_is_taken_off_stops_drawing_it() {
+    let mut app = with_a_render_world(true);
+    let cleared =
+        app.world_mut().spawn((SyncToRenderWorld::default(), VolumetricFog::default())).id();
+    let foggy =
+        app.world_mut().spawn((SyncToRenderWorld::default(), VolumetricFog::default())).id();
+    app.update();
+    let drawn_by = render_entity(&app, cleared);
+    let stays = render_entity(&app, foggy);
+    assert!(app.sub_app(RenderApp).world().get::<Prepared>(drawn_by).is_some());
+
+    app.world_mut().entity_mut(cleared).remove::<VolumetricFog>();
+    for _ in 0..2 {
+        app.update();
+        assert_eq!(render_entity(&app, cleared), drawn_by, "drawn by the same entity");
+        let render = app.sub_app(RenderApp).world();
+        assert!(render.get::<VolumetricFog>(drawn_by).is_none());
+        assert!(render.get::<Prepared>(drawn_by).is_none());
+        assert!(render.get::<VolumetricFog>(stays).is_some());
+        assert!(render.get::<Prepared>(stays).is_some());
+    }
+
+    app.world_mut().entity_mut(cleared).insert(VolumetricFog::default());
+    app.update();
+    let render = app.sub_app(RenderApp).world();
+    assert!(render.get::<VolumetricFog>(drawn_by).is_some());
+    assert!(render.get::<Prepared>(drawn_by).is_some());
+
+    app.world_mut().entity_mut(foggy).despawn();
+    app.update();
+    assert!(app.sub_app(RenderApp).world().get_entity(stays).is_err());
+}
+
+/// Bevy's fog plugin still leaves a camera's fog in the render world once it is taken off, which
+/// is why the engine takes it off there. Once this fails, Bevy does it itself: take out
+/// `forget_what_is_taken_off`'s fog, `FogTakenOff`, `FogLeftBehind` and `drop_fog_left_behind`.
+#[test]
+fn bevy_still_leaves_a_cameras_fog_behind() {
+    let mut app = with_a_render_world(false);
+    let camera =
+        app.world_mut().spawn((SyncToRenderWorld::default(), VolumetricFog::default())).id();
+    app.update();
+    app.world_mut().entity_mut(camera).remove::<VolumetricFog>();
+    app.update();
+    let render = app.sub_app(RenderApp).world();
+    assert!(
+        render.get::<VolumetricFog>(render_entity(&app, camera)).is_some(),
+        "Bevy lets go of a camera's fog itself now: take the engine's way out"
+    );
+}
+
+/// Bevy's fog pass still keeps what it draws a camera's fog by under the names the engine takes it
+/// off by: were one renamed or moved, as a new Bevy may, the engine would take nothing off and the
+/// fog would stay. The render world registers them as the pass and its preparation are first made
+/// ready to run.
+#[test]
+fn bevys_fog_is_prepared_under_the_names_the_engine_takes_off() {
+    use bevy_ecs::schedule::ScheduleLabel;
+
+    let mut app = with_a_render_world(false);
+    super::forget_what_is_taken_off(&mut app);
+    let render = app.sub_app_mut(RenderApp).world_mut();
+    for label in [bevy_render::Render.intern(), bevy_core_pipeline::schedule::Core3d.intern()] {
+        render.schedule_scope(label, |world, schedule| schedule.initialize(world).unwrap());
+    }
+    super::drop_fog_left_behind(render);
+    let left = render.resource::<super::FogLeftBehind>();
+    let mut names: Vec<String> = left
+        .found
+        .iter()
+        .map(|(id, _)| render.components().get_name(*id).unwrap().to_string())
+        .collect();
+    names.sort();
+    let mut wanted: Vec<String> =
+        super::FOG_LEFT_BEHIND.iter().map(|name| name.to_string()).collect();
+    wanted.sort();
+    assert_eq!(names, wanted);
+}
+
+/// A light whose Volumetric is taken off is taken into the render world again, as a change of its
+/// light, so it stops lighting the fog; a light that stays volumetric is not.
+#[test]
+fn a_light_no_longer_volumetric_is_taken_again() {
+    let mut app = with_a_render_world(true);
+    let world = app.world_mut();
+    let sun = world.spawn((DirectionalLight::default(), VolumetricLight)).id();
+    let lamp = world.spawn((PointLight::default(), VolumetricLight)).id();
+    let spot = world.spawn((SpotLight::default(), VolumetricLight)).id();
+    let kept = world.spawn((DirectionalLight::default(), VolumetricLight)).id();
+    app.update();
+
+    let world = app.world_mut();
+    for light in [sun, lamp, spot] {
+        world.entity_mut(light).remove::<VolumetricLight>();
+    }
+    world.flush();
+    let mut changed = world.query_filtered::<Entity, Or<(
+        Changed<DirectionalLight>,
+        Changed<PointLight>,
+        Changed<SpotLight>,
+    )>>();
+    let mut found: Vec<Entity> = changed.iter(world).collect();
+    found.sort();
+    let mut wanted = vec![sun, lamp, spot];
+    wanted.sort();
+    assert_eq!(found, wanted, "not {kept:?}, still volumetric");
 }
 
 /// The BLAKE3 hash of bevy_pbr 0.20.1's `src/volumetric_fog/volumetric_fog.wesl`, its lines ended
