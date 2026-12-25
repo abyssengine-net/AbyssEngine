@@ -228,6 +228,70 @@ public sealed partial class PanelsTests
         Assert.Equal("Leaf 12", tree.Search);
         Assert.Equal([24UL, 25UL], tree.Entities.Select(row => row.Id));
     }
+
+    /// <summary>
+    /// The search box has an x at its end only while it holds text, which empties it. The box makes
+    /// room for it inside the width it had, keeping its left edge, so it does not move under the
+    /// pointer as the first letter is typed.
+    /// </summary>
+    [Fact]
+    public void TheSearchBoxHasAnXWhileItHoldsText()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        EditorViewModel editor = Editor();
+        HierarchyViewModel tree = editor.Hierarchy;
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+
+        Assert.Null(panels.PlaceOfHierarchyItem("Clear search"));
+        (Vector2 min, Vector2 max) = Assert.NotNull(panels.PlaceOfHierarchyItem("##search"));
+        Click(gui, panels, (min.X + max.X) / 2f, (min.Y + max.Y) / 2f);
+        Type(gui, panels, "Leaf");
+
+        (Vector2 boxMin, Vector2 boxMax) = Assert.NotNull(panels.PlaceOfHierarchyItem("##search"));
+        (Vector2 xMin, Vector2 xMax) = Assert.NotNull(panels.PlaceOfHierarchyItem("Clear search"));
+        Assert.Equal(min.X, boxMin.X);
+        Assert.True(boxMax.X < xMin.X, $"the box ends at {boxMax.X}, the x begins at {xMin.X}");
+        Assert.InRange(xMax.X, max.X - 1f, max.X + 1f);
+
+        Click(gui, panels, (xMin + xMax) / 2f);
+        Assert.Equal(string.Empty, tree.Search);
+        Assert.Null(panels.PlaceOfHierarchyItem("Clear search"));
+        Assert.Equal((min, max), panels.PlaceOfHierarchyItem("##search"));
+    }
+
+    /// <summary>
+    /// The arrows out and in, after the search box, unfold every row and fold every row, each a
+    /// square button with its icon and no word.
+    /// </summary>
+    [Fact]
+    public void TheArrowsUnfoldAndFoldEveryRow()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        EditorViewModel editor = Editor();
+        HierarchyViewModel tree = editor.Hierarchy;
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+        Assert.Equal(2 * Roots, tree.Entities.Count);
+
+        (string icon, Vector2 min, Vector2 max) = panels.IconButtons["collapse-all"];
+        Assert.Equal(Icons.ArrowsInLineVertical, icon);
+        Assert.Equal(max.X - min.X, max.Y - min.Y);
+        Click(gui, panels, (min + max) / 2f);
+        Assert.Equal(Roots, tree.Entities.Count);
+        Assert.All(tree.Entities, row => Assert.False(row.IsExpanded));
+
+        (icon, min, max) = panels.IconButtons["expand-all"];
+        Assert.Equal(Icons.ArrowsOutLineVertical, icon);
+        Assert.Equal(max.X - min.X, max.Y - min.Y);
+        Click(gui, panels, (min + max) / 2f);
+        Assert.Equal(2 * Roots, tree.Entities.Count);
+        Assert.All(tree.Entities.Where(row => row.CanCollapse), row => Assert.True(row.IsExpanded));
+    }
     
     /// <summary>
     /// Of thousands of rows, as a game playing makes, only those on show are drawn, each a line below

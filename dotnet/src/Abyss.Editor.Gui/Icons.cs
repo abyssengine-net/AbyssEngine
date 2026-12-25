@@ -63,11 +63,14 @@ public static class Icons
     /// <summary>Phosphor's <c>arrows-horizontal</c>, an arrow pointing both ways along a line, for a blend space along one field.</summary>
     public const string ArrowsHorizontal = "\uEB06";
 
-    /// <summary>Phosphor's <c>arrows-in-line-vertical</c>, two arrows pointing in to a line, for a Terrain's Flatten brush.</summary>
+    /// <summary>Phosphor's <c>arrows-in-line-vertical</c>, two arrows pointing in to a line, for a Terrain's Flatten brush and the Hierarchy's Collapse all.</summary>
     public const string ArrowsInLineVertical = "\uE532";
 
     /// <summary>Phosphor's <c>arrows-out-cardinal</c>, four arrows pointing out, for the Scene panel's Move tool.</summary>
     public const string ArrowsOutCardinal = "\uE0A4";
+
+    /// <summary>Phosphor's <c>arrows-out-line-vertical</c>, two arrows pointing out from a line, for the Hierarchy's Expand all.</summary>
+    public const string ArrowsOutLineVertical = "\uE536";
 
     /// <summary>Phosphor's <c>arrows-out-simple</c>, two arrows pointing apart, for the Scene panel's Scale tool.</summary>
     public const string ArrowsOutSimple = "\uE0A6";

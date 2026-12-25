@@ -4,7 +4,7 @@ The Hierarchy lists the entities in the open scene as a tree, with each entity u
 
 ## The panel
 
-The bar along the top holds **+** to create an entity, the search box, **Expand** and **Collapse**, and **Engine**, which also lists the engine's own entities.
+The bar along the top holds **+** to create an entity, the search box, the arrows that unfold every entity (**Expand all**) and fold every entity (**Collapse all**), and **Engine**, which also lists the engine's own entities.
 
 Each scene's entities sit under a band with the scene's name. A `*` after the name means the scene has unsaved changes. Right-click the band for **Save Scene**, **Save Scene As...**, **Show in Project** and, while the game plays, **Unload Scene**. Entities in no scene are listed last, under **Outside Scenes**.
 
@@ -98,7 +98,7 @@ Type in the search box to list only the entities that match. Every word must mat
 
 Press **Enter** to select the first entity that matches. The search stays, so the other matches stay listed.
 
-Click **Clear** to show the whole tree again.
+Click the **x** at the end of the search box to show the whole tree again.
 
 ## A prefab open on its own
 

@@ -139,7 +139,14 @@ internal sealed partial class Panels
         // elsewhere too (a reveal that the search was hiding), and a copy here would go on showing
         // words that filter nothing.
         string search = tree.Search;
-        ImGui.SetNextItemWidth(-padding.X);
+
+        // The clear button is inside the row's width rather than after it, so the box does not move
+        // under the pointer when the first letter is typed. It shows for any text rather than while
+        // `Searching`, which is false for a `t:` that asks nothing yet - and that is still text in
+        // the box somebody may want gone.
+        bool holdsText = search.Length > 0;
+        float clear = holdsText ? ImGui.GetFrameHeight() + ImGui.GetStyle().ItemSpacing.X : 0f;
+        ImGui.SetNextItemWidth(-(padding.X + clear));
         if (ImGui.InputTextWithHint("##search", SearchHint, ref search, SearchLimit))
         {
             tree.Search = search;
@@ -183,24 +190,37 @@ internal sealed partial class Panels
             ImGui.EndTooltip();
         }
 
-        if (Buttons.Small("Expand"))
+        if (holdsText)
+        {
+            ImGui.SameLine();
+            ImGui.PushStyleColor(ImGuiCol.Button, Vector4.Zero);
+            if (IconButton("clear-search", Icons.X, new Vector2(ImGui.GetFrameHeight(), 0f)))
+            {
+                tree.ClearSearch.Execute();
+            }
+
+            ImGui.PopStyleColor();
+            Tooltips.ForItem("Clear the search");
+            Placed(_hierarchyItems, "Clear search");
+        }
+
+        // A line tall, as the Engine box beside them is, so the row is no taller than it was.
+        Vector2 square = new(ImGui.GetFrameHeight(), 0f);
+        if (IconButton("expand-all", Icons.ArrowsOutLineVertical, square))
         {
             tree.ExpandEverything.Execute();
         }
 
-        ImGui.SameLine();
-        if (Buttons.Small("Collapse"))
+        Tooltips.ForItem("Expand all");
+
+        // The inner spacing keeps the two together as one pair, apart from the Engine box.
+        ImGui.SameLine(0f, ImGui.GetStyle().ItemInnerSpacing.X);
+        if (IconButton("collapse-all", Icons.ArrowsInLineVertical, square))
         {
             tree.CollapseEverything.Execute();
         }
 
-        ImGui.SameLine();
-        // The text rather than `Searching`, which is false for a `t:` that asks nothing yet - and
-        // that is still text in the box somebody may want gone.
-        if (Buttons.Small("Clear") && tree.Search.Length > 0)
-        {
-            tree.ClearSearch.Execute();
-        }
+        Tooltips.ForItem("Collapse all");
 
         ImGui.SameLine();
         bool engine = tree.ShowEngineEntities;
