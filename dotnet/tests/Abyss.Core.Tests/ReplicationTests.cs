@@ -297,6 +297,54 @@ public sealed class ReplicationTests : IDisposable
         Frames([server, player], () => Copies(player).Count == 0);
     }
 
+    /// <summary>
+    /// A player whose loop ended on its own, as when its renderer stops it, is told its server as it goes, and ending its
+    /// game afterwards, as the engine's player does, asks nothing of the world that went: its network, its copies and
+    /// their prefab went with it.
+    /// </summary>
+    [Fact]
+    public void APlayerWhoseLoopEndedEndsItsGameWithoutItsWorld()
+    {
+        World server = Game();
+        World player = Game();
+        server.Network.Serve(port: 0);
+        PrefabId ship = server.LoadPrefab(Ship);
+        Frames([server], () => server.StateOf(ship) == AssetState.Loaded);
+        server.Instantiate(ship, Vector3.Zero, Quaternion.Identity);
+        player.Network.Join($"127.0.0.1:{server.Network.Port}");
+
+        // The player played in its loop, as the engine's player plays it, a frame of the server's beside each of its
+        // own, and the loop ended once the player has its copy.
+        NetPlayer leaving = default;
+        var clock = Stopwatch.StartNew();
+        player.RunFrameLoop(_ =>
+        {
+            server.SceneLoader.Step();
+            server.Network.BeginFrame();
+            server.Network.EndFrame();
+            server.RunBevyFrame();
+            server.Tick();
+            player.SceneLoader.Step();
+            player.Network.BeginFrame();
+            player.Network.EndFrame();
+            player.Tick();
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), "it never came");
+            leaving = player.Network.Client.Player;
+            return player.Network.Client.IsConnected && Copies(player).Count == 1;
+        });
+        Assert.True(player.LoopEnded);
+        player.EndGame();
+        Assert.False(player.Network.IsActive);
+
+        var left = new List<NetLeft>();
+        Frames([server], () =>
+        {
+            left.AddRange(server.Network.Server.Left);
+            return left.Count == 1;
+        });
+        Assert.Equal(new NetLeft(leaving, NetLeaveReason.Left), left[0]);
+    }
+
     /// <summary>A ship its owner moves goes where the owner's copy is, on the server and so on every side.</summary>
     [Fact]
     public void AnOwnerMovesItsOwnShip()

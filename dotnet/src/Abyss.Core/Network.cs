@@ -442,7 +442,13 @@ public sealed unsafe partial class GameNetwork
             return;
         }
 
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_stop(_world.CheckedHandle));
+        // A loop that ended took the world, and the engine's network stopped with it as it went, telling the other
+        // side (abyss_core::net, Network's Drop): nothing is left to stop, as a game stopped by its renderer finds.
+        if (!_world.LoopEnded)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_stop(_world.CheckedHandle));
+        }
+
         Reset();
     }
 
@@ -500,10 +506,18 @@ public sealed unsafe partial class GameNetwork
         _serverScenes = [];
         ForgetSeen();
         Client.Reset();
-        DespawnCopies();
-        foreach (PrefabId prefab in _prefabs.Values)
+        // The copies and their prefabs went with a world whose loop ended.
+        if (_world.LoopEnded)
         {
-            _world.Release(prefab);
+            _copies.Clear();
+        }
+        else
+        {
+            DespawnCopies();
+            foreach (PrefabId prefab in _prefabs.Values)
+            {
+                _world.Release(prefab);
+            }
         }
 
         _prefabs.Clear();
