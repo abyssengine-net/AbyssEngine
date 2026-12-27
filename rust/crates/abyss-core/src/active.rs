@@ -179,10 +179,14 @@ fn children_of(world: &World, entity: Entity) -> Vec<Entity> {
         .unwrap_or_default()
 }
 
-/// Has the renderer let go of a camera that is switched off; see [`drop_switched_off_views`].
+/// Has the renderer let go of a camera or a light that is switched off; see
+/// [`drop_switched_off_views`] and [`drop_switched_off_lights`].
 pub fn install_rendering(app: &mut bevy_app::App) {
     if let Some(render_app) = app.get_sub_app_mut(bevy_render::RenderApp) {
-        render_app.add_systems(bevy_render::ExtractSchedule, drop_switched_off_views);
+        render_app.add_systems(
+            bevy_render::ExtractSchedule,
+            (drop_switched_off_views, drop_switched_off_lights),
+        );
     }
 }
 
@@ -227,6 +231,55 @@ fn drop_switched_off_views(
     for render_entity in &cameras {
         if let Ok(mut held) = commands.get_entity(render_entity.id()) {
             held.remove::<ExtractedCameraParts>();
+        }
+    }
+}
+
+/// What the renderer keeps of a light while it shines, which Bevy takes off a light that is not
+/// visible (bevy_pbr 0.20.1, `src/render/light.rs:484`, `:616`, `:757-764`, `:910`), and the
+/// visible entities of its shadow maps, which Bevy takes off a light it did not extract
+/// (`:938-951`).
+pub(crate) type ExtractedLightParts = (
+    bevy_pbr::ExtractedDirectionalLight,
+    bevy_pbr::ExtractedPointLight,
+    bevy_pbr::ExtractedRectLight,
+    bevy_render::view::RenderExtractedShadowMapVisibleEntities,
+    bevy_render::view::RenderShadowMapVisibleEntities,
+);
+
+/// A light of any kind switched off, itself or by a parent: what every query leaves out unless it
+/// asks for the switches, which this does.
+type SwitchedOffLight = (
+    bevy_ecs::query::Or<(
+        bevy_ecs::query::With<bevy_light::DirectionalLight>,
+        bevy_ecs::query::With<bevy_light::PointLight>,
+        bevy_ecs::query::With<bevy_light::SpotLight>,
+        bevy_ecs::query::With<bevy_light::RectLight>,
+    )>,
+    bevy_ecs::query::Or<(bevy_ecs::query::With<Disabled>, bevy_ecs::query::With<DisabledByParent>)>,
+    bevy_ecs::query::Allow<Disabled>,
+    bevy_ecs::query::Allow<DisabledByParent>,
+);
+
+/// Takes what the renderer kept of each light switched off, itself or by a parent, as Bevy takes
+/// it off a light that is not visible.
+///
+/// Bevy's extraction leaves a switched-off light out, as every query leaves out what is switched
+/// off, and so never takes the light away: the render world kept the light as it was switched
+/// off. Bevy's sweep after it takes the visible entities of the shadow maps off every light it did
+/// not extract (bevy_pbr 0.20.1, `src/render/light.rs:938-951`), while the lights' preparation
+/// still made shadow views for the light it kept, and specializing and queuing them unwraps those
+/// (`:3083-3135`). A directional, point or spot light casting shadows panicked the frame it was
+/// switched off.
+fn drop_switched_off_lights(
+    mut commands: Commands,
+    lights: bevy_render::Extract<
+        bevy_ecs::system::Query<&bevy_render::sync_world::RenderEntity, SwitchedOffLight>,
+    >,
+) {
+    for render_entity in &lights {
+        if let Ok(mut held) = commands.get_entity(render_entity.id()) {
+            held.remove::<ExtractedLightParts>();
         }
     }
 }
@@ -446,6 +499,110 @@ mod tests {
         for view in &views[1..] {
             assert!(render.get::<bevy_render::camera::MipBias>(*view).is_none());
             assert!(render.get::<bevy_render::view::NoIndirectDrawing>(*view).is_none());
+        }
+    }
+
+    /// The lights the renderer is made to let go of are those switched off, themselves or by a
+    /// parent, of every kind - never one shining; and what Bevy keeps of a light while it shines,
+    /// its shadow maps' visible entities with it, comes off their render entities.
+    #[test]
+    fn a_switched_off_light_lets_go_of_its_light() {
+        use bevy_ecs::system::RunSystemOnce;
+        use bevy_light::{DirectionalLight, PointLight, RectLight, SpotLight};
+        use bevy_pbr::{ExtractedDirectionalLight, ExtractedPointLight, ExtractedRectLight};
+        use bevy_render::sync_world::RenderEntity;
+        use bevy_render::view::{
+            RenderExtractedShadowMapVisibleEntities, RenderShadowMapVisibleEntities,
+        };
+
+        let shadows = || {
+            (
+                RenderExtractedShadowMapVisibleEntities::default(),
+                RenderShadowMapVisibleEntities::default(),
+            )
+        };
+        let directional = || ExtractedDirectionalLight {
+            color: Default::default(),
+            illuminance: 10_000.0,
+            transform: GlobalTransform::IDENTITY,
+            shadow_maps_enabled: true,
+            contact_shadows_enabled: false,
+            volumetric: false,
+            affects_lightmapped_mesh_diffuse: true,
+            shadow_depth_bias: 0.0,
+            shadow_normal_bias: 0.0,
+            cascade_shadow_config: Default::default(),
+            cascades: Default::default(),
+            frusta: Default::default(),
+            soft_shadow_size: None,
+            occlusion_culling: false,
+            sun_disk_angular_size: 0.0,
+            sun_disk_intensity: 0.0,
+        };
+        let point = |spot_light_angles| ExtractedPointLight {
+            color: Default::default(),
+            intensity: 1000.0,
+            range: 20.0,
+            radius: 0.0,
+            transform: GlobalTransform::IDENTITY,
+            shadow_maps_enabled: true,
+            contact_shadows_enabled: false,
+            shadow_depth_bias: 0.0,
+            shadow_normal_bias: 0.0,
+            shadow_map_near_z: 0.1,
+            spot_light_angles,
+            volumetric: false,
+            soft_shadows_enabled: false,
+            affects_lightmapped_mesh_diffuse: true,
+        };
+        let mut render = World::new();
+        let shining = render.spawn((directional(), shadows())).id();
+        let views = [
+            render.spawn((directional(), shadows())).id(),
+            render.spawn((point(None), shadows())).id(),
+            render.spawn((point(Some((0.2, 0.4))), shadows())).id(),
+            render
+                .spawn(ExtractedRectLight {
+                    color: Default::default(),
+                    intensity: 1000.0,
+                    range: 20.0,
+                    width: 1.0,
+                    height: 1.0,
+                    transform: GlobalTransform::IDENTITY,
+                })
+                .id(),
+        ];
+
+        let mut app = bevy_app::App::new();
+        install(&mut app);
+        let world = app.world_mut();
+        world.spawn((DirectionalLight::default(), RenderEntity::from(shining)));
+        world.spawn((DirectionalLight::default(), RenderEntity::from(views[0]), Disabled));
+        let parent = spawn(world);
+        let under = world
+            .spawn((PointLight::default(), RenderEntity::from(views[1]), ChildOf(parent)))
+            .id();
+        world.spawn((SpotLight::default(), RenderEntity::from(views[2]), Disabled));
+        world.spawn((RectLight::default(), RenderEntity::from(views[3]), Disabled));
+        world.entity_mut(parent).insert(Disabled);
+        world.flush();
+        assert!(off(world, under), "off by its parent");
+
+        let mut main = bevy_render::MainWorld::default();
+        *main = std::mem::take(app.world_mut());
+        render.insert_resource(main);
+        render.run_system_once(drop_switched_off_lights).unwrap();
+
+        let shines = render.entity(shining);
+        assert!(shines.contains::<ExtractedDirectionalLight>(), "it shines");
+        assert!(shines.contains::<RenderShadowMapVisibleEntities>());
+        for view in views {
+            let held = render.entity(view);
+            assert!(!held.contains::<ExtractedDirectionalLight>());
+            assert!(!held.contains::<ExtractedPointLight>());
+            assert!(!held.contains::<ExtractedRectLight>());
+            assert!(!held.contains::<RenderExtractedShadowMapVisibleEntities>());
+            assert!(!held.contains::<RenderShadowMapVisibleEntities>());
         }
     }
 }
