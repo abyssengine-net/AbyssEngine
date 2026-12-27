@@ -136,6 +136,7 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-time",
  "wesl",
+ "wgpu-core",
  "wgpu-naga-bridge",
  "windows",
  "windows-core",

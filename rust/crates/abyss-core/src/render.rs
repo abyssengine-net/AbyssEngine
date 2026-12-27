@@ -342,13 +342,7 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
             ..Default::default()
         }
     });
-    // What wgpu said, when it refuses a frame, in the log. Bevy's own handler quits with the
-    // error's kind and nothing else - "Quitting the application due to Validation RenderError"
-    // (bevy_render 0.20.1, `src/error_handler.rs:76-81`) - and the line it logs as the error is
-    // caught is wgpu's `Display`, which is the words "Validation Error" (`:139`). The description
-    // that says which texture and which pass is in the error it hands the handler, and nowhere
-    // else; see [`say_and_quit`]. What it does is still Bevy's: it quits.
-    app.insert_resource(bevy_render::error_handler::RenderErrorHandler(say_and_quit));
+    crate::render_errors::install(app);
     // `bevy_camera::CameraPlugin` and `bevy_render::camera::CameraPlugin` are two different
     // plugins with the same name, and `RenderPlugin` installs only the second. The first is what
     // brings `VisibilityPlugin`, and without it `ViewVisibility` is never set: every mesh is in
@@ -572,35 +566,6 @@ pub(crate) fn seen_now<Drawn: Component>(
             (Visibility::Inherited, Some(parent)) => at = parent.parent(),
         }
     }
-}
-
-/// Logs what wgpu said about a frame it refused, then quits as Bevy's own handler does.
-///
-/// Quitting is upstream's reasoning, kept: an error wgpu reports is the renderer used wrongly, and
-/// going on would meet it again at every frame (bevy_render 0.20.1, `src/error_handler.rs:68-75`).
-/// What changes is that the log says what it was.
-fn say_and_quit(
-    error: &bevy_render::error_handler::RenderError,
-    main_world: &mut bevy_ecs::world::World,
-    _: &mut bevy_ecs::world::World,
-) -> bevy_render::error_handler::RenderErrorPolicy {
-    // The description is often the kind again; what wgpu found is the chain of sources under it.
-    let mut said = error.description.trim().to_owned();
-    let mut cause: Option<&(dyn core::error::Error + 'static)> =
-        error.source.as_ref().map(|source| &***source as &(dyn core::error::Error + 'static));
-
-    while let Some(found) = cause {
-        said.push_str(": ");
-        said.push_str(found.to_string().trim());
-        cause = found.source();
-    }
-
-    bevy_log::error!(
-        "the renderer refused a frame ({:?}), so the application stops: {said}",
-        error.ty
-    );
-    main_world.write_message(bevy_app::AppExit::error());
-    bevy_render::error_handler::RenderErrorPolicy::StopRendering
 }
 
 /// Changes the color the window is cleared to, in sRGB.

@@ -238,6 +238,9 @@ parley = { workspace = true, optional = true }
 # the page instead (`src/web.rs`).
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 getrandom = { workspace = true }
+# A window's surface the platform would not configure, made again (`src/render_errors.rs`); a
+# page's canvas is the browser's.
+wgpu-core = { workspace = true }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 # The platform's clipboard where `arboard` reaches one: Android has none it reaches, and a game

@@ -148,6 +148,10 @@ naga = { version = "30", default-features = false, features = ["wgsl-in", "spv-o
 # The capabilities wgpu validates a shader against for a device's features, which compiling a
 # variant ahead checks it against too. The build already underneath `bevy_shader`.
 wgpu-naga-bridge = "30"
+# The errors wgpu refuses a frame with, read by their type to tell a window's surface the platform
+# would not configure from the renderer used wrongly; see `abyss-core/src/render_errors.rs`. The
+# build already underneath `bevy_render` on every platform but a browser's WebGPU.
+wgpu-core = { version = "30", default-features = false }
 # WESL, the shading language Bevy 0.20 composes its shaders and a game's in (its migration guide
 # `shaders_use_wesl`): what the engine reads a game's shader with, its imports and switches
 # resolved, as Bevy's shader cache does (bevy_shader 0.20.1, `src/shader_cache.rs:219-300`).
