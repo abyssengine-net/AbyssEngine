@@ -1,8 +1,9 @@
 //! Light shafts: rays of a sun's light fanning out through gaps in the clouds and around the hills
 //! and buildings in front of it, drawn on the picture from where the sun is on it (Kenny Mitchell,
 //! "Volumetric Light Scattering as a Post-Process", GPU Gems 3, chapter 13, 2007). A 3D camera
-//! with a [`crate::sky::Sky`] draws them for the brightest [`crate::sun::Sun`] it sees whose Shafts
-//! is above 0, in the color its light has at the camera's height ([`crate::air`]).
+//! with a [`crate::sky::Sky`] draws them for its key light, the light its clouds are lit by
+//! ([`crate::sky::lights`]), where that is a [`crate::sun::Sun`] whose Shafts is above 0, in the
+//! color its light has at the camera's height ([`crate::air`]).
 //!
 //! # What shines
 //!
@@ -65,7 +66,6 @@ use std::collections::HashMap;
 use bevy_app::{App, Plugin};
 use bevy_asset::{Assets, Handle};
 use bevy_camera::{Camera3d, MainPassResolutionOverride, Viewport};
-use bevy_color::Luminance;
 use bevy_core_pipeline::schedule::{Core3d, Core3dSystems};
 use bevy_core_pipeline::tonemapping::{
     Tonemapping, TonemappingLuts, get_lut_bind_group_layout_entries, get_lut_bindings,
@@ -100,7 +100,7 @@ use bevy_render::view::{
 use bevy_render::{GpuResourceAppExt, Render, RenderApp, RenderStartup, RenderSystems};
 use bevy_shader::{Shader, ShaderDefVal};
 
-use crate::sky::Glowing;
+use crate::sky::lights::SeenLight;
 
 #[cfg(test)]
 mod tests;
@@ -160,12 +160,12 @@ const FORMAT: TextureFormat = TextureFormat::R16Float;
 const EASED_FORMAT: TextureFormat = TextureFormat::Rg16Float;
 
 /// The sun a camera's shafts are drawn for, in the render world: toward it, its light as the air
-/// leaves it at the camera, linear, times its illuminance, and its Shafts; none where Shafts is 0.
+/// leaves it at the camera, exposed, and its Shafts; none where Shafts is 0.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct ShaftsLight {
     /// Toward the sun, in the world.
     pub toward: Vec3,
-    /// Its light at the camera, linear, times its illuminance.
+    /// Its light at the camera, exposed ([`crate::sky::lights`]).
     pub light: Vec3,
     /// How strong its shafts are: 0 draws none.
     pub strength: f32,
@@ -176,24 +176,15 @@ impl ShaftsLight {
     pub const NONE: Self = Self { toward: Vec3::Y, light: Vec3::ZERO, strength: 0.0 };
 }
 
-/// Which of `lights` a camera's shafts are drawn for: the brightest, by its light as the air leaves
-/// it, of the suns whose Shafts is above 0; none where none is.
-pub fn light_of<'a>(lights: impl IntoIterator<Item = &'a Glowing>) -> ShaftsLight {
-    lights
-        .into_iter()
-        .filter_map(|glowing| {
-            let strength = glowing.sun.map_or(0.0, |sun| sun.shafts);
-            (strength > 0.0).then_some((glowing, strength))
-        })
-        .max_by(|(a, _), (b, _)| a.lit().luminance().total_cmp(&b.lit().luminance()))
-        .map_or(ShaftsLight::NONE, |(glowing, strength)| {
-            let lit = glowing.lit();
-            ShaftsLight {
-                toward: glowing.toward,
-                light: Vec3::new(lit.red, lit.green, lit.blue),
-                strength,
-            }
-        })
+/// The shafts a camera's key light `key` has, seen from the camera ([`crate::sky::lights`]): its
+/// own where it is a sun whose Shafts is above 0, none where it is not, so they come from the light
+/// the clouds are lit by.
+pub fn light_of(key: Option<&SeenLight>) -> ShaftsLight {
+    key.and_then(|light| {
+        let strength = light.sun().map_or(0.0, |sun| sun.shafts);
+        (strength > 0.0).then(|| ShaftsLight { toward: light.toward, light: light.lit(), strength })
+    })
+    .unwrap_or(ShaftsLight::NONE)
 }
 
 /// How many texels across and down the shafts of a camera `viewport` pixels across and down are

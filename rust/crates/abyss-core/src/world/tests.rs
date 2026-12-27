@@ -309,6 +309,8 @@ fn a_camera_s_effects_stamp_the_version_only_as_they_come_and_go() {
             sun_color: [1.0, 0.85, 0.6, 0.4],
             sun_exponent: 12.0,
             horizon_reach: 30.0 * how,
+            night: [0.2, 0.25, 0.35],
+            stars: 1.0,
         };
         world.set_sky_of(camera, on.then_some(&sky)).unwrap();
     });

@@ -7,6 +7,11 @@
 
 import bevy_render::view::View;
 
+// The lowest the sun may stand, as the sine of its height over the horizon, where the shadow is
+// stepped toward it and a surface's ray toward it is followed to the band: the shadow has faded
+// out by then (`LOWEST_SHADOW_SUN` in draw.rs).
+const LOWEST_SUN: f32 = 0.05;
+
 struct Clouds {
     // The band's bottom and top above the world's zero, the world's radius, and how far away the
     // clouds have thinned out into the sky, in meters.

@@ -23,8 +23,9 @@
 //!
 //! # Their light
 //!
-//! The sun is the brightest directional light the camera sees, as its sky glows toward
-//! (`crate::sky`), at its color and illuminance times the camera's exposure. Light from it is
+//! Their sun is the key light the camera sees from the middle of their band
+//! ([`crate::sky::lights`]): the brightest Sun or Moon there, a sun gone down giving way to a moon
+//! still up, at its color and illuminance times the camera's exposure. Light from it is
 //! traced through the cloud toward each point, scattered many times as Hillaire approximates it
 //! (SIGGRAPH 2016 course "Physically Based Shading in Theory and Practice"). The light around them
 //! is the camera's Sky, its top's color over their tops and its horizon's under their bases; a
@@ -63,7 +64,7 @@
 )]
 
 use bevy_asset::Handle;
-use bevy_color::{Color, ColorToComponents, LinearRgba, Luminance};
+use bevy_color::{Color, ColorToComponents, LinearRgba};
 use bevy_ecs::component::ComponentId;
 use bevy_ecs::prelude::*;
 use bevy_image::Image;
@@ -74,6 +75,7 @@ use bevy_reflect::std_traits::ReflectDefault;
 use crate::asset::AssetRegistry;
 use crate::error::{AbyssError, AbyssResult};
 use crate::hint::{ColorUsage, Range, Tooltip};
+use crate::sky::lights::SeenLight;
 
 #[cfg(feature = "clouds")]
 pub(crate) mod draw;
@@ -503,9 +505,9 @@ pub struct Worked {
     pub weather_offset: Vec4,
     /// Toward the sun; w 1 where there is one.
     pub toward: Vec4,
-    /// The sun's color times its illuminance, linear: the shader multiplies the exposure in; w how
-    /// far from its middle its disk reaches, in radians, where its light goes through the air,
-    /// which the shader takes at each point it lights, and 0 where it does not.
+    /// The sun's light before the air, exposed; w how far from its middle its disk reaches, in
+    /// radians, where its light goes through the air, which the shader takes at each point it
+    /// lights, and 0 where it does not.
     pub sun: Vec4,
     /// The light over the tops.
     pub ambient_top: Vec4,
@@ -530,12 +532,12 @@ pub fn drifted(speed: Vec2, seconds: f64, size: f32) -> Vec2 {
 }
 
 /// What `clouds` give their shaders at `seconds` into the game, lit by `sun` - toward it, its
-/// color times its illuminance, and how far from its middle its disk reaches where its light goes
-/// through the air - and by `around`.
+/// light before the air, exposed ([`crate::sky::lights`]), and how far from its middle its disk
+/// reaches where its light goes through the air - and by `around`.
 pub fn worked(
     clouds: &Clouds,
     seconds: f64,
-    sun: Option<(Vec3, LinearRgba, Option<f32>)>,
+    sun: Option<(Vec3, Vec3, Option<f32>)>,
     around: Around,
 ) -> Worked {
     let linear = |color: LinearRgba| color.to_vec4().truncate().extend(1.0);
@@ -548,10 +550,9 @@ pub fn worked(
     let detail = drifted(clouds.wind * 1.5, seconds, clouds.detail_size);
     let weather = drifted(clouds.wind, seconds, clouds.weather_size);
     let (toward, light) = match sun {
-        Some((toward, light, radius)) => (
-            toward.normalize_or_zero().extend(1.0),
-            linear(light).truncate().extend(radius.unwrap_or(0.0)),
-        ),
+        Some((toward, light, radius)) => {
+            (toward.normalize_or_zero().extend(1.0), light.extend(radius.unwrap_or(0.0)))
+        }
         None => (Vec4::new(0.0, 1.0, 0.0, 0.0), Vec4::ZERO),
     };
     Worked {
@@ -584,22 +585,16 @@ pub fn worked(
     }
 }
 
-/// Which of `lights`, as the air leaves each at the clouds' height, is their sun: the brightest
-/// there, by its light's luminance, so a sun gone down gives way to a moon still up. Toward it, its
-/// color times its illuminance, and how far from its middle its disk reaches, in radians, where its
-/// light goes through the air.
-pub fn sun_of(
-    lights: impl IntoIterator<Item = crate::sky::Glowing>,
-) -> Option<(Vec3, LinearRgba, Option<f32>)> {
-    lights.into_iter().max_by(|a, b| a.lit().luminance().total_cmp(&b.lit().luminance())).map(
-        |glowing| {
-            let radius = glowing.sun.filter(|sun| sun.through_the_air).map(|sun| {
-                // No narrower than the real sun, so the shader tells it from none.
-                crate::sun::disk_radius(&sun).max(crate::air::SUN_RADIUS)
-            });
-            (glowing.toward, glowing.light, radius)
-        },
-    )
+/// What the clouds are lit by for their sun `key`, the key light seen from their band
+/// ([`crate::sky::lights`]): toward it, its light before the air, which the shader takes the air
+/// of at each point it lights, exposed, and how far from its middle its disk reaches, in radians,
+/// where its light goes through the air.
+pub fn sun_of(key: Option<&SeenLight>) -> Option<(Vec3, Vec3, Option<f32>)> {
+    key.map(|light| {
+        // No narrower than the real sun, so the shader tells it from none.
+        let radius = light.body.air_radius().map(|radius| radius.max(crate::air::SUN_RADIUS));
+        (light.toward, light.source, radius)
+    })
 }
 
 /// Whether `component` is [`Clouds`].

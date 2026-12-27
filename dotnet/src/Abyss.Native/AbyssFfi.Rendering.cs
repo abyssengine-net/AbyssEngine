@@ -33,6 +33,16 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_light_sun(nint world, ulong light, void* outSun, uint* outIs);
 
+    /// <summary>Makes a directional light of the game's a moon, or no moon for a null one; see <c>abyss_core::moon::set_moon</c>.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_light_set_moon(nint world, ulong light, void* moon);
+
+    /// <summary>The moon a directional light of the game's is, and whether it is one.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_light_moon(nint world, ulong light, void* outMoon, uint* outIs);
+
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_camera_set_ambient(nint world, ulong camera, void* ambient);

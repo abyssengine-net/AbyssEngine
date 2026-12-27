@@ -67,6 +67,7 @@ ui abyss_ui_value
 3d "DistanceFog"
 3d "EnvironmentMapLight"
 3d "FogVolume"
+3d "Moon"
 3d "NotShadowCaster"
 3d "PointLight"
 3d "Skybox"
@@ -86,7 +87,9 @@ ui abyss_ui_value
 3d abyss_fog_volume
 3d abyss_fog_volume_set
 3d abyss_light
+3d abyss_light_moon
 3d abyss_light_set
+3d abyss_light_set_moon
 3d abyss_light_set_sun
 3d abyss_light_sun
 clouds "Clouds"

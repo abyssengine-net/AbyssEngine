@@ -6,7 +6,7 @@ Clouds fill a 3D camera's sky with a band of volumetric clouds. The band curves 
 
 1. Select the 3D camera and choose **Add Component ▸ Clouds**.
 2. Give the camera a [Sky](cameras.md#sky), or a [Skybox](cameras.md#skybox) with **Lights the Scene** on. The clouds take the light around them from it.
-3. Add a **Directional Light** for the sun. The clouds are lit by the brightest directional light the camera sees there: a sun that has set gives way to a moon still up.
+3. Add a **Directional Light** for the sun. The clouds are lit by the brightest [Sun](sun.md) or [Moon](moon.md) the camera sees at their height, so a sun that has set gives way to a moon still up. With neither, the brightest directional light lights them.
 
 The clouds start as fair weather between 1,500 and 4,000 meters, covering a little under half the sky. Only 3D cameras draw clouds.
 

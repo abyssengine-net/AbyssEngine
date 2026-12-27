@@ -171,6 +171,14 @@ if (-not $SkipTests) {
         Push-Location $rustRoot
         try { cargo test --all @cargoFlags } finally { Pop-Location }
     }
+
+    # The sky's finished picture, drawn on this machine's GPU and read back (abyss-core's
+    # `sky::pictures`): left out of a plain test run, as a machine or container with no GPU has
+    # nothing to draw it on.
+    Invoke-Step 'cargo test (sky pictures)' {
+        Push-Location $rustRoot
+        try { cargo test -p abyss-core --lib @cargoFlags pictures -- --ignored } finally { Pop-Location }
+    }
 }
 
 Invoke-Step "dotnet build ($Configuration)" {

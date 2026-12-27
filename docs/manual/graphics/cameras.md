@@ -53,8 +53,10 @@ world.SetProjection(camera, SceneProjection.Perspective(70f, near: 0.05f, far: 1
 | **Horizon Reach** | How far the horizon color reaches up and down, in degrees. |
 | **Sun Color** | The glow toward a directional light. Alpha is its strength. |
 | **Sun Exponent** | How tight the glow is. Higher is smaller. |
+| **Night** | How much of the colors is left at night, when no sunlight reaches the air. Black for a black night. |
+| **Stars** | How bright the stars are at night. 0 draws none. |
 
-To draw the sun's disk in the sky, add a [Sun](sun.md) to the directional light. Pick the colors for a high sun: a Sun going **Through the Air** darkens and warms them as it sets (see [Sunset and night](sun.md#sunset-and-night)).
+To draw the sun's disk in the sky, add a [Sun](sun.md) to the directional light. Pick the colors for a high sun: a Sun going **Through the Air** darkens and warms them as it sets, down to the colors times **Night** (see [Sunset and night](sun.md#sunset-and-night)).
 
 From code, `World.SetSky` sets the sky, in sRGB colors. Null removes it.
 

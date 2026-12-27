@@ -4,14 +4,14 @@
 //! how far each pass toward the sun reads, and the shader itself, composed for each pass and each way
 //! a camera maps its colors.
 
-use bevy_color::LinearRgba;
-use bevy_math::{Mat4, UVec2, Vec2, Vec3, Vec4, proj};
+use bevy_math::{Mat4, Quat, UVec2, Vec2, Vec3, Vec4, proj};
 
 use super::{
     DepthUse, EASING, FADED_OUT, FINE, MEASURED, MOST_TEXELS, READS, SHADER_SOURCE, SHAFTS_SHARE,
     ShaftsLight, ShaftsUniform, easing, light_of, on_screen, shares, size_of, uniform_of,
 };
-use crate::sky::Glowing;
+use crate::moon::Moon;
+use crate::sky::lights::{Body, SeenLight};
 use crate::sun::Sun;
 
 /// A camera at the world's middle looking along -Z, 90 degrees across and down.
@@ -23,27 +23,25 @@ fn near(a: Vec2, b: Vec2) -> bool {
     a.distance(b) < 1e-5
 }
 
-/// The shafts are drawn for the brightest of the suns whose Shafts is above 0, by its light as the
-/// air leaves it, at its Shafts; a light that is no sun has none.
+/// The shafts come from the key light, where it is a sun whose Shafts is above 0, in its light as
+/// the air leaves it at the camera; a sun without shafts, a moon and a plain light have none.
 #[test]
-fn shafts_are_drawn_for_the_brightest_sun_with_shafts() {
-    let glowing = |toward: Vec3, brightness: f32, shafts: Option<f32>, sunlight: f32| Glowing {
-        toward,
-        light: LinearRgba::WHITE * brightness,
-        sun: shafts.map(|shafts| Sun { shafts, ..Sun::default() }),
-        sunlight: Vec3::splat(sunlight),
+fn the_shafts_come_from_the_key_light() {
+    let light = |body: Body| SeenLight {
+        toward: Vec3::Y,
+        turn: Quat::IDENTITY,
+        body,
+        source: Vec3::splat(2_000.0),
+        air: Vec3::splat(0.25),
     };
-    let lamp = glowing(Vec3::Z, 9_000.0, None, 1.0);
-    let set = glowing(Vec3::X, 5_000.0, Some(1.0), 0.1);
-    let risen = glowing(Vec3::Y, 2_000.0, Some(0.5), 1.0);
-    let none = glowing(Vec3::NEG_X, 7_000.0, Some(0.0), 1.0);
-    assert_eq!(
-        light_of(&[lamp, set, risen, none]),
-        ShaftsLight { toward: Vec3::Y, light: Vec3::splat(2_000.0), strength: 0.5 },
-        "500 lux left of 5000, 2000 of 2000"
-    );
-    assert_eq!(light_of(&[lamp, none]), ShaftsLight::NONE);
-    assert_eq!(light_of(&[]), ShaftsLight::NONE);
+    let sun = light(Body::Sun(Sun { shafts: 0.5, ..Sun::default() }));
+    let lit = ShaftsLight { toward: Vec3::Y, light: Vec3::splat(500.0), strength: 0.5 };
+    assert_eq!(light_of(Some(&sun)), lit);
+    let shaftless = Body::Sun(Sun { shafts: 0.0, ..Sun::default() });
+    for none in [shaftless, Body::Moon(Moon::default()), Body::Plain] {
+        assert_eq!(light_of(Some(&light(none))), ShaftsLight::NONE, "{none:?}");
+    }
+    assert_eq!(light_of(None), ShaftsLight::NONE);
 }
 
 /// A sun straight ahead stands at the picture's middle; one at its edge is still all there; one

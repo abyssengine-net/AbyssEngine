@@ -5,23 +5,23 @@
 //! for each way a camera maps its colors.
 
 use bevy_camera::Camera3d;
-use bevy_camera::visibility::{RenderLayers, ViewVisibility};
-use bevy_color::{Alpha, Color, ColorToComponents, LinearRgba};
+use bevy_color::{Alpha, Color, ColorToComponents, LinearRgba, Luminance};
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::entity::Entity;
-use bevy_light::DirectionalLight;
-use bevy_math::{Vec3, Vec4};
-use bevy_transform::components::{GlobalTransform, Transform};
+use bevy_math::{Mat3, Quat, Vec3, Vec4};
+use bevy_transform::components::Transform;
 
 use bevy_ecs::system::RunSystemOnce;
 use bevy_pbr::DistanceFog;
 
+use super::lights::{Body, Seen, SeenLight, SkyLight};
 use super::{
-    CameraSky, Glowing, LIGHTS, SHADER_SOURCE, Sky, SkyAir, air_sun, seen_by, set_sky, sky_of,
-    tint_fog, uniform_of,
+    COMMON_SOURCE, CameraSky, DRAW_SOURCE, LIGHTS, MOON_SOURCE, STARS_SOURCE, SUNS_SOURCE, Sky,
+    SkyAir, SkyFog, set_sky, sky_air_of, sky_fog, sky_of, tint_fog, uniform_of,
 };
-use crate::air::{SkyTint, TINT_COLUMNS, TINT_ROWS, sunlight};
+use crate::air::{SkyTint, TINT_COLUMNS, TINT_ROWS};
 use crate::error::AbyssError;
+use crate::moon::Moon;
 use crate::sun::Sun;
 use crate::world::{AbyssWorld, WorldSetup};
 
@@ -42,6 +42,8 @@ fn day() -> CameraSky {
         sun_color: [1.0, 0.85, 0.6, 0.4],
         sun_exponent: 12.0,
         horizon_reach: 50.0,
+        night: [0.2, 0.25, 0.35],
+        stars: 1.5,
     }
 }
 
@@ -52,7 +54,8 @@ fn near(a: &CameraSky, b: &CameraSky) -> bool {
         all.extend(sky.horizon);
         all.extend(sky.bottom);
         all.extend(sky.sun_color);
-        all.extend([sky.sun_exponent, sky.horizon_reach]);
+        all.extend(sky.night);
+        all.extend([sky.sun_exponent, sky.horizon_reach, sky.stars]);
         all
     };
     numbers(a).iter().zip(numbers(b)).all(|(x, y)| (x - y).abs() < 1e-5)
@@ -88,7 +91,7 @@ fn a_camera_has_the_sky_it_is_told() {
 }
 
 /// A sky whose horizon reaches less than a degree or past straight up, whose glow's exponent is
-/// below 1, or with a number that is not one, is refused, and the sky left as it was; and an entity
+/// below 1, whose stars are less bright than none, or with a number that is not one, is refused, and the sky left as it was; and an entity
 /// that is no camera has none and is given none.
 #[test]
 fn a_sky_that_cannot_be_drawn_is_refused() {
@@ -103,6 +106,9 @@ fn a_sky_that_cannot_be_drawn_is_refused() {
         CameraSky { sun_exponent: 0.5, ..day() },
         CameraSky { top: [f32::NAN, 0.0, 0.0], ..day() },
         CameraSky { sun_color: [1.0, 1.0, 1.0, f32::INFINITY], ..day() },
+        CameraSky { night: [0.1, f32::NAN, 0.1], ..day() },
+        CameraSky { stars: -0.5, ..day() },
+        CameraSky { stars: f32::NAN, ..day() },
     ];
     for sky in refused {
         let result = set_sky(bevy, camera, Some(&sky));
@@ -120,8 +126,10 @@ fn a_sky_that_cannot_be_drawn_is_refused() {
 /// horizon's reach in radians, the glow's exponent and how many lights it glows toward, the first
 /// four, each toward it, its color times its illuminance as the air leaves it and before, and its
 /// disk where it is a sun: half its size in radians, its brightness and its glare, kept within what
-/// a game may ask for, and whether it goes through the air; and the air's tint, toward its sun,
-/// where one goes through the air.
+/// a game may ask for, and whether it goes through the air; where it is a moon, its disk's size,
+/// whether it goes through the air, its color times its brightness and how it is turned; the air's
+/// tint, toward its sun, where one goes through the air; and the stars turned and the moons lit as
+/// the brightest sun is turned and lies.
 #[test]
 fn a_skys_shader_is_given_its_colors_in_linear_light_and_the_lights() {
     let sky = Sky {
@@ -131,33 +139,50 @@ fn a_skys_shader_is_given_its_colors_in_linear_light_and_the_lights() {
         horizon_reach: 30.0,
         sun_color: Color::srgba(1.0, 0.5, 0.25, 0.5),
         sun_exponent: 16.0,
+        night: Color::srgb(0.2, 0.25, 0.35),
+        stars: 2.0,
     };
-    let light = |x: f32| Glowing {
+    let light = |x: f32| SeenLight {
         toward: Vec3::new(x, 2.0, 0.0),
-        light: LinearRgba::rgb(1.0, 0.5, 0.25) * 2_000.0,
-        sun: match x as u32 {
-            1 => Some(Sun {
+        source: Vec3::new(1.0, 0.5, 0.25) * 2_000.0,
+        body: match x as u32 {
+            1 => Body::Sun(Sun {
                 disk_size: 2.0,
                 disk_brightness: 3.0,
                 glare: 0.5,
                 through_the_air: true,
                 shafts: 1.0,
             }),
-            2 => Some(Sun {
+            2 => Body::Sun(Sun {
                 disk_size: 200.0,
                 disk_brightness: -1.0,
                 glare: -2.0,
                 through_the_air: false,
                 shafts: 0.0,
             }),
-            _ => None,
+            3 => Body::Moon(Moon {
+                disk_size: 1.0,
+                disk_brightness: 2.0,
+                color: Color::linear_rgb(0.25, 0.5, 1.0),
+                through_the_air: true,
+            }),
+            _ => Body::Plain,
         },
-        sunlight: if x as u32 == 1 { Vec3::new(0.5, 0.25, 1.0) } else { Vec3::ONE },
+        air: if x as u32 == 1 { Vec3::new(0.5, 0.25, 1.0) } else { Vec3::ONE },
+        turn: Quat::from_rotation_z(0.1 * x),
     };
     let mut tint = SkyTint::NONE;
     tint.cells[7] = Vec3::new(0.25, 0.5, 0.75);
-    let uniform =
-        uniform_of(&sky, (0..6).map(|i| light(i as f32)), Some((Vec3::new(0.0, 0.0, 3.0), &tint)));
+    let turned = Quat::from_rotation_x(-0.7) * Quat::from_rotation_y(0.4);
+    let sun = SkyLight {
+        toward: Vec3::new(1.0, 2.0, 0.0),
+        turn: turned,
+        light: Vec3::ONE,
+        body: Body::Sun(Sun::default()),
+    };
+    let air = Some((Vec3::new(0.0, 0.0, 3.0), &tint));
+    let seen = Seen { lights: (0..6).map(|i| light(i as f32)).collect(), sun: Some(sun) };
+    let uniform = uniform_of(&sky, &seen, air);
 
     let linear = |color: Color| LinearRgba::from(color).to_vec4().truncate().extend(1.0);
     assert_eq!(uniform.top, linear(sky.top));
@@ -176,12 +201,32 @@ fn a_skys_shader_is_given_its_colors_in_linear_light_and_the_lights() {
     assert_eq!(uniform.disk[0], Vec4::ZERO, "no sun, no disk");
     assert!((uniform.disk[1] - Vec4::new(1f32.to_radians(), 3.0, 0.5, 1.0)).length() < 1e-6);
     assert!((uniform.disk[2] - Vec4::new(45f32.to_radians(), 0.0, 0.0, 0.0)).length() < 1e-6);
+    assert!((uniform.disk[3] - Vec4::new(0.5f32.to_radians(), 0.0, 0.0, 1.0)).length() < 1e-6);
+    let own = Vec4::new(0.5, 1.0, 2.0, 1.0);
+    assert_eq!(uniform.moon[3], own, "its own color twice as bright, never the light's");
+    assert_eq!(uniform.moon[0..3], [Vec4::ZERO; 3], "no moons");
+    let moon_turn = Quat::from_vec4(uniform.moon_turn[3]);
+    assert!((moon_turn * (light(3.0).turn * Vec3::X) - Vec3::X).length() < 1e-5, "turned back");
+    let toward_sun = Vec3::new(1.0, 2.0, 0.0).normalize();
+    assert!((uniform.moon_sun - toward_sun.extend(1.0)).length() < 1e-6, "lit from the sun");
 
     assert_eq!(uniform.air, Vec4::new(0.0, 0.0, 1.0, 1.0), "toward the air's sun");
     assert_eq!(uniform.tint[7], Vec4::new(0.25, 0.5, 0.75, 1.0));
     assert_eq!(uniform.tint[8], Vec4::ONE);
+    let night = LinearRgba::from(sky.night);
+    assert_eq!(uniform.night, Vec4::new(night.red, night.green, night.blue, 0.0), "linear");
+    assert_eq!(uniform.stars, Vec4::new(2.0, 0.0, 0.0, 0.0));
+    let [x, y, z] = uniform.star_turn.map(|column| column.truncate());
+    let among = Mat3::from_cols(x, y, z);
+    for way in [Vec3::X, Vec3::Y, Vec3::new(0.3, -0.5, 0.8).normalize()] {
+        assert!((among * (turned * way) - way).length() < 1e-5, "{way} turned back");
+    }
 
-    let unlit = uniform_of(&sky, [], None);
+    let starless = Sky { stars: -1.0, ..sky };
+    let unlit = uniform_of(&starless, &Seen::default(), None);
+    assert_eq!(unlit.moon_sun, Vec4::ZERO, "no sun, full moons");
+    assert_eq!(unlit.stars.x, 0.0, "no less than none");
+    assert_eq!(unlit.star_turn.map(|column| column.truncate()), [Vec3::X, Vec3::Y, Vec3::Z]);
     assert_eq!(unlit.shape.z, 0.0);
     assert_eq!(unlit.light, [Vec4::ZERO; LIGHTS]);
     assert_eq!(unlit.disk, [Vec4::ZERO; LIGHTS]);
@@ -189,82 +234,46 @@ fn a_skys_shader_is_given_its_colors_in_linear_light_and_the_lights() {
     assert_eq!(unlit.tint, [Vec4::ONE; TINT_ROWS * TINT_COLUMNS]);
 }
 
-/// The air tints a camera's sky by the brightest of its suns going through it, as the air leaves
-/// their light at the camera; none where no sun goes through the air.
+/// No tint of the air leaves less of a sky's colors than its night, each color on its own: the
+/// light around its clouds and its fog keep the night's tint after sunset, and the day's is left
+/// as it is.
 #[test]
-fn a_sky_is_tinted_by_its_brightest_sun_through_the_air() {
-    let glowing = |toward: Vec3, brightness: f32, air: bool, sunlight: f32| Glowing {
-        toward,
-        light: LinearRgba::WHITE * brightness,
-        sun: Some(Sun { through_the_air: air, ..Sun::default() }),
-        sunlight: Vec3::splat(sunlight),
-    };
-    let lamp = Glowing { sun: None, ..glowing(Vec3::Z, 9_000.0, false, 1.0) };
-    let set = glowing(Vec3::X, 5_000.0, true, 0.1);
-    let risen = glowing(Vec3::Y, 2_000.0, true, 1.0);
-    let still = glowing(Vec3::NEG_X, 7_000.0, false, 1.0);
-    assert_eq!(
-        air_sun(&[lamp, set, risen, still]).map(|sun| sun.toward),
-        Some(Vec3::Y),
-        "500 lux left of 5000, 2000 of 2000"
-    );
-    assert_eq!(air_sun(&[lamp, still]), None);
+fn the_air_leaves_no_less_of_a_skys_colors_than_its_night() {
+    let sky = Sky { night: Color::srgb(0.2, 0.25, 0.35), ..Sky::default() };
+    let night = LinearRgba::from(sky.night).to_vec3();
+
+    let mut dark = SkyTint::NONE;
+    dark.zenith = Vec3::ZERO;
+    dark.horizon = Vec3::new(0.5, night.y * 0.5, 0.0);
+    let air = sky_air_of(&sky, &dark);
+    assert_eq!(air.zenith, night, "all night");
+    assert_eq!(air.horizon, Vec3::new(0.5, night.y, night.z), "red still from the sun");
+
+    let day = SkyTint { zenith: Vec3::ONE, horizon: Vec3::new(1.0, 0.9, 0.8), ..SkyTint::NONE };
+    let air = sky_air_of(&sky, &day);
+    assert_eq!((air.zenith, air.horizon), (day.zenith, day.horizon));
+
+    let black = Sky { night: Color::BLACK, ..Sky::default() };
+    assert_eq!(sky_air_of(&black, &dark).zenith, Vec3::ZERO, "a black night stays black");
 }
 
-/// A camera's fog is tinted as the air tints its sky's horizon, and left as it is without a tint.
+/// A camera's fog is tinted as the air tints its sky's horizon, from the fog's own color: given
+/// again with no new copy from Bevy it stays the same; with no tint, or no fog, it is left as it
+/// is.
 #[test]
 fn a_fog_is_tinted_as_its_skys_horizon() {
     let mut world = bevy_ecs::world::World::new();
     let fog = DistanceFog { color: Color::linear_rgba(0.5, 0.5, 0.5, 0.8), ..Default::default() };
     let air = SkyAir { zenith: Vec3::ONE, horizon: Vec3::new(1.0, 0.5, 0.25) };
-    let tinted = world.spawn((fog.clone(), air)).id();
-    let untinted = world.spawn((fog.clone(), SkyAir::NONE)).id();
+    let tinted = world.spawn((fog.clone(), sky_fog(Some(&fog), air))).id();
+    let untinted = world.spawn((fog.clone(), sky_fog(Some(&fog), SkyAir::NONE))).id();
+    world.run_system_once(tint_fog).unwrap();
     world.run_system_once(tint_fog).unwrap();
     let color = |entity: Entity| LinearRgba::from(world.get::<DistanceFog>(entity).unwrap().color);
     let now = color(tinted);
     assert!((now.to_vec4() - Vec4::new(0.5, 0.25, 0.125, 0.8)).length() < 1e-5, "{now:?}");
     assert_eq!(color(untinted), LinearRgba::from(fog.color));
-}
-
-/// A sky glows toward the directional lights its camera sees: those shown, on a layer of the
-/// camera's, toward the light's back, which is where it shines from; each with the sun it is, and
-/// what the air leaves of its light at the camera's height where it goes through the air.
-#[test]
-fn a_sky_glows_toward_the_lights_its_camera_sees() {
-    let sun = DirectionalLight { color: Color::WHITE, illuminance: 1_000.0, ..Default::default() };
-    let shining_down = GlobalTransform::from(Transform::default().looking_to(Vec3::NEG_Y, Vec3::Z));
-    let hidden = ViewVisibility::HIDDEN;
-    let shown = ViewVisibility::VISIBLE;
-    let elsewhere = RenderLayers::layer(5);
-
-    let disk = Sun::default();
-    let airless = Sun { through_the_air: false, ..disk };
-    let low = Vec3::new(0.0, 5f32.to_radians().sin(), 5f32.to_radians().cos());
-    let setting = GlobalTransform::from(Transform::default().looking_to(-low, Vec3::Y));
-
-    let lights = [
-        (&sun, &shining_down, Some(&shown), None, Some(&disk)),
-        (&sun, &shining_down, Some(&hidden), None, None),
-        (&sun, &shining_down, None, Some(&elsewhere), None),
-        (&sun, &shining_down, None, None, None),
-        (&sun, &setting, None, None, Some(&disk)),
-        (&sun, &setting, None, None, Some(&airless)),
-    ];
-    let seen: Vec<Glowing> = seen_by(None, 300.0, lights.into_iter()).collect();
-    assert_eq!(seen.len(), 4, "the shown ones on the camera's layer");
-    assert!((seen[0].toward - Vec3::Y).length() < 1e-6, "{}", seen[0].toward);
-    assert_eq!(seen[0].light, LinearRgba::WHITE * 1_000.0);
-    assert_eq!((seen[0].sun, seen[1].sun), (Some(disk), None));
-    assert!((seen[0].sunlight - Vec3::ONE).length() < 1e-4, "overhead, all of it");
-    assert_eq!(seen[1].sunlight, Vec3::ONE, "no sun");
-    let wide = crate::sun::disk_radius(&disk);
-    let low_light = sunlight(300.0, low.y, wide);
-    assert!((seen[2].sunlight - low_light).length() < 1e-5, "{}", seen[2].sunlight);
-    assert!(seen[2].sunlight.z < 0.2, "low, orange: {}", seen[2].sunlight);
-    assert_eq!(seen[3].sunlight, Vec3::ONE, "not through the air");
-
-    let on_five: Vec<Glowing> = seen_by(Some(&elsewhere), 0.0, lights.into_iter()).collect();
-    assert_eq!(on_five.len(), 1, "only the light on layer 5");
+    assert_eq!(sky_fog(None, air), SkyFog(None), "no fog");
 }
 
 /// The inspector's Add Component offers a sky, and one put on starts as a clear day's, with no
@@ -279,18 +288,23 @@ fn a_sky_is_offered_and_starts_as_a_clear_day() {
     assert!(world.add_component(camera.to_bits(), sky).unwrap());
     assert_eq!(world.bevy_world().get::<Sky>(camera), Some(&Sky::default()));
     assert_eq!(Sky::default().sun_color.alpha(), 0.0);
+    assert!(Sky::default().night.luminance() > 0.0, "a night that is not black");
+    assert_eq!(Sky::default().stars, 1.0, "stars at night");
 }
 
-/// The sky's shader lays out the tint as Rust does: its rows, its columns and how many there are.
+/// The sky's shader lays out its uniform as Rust does: the tint's rows, its columns and how many
+/// there are, and how many lights.
 #[test]
-fn the_skys_shader_keeps_the_tint_as_rust_does() {
+fn the_skys_shader_keeps_its_uniform_as_rust_does() {
     for line in [
         format!("const TINT_ROWS: u32 = {TINT_ROWS}u;"),
         format!("const TINT_COLUMNS: u32 = {TINT_COLUMNS}u;"),
         format!("tint: array<vec4<f32>, {}>,", TINT_ROWS * TINT_COLUMNS),
+        format!("const LIGHTS: u32 = {LIGHTS}u;"),
     ] {
-        assert!(SHADER_SOURCE.contains(&line), "{line}");
+        assert!(COMMON_SOURCE.contains(&line), "{line}");
     }
+    assert!(!COMMON_SOURCE.contains(", 4>"), "every light's array as long as LIGHTS");
 }
 
 /// The sky's shader composes for each way a camera maps its colors - in HDR, mapped in the shader,
@@ -323,11 +337,15 @@ fn the_skys_shader_is_valid() {
             fn tone_mapping(in: vec4<f32>, grading: ColorGrading) -> vec4<f32> { return in * grading.exposure; }
             fn screen_space_dither(at: vec2<f32>) -> vec3<f32> { return vec3<f32>(at.x * 0.0); }",
         ),
-        (module("abyss_core", &["sky"]), SHADER_SOURCE),
+        (module("abyss_core", &["sky_draw"]), DRAW_SOURCE),
+        (module("abyss_core", &["sky"]), COMMON_SOURCE),
+        (module("abyss_core", &["sky_suns"]), SUNS_SOURCE),
+        (module("abyss_core", &["sky_stars"]), STARS_SOURCE),
+        (module("abyss_core", &["sky_moon"]), MOON_SOURCE),
         (module("abyss_core", &["air"]), crate::air::SHADER_SOURCE),
     ];
     for flags in [&[][..], &["TONEMAP_IN_SHADER"], &["TONEMAP_IN_SHADER", "DEBAND_DITHER"]] {
-        let source = composed(&module("abyss_core", &["sky"]), &modules, flags, "");
+        let source = composed(&module("abyss_core", &["sky_draw"]), &modules, flags, "");
         assert_eq!(valid(&source, &format!("sky {flags:?}")), ["vertex", "fragment"]);
     }
 }

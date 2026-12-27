@@ -33,8 +33,8 @@ use std::f32::consts::FRAC_PI_2;
 
 use bevy_app::{App, Plugin};
 use bevy_asset::{AssetId, Assets, Handle};
-use bevy_camera::visibility::{RenderLayers, ViewVisibility};
-use bevy_camera::{Camera3d, MainPassResolutionOverride, Viewport};
+use bevy_camera::visibility::RenderLayers;
+use bevy_camera::{Camera3d, Exposure, MainPassResolutionOverride, Viewport};
 use bevy_color::LinearRgba;
 use bevy_core_pipeline::core_3d::{
     CORE_3D_DEPTH_FORMAT, main_opaque_pass_3d, main_transparent_pass_3d,
@@ -45,7 +45,7 @@ use bevy_core_pipeline::tonemapping::{
 };
 use bevy_ecs::prelude::*;
 use bevy_image::Image;
-use bevy_light::{DirectionalLight, EnvironmentMapLight};
+use bevy_light::EnvironmentMapLight;
 use bevy_math::{Mat4, UVec2, Vec2, Vec3, Vec4, proj};
 use bevy_render::camera::ExtractedCamera;
 use bevy_render::extract_component::{
@@ -79,13 +79,12 @@ use bevy_render::{
 };
 use bevy_shader::{Shader, ShaderDefVal};
 use bevy_time::Time;
-use bevy_transform::components::GlobalTransform;
 
 use super::noise::{self, CloudNoise};
 use super::{Around, Clouds, Worked, sun_of, worked};
 use crate::air::AirTableTexture;
+use crate::sky::lights::SkyLights;
 use crate::sky::{Sky, SkyAir};
-use crate::sun::Sun;
 
 /// The passes' shared module: the uniform, which way a pixel looks, where a ray crosses the band.
 const COMMON_SHADER: Handle<Shader> =
@@ -165,7 +164,7 @@ pub(super) const SHADOW_REACH: f32 = 10_000.0;
 
 /// The lowest the sun may stand for the clouds to cast a shadow, as the sine of its height over
 /// the horizon, about 3 degrees: lower, each cloud's shadow is stretched over tens of kilometers.
-/// `LOWEST_SUN` in `shaders/clouds_shadow.wesl` and `shaders/clouds_shading.wesl` is the same.
+/// `LOWEST_SUN` in `shaders/clouds.wesl` is the same.
 pub(super) const LOWEST_SHADOW_SUN: f32 = 0.05;
 
 /// How much higher the sun stands, as the sine of its height, when its shadow is at full strength
@@ -198,7 +197,7 @@ impl Plugin for CloudsPlugin {
             .init_resource::<CloudsTargets>()
             .init_resource::<CloudNoise>()
             .init_resource::<AirTableTexture>()
-            .add_systems(ExtractSchedule, extract)
+            .add_systems(ExtractSchedule, extract.after(crate::sky::lights::ExtractLights))
             .add_systems(RenderStartup, (init_pipeline, noise::init))
             .add_systems(Render, prepare_views.in_set(RenderSystems::Queue))
             .add_systems(Render, (prepare_pipelines, noise::make).in_set(RenderSystems::Prepare))
@@ -267,11 +266,12 @@ fn named(handle: &Handle<Image>) -> Option<AssetId<Image>> {
 
 #[allow(
     clippy::type_complexity,
-    reason = "a camera's clouds and the lights it sees, as Bevy writes a query of them"
+    reason = "a camera's clouds and what lights them, as Bevy writes a query of them"
 )]
 fn extract(
     mut commands: Commands,
     time: Extract<Res<Time>>,
+    lights: Res<SkyLights>,
     cameras: Extract<
         Query<(
             RenderEntity,
@@ -279,28 +279,24 @@ fn extract(
             Option<&Sky>,
             Option<&EnvironmentMapLight>,
             Option<&RenderLayers>,
-        )>,
-    >,
-    lights: Extract<
-        Query<(
-            &DirectionalLight,
-            &GlobalTransform,
-            Option<&ViewVisibility>,
-            Option<&RenderLayers>,
-            Option<&Sun>,
+            Option<&Exposure>,
         )>,
     >,
 ) {
-    for (entity, clouds, sky, light, layers) in &cameras {
+    let first = RenderLayers::default();
+    for (entity, clouds, sky, light, layers, exposure) in &cameras {
+        let exposure = crate::sky::lights::exposure_of(exposure);
         // Seen from halfway up the band, where the air leaves the clouds most of their light.
         let middle = (clouds.bottom + clouds.top) * 0.5;
-        let sun = sun_of(crate::sky::seen_by(layers, middle, lights.iter()));
+        let seen = lights.seen_by(layers.unwrap_or(&first), middle, exposure);
+        let sun = sun_of(seen.key());
         let around = sky.map_or_else(Around::default, |sky| Around {
             top: LinearRgba::from(sky.top),
             bottom: LinearRgba::from(sky.horizon),
         });
+        // A Skybox's light, as bright as it lights the scene: exposed, as the sun is.
         let sky_light = match (sky, light) {
-            (None, Some(light)) => Some((light.diffuse_map.id(), light.intensity)),
+            (None, Some(light)) => Some((light.diffuse_map.id(), light.intensity * exposure)),
             _ => None,
         };
         commands.entity(entity).try_insert((

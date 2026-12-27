@@ -11,7 +11,7 @@ use bevy_color::{Color, LinearRgba};
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::entity::Entity;
 use bevy_image::Image;
-use bevy_math::{Vec2, Vec3, Vec4};
+use bevy_math::{Quat, Vec2, Vec3, Vec4};
 use bevy_transform::components::Transform;
 
 use super::{
@@ -20,7 +20,8 @@ use super::{
 };
 use crate::error::AbyssError;
 use crate::import::{ImportSettings, ImportShape};
-use crate::sky::Glowing;
+use crate::moon::Moon;
+use crate::sky::lights::{Body, SeenLight};
 use crate::sun::Sun;
 use crate::world::{AbyssWorld, WorldSetup};
 
@@ -195,7 +196,7 @@ fn the_shaders_are_given_the_band_the_sun_and_the_light_around() {
     let clouds = Clouds { density: 2.0, silver_lining: 0.3, ..Clouds::default() };
     let around =
         Around { top: LinearRgba::rgb(0.1, 0.2, 0.6), bottom: LinearRgba::rgb(0.5, 0.5, 0.6) };
-    let sun = (Vec3::new(0.0, 2.0, 0.0), LinearRgba::rgb(3.0, 2.0, 1.0), None);
+    let sun = (Vec3::new(0.0, 2.0, 0.0), Vec3::new(3.0, 2.0, 1.0), None);
     let given = worked(&clouds, 0.0, Some(sun), around);
 
     assert_eq!(given.band, Vec4::new(1500.0, 4000.0, WORLD_RADIUS, 40000.0));
@@ -220,35 +221,33 @@ fn the_shaders_are_given_the_band_the_sun_and_the_light_around() {
     assert_eq!(dark.sun, Vec4::ZERO);
 }
 
-/// The sun is the brightest of the lights the camera sees, by the luminance of its light as the air
-/// leaves it at the clouds, not its order: a sun gone down gives way to a moon still up. It is
-/// given with its light as set, and its disk's width where that goes through the air, no narrower
+/// The clouds' sun is the key light seen from their band, given with its light before the air,
+/// exposed, and its disk's width where that goes through the air, a sun's or a moon's, no narrower
 /// than the real sun; none for none.
 #[test]
-fn the_sun_is_the_brightest_light_at_the_clouds() {
-    let glowing = |toward: Vec3, light: LinearRgba, sun: Option<Sun>, sunlight: Vec3| Glowing {
-        toward,
-        light,
-        sun,
-        sunlight,
+fn the_clouds_are_lit_by_the_key_light() {
+    let light = |body: Body| SeenLight {
+        toward: Vec3::Y,
+        turn: Quat::IDENTITY,
+        body,
+        source: Vec3::new(8.0, 7.0, 6.0),
+        air: Vec3::splat(0.5),
     };
-    let moon = glowing(Vec3::new(0.0, 1.0, 1.0), LinearRgba::rgb(0.2, 0.2, 0.3), None, Vec3::ONE);
-    let sun = glowing(
-        Vec3::new(1.0, 1.0, 0.0),
-        LinearRgba::rgb(8.0, 7.0, 6.0),
-        Some(Sun::default()),
-        Vec3::new(0.9, 0.8, 0.7),
+    let wide = Some(crate::sun::disk_radius(&Sun::default()));
+    let sun = light(Body::Sun(Sun::default()));
+    assert_eq!(
+        sun_of(Some(&sun)),
+        Some((Vec3::Y, Vec3::new(8.0, 7.0, 6.0), wide)),
+        "before the air"
     );
-    let red = glowing(Vec3::Y, LinearRgba::rgb(9.0, 0.0, 0.0), None, Vec3::ONE);
-    let given = Some((sun.toward, sun.light, Some(crate::sun::disk_radius(&Sun::default()))));
-    assert_eq!(sun_of([moon, sun, red]), given);
-    assert_eq!(sun_of([sun, moon]), given);
-    let dot = Glowing { sun: Some(Sun { disk_size: 0.0, ..Sun::default() }), ..sun };
-    assert_eq!(sun_of([dot]).unwrap().2, Some(crate::air::SUN_RADIUS), "drawn as no disk");
-
-    let set = Glowing { toward: Vec3::new(1.0, -0.1, 0.0), sunlight: Vec3::ZERO, ..sun };
-    assert_eq!(sun_of([set, moon]), Some((moon.toward, moon.light, None)), "the sun gone down");
-    assert_eq!(sun_of([]), None);
+    let dot = light(Body::Sun(Sun { disk_size: 0.0, ..Sun::default() }));
+    assert_eq!(sun_of(Some(&dot)).unwrap().2, Some(crate::air::SUN_RADIUS), "drawn as no disk");
+    let moon = light(Body::Moon(Moon { disk_size: 2.0, ..Moon::default() }));
+    assert_eq!(sun_of(Some(&moon)).unwrap().2, Some(1f32.to_radians()));
+    let airless = light(Body::Moon(Moon { through_the_air: false, ..Moon::default() }));
+    assert_eq!(sun_of(Some(&airless)).unwrap().2, None, "a moon not through the air");
+    assert_eq!(sun_of(Some(&light(Body::Plain))).unwrap().2, None);
+    assert_eq!(sun_of(None), None);
 }
 
 /// A camera's clouds keep each of their textures by its file, as a sprite keeps its image: the
@@ -574,6 +573,12 @@ fn the_clouds_shadow_fades_as_the_sun_sinks() {
     assert_eq!(shadow_strength(0.6, sun(-0.2)), 0.0, "below the horizon");
     let halfway = shadow_strength(0.6, sun(LOWEST_SHADOW_SUN + 0.05));
     assert!((halfway - 0.3).abs() < 1e-5, "{halfway}");
+    // The shaders step the shadow no lower, from the one number they share.
+    let lowest = format!("const LOWEST_SUN: f32 = {LOWEST_SHADOW_SUN:?};");
+    assert!(super::draw::COMMON_SOURCE.contains(&lowest), "{lowest}");
+    for source in [super::draw::SHADOW_SOURCE, super::draw::SHADING_SOURCE] {
+        assert!(!source.contains("const LOWEST_SUN"), "a copy of its own");
+    }
     let mut lower = 1.0;
     for step in (0..=100).rev() {
         let now = shadow_strength(1.0, sun(step as f32 / 100.0));

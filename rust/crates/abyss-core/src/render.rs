@@ -290,8 +290,8 @@ pub struct RenderEntities {
 
 /// Installs rendering into `app` and spawns the camera and light that drive it.
 ///
-/// Must be called after [`crate::window::open_window`]: the renderer draws into a window's
-/// surface, and with no window there is nothing for it to present to.
+/// Called after [`crate::window::open_window`] where there is a window, as the renderer presents
+/// into its surface. With none, cameras draw only into images.
 pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // Order matters and is not arbitrary. `RenderPlugin` reads the `AssetServer` out of the world
     // while it builds, so assets come first - and `enable_assets` is also where `ImagePlugin`
@@ -310,10 +310,11 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     if !spec.gpu {
         crate::log::no_render_world();
     }
-    // With no GPU there is no window either, and Bevy's cameras still read the windows' messages
-    // (bevy_render 0.20.1, `src/camera.rs`, `camera_system`): Bevy's window plugin with none, as
-    // its own runs with no window do.
-    if !spec.gpu && !app.is_plugin_added::<bevy_window::WindowPlugin>() {
+    // A world with no window - one with no GPU, or one drawing only into images, as the sky's
+    // picture tests do - still has cameras that read the windows' messages (bevy_render 0.20.1,
+    // `src/camera.rs:355-357`, `camera_system`): Bevy's window plugin with none, as its own runs
+    // with no window do.
+    if !app.is_plugin_added::<bevy_window::WindowPlugin>() {
         app.add_plugins(bevy_window::WindowPlugin {
             primary_window: None,
             primary_cursor_options: None,
@@ -420,9 +421,10 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // A camera's sky, behind everything it sees; see `crate::sky`.
     #[cfg(feature = "3d")]
     crate::sky::install_rendering(app);
-    // The light of each sun going through the air, tinted by it; see `crate::sun`.
+    // The lights in a sky, worked out once a frame for the sky, its clouds, its shafts and its fog,
+    // and the scene lit by each sun's and moon's tinted light; see `crate::sky::lights`.
     #[cfg(feature = "3d")]
-    crate::sun::install_rendering(app);
+    crate::sky::lights::install_rendering(app);
     // A sky's light in place of the world's flat ambient light; see `crate::skybox`.
     #[cfg(feature = "3d")]
     crate::skybox::install_rendering(app);

@@ -34,7 +34,7 @@ public sealed class CameraEffectsTests
     [Fact]
     public void EachIsLaidOutAsTheEngines()
     {
-        Assert.Equal(60, Unsafe.SizeOf<CameraSky>());
+        Assert.Equal(76, Unsafe.SizeOf<CameraSky>());
         Assert.Equal(72, Unsafe.SizeOf<CameraClouds>());
         Assert.Equal(24, Unsafe.SizeOf<SkyboxLayout>());
         Assert.Equal(40, Unsafe.SizeOf<CameraBloom>());
@@ -94,11 +94,11 @@ public sealed class CameraEffectsTests
         Assert.Null(world.SkyOf(camera));
 
         CameraSky day = CameraSky.Gradient(new Vector3(0.3f, 0.5f, 0.9f), new Vector3(0.7f, 0.8f, 0.95f), new Vector3(0.2f, 0.25f, 0.3f), 50f)
-            with { SunColor = new Vector4(1f, 0.85f, 0.6f, 0.4f), SunExponent = 12f };
+            with { SunColor = new Vector4(1f, 0.85f, 0.6f, 0.4f), SunExponent = 12f, Night = new Vector3(0.2f, 0.25f, 0.35f), Stars = 1.5f };
         world.SetSky(camera, day);
         AssertNear(day, world.SkyOf(camera));
 
-        foreach (CameraSky nothing in new[] { day with { HorizonReach = 0.5f }, day with { HorizonReach = 91f }, day with { SunExponent = 0.5f }, day with { Top = new Vector3(float.NaN, 0f, 0f) } })
+        foreach (CameraSky nothing in new[] { day with { HorizonReach = 0.5f }, day with { HorizonReach = 91f }, day with { SunExponent = 0.5f }, day with { Top = new Vector3(float.NaN, 0f, 0f) }, day with { Night = new Vector3(0.1f, float.PositiveInfinity, 0.1f) }, day with { Stars = -1f } })
         {
             Assert.Equal(AbyssStatus.InvalidSky, Assert.Throws<AbyssException>(() => world.SetSky(camera, nothing)).Status);
         }
@@ -232,5 +232,5 @@ public sealed class CameraEffectsTests
 
     private static IEnumerable<float> Numbers(CameraSky sky) =>
         [sky.Top.X, sky.Top.Y, sky.Top.Z, sky.Horizon.X, sky.Horizon.Y, sky.Horizon.Z, sky.Bottom.X, sky.Bottom.Y, sky.Bottom.Z,
-         sky.SunColor.X, sky.SunColor.Y, sky.SunColor.Z, sky.SunColor.W, sky.SunExponent, sky.HorizonReach];
+         sky.SunColor.X, sky.SunColor.Y, sky.SunColor.Z, sky.SunColor.W, sky.SunExponent, sky.HorizonReach, sky.Night.X, sky.Night.Y, sky.Night.Z, sky.Stars];
 }

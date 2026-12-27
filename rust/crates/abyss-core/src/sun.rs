@@ -36,10 +36,10 @@
 //! stay as set: they are the sun straight overhead. The scene is lit by its light so tinted, its
 //! glow and glare in a sky take the tint at the camera's height and each point of its disk the tint
 //! of its own way there, the clouds take it at each point of theirs, high ones staying lit after
-//! the ground is dark, and the sky's colors and the fog's darken with it. The
-//! light Bevy lights the scene by is tinted in the render world, each frame its light is extracted
-//! (bevy_pbr 0.20.1, `src/render/light.rs:866-893`), before it is prepared (`prepare_lights`, in
-//! `RenderSystems::CreateViews`), so a game that sets or tweens its color still does.
+//! the ground is dark, and the sky's colors and the fog's darken with it. The light Bevy lights the
+//! scene by is given its tinted color in the render world each frame, from the light's own, before
+//! it is prepared (`prepare_lights`, in `RenderSystems::CreateViews`), so a game that sets or tweens
+//! its color still does ([`crate::sky::lights`]).
 
 use bevy_color::LinearRgba;
 use bevy_ecs::prelude::*;
@@ -139,9 +139,9 @@ pub struct LightSun {
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidLight`] for an entity that is no directional light, a disk not wider than
-/// nothing or wider than [`WIDEST_DISK`] degrees, a brightness, a glare or shafts less than
-/// nothing, or a number that is not one.
+/// [`AbyssError::InvalidLight`] for an entity that is no directional light, a light that is a
+/// [`crate::moon::Moon`], a disk not wider than nothing or wider than [`WIDEST_DISK`] degrees, a
+/// brightness, a glare or shafts less than nothing, or a number that is not one.
 pub fn set_sun(world: &mut World, light: Entity, sun: Option<&LightSun>) -> AbyssResult<()> {
     if world.get::<DirectionalLight>(light).is_none() {
         return Err(no_directional_light(light));
@@ -152,6 +152,12 @@ pub fn set_sun(world: &mut World, light: Entity, sun: Option<&LightSun>) -> Abys
         return Ok(());
     };
 
+    if world.get::<crate::moon::Moon>(light).is_some() {
+        return Err(AbyssError::InvalidLight(format!(
+            "entity {} is a moon, which is no sun too",
+            light.to_bits()
+        )));
+    }
     if ![sun.disk_size, sun.disk_brightness, sun.glare, sun.shafts].iter().all(|n| n.is_finite()) {
         return Err(AbyssError::InvalidLight("a number that is not one".into()));
     }
@@ -232,69 +238,6 @@ pub fn scene_tint(sun: &Sun, toward: Vec3) -> Vec3 {
 /// `color` tinted by `tint`, its alpha kept.
 pub fn tinted(color: LinearRgba, tint: Vec3) -> LinearRgba {
     LinearRgba::new(color.red * tint.x, color.green * tint.y, color.blue * tint.z, color.alpha)
-}
-
-/// Installs the tint of the light of each sun going through the air; see the module's notes.
-#[cfg(feature = "3d")]
-pub(crate) fn install_rendering(app: &mut bevy_app::App) {
-    use bevy_render::{ExtractSchedule, Render, RenderApp, RenderSystems};
-
-    let Some(render_app) = app.get_sub_app_mut(RenderApp) else {
-        return;
-    };
-    render_app
-        .init_resource::<render::SceneTints>()
-        .add_systems(ExtractSchedule, render::extract)
-        .add_systems(
-            Render,
-            render::tint.after(RenderSystems::ExtractCommands).before(RenderSystems::CreateViews),
-        );
-}
-
-#[cfg(feature = "3d")]
-pub(crate) mod render {
-    use bevy_ecs::entity::EntityHashMap;
-    use bevy_ecs::prelude::*;
-    use bevy_light::DirectionalLight;
-    use bevy_math::Vec3;
-    use bevy_pbr::ExtractedDirectionalLight;
-    use bevy_render::Extract;
-    use bevy_render::sync_world::MainEntity;
-    use bevy_transform::components::GlobalTransform;
-
-    use super::{Sun, scene_tint, tinted};
-
-    /// This frame's tint of each sun's light going through the air, by its entity in the main
-    /// world.
-    #[derive(Resource, Default)]
-    pub struct SceneTints(pub EntityHashMap<Vec3>);
-
-    #[allow(clippy::type_complexity, reason = "the suns, as Bevy writes a query of them")]
-    pub(super) fn extract(
-        mut tints: ResMut<SceneTints>,
-        suns: Extract<Query<(Entity, &Sun, &GlobalTransform), With<DirectionalLight>>>,
-    ) {
-        tints.0.clear();
-        for (entity, sun, placed) in &suns {
-            if sun.through_the_air {
-                // Its back, as Bevy gives its own lights toward them (bevy_pbr 0.20.1,
-                // `src/render/light.rs:1733`).
-                tints.0.insert(entity, scene_tint(sun, placed.back().into()));
-            }
-        }
-    }
-
-    /// Tints each light Bevy extracted this frame that is a sun going through the air.
-    pub fn tint(
-        tints: Res<SceneTints>,
-        mut lights: Query<(&mut ExtractedDirectionalLight, &MainEntity)>,
-    ) {
-        for (mut light, main) in &mut lights {
-            if let Some(tint) = tints.0.get(&main.id()) {
-                light.color = tinted(light.color, *tint);
-            }
-        }
-    }
 }
 
 #[cfg(test)]

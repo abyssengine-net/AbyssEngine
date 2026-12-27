@@ -114,4 +114,43 @@ public sealed class LightingTests
         Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetSun(lamp, LightSun.Default)).Status);
         Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SunOf(lamp)).Status);
     }
+
+    /// <summary>
+    /// A directional light is no moon until it is made one, then the moon told, its own color and
+    /// through the air or not, laid out as the engine reads it, and no moon again for null; a disk not
+    /// wider than nothing, a brightness below nothing or a number that is not one is refused, the moon
+    /// as it was, and so is what is no directional light; and a moon is made no sun, nor a sun a moon.
+    /// </summary>
+    [Fact]
+    public void ADirectionalLightIsTheMoonItIsTold()
+    {
+        Assert.Equal(24, System.Runtime.CompilerServices.Unsafe.SizeOf<MoonLayout>());
+        using World world = World.Create();
+        ulong moon = Spawned(world, "DirectionalLight");
+        Assert.Null(world.MoonOf(moon));
+
+        LightMoon wide = LightMoon.Default with { DiskSize = 2f, DiskBrightness = 0.5f, Color = new(1f, 0.9f, 0.8f) };
+        world.SetMoon(moon, wide);
+        Assert.Equal(wide, world.MoonOf(moon));
+        world.SetMoon(moon, wide with { ThroughTheAir = false });
+        Assert.Equal(wide with { ThroughTheAir = false }, world.MoonOf(moon));
+        world.SetMoon(moon, wide);
+
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetMoon(moon, wide with { DiskSize = 0f })).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetMoon(moon, wide with { DiskBrightness = -1f })).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetMoon(moon, wide with { DiskSize = float.NaN })).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetMoon(moon, wide with { Color = new(1f, float.NaN, 1f) })).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetSun(moon, LightSun.Default)).Status);
+        Assert.Equal(wide, world.MoonOf(moon));
+        Assert.Null(world.SunOf(moon));
+
+        world.SetMoon(moon, null);
+        Assert.Null(world.MoonOf(moon));
+        world.SetSun(moon, LightSun.Default);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetMoon(moon, wide)).Status);
+
+        ulong lamp = Spawned(world, "PointLight");
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetMoon(lamp, LightMoon.Default)).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.MoonOf(lamp)).Status);
+    }
 }

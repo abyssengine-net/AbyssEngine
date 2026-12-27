@@ -4434,6 +4434,39 @@ Says the model at `path` has been imported into `artifact`: every mesh of it is 
 
 - `AbyssException`: The path names a mesh rather than a file, or the import's tables cannot be read; the path goes on waiting for one that can be.
 
+### SetMoon
+
+```csharp
+public void SetMoon(ulong light, LightMoon? moon)
+```
+
+Makes a directional light of the game's - a scene's directional light - the moon `moon` says, or no moon for null. Writes nothing where it is so already, so it may be asked every frame: a moon swelling as it rises, say.
+
+**Parameters**
+
+- `light`
+- `moon`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidLight` for an entity that is no directional light, a light that is a sun, a disk not wider than nothing or wider than 90 degrees, a brightness less than nothing, or a number that is not one.
+
+### MoonOf
+
+```csharp
+public LightMoon? MoonOf(ulong light)
+```
+
+The moon a directional light of the game's is; null where it is none.
+
+**Parameters**
+
+- `light`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidLight` for an entity that is no directional light.
+
 ### NoteInEditor
 
 ```csharp
@@ -6686,7 +6719,7 @@ Makes a directional light of the game's - a scene's directional light - the sun 
 
 **Exceptions**
 
-- `AbyssException`: `AbyssStatus.InvalidLight` for an entity that is no directional light, a disk not wider than nothing or wider than 90 degrees, a brightness, a glare or shafts less than nothing, or a number that is not one.
+- `AbyssException`: `AbyssStatus.InvalidLight` for an entity that is no directional light, a light that is a moon, a disk not wider than nothing or wider than 90 degrees, a brightness, a glare or shafts less than nothing, or a number that is not one.
 
 ### SunOf
 

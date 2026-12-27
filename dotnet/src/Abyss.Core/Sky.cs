@@ -13,7 +13,9 @@ namespace Abyss.Core;
 /// Colors are sRGB and drawn as given, so a fog in the horizon's color fades the distance into the
 /// sky; the glow is the fog's (<see cref="CameraFog.SunColor"/>), so a sky and a fog with the same
 /// glow match. It is tone-mapped as the camera tone-maps its materials, whatever its Tonemapping.
-/// Laid out as <c>abyss_core::sky::CameraSky</c>, 60 bytes.
+/// Under a sun going through the air (<see cref="LightSun.ThroughTheAir"/>) the colors darken as it
+/// sets, never below themselves times <see cref="Night"/>, and the stars come out as it gets dark.
+/// Laid out as <c>abyss_core::sky::CameraSky</c>, 76 bytes.
 /// </remarks>
 /// <param name="Top">The color straight up.</param>
 /// <param name="Horizon">The color at the horizon.</param>
@@ -21,12 +23,17 @@ namespace Abyss.Core;
 /// <param name="SunColor">The glow's color when looking toward a directional light, alpha its strength; transparent for none.</param>
 /// <param name="SunExponent">How tight the glow is: higher is smaller; 1 or more.</param>
 /// <param name="HorizonReach">How far above and below the horizon its color reaches, in degrees from 1 to 90; beyond it the sky is the top or bottom color.</param>
+/// <param name="Night">How much of the three colors is left at night, when no sunlight reaches the air, sRGB; black for a black night.</param>
+/// <param name="Stars">How bright the stars are where no sunlight reaches the air, as the colors are drawn; 0 draws none.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct CameraSky(Vector3 Top, Vector3 Horizon, Vector3 Bottom, Vector4 SunColor, float SunExponent, float HorizonReach)
+public readonly record struct CameraSky(Vector3 Top, Vector3 Horizon, Vector3 Bottom, Vector4 SunColor, float SunExponent, float HorizonReach, Vector3 Night, float Stars)
 {
-    /// <summary>A sky from <paramref name="top"/> through <paramref name="horizon"/> to <paramref name="bottom"/>, the horizon's color reaching <paramref name="reach"/> degrees, no glow.</summary>
+    /// <summary>How much of a sky's colors is left at night at first, sRGB: with the default colors, a navy top and a blue-grey horizon.</summary>
+    public static Vector3 DefaultNight => new(0.20f, 0.23f, 0.33f);
+
+    /// <summary>A sky from <paramref name="top"/> through <paramref name="horizon"/> to <paramref name="bottom"/>, the horizon's color reaching <paramref name="reach"/> degrees, no glow, the <see cref="DefaultNight"/> and stars of brightness 1.</summary>
     public static CameraSky Gradient(Vector3 top, Vector3 horizon, Vector3 bottom, float reach = 45f) =>
-        new(top, horizon, bottom, Vector4.Zero, 8f, reach);
+        new(top, horizon, bottom, Vector4.Zero, 8f, reach, DefaultNight, 1f);
 }
 
 public sealed unsafe partial class World

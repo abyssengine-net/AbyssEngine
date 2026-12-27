@@ -8,14 +8,10 @@
 // picture is read and written once: on a phone each pass over all of it costs milliseconds. A
 // multisampled camera is shaded by a pass of its own (`clouds_shade.wesl`).
 
-import abyss_core::clouds::{clouds, view};
+import abyss_core::clouds::{clouds, view, LOWEST_SUN};
 
 @group(0) @binding(9) var shadow: texture_2d<f32>;
 @group(0) @binding(10) var shadow_filter: sampler;
-
-// The lowest the sun may stand, as the sine of its height over the horizon, where a surface's ray
-// toward it is followed to the band: as the shadow is stepped (`clouds_shadow.wesl`).
-const LOWEST_SUN: f32 = 0.05;
 
 // The share of the sun's light the shadow keeps at `uv`, read through a cubic B-spline over its
 // texels, so a shadow's edge curves smoothly where a straight read shows the texels' lines and

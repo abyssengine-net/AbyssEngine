@@ -10,7 +10,7 @@ public readonly record struct LightSun
 
 ## Remarks
 
-Hills and buildings hide the disk and its glare, and clouds and volumetric fog cover them. The disk is as bright as the light, far brighter than the sky. A camera with a skybox and no Sky draws none. Through the air, the sun reddens and dims near the horizon and is gone below it, and the scene's light, the sky, the clouds and the fog follow it; the light's color and brightness are the sun's straight overhead. Shafts of its light fan out through gaps in the clouds and around hills and buildings in front of it. Laid out as `abyss_core::sun::LightSun`, 20 bytes.
+Hills and buildings hide the disk and its glare, and clouds and volumetric fog cover them. The disk is as bright as the light, far brighter than the sky. A camera with a skybox and no Sky draws none. Through the air, the sun reddens and dims near the horizon and is gone below it, and the scene's light, the sky, the clouds and the fog follow it; the light's color and brightness are the sun's straight overhead. Shafts of its light fan out through gaps in the clouds and around hills and buildings in front of it. A light is a sun or a [moon](abyss.core.lightmoon.md), not both. Laid out as `abyss_core::sun::LightSun`, 20 bytes.
 
 ## Constructors
 
@@ -30,7 +30,7 @@ A directional light seen in the sky as the sun: a glaring disk where its light c
 - `ThroughTheAir`: Whether its light reddens near the horizon and is gone below it.
 - `Shafts`: How strong the light shafts around what hides the sun are: 0 or more, 0 drawing none.
 
-Hills and buildings hide the disk and its glare, and clouds and volumetric fog cover them. The disk is as bright as the light, far brighter than the sky. A camera with a skybox and no Sky draws none. Through the air, the sun reddens and dims near the horizon and is gone below it, and the scene's light, the sky, the clouds and the fog follow it; the light's color and brightness are the sun's straight overhead. Shafts of its light fan out through gaps in the clouds and around hills and buildings in front of it. Laid out as `abyss_core::sun::LightSun`, 20 bytes.
+Hills and buildings hide the disk and its glare, and clouds and volumetric fog cover them. The disk is as bright as the light, far brighter than the sky. A camera with a skybox and no Sky draws none. Through the air, the sun reddens and dims near the horizon and is gone below it, and the scene's light, the sky, the clouds and the fog follow it; the light's color and brightness are the sun's straight overhead. Shafts of its light fan out through gaps in the clouds and around hills and buildings in front of it. A light is a sun or a [moon](abyss.core.lightmoon.md), not both. Laid out as `abyss_core::sun::LightSun`, 20 bytes.
 
 ## Properties
 

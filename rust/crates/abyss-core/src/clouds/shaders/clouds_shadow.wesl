@@ -3,12 +3,8 @@
 // from the band's bottom up toward the sun. The clouds' shade reads it for each pixel the camera
 // drew.
 
-import abyss_core::clouds::{clouds, view, FullScreen, up_band};
+import abyss_core::clouds::{clouds, view, FullScreen, up_band, LOWEST_SUN};
 import abyss_core::clouds_density::density;
-
-// The lowest the sun may stand, as the sine of its height over the horizon, for the steps' length:
-// the shadow has faded out by then (`shadow_strength` in draw.rs).
-const LOWEST_SUN: f32 = 0.05;
 
 @fragment
 fn fragment(in: FullScreen) -> @location(0) vec4<f32> {

@@ -13,7 +13,8 @@ namespace Abyss.Core;
 /// none. Through the air, the sun reddens and dims near the horizon and is gone below it, and the
 /// scene's light, the sky, the clouds and the fog follow it; the light's color and brightness are
 /// the sun's straight overhead. Shafts of its light fan out through gaps in the clouds and around
-/// hills and buildings in front of it. Laid out as <c>abyss_core::sun::LightSun</c>, 20 bytes.
+/// hills and buildings in front of it. A light is a sun or a <see cref="LightMoon">moon</see>, not
+/// both. Laid out as <c>abyss_core::sun::LightSun</c>, 20 bytes.
 /// </remarks>
 /// <param name="DiskSize">How wide the disk is across, in degrees: above 0 and at most 90. The real sun is 0.53.</param>
 /// <param name="DiskBrightness">How bright the disk is, times the light's own brightness: 0 or more, 0 drawing no disk.</param>
@@ -35,8 +36,8 @@ public sealed unsafe partial class World
     /// may be asked every frame: a disk swelling as the sun sets, say.
     /// </summary>
     /// <exception cref="AbyssException">
-    /// <see cref="AbyssStatus.InvalidLight"/> for an entity that is no directional light, a disk not
-    /// wider than nothing or wider than 90 degrees, a brightness, a glare or shafts less than
+    /// <see cref="AbyssStatus.InvalidLight"/> for an entity that is no directional light, a light
+    /// that is a moon, a disk not wider than nothing or wider than 90 degrees, a brightness, a glare or shafts less than
     /// nothing, or a number that is not one.
     /// </exception>
     public void SetSun(ulong light, LightSun? sun)

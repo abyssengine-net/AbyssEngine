@@ -78,7 +78,7 @@ fn toward_sun(p: vec3<f32>, steps: u32) -> f32 {
 // colors the camera's sky is drawn in.
 fn around() -> array<vec3<f32>, 2> {
     if (clouds.ambient_top.w > 0.5) {
-        let strength = clouds.ambient_bottom.w * view.exposure;
+        let strength = clouds.ambient_bottom.w;
         let up = textureSampleLevel(sky_light, repeating, vec3<f32>(0.0, 1.0, 0.0), 0.0).rgb;
         let side = (textureSampleLevel(sky_light, repeating, vec3<f32>(1.0, 0.0, 0.0), 0.0).rgb
             + textureSampleLevel(sky_light, repeating, vec3<f32>(-1.0, 0.0, 0.0), 0.0).rgb
@@ -129,7 +129,7 @@ fn lit(
             let up = dot(from_middle / distance, clouds.toward.xyz);
             sun *= sunlight(distance - clouds.band.z, up, clouds.sun.w);
         }
-        sunlit = sun * view.exposure * scattered * powder;
+        sunlit = sun * scattered * powder;
     }
     let surrounding = mix(under, over, saturate(h));
     return (sunlit + surrounding * mix(0.5, 1.0, saturate(h))) * clouds.color.rgb;
@@ -191,7 +191,10 @@ fn fragment(in: FullScreen) -> Marched {
         weighted += t * through * (1.0 - kept);
         hidden += through * (1.0 - kept);
         through *= kept;
+        // So little shows through that the rest of the cloud hides it: nothing behind shows, as a
+        // moon's disk, far brighter than a cloud it lights, would through what was left.
         if (through < 0.01) {
+            through = 0.0;
             break;
         }
     }

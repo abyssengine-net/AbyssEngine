@@ -326,6 +326,58 @@ pub unsafe extern "C" fn abyss_light_sun(
     })
 }
 
+/// Makes a directional light of the game's the moon `moon` says, or no moon where `moon` is null;
+/// see `abyss_core::moon::set_moon`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `moon` must be null or valid for reading an
+/// `abyss_core::moon::LightMoon`.
+#[module("3d")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_light_set_moon(
+    world: *mut AbyssWorldHandle,
+    light: u64,
+    moon: *const abyss_core::moon::LightMoon,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: the caller guarantees `moon` is null or valid for a read.
+        let moon = unsafe { moon.as_ref() };
+
+        handle.world.set_moon_of(light, moon)
+    })
+}
+
+/// The moon a directional light of the game's is: it to `out_moon` and 1 to `out_is` where it is
+/// one, 0 where it is none; see `abyss_core::moon::moon_of`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_moon` must be valid for writing an
+/// `abyss_core::moon::LightMoon`, and `out_is` a `u32`.
+#[module("3d")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_light_moon(
+    world: *mut AbyssWorldHandle,
+    light: u64,
+    out_moon: *mut abyss_core::moon::LightMoon,
+    out_is: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let moon = handle.world.moon_of(light)?;
+
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe {
+            write_out(out_moon, moon.unwrap_or_default(), "out_moon")?;
+            write_out(out_is, u32::from(moon.is_some()), "out_is")
+        }
+    })
+}
+
 /// Lights what a camera of the game's sees by `ambient`, or by the world's ambient light for null;
 /// see `abyss_core::lighting::set_ambient`.
 ///
