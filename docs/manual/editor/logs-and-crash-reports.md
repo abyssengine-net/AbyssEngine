@@ -49,7 +49,7 @@ When the editor's last run crashed, froze, or was ended from outside, the editor
 
 A built game writes its log files and shows no crash report. At its next start, `SessionLog.Ended` lists the runs that never ended, each with its log file, so your game can offer a report of its own.
 
-A graphics error stops the game, and the log says what the graphics driver refused. One error doesn't stop it: when the system won't set up a window's surface again, as can happen on a computer that draws without a graphics card, such as a virtual machine, the window gets a new surface. The game stops only if three new surfaces in a row fail before a frame is shown.
+A graphics error stops the game, and the log says what the graphics driver refused. The game ends as if it had quit: each plugin's `Stopping` runs while the world still exists, so it can save. One error doesn't stop it: when the system won't set up a window's surface again, as can happen on a computer that draws without a graphics card, such as a virtual machine, the window gets a new surface. The game stops only if three new surfaces in a row fail before a frame is shown.
 
 ## In the Scripting API
 

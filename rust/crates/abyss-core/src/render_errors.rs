@@ -1,12 +1,14 @@
 //! What the engine does with a frame wgpu refused: a window's surface the platform would not
-//! configure is made again, and anything else is said in the log and quits.
+//! configure is made again, and anything else is said in the log and ends the game.
 //!
 //! Bevy's own handler quits at any error, as an error wgpu reports is the renderer used wrongly and
 //! going on would meet it again at every frame (bevy_render 0.20.1, `src/error_handler.rs:69-82`);
 //! that is kept. It says only the error's kind - "Quitting the application due to Validation
 //! RenderError" (`:79`) - and the line it logs as the error is caught is wgpu's `Display`, the
 //! words "Validation Error" (`:139`): the description that says which texture and which pass is in
-//! the error handed to the handler, and nowhere else, so the log here says it.
+//! the error handed to the handler, and nowhere else, so the log here says it. And it ends the app
+//! at once, where the engine ends the loop through the game's next frame ([`crate::app::end`]), so
+//! the game quits in it as it would itself, its settings saved while its world is there.
 //!
 //! A surface wgpu could not configure is not the renderer used wrongly. wgpu-core 30.0.2 calls it
 //! `InvalidSurface` wherever the platform said the surface was lost, out of date, hidden, late or
@@ -48,13 +50,19 @@ pub fn install(app: &mut App) {
 
 /// Makes the windows' surfaces again where the platform would not configure one, at most
 /// [`SURFACES_REMADE_AT_MOST`] times with no frame shown between; anything else is logged with
-/// what wgpu said, and quits. Bevy calls it during the next frame's extract, with the main world
-/// and then the render world.
+/// what wgpu said, and ends the loop ([`crate::app::end`]). Bevy calls it during the next frame's
+/// extract, with the main world and then the render world.
 pub fn answer(
     error: &RenderError,
     main_world: &mut World,
     render_world: &mut World,
 ) -> RenderErrorPolicy {
+    // Bevy asks again at every frame the renderer stays stopped (bevy_render 0.20.1,
+    // `src/error_handler.rs:58-60` and `:205-209`), and the loop is already ending.
+    if crate::app::ending(main_world) {
+        return RenderErrorPolicy::StopRendering;
+    }
+
     let said = described(error);
     if surface_unconfigured(error) {
         let mut remade = render_world.get_resource_or_init::<SurfacesRemade>();
@@ -81,7 +89,7 @@ pub fn answer(
         "the renderer refused a frame ({:?}), so the application stops: {said}",
         error.ty
     );
-    main_world.write_message(AppExit::error());
+    crate::app::end(main_world, AppExit::error());
     RenderErrorPolicy::StopRendering
 }
 

@@ -316,6 +316,15 @@ public static unsafe partial class AbyssFfi
         nint userData,
         int* outExitCode);
 
+    /// <summary>
+    /// Whether the engine is ending the loop of <see cref="abyss_app_run"/> for a reason of its own, as its renderer
+    /// stopping for good does: 1 for the frame that is the last, which the loop ends after whatever it returns.
+    /// </summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
+    public static partial int abyss_app_ending(nint world, uint* outEnding);
+
     /// <summary>Registers a list component: each entity's a list of items of this size and these fields.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

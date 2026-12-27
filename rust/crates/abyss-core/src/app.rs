@@ -66,6 +66,35 @@ pub struct HostFrame;
 #[derive(bevy_ecs::schedule::SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct HostFixed;
 
+/// The engine ending the frame loop for a reason of its own, such as the renderer stopping for
+/// good, with the exit it ends with; see [`end`].
+#[derive(bevy_ecs::resource::Resource, Debug, Clone, PartialEq, Eq)]
+pub struct Ending(pub AppExit);
+
+/// A host's frames run in this loop, so what ends it tells the host first; see [`end`].
+#[derive(bevy_ecs::resource::Resource, Debug, Default)]
+pub(crate) struct HostedLoop;
+
+/// Ends the frame loop for a reason of the engine's own, with `exit`.
+///
+/// Where a host's frames run, the loop ends after the next one, and that frame is told it is the
+/// last ([`ending`]), whatever it returns: a game ends itself in it while its world is there - its
+/// settings saved, its players told - as it does when it quits; after the loop there is no world to
+/// do that with (see the module docs). A loop with no host ends at once. The first reason given is
+/// the one kept.
+pub fn end(world: &mut World, exit: AppExit) {
+    if !world.contains_resource::<HostedLoop>() {
+        world.write_message(exit);
+    } else if !world.contains_resource::<Ending>() {
+        world.insert_resource(Ending(exit));
+    }
+}
+
+/// Whether the engine is ending the frame loop ([`end`]): the host's frame told so is its last.
+pub fn ending(world: &World) -> bool {
+    world.contains_resource::<Ending>()
+}
+
 /// Runs `frame` with the Bevy world lent to `this`, holding no reference to `this` meanwhile.
 ///
 /// The center of the reentrancy argument in the module docs. `frame` is free to reach `this`
@@ -114,6 +143,9 @@ pub unsafe fn with_lent_world<R>(
 ///
 /// Every loop has a clock: a world without Bevy's (no window, nothing drawn) gets one when its loop
 /// starts, with the project's Time settings it was given applied ([`crate::time::apply`]).
+///
+/// The engine ends the loop for reasons of its own through [`end`]: one more frame of `frame`,
+/// which [`ending`] tells is the last, and the loop ends after it, with the exit `end` was given.
 ///
 /// Returns the process exit code Bevy chose: `0` for a clean exit, otherwise what an
 /// `AppExit::Error` carried. It does not return until the loop ends, and then the world is gone
@@ -171,6 +203,17 @@ pub unsafe fn run(
     }
     crate::time::apply(app.world_mut());
 
+    // What ends the loop from the engine's side tells the host first; see `end`. Its resource is
+    // an entity, and the engine's, as the clock's are above.
+    {
+        let before = app.world().entities().count_spawned();
+        app.init_resource::<HostedLoop>();
+        let added = app.world().entities().count_spawned().saturating_sub(before);
+
+        // SAFETY: as above; the borrow ends at the semicolon.
+        unsafe { (*this).count_as_internal(added) };
+    }
+
     let engine = EnginePtr(this);
     let mut previous = Instant::now();
 
@@ -184,6 +227,9 @@ pub unsafe fn run(
         let now = Instant::now();
         let time = frame_time(world, now.duration_since(previous).as_secs_f32());
         previous = now;
+
+        // Read before the frame, which is told of it through the world: the frame told is the last.
+        let ended = world.get_resource::<Ending>().map(|ending| ending.0.clone());
 
         // SAFETY: `engine` points at the world the caller promised stays live for the loop, and
         // this closure runs on the schedule's own thread with no other reference to it alive -
@@ -201,7 +247,9 @@ pub unsafe fn run(
         #[cfg(feature = "editor")]
         crate::profile::host(world, now.elapsed(), false);
 
-        if stop {
+        if let Some(exit) = ended {
+            world.write_message(exit);
+        } else if stop {
             world.write_message(AppExit::Success);
         }
     };
@@ -508,6 +556,62 @@ mod tests {
         // Either is correct; what would not be is zero.
         let ticks = observed.load(Ordering::SeqCst);
         assert!((3..=4).contains(&ticks), "Bevy ticked {ticks} times across four frames");
+    }
+
+    /// The engine ends the loop through the host: from outside the host's frame, as the renderer's
+    /// handler does in the render extract, the next frame is told it is the last, and the loop ends
+    /// after it with the engine's exit, though the frame never asked to stop.
+    #[test]
+    fn the_engine_ends_the_loop_after_a_frame_told_it_is_the_last() {
+        use std::sync::Mutex;
+
+        #[derive(Resource, Default)]
+        struct Frames(u32);
+
+        let mut world = AbyssWorld::new();
+        world.app_mut().unwrap().init_resource::<Frames>().add_systems(
+            bevy_app::Last,
+            |world: &mut World| {
+                let mut frames = world.resource_mut::<Frames>();
+                frames.0 += 1;
+                if frames.0 == 2 {
+                    end(world, AppExit::error());
+                }
+            },
+        );
+
+        let engine = EnginePtr(&raw mut world);
+        let engine_ptr = engine.0;
+        let told: Arc<Mutex<Vec<bool>>> = Arc::default();
+        let seen = Arc::clone(&told);
+
+        let frame = move |_: f32| {
+            let ptr = &engine;
+            // SAFETY: the world is lent for exactly this call.
+            let ended = unsafe { ending((*ptr.0).bevy_world()) };
+            let mut told = told.lock().unwrap();
+            told.push(ended);
+            // Never asked to stop by the frame; a runaway loop is the test's failure, not a hang.
+            told.len() == 10
+        };
+
+        // SAFETY: as above.
+        let code = unsafe { run_headless(engine_ptr, frame) }.unwrap();
+
+        assert_eq!(code, 1);
+        assert_eq!(*seen.lock().unwrap(), [false, false, true]);
+    }
+
+    /// A loop with no host has no frame to tell, and the engine ends it at once.
+    #[test]
+    fn the_engine_ends_a_loop_with_no_host_at_once() {
+        let mut world = World::new();
+        world.init_resource::<bevy_ecs::message::Messages<AppExit>>();
+
+        end(&mut world, AppExit::error());
+
+        assert!(!ending(&world));
+        assert_eq!(world.resource::<bevy_ecs::message::Messages<AppExit>>().len(), 1);
     }
 
     /// The loop is terminal, and says so rather than handing back a hollow world.

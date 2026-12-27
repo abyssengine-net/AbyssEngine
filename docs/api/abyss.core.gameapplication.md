@@ -10,7 +10,7 @@ public sealed class GameApplication
 
 ## Remarks
 
-[`GameApplication.Quit`](abyss.core.gameapplication.md#quit) ends a standalone game after the frame it is called in: its plugins are told they are stopping while the world still exists, so they can save, and then the window closes. The window's close button and Alt+F4 end it the same way. In the editor it stops Play, as the Stop button does.
+[`GameApplication.Quit`](abyss.core.gameapplication.md#quit) ends a standalone game after the frame it is called in: its plugins are told they are stopping while the world still exists, so they can save, and then the window closes. The window's close button and Alt+F4 end it the same way, and so does the engine where it cannot go on, as after a graphics error: [`GameApplication.Quitting`](abyss.core.gameapplication.md#quitting) is set as that last frame starts. In the editor it stops Play, as the Stop button does.
 
 On a computer, Ctrl+C in the terminal it was started from, and the system asking it to stop (`SIGTERM`, as `docker stop` sends), ask it to quit as its window's close button does. A second ends it at once.
 
@@ -82,7 +82,7 @@ The command line it was started with, without the program: a built game's, or `d
 public bool Quitting { get; private set; }
 ```
 
-Whether its end has been asked for, by [`GameApplication.Quit`](abyss.core.gameapplication.md#quit), or by its window's close while it holds no quit: what ends it after this frame.
+Whether its end has been asked for, by [`GameApplication.Quit`](abyss.core.gameapplication.md#quit), by its window's close while it holds no quit, or by the engine where it cannot go on: what ends it after this frame.
 
 ### HoldQuit
 

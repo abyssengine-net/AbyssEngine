@@ -1472,6 +1472,13 @@ public sealed unsafe partial class World : IDisposable
         {
             state.World.Time.Frame(*time);
 
+            // The engine ending the loop for a reason of its own, as its renderer stopping for good: this frame is the
+            // last, and the game quits in it as it would itself, its plugins told while the world is there.
+            if (state.World.EngineEndsLoop())
+            {
+                state.World.Application.Quit();
+            }
+
             // What arrived over the network before the game's systems read it, and what they sent after.
             state.World._network?.BeginFrame();
             bool stop = state.Frame(time->UnscaledDelta);
@@ -1491,6 +1498,14 @@ public sealed unsafe partial class World : IDisposable
 
             return 1;
         }
+    }
+
+    /// <summary>Whether the engine is ending the frame loop for a reason of its own: the frame that asks is the last.</summary>
+    private unsafe bool EngineEndsLoop()
+    {
+        uint ending;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_app_ending(_handle, &ending));
+        return ending != 0;
     }
 
     /// <summary>The unmanaged entry point Bevy calls once per fixed step, as <see cref="FrameThunk"/> is called once per frame.</summary>

@@ -1575,6 +1575,67 @@ fn a_poisoned_world_ends_the_loop_after_that_frame() {
     }
 }
 
+/// The engine ends the loop for a reason of its own, from outside the host's frame as the
+/// renderer's handler does: the host's next frame is told so through the same handle, and the loop
+/// ends after it with the engine's exit code, though the host asked for more.
+#[test]
+fn the_engine_ends_the_loop_after_telling_the_host_s_next_frame() {
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    use bevy_ecs::system::Local;
+    use bevy_ecs::world::World;
+
+    static FRAMES: AtomicU32 = AtomicU32::new(0);
+    static TOLD: AtomicU32 = AtomicU32::new(0);
+    static FAILURES: AtomicU32 = AtomicU32::new(0);
+
+    // Nothing here may panic: this is called from across an `extern "C"` boundary.
+    extern "C" fn frame(user_data: *mut c_void, _time: *const abyss_core::time::FrameTime) -> i32 {
+        let world = user_data.cast::<AbyssWorldHandle>();
+        let frame = FRAMES.fetch_add(1, Ordering::SeqCst) + 1;
+
+        let mut ending = 0;
+        // SAFETY: the handle the loop runs, lent for the call, and a `u32` to write.
+        if unsafe { abyss_app_ending(world, &mut ending) } != ABYSS_OK {
+            FAILURES.fetch_add(1, Ordering::SeqCst);
+        } else if ending == 1 {
+            TOLD.fetch_or(1 << frame, Ordering::SeqCst);
+        }
+
+        // Asks for ten frames, which it would get from a loop the engine did not end.
+        i32::from(frame == 10)
+    }
+
+    unsafe {
+        let mut world = ptr::null_mut();
+        abyss_world_create(core::ptr::null(), &mut world);
+        (*world)
+            .world
+            .app_mut()
+            .unwrap()
+            .add_plugins(bevy_app::ScheduleRunnerPlugin::run_loop(core::time::Duration::ZERO))
+            .add_systems(bevy_app::Last, |world: &mut World, mut runs: Local<u32>| {
+                *runs += 1;
+                if *runs == 2 {
+                    abyss_core::app::end(world, bevy_app::AppExit::error());
+                }
+            });
+
+        let mut exit = -1;
+        assert_eq!(
+            abyss_app_run(world, Some(frame), None, world.cast::<c_void>(), &mut exit),
+            ABYSS_OK
+        );
+
+        assert_eq!(FAILURES.load(Ordering::SeqCst), 0, "asking whether it ends failed");
+        assert_eq!(FRAMES.load(Ordering::SeqCst), 3, "one frame after the engine's reason");
+        assert_eq!(TOLD.load(Ordering::SeqCst), 1 << 3, "only the last frame is told");
+        assert_eq!(exit, 1, "the engine's exit code");
+
+        abyss_world_destroy(world);
+    }
+}
+
 /// A panic in Bevy's own frames, not under any call of the host's, poisons the world the loop
 /// was running: after it, the handle says what broke rather than only that the loop is over.
 #[test]

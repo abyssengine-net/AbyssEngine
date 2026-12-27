@@ -12,8 +12,9 @@ namespace Abyss.Core;
 /// <para>
 /// <see cref="Quit"/> ends a standalone game after the frame it is called in: its plugins are told
 /// they are stopping while the world still exists, so they can save, and then the window closes. The
-/// window's close button and Alt+F4 end it the same way. In the editor it stops Play, as the Stop
-/// button does.
+/// window's close button and Alt+F4 end it the same way, and so does the engine where it cannot go on,
+/// as after a graphics error: <see cref="Quitting"/> is set as that last frame starts. In the editor
+/// it stops Play, as the Stop button does.
 /// </para>
 /// <para>
 /// On a computer, Ctrl+C in the terminal it was started from, and the system asking it to stop (<c>SIGTERM</c>, as
@@ -70,7 +71,7 @@ public sealed class GameApplication
     /// </summary>
     public IReadOnlyList<string> Arguments { get; internal set; } = [];
 
-    /// <summary>Whether its end has been asked for, by <see cref="Quit"/>, or by its window's close while it holds no quit: what ends it after this frame.</summary>
+    /// <summary>Whether its end has been asked for, by <see cref="Quit"/>, by its window's close while it holds no quit, or by the engine where it cannot go on: what ends it after this frame.</summary>
     public bool Quitting { get; private set; }
 
     /// <summary>Ends the game after this frame: a game on its own closes, its plugins told first; the editor stops Play.</summary>

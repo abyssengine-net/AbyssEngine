@@ -64,6 +64,29 @@ fn a_surface_refused_again_and_again_with_no_frame_shown_quits() {
 }
 
 #[test]
+fn a_refusal_in_a_game_s_loop_ends_it_through_the_game_s_next_frame() {
+    // Nothing quits at once: the game's next frame is told, so it quits in it while its world is
+    // there; asked again as the renderer stays stopped, it says nothing more.
+    let (mut main, mut render) = worlds();
+    main.init_resource::<crate::app::HostedLoop>();
+    let refusal = RenderError {
+        ty: ErrorType::Validation,
+        description: "Validation Error".to_owned(),
+        source: None,
+    };
+
+    for _ in 0..2 {
+        let policy = answer(&refusal, &mut main, &mut render);
+        assert!(matches!(policy, RenderErrorPolicy::StopRendering));
+    }
+    assert!(!quits(&main));
+    assert_eq!(
+        main.get_resource::<crate::app::Ending>(),
+        Some(&crate::app::Ending(AppExit::error()))
+    );
+}
+
+#[test]
 fn a_refusal_a_new_surface_cannot_mend_quits_at_once() {
     // A window with no area is refused whatever its surface; and an error that is not a
     // configuration's is the renderer used wrongly.

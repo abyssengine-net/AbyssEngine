@@ -715,6 +715,30 @@ pub unsafe extern "C" fn abyss_app_run(
     })
 }
 
+/// Writes 1 to `out_ending` where the engine is ending the loop of [`abyss_app_run`] for a reason
+/// of its own, as its renderer stopping for good does, and 0 otherwise. Asked from the host's
+/// frame: the frame told 1 is the last, and the loop ends after it with the engine's exit code,
+/// whatever the frame returns, so a game ends itself in it while its world is there. See
+/// `abyss_core::app::end`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_ending` must be valid for writing a `u32`.
+#[unsafe(no_mangle)]
+#[leaf]
+pub unsafe extern "C" fn abyss_app_ending(
+    world: *mut AbyssWorldHandle,
+    out_ending: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let ending = abyss_core::app::ending(handle.world.try_bevy_world()?);
+        // SAFETY: forwarded to the caller's obligation on `out_ending`.
+        unsafe { write_out(out_ending, u32::from(ending), "out_ending") }
+    })
+}
+
 /// The host callback and its opaque argument, carried into a Bevy system.
 ///
 /// # Safety

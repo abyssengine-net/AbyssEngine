@@ -41,7 +41,7 @@ Its frames are capped at its fixed rate (**Edit ▸ Project Settings… ▸ Time
 | `InEditor` | Whether the game is playing in the editor. |
 | `IsHeadless` | Whether the game plays with no window, renderer or sound: started with `--headless`. |
 | `Quit()` | Ends the game after this frame. In the editor, it stops Play. |
-| `Quitting` | Whether something asked the game to quit, by `Quit` or the window's close button. |
+| `Quitting` | Whether something asked the game to quit: `Quit`, the window's close button, or a graphics error the game can't go on after. |
 | `HoldQuit` | Whether closing the window asks the game first instead of quitting. False when the game starts. |
 | `QuitAsked` | Whether the player asked to quit while `HoldQuit` was on, and the game hasn't answered yet. |
 | `AskToQuit()` | Asks to quit as the close button does: sets `QuitAsked` while `HoldQuit` is on, and otherwise quits. |
@@ -62,7 +62,7 @@ if (exitClicked)
 
 ### How a game ends
 
-After `Quit()` or the close button, each plugin's `Stopping` runs while the world still exists, so you can save there (see [Code that is not a system](../concepts/csharp.md#code-that-is-not-a-system)). Then the window closes.
+After `Quit()` or the close button, each plugin's `Stopping` runs while the world still exists, so you can save there (see [Code that is not a system](../concepts/csharp.md#code-that-is-not-a-system)). Then the window closes. A graphics error the game can't go on after ends it the same way, so what `Stopping` saves is kept (see [Crashes in a built game](../editor/logs-and-crash-reports.md#crashes-in-a-built-game)).
 
 On Windows, Linux and macOS, Ctrl+C in the terminal the game was started from, and the system asking it to stop (`SIGTERM`, which `docker stop` sends), ask the game to quit as the close button does. The log says so. A second Ctrl+C ends the game at once.
 
