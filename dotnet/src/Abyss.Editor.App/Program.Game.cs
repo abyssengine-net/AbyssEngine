@@ -209,9 +209,10 @@ internal static partial class Program
     /// Starts a game that was just built, and says so, or why it could not be started: a desktop game
     /// from its folder, a Mac app by the executable inside it, pointed at the editor's server for its
     /// add-ons while Project Settings > Add-ons serves them; a web game's page served by it and opened
-    /// in the browser.
+    /// in the browser. A build that carries the Profiler is told where the editor's is, which shows it
+    /// once it connects.
     /// </summary>
-    private static void RunBuilt(AddOnSettingsViewModel addOns, GameBuilt built, string game)
+    private static void RunBuilt(AddOnSettingsViewModel addOns, ProfilerViewModel profiler, GameBuilt built, string game)
     {
         // A game for Android, installed on the phone plugged in and started there.
         if (built.Executable is { } apk && apk.EndsWith(".apk", StringComparison.OrdinalIgnoreCase))
@@ -241,7 +242,21 @@ internal static partial class Program
                 Log.Write(LogSeverity.Info, AndroidRunner.Source, $"the game downloads its add-ons from {commandLine[1]}, which the phone reaches through adb");
             }
 
-            s_android.Run(android.Tools, apk, android.Package, Path.GetFileNameWithoutExtension(apk), commandLine);
+            // The Profiler on this computer too, which adb makes the phone's.
+            ProfiledGame? onPhone = null;
+            if (Profiled(profiler, built, game, "Android device", network: false) is ({ } phoneAddress, { } phoneGame))
+            {
+                commandLine = [.. commandLine, ProfilerServer.Option, phoneAddress.ToString()];
+                onPhone = phoneGame;
+            }
+
+            s_android.Run(android.Tools, apk, android.Package, Path.GetFileNameWithoutExtension(apk), commandLine, model =>
+            {
+                if (onPhone is not null)
+                {
+                    onPhone.Device = model;
+                }
+            });
             return;
         }
 
@@ -272,13 +287,29 @@ internal static partial class Program
                 Log.Write(LogSeverity.Info, IOSRunner.Source, $"the game downloads its add-ons from {commandLine[1]}");
             }
 
+            // The Profiler as the add-ons are: a device's at this computer's address on the network.
+            ProfiledGame? onIOS = null;
+            if (Profiled(profiler, built, game, device ? "iOS device" : "Simulator", network: device) is ({ } iosAddress, { } iosGame))
+            {
+                commandLine = [.. commandLine, ProfilerServer.Option, iosAddress.ToString()];
+                onIOS = iosGame;
+            }
+
+            void Found(string named)
+            {
+                if (onIOS is not null)
+                {
+                    onIOS.Device = named;
+                }
+            }
+
             if (device)
             {
-                s_ios.RunOnDevice(xcode, ios, identifier, Path.GetFileNameWithoutExtension(ios), commandLine);
+                s_ios.RunOnDevice(xcode, ios, identifier, Path.GetFileNameWithoutExtension(ios), commandLine, Found);
             }
             else
             {
-                s_ios.Run(xcode, ios, identifier, Path.GetFileNameWithoutExtension(ios), commandLine);
+                s_ios.Run(xcode, ios, identifier, Path.GetFileNameWithoutExtension(ios), commandLine, Found);
             }
 
             return;
@@ -292,6 +323,12 @@ internal static partial class Program
         // A game for the web, its page served on this computer and opened in the browser.
         if (executable.StartsWith("http", StringComparison.Ordinal))
         {
+            // The page told where the Profiler is, which it reaches on this computer.
+            if (Profiled(profiler, built, game, "Browser", network: false) is ({ } pageAddress, _))
+            {
+                executable += $"{(executable.Contains('?', StringComparison.Ordinal) ? '&' : '?')}profiler={Uri.EscapeDataString(pageAddress.ToString())}";
+            }
+
             try
             {
                 using System.Diagnostics.Process? opened = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(executable) { UseShellExecute = true });
@@ -310,6 +347,11 @@ internal static partial class Program
             executable = Path.Combine(executable, "Contents", "MacOS", Path.GetFileNameWithoutExtension(executable));
         }
 
+        if (Profiled(profiler, built, game, ProfilerServer.ThisComputer, network: false) is ({ } address, _))
+        {
+            arguments = arguments is null ? $"{ProfilerServer.Option} {address}" : $"{arguments} {ProfilerServer.Option} {address}";
+        }
+
         try
         {
             using System.Diagnostics.Process? started = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(executable, arguments ?? string.Empty)
@@ -323,5 +365,28 @@ internal static partial class Program
         {
             Log.Write(LogSeverity.Error, "build", $"{executable} could not be started: {error.Message}");
         }
+    }
+
+    /// <summary>
+    /// Where a game just built connects to the editor's Profiler, and the game the Profiler waits
+    /// for, where the build carries the Profiler (<see cref="BuildProfile.Profiler"/>): on this
+    /// computer, or at its address on the network for a game on another device; null for a build
+    /// without it.
+    /// </summary>
+    private static (Uri Address, ProfiledGame Game)? Profiled(ProfilerViewModel profiler, GameBuilt built, string game, string device, bool network)
+    {
+        if (built.Modules?.Contains(EngineModules.Profiler) != true)
+        {
+            return null;
+        }
+
+        string name = ReadPlayer(game).ProductOr(Path.GetFileName(Path.TrimEndingDirectorySeparator(game)));
+        if (profiler.Server.Expect(name, built.Platform?.Name ?? device, device, network) is not { } expected)
+        {
+            return null;
+        }
+
+        Log.Write(LogSeverity.Info, "build", $"{name} is profiled by the editor's Profiler, at {expected.Address.GetLeftPart(UriPartial.Authority)}");
+        return expected;
     }
 }

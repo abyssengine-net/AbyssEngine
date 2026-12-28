@@ -315,7 +315,8 @@ pub enum AbyssError {
     /// what it does; see `abyss-macros`. Names the entry point.
     NotInBuiltGame(&'static str),
     /// An entry point of an engine module a game's executable was built without, as it uses nothing of
-    /// it; see `abyss-macros`. Names the entry point and the module.
+    /// it, or the Profiler, as its build profile did not ask for it; see `abyss-macros`. Names the
+    /// entry point and the module.
     LeftOutOfBuild(&'static str, &'static str),
     /// Data that cannot be encrypted or decrypted as it is asked: a key of the wrong length, a place
     /// to write it of the wrong size, or no random bytes from the platform; the message says which.
@@ -763,6 +764,11 @@ impl fmt::Display for AbyssError {
                 write!(f, "there is no Java to call: the game is not playing on Android")
             }
             Self::JavaException(thrown) => write!(f, "{thrown}"),
+            // Not found in what a game uses, as the rest are: its build profile puts it in.
+            Self::LeftOutOfBuild(entry, "profiler") => write!(
+                f,
+                "{entry} is the engine's Profiler, which this game was built without, as its build profile did not ask for it"
+            ),
             Self::LeftOutOfBuild(entry, module) => write!(
                 f,
                 "{entry} is the engine's {module}, which this game was built without, as nothing in it used {module} when it was built"

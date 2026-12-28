@@ -23,13 +23,14 @@ public static class Profiler
     /// <summary>
     /// Starts timing a section of the game's code, ended as what it returns is disposed: shown in
     /// the Profiler as <paramref name="name"/>, beneath the system or section it ran in, with how
-    /// many times it ran and what it allocated. Nothing is timed while the Profiler is not recording.
+    /// many times it ran and what it allocated. Nothing is timed while the Profiler is not recording,
+    /// and in a build whose profile has no Profiler a section is nothing at all.
     /// </summary>
     /// <param name="name">What the Profiler calls it.</param>
     public static ProfilerSection Section(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return HostProfile.Active is { } profile ? profile.Open(name) : default;
+        return ProfilerLink.IsSupported && HostProfile.Active is { } profile ? profile.Open(name) : default;
     }
 }
 

@@ -159,6 +159,35 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// A profile's Profiler tick, off at first, puts the Profiler in its builds, written to the game's
+    /// settings at once; ticked again, it is out of them.
+    /// </summary>
+    [Fact]
+    public void AProfilesProfilerIsTicked()
+    {
+        using var folder = new Folders("scenes/orbit.scene");
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        var editor = new EditorViewModel(new Nowhere());
+        editor.Project.Scan(folder.Root);
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+        Keys(gui, panels, GuiInputProbe.Shortcut, Key.ShiftLeft, Key.B);
+        BuildProfile shown = editor.BuildSettings.Shown;
+        Assert.False(shown.Profiler);
+
+        Click(gui, panels, Middle(panels.BuildPlaces["profile-profiler"]));
+        Settle(gui, panels);
+        Assert.True(shown.Profiler);
+        Assert.True(Assert.Single(BuildSettings.Parse(File.ReadAllText(BuildSettings.FileIn(editor.Project.Home))).Profiles!, profile => profile.Id == shown.Id).Profiler);
+
+        Click(gui, panels, Middle(panels.BuildPlaces["profile-profiler"]));
+        Settle(gui, panels);
+        Assert.False(shown.Profiler);
+    }
+
+    /// <summary>
     /// Build Settings lists the web after the desktops and before Android and iOS, and picking it
     /// shows the web's build, with Install Web Build Support where it is not installed.
     /// </summary>

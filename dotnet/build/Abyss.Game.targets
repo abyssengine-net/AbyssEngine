@@ -176,6 +176,8 @@
     <NativeLib>Static</NativeLib>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
     <AbyssPlayerName Condition="'$(AbyssPlayerName)' == ''">$(AssemblyName)</AbyssPlayerName>
+    <!-- The Profiler, off unless the build profile asks for it: see the switch below. -->
+    <AbyssProfiler Condition="'$(AbyssProfiler)' != 'true'">false</AbyssProfiler>
     <AbyssPlayerCrate>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'player'))</AbyssPlayerCrate>
     <!--
       Built apart from the engine's own target directory: the C runtime is linked in here (see
@@ -246,6 +248,12 @@
     -->
     <DirectPInvoke Include="abyss_ffi" />
     <IlcArg Condition="'$(AbyssPlayerPreinitialize)' == 'false'" Include="--nopreinitstatics" />
+    <!--
+      The Profiler, where the build profile asks for it (-p:AbyssProfiler=true, as the editor's Build
+      gives it): its engine module (AbyssEngineModules) and the C# that links the game to the editor's
+      Profiler. Off, the switch is trimmed as a constant, and none of that C# is in the build either.
+    -->
+    <RuntimeHostConfigurationOption Include="Abyss.Profiler" Value="$(AbyssProfiler)" Trim="true" />
   </ItemGroup>
 
   <!--
@@ -289,6 +297,12 @@
     <AbyssEngineModulesOf Condition="'$(_AbyssEngineModules)' == ''" Library="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(NativeBinary)'))" Table="$(MSBuildThisFileDirectory)engine-modules.txt" All="$(AbyssEngineModulesAll)" Found="$(AbyssEngineModulesFound)">
       <Output TaskParameter="Modules" ItemName="_AbyssEngineModule" />
     </AbyssEngineModulesOf>
+
+    <!-- The Profiler where the build profile asks for it, as no game is found to use it, and nowhere else. -->
+    <ItemGroup>
+      <_AbyssEngineModule Remove="profiler" />
+      <_AbyssEngineModule Include="profiler" Condition="'$(AbyssProfiler)' == 'true'" />
+    </ItemGroup>
 
     <PropertyGroup>
       <AbyssEngineModulesToml>@(_AbyssEngineModule->'"%(Identity)"', ', ')</AbyssEngineModulesToml>

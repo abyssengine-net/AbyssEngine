@@ -4,7 +4,7 @@ The Profiler shows where each frame's time goes, so you can find what makes your
 
 ## Record frames
 
-While **Record** is on, the Profiler records every frame, both in Play and while you edit. It keeps the last 300 frames. The Clear button deletes them, and Follow selects each new frame as it arrives. Built games don't record anything.
+While **Record** is on, the Profiler records every frame, both in Play and while you edit. It keeps the last 300 frames. The Clear button deletes them, and Follow selects each new frame as it arrives. To record a built game instead, see [Profile a built game](#profile-a-built-game).
 
 ## The kinds of time
 
@@ -66,6 +66,27 @@ using (Profiler.Section("Pathfinding"))
 ```
 
 The section shows in yellow under the system that ran it, with its time, calls and allocations. A section opened inside another shows under that one, and one opened outside any system shows under **Scripts**. While the Profiler isn't recording, a section costs almost nothing.
+
+## Profile a built game
+
+A built game can run faster or slower than in the editor, and a phone much slower than your computer. To see its own frames:
+
+1. In **File ▸ Build Settings…**, pick the game's profile and tick **Profiler**.
+2. Click **Build And Run**.
+
+The Profiler shows the game once it connects. The list at the left of the toolbar says what is profiled, such as **SM A165F · Orbit**, with the platform dimmed in its menu. Pick **Editor** to record the editor again, or pick another game that is connected. When the game closes, the Profiler goes back to the editor.
+
+A built game's frames have no **Editor** kind. The time the game takes to send its frames to the editor shows as **Profiler** under **Engine**. The GPU button records the game's GPU, where its graphics API has GPU times.
+
+| Platform | How the game reaches the editor |
+| --- | --- |
+| Windows, macOS and Linux | On this computer. |
+| Web | From the browser on this computer. |
+| Android | Over the USB cable, through adb, so the phone needs no network. |
+| iOS Simulator | On this Mac. |
+| iPhone and iPad | Over the network, at this Mac's address there. iOS asks whether the game may reach the local network the first time: allow it, then click **Build And Run** again. Your firewall may ask whether the editor may accept connections: allow it on private networks. |
+
+Only a game that Build And Run started connects. Leave **Profiler** off for the builds you ship: without it, nothing of the Profiler is in the build, and a section costs nothing.
 
 ## Find what is slow
 

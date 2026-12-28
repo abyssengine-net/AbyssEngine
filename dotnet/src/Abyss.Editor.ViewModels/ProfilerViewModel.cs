@@ -212,10 +212,16 @@ public sealed class ProfileFrame
 /// has drawn the frame and its times are read back.
 /// </para>
 /// <para>
+/// The records are the editor's own world's, or those a built game sends <see cref="Server"/> while
+/// it is shown (<see cref="Target"/>), which its link to the editor takes from its world as the
+/// editor does from its own.
+/// </para>
+/// <para>
 /// The kinds add up to the frame. The game's C# is everything its frame and fixed steps took
 /// (systems, commands and the rest, async code included), with the physics packages' systems
-/// separate; the editor is the host's frame minus the game's; the engine is Bevy's schedules minus
-/// the host calls, and its extraction between frames; and waiting is the rest.
+/// separate; the editor is the host's frame minus the game's, which in a built game is its link to
+/// the Profiler, the engine's; the engine is Bevy's schedules minus the host calls, and its
+/// extraction between frames; and waiting is the rest.
 /// </para>
 /// <para>Interface thread, except for <see cref="Timings"/>, which schedules tell from theirs.</para>
 /// </remarks>
@@ -231,6 +237,7 @@ public sealed partial class ProfilerViewModel
     private const string Interface = "Interface";
     private const string EditorRest = "The rest";
     private const string FixedSteps = "Fixed steps";
+    private const string ProfilerOwn = "Profiler";
 
     /// <summary>What the engine names the systems it ran between the frame's schedules (<c>abyss_core::profile::EXTRACT</c>).</summary>
     private const string Extract = "Extract";
@@ -238,7 +245,8 @@ public sealed partial class ProfilerViewModel
     /// <summary>Which of the render thread's parts is its wait for the display (<c>abyss_core::profile::RENDER_PARTS</c>).</summary>
     private const int WaitPart = 1;
 
-    private readonly HostProfile _host = new();
+    private readonly ProfileRecorder _recorder = new();
+    private readonly ProfileRecords _read;
     private readonly List<string> _names = [];
     private readonly List<string> _hostNames = [];
     private readonly Dictionary<ulong, HostTold> _pending = [];
@@ -246,13 +254,15 @@ public sealed partial class ProfilerViewModel
     private readonly HashSet<string> _open = new(StringComparer.Ordinal) { nameof(ProfileKind.Scripts) };
     private readonly bool[] _hidden = new bool[Enum.GetValues<ProfileKind>().Length];
     private ProfileCounters? _lastCounters;
-    private byte[] _taken = new byte[64 * 1024];
+
+    /// <summary>A Profiler showing nothing yet.</summary>
+    public ProfilerViewModel() => _read = Read;
 
     /// <summary>Whether the Profiler records while it is open: its Record button.</summary>
     public bool Recording { get; set; } = true;
 
     /// <summary>What a schedule is told each of the game's systems' runs, while the Profiler records; see <see cref="Schedule.Timings"/>.</summary>
-    public ISystemTimings Timings => _host;
+    public ISystemTimings Timings => _recorder.Timings;
 
     /// <summary>The frames kept, oldest first.</summary>
     public IReadOnlyList<ProfileFrame> Frames => _frames;
@@ -282,16 +292,7 @@ public sealed partial class ProfilerViewModel
     public void Record(World world, bool recording)
     {
         ArgumentNullException.ThrowIfNull(world);
-        if (recording)
-        {
-            _host.Start();
-        }
-        else
-        {
-            _host.Stop();
-        }
-
-        world.RecordProfile(recording);
+        _recorder.Record(world, recording);
         _pending.Clear();
         _lastCounters = null;
     }
@@ -308,29 +309,7 @@ public sealed partial class ProfilerViewModel
     public void HostFrameEnded(World world, double gameMs, double interfaceMs, ProfileCounters counters)
     {
         ArgumentNullException.ThrowIfNull(world);
-        if (world.ProfileFrame() is { } timed)
-        {
-            world.PushProfile(timed.Session, EndHostFrame(timed.Frame, timed.Session, gameMs, interfaceMs, counters)!);
-        }
-        else
-        {
-            EndHostFrame(null, 0, gameMs, interfaceMs, counters);
-        }
-
-        while (true)
-        {
-            int written = world.TakeProfile(_taken, out int next);
-            Read(_taken.AsSpan(0, written));
-            if (next == 0 || (written == 0 && next <= _taken.Length))
-            {
-                return;
-            }
-
-            if (next > _taken.Length)
-            {
-                _taken = new byte[Math.Max(next, _taken.Length * 2)];
-            }
-        }
+        _recorder.Ended(world, Told(gameMs, interfaceMs, counters), _read);
     }
 
     /// <summary>
@@ -338,27 +317,20 @@ public sealed partial class ProfilerViewModel
     /// engine passes on: the game's systems and sections timed since the last; null while the
     /// engine times no frame, and what was timed is let go.
     /// </summary>
-    internal byte[]? EndHostFrame(ulong? frame, uint session, double gameMs, double interfaceMs, ProfileCounters counters)
-    {
-        if (frame is not { } number)
-        {
-            _host.LetGo();
-            return null;
-        }
+    internal byte[]? EndHostFrame(ulong? frame, uint session, double gameMs, double interfaceMs, ProfileCounters counters) =>
+        _recorder.EndHost(frame, session, Told(gameMs, interfaceMs, counters));
 
-        return _host.Finish(number, session, new HostFrame(
-            Ns(gameMs),
-            Ns(interfaceMs),
-            counters.HeapBytes,
-            counters.ProcessBytes,
-            counters.Entities,
-            counters.Drawn,
-            counters.Collections0,
-            counters.Collections1,
-            counters.Collections2));
-
-        static ulong Ns(double ms) => (ulong)Math.Max(0, Math.Round(ms * 1e6));
-    }
+    /// <summary>What the host tells of a frame, from what the editor took of it and counted.</summary>
+    private static HostFrame Told(double gameMs, double interfaceMs, ProfileCounters counters) => new(
+        HostFrame.Ns(gameMs),
+        HostFrame.Ns(interfaceMs),
+        counters.HeapBytes,
+        counters.ProcessBytes,
+        counters.Entities,
+        counters.Drawn,
+        counters.Collections0,
+        counters.Collections1,
+        counters.Collections2);
 
     /// <summary>
     /// Reads profile records as the engine gives them, each a frame's, a drawing's, the host's or
@@ -753,8 +725,21 @@ public sealed partial class ProfilerViewModel
             lines.Add(Grouping(Extract, ProfileKind.Engine, extractMs, extracted));
         }
 
-        // The editor: the host's frame without the game's, its interface apart.
+        // The editor: the host's frame without the game's, its interface apart. In a built game,
+        // whose frame is all the game's but for its link to the Profiler, that is the Profiler's
+        // own: what sends the frames, which is the engine's.
         double editorMs = Math.Max(0, hostMs - gameMs);
+        if (Target is not null)
+        {
+            if (editorMs > 0.0005)
+            {
+                lines.Add(Plain(ProfilerOwn, ProfileKind.Engine, editorMs));
+                engineMs += editorMs;
+            }
+
+            editorMs = 0;
+        }
+
         double interfaceMs = host is null ? 0 : Math.Min(host.InterfaceMs, editorMs);
         if (interfaceMs > 0)
         {

@@ -93,6 +93,7 @@ public sealed class MyGamePlugin : IPlugin
 - Keep `[MethodImpl(MethodImplOptions.AggressiveInlining)]` on every per-entity system. Without it, the system runs 3-5x slower (`ABYSS010`).
 - `[AbyssSystem(Fixed = true)]` runs at the fixed step (physics and anything pushing it). `Name = "..."` sets the name the Logs panel and Profiler show.
 - To see which part of a system is slow, wrap it in `using (Profiler.Section("Pathfinding")) { ... }`: the Profiler shows it under the system that ran it, with its time, calls and C# allocations. Sections nest; while the Profiler is not recording, one costs almost nothing.
+- To profile the built game, on a phone too, tick Profiler in its Build Profile (`"profiler": true` in `settings/build.json`) and use Build And Run: the Profiler shows the game once it connects. Leave it off for builds that ship; without it, a section costs nothing.
 - `[AbyssSystem(Input = true)]` (or `schedule.Input.Add`) runs at the start of each fixed step, before the fixed systems, and is the only place `context.Network.SetInput(...)` may be called; it needs no component or resource.
 
 ## Systems by hand: entity ids, commands, filters
@@ -229,7 +230,7 @@ A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; n
 - [Videos](https://abyssengine.net/docs/manual/graphics/videos): a Video Player, its sound tracks, sound kept apart from a video.
 - [C# in a game](https://abyssengine.net/docs/manual/concepts/csharp): project layout, field types and attributes, the parameter table, plugins, resources, settings, data assets, reloading.
 - [Systems and schedules](https://abyssengine.net/docs/manual/scripting/systems): queries, chunks, filters, ordering, fixed and parallel systems, structural access, spawning, events.
-- [The Profiler](https://abyssengine.net/docs/manual/editor/profiler): where each frame's time goes, Bevy's systems by name, sections, the GPU's time by camera and pass.
+- [The Profiler](https://abyssengine.net/docs/manual/editor/profiler): where each frame's time goes, Bevy's systems by name, sections, the GPU's time by camera and pass, built games.
 - [A game's start, flows and services](https://abyssengine.net/docs/manual/scripting/lifecycle): start and stop order, plugin hooks, flows and waits, async rules, services.
 - [Transforms and parents](https://abyssengine.net/docs/manual/scripting/transforms): Transform and GlobalTransform members, ResolveTransforms, parents, children, names.
 - [Tweens](https://abyssengine.net/docs/manual/animation/tweens): parameters, the `Fields` keys, eases, stopping and awaiting.

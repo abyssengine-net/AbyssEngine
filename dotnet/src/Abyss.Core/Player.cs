@@ -337,6 +337,32 @@ public static class Player
         }
     }
 
+    /// <summary>
+    /// Where the editor's Profiler is, which Build And Run gives a build that has the Profiler: the
+    /// command line's <c>--profiler</c>, or in a browser the page's <c>?profiler=</c>; null for none.
+    /// </summary>
+    internal static string? ProfilerNamed(IReadOnlyList<string> args)
+    {
+        if (Named(args, ProfilerLink.Option) is { Length: > 0 } named)
+        {
+            return named;
+        }
+
+        if (!Browser.IsHost)
+        {
+            return null;
+        }
+
+        try
+        {
+            return JSCalls.Read(JSCalls.Call("#engine", "profilerAddress", "[]"), JSCalls.ReadString);
+        }
+        catch (JSException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The folder of the project a game's build names; null where it names none.</summary>
     private static string? ProjectOf(Assembly game) =>
         game.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(attribute => attribute.Key == ProjectKey)?.Value is { Length: > 0 } project
@@ -532,6 +558,9 @@ public static class Player
         // and may choose.
         using var schedule = new Schedule(world);
         schedule.AddPlugins(game, packageCode);
+
+        // The editor's Profiler, where the build has it and Build And Run said where the editor is.
+        ProfilerLink? profiler = ProfilerLink.IsSupported ? ProfilerLink.Start(world, schedule, ProfilerNamed(args)) : null;
         Task starting = schedule.Begin(first, inEditor: false, out GameStart begun);
         bool opened = false;
         bool started = false;
@@ -544,6 +573,8 @@ public static class Player
         using StopSignals? signals = StopSignals.Listen();
         int exit = world.RunFrameLoop(delta =>
         {
+            long frameStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+
             // Its end asked for by its window's close, by its terminal or its system, or on a Mac by its
             // Quit, which the game answers itself while it holds its quit; the Mac's asked of it once
             // AppKit's delegate is there. A stop from outside is said, as whoever runs a server reads why it ended.
@@ -574,6 +605,11 @@ public static class Player
             {
                 schedule.Stop();
                 world.EndGame();
+                if (ProfilerLink.IsSupported)
+                {
+                    profiler?.Dispose();
+                }
+
                 stopped = true;
                 return true;
             }
@@ -617,6 +653,13 @@ public static class Player
             schedule.Run(played);
             world.SceneLoader.Step();
             world.Tick();
+
+            // All of the frame's C# the game's, as nothing of an editor's runs in it.
+            if (ProfilerLink.IsSupported)
+            {
+                profiler?.FrameEnded(System.Diagnostics.Stopwatch.GetElapsedTime(frameStarted).TotalMilliseconds);
+            }
+
             return false;
         }, schedule.RunFixed);
 
@@ -625,6 +668,10 @@ public static class Player
         {
             schedule.Stop();
             world.EndGame();
+            if (ProfilerLink.IsSupported)
+            {
+                profiler?.Dispose();
+            }
         }
 
         // Ended well, so the next start finds no session gone without ending.

@@ -60,15 +60,15 @@ public sealed class AndroidRunnerTests
     }
 
     /// <summary>
-    /// A server on this computer an argument names is reached from the phone through adb, at its port; one elsewhere,
-    /// at a port it does not say, or what is no address, is not.
+    /// A server on this computer an argument names, the Profiler's among them, is reached from the phone through adb,
+    /// at its port; one elsewhere, at a port it does not say, or what is no address, is not.
     /// </summary>
     [Fact]
     public void AServerOnThisComputerIsReachedThroughAdb()
     {
         Assert.Equal(
-            [8790, 9000],
-            AndroidRunner.Reversed(["--content", "http://127.0.0.1:8790/android-addons/", "http://localhost:9000/", "http://127.0.0.1:8790/again/", "http://192.168.0.13:8791/", "http://127.0.0.1/", "--pack"]));
+            [8790, 9000, 52811],
+            AndroidRunner.Reversed(["--content", "http://127.0.0.1:8790/android-addons/", "http://localhost:9000/", "http://127.0.0.1:8790/again/", "http://192.168.0.13:8791/", "http://127.0.0.1/", "--pack", "--profiler", "ws://127.0.0.1:52811/3f9c"]));
         Assert.Empty(AndroidRunner.Reversed([]));
     }
 }

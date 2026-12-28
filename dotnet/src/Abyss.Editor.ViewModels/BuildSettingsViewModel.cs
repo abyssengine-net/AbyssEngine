@@ -600,6 +600,23 @@ public sealed class BuildSettingsViewModel
     }
 
     /// <summary>
+    /// Whether the profile shown's builds carry the Profiler, which Build And Run connects to the
+    /// editor's; without it nothing of the Profiler is in them. Written at once.
+    /// </summary>
+    public bool Profiler
+    {
+        get => _shown.Profiler;
+        set
+        {
+            if (_shown.Profiler != value)
+            {
+                _shown.Profiler = value;
+                Save(profiles: true);
+            }
+        }
+    }
+
+    /// <summary>
     /// Whether a build for Android makes an App Bundle, which Google Play takes, rather than an APK;
     /// Build And Run makes an APK whatever it says. Written at once.
     /// </summary>

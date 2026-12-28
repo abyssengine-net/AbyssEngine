@@ -28,6 +28,13 @@ public static class EngineModules
     /// <summary>Video: what plays the videos a game packs, decoded by the platform's own decoders, their sound through the engine's audio.</summary>
     public const string Video = "video";
 
+    /// <summary>
+    /// The Profiler: the engine's record of its frames, which the editor's Profiler reads. Not one of
+    /// <see cref="All"/>, which a game is found to use: a build has it where its profile asks for it
+    /// (<see cref="BuildProfile.Profiler"/>).
+    /// </summary>
+    public const string Profiler = "profiler";
+
     /// <summary>Every module, in the build's order (<c>AbyssEngineModulesAll</c> in <c>dotnet/build/Abyss.Game.targets</c>).</summary>
     public static IReadOnlyList<string> All { get; } = [Audio, Gamepads, Ui, ThreeD, Clouds, Video];
 

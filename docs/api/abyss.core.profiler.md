@@ -29,7 +29,7 @@ private static void Think(ref Brain brain, in Position position)
 public static ProfilerSection Section(string name)
 ```
 
-Starts timing a section of the game's code, ended as what it returns is disposed: shown in the Profiler as `name`, beneath the system or section it ran in, with how many times it ran and what it allocated. Nothing is timed while the Profiler is not recording.
+Starts timing a section of the game's code, ended as what it returns is disposed: shown in the Profiler as `name`, beneath the system or section it ran in, with how many times it ran and what it allocated. Nothing is timed while the Profiler is not recording, and in a build whose profile has no Profiler a section is nothing at all.
 
 **Parameters**
 

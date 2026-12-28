@@ -581,6 +581,18 @@ internal sealed partial class Panels
         BuildPlaced("player-overrides");
         Tooltips.ForItem($"Player's fields {profile.Name} builds with values of its own");
 
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Profiler");
+        ImGui.SameLine(label);
+        bool profiled = build.Profiler;
+        if (ImGui.Checkbox("##profile-profiler", ref profiled))
+        {
+            _buildLater += () => build.Profiler = profiled;
+        }
+
+        BuildPlaced("profile-profiler");
+        Tooltips.ForItem("Builds carry the Profiler, and Build And Run connects it to the editor's");
+
         if (_profileRefused is { } refused)
         {
             SaidWrapped(refused, WarningColor);

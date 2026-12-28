@@ -81,7 +81,7 @@ public sealed class BuildSettingsTests : IDisposable
         Assert.DoesNotContain("\"profiles\"", new BuildSettings().ToJson(), StringComparison.Ordinal);
         Assert.Null(BuildSettings.Parse("""{ "abyssBuild": 1 }""").Profiles);
 
-        var steam = new BuildProfile("windows-steam", "Steam", "Windows") { Defines = { "STEAM", "DEMO_BUILD" } };
+        var steam = new BuildProfile("windows-steam", "Steam", "Windows") { Defines = { "STEAM", "DEMO_BUILD" }, Profiler = true };
         var play = new BuildProfile("android", "Google Play", "Android") { AndroidAppBundle = true, AndroidUpload = true, AndroidTrack = "beta" };
         var phone = new BuildProfile("ios", "iOS", "iOS") { IOSDevice = true, IOSAppStore = true, IOSUpload = true };
         var settings = new BuildSettings { Profiles = [steam, play, phone] };
@@ -98,7 +98,8 @@ public sealed class BuildSettingsTests : IDisposable
                   "defines": [
                     "STEAM",
                     "DEMO_BUILD"
-                  ]
+                  ],
+                  "profiler": true
                 },
                 {
                   "id": "android",
@@ -135,6 +136,7 @@ public sealed class BuildSettingsTests : IDisposable
         Assert.Equal(["windows-steam", "android", "ios"], read.Select(profile => profile.Id));
         Assert.Equal(("Steam", "Windows"), (read[0].Name, read[0].Platform));
         Assert.Equal(["STEAM", "DEMO_BUILD"], read[0].Defines);
+        Assert.Equal((true, false), (read[0].Profiler, read[1].Profiler));
         Assert.Equal((true, true, "beta", false), (read[1].AndroidAppBundle, read[1].AndroidUpload, read[1].AndroidTrack, read[1].IOSDevice));
         Assert.Equal((true, true, true, false), (read[2].IOSDevice, read[2].IOSAppStore, read[2].IOSUpload, read[2].AndroidAppBundle));
 
@@ -155,13 +157,13 @@ public sealed class BuildSettingsTests : IDisposable
     [Fact]
     public void ACopyOfAProfileSaysWhatItDoes()
     {
-        var play = new BuildProfile("android", "Google Play", "Android") { AndroidAppBundle = true, AndroidTrack = "alpha", Defines = { "GOOGLE_PLAY" } };
+        var play = new BuildProfile("android", "Google Play", "Android") { AndroidAppBundle = true, AndroidTrack = "alpha", Defines = { "GOOGLE_PLAY" }, Profiler = true };
 
         BuildProfile copy = play.Copy("android-rustore", "RuStore");
         copy.Defines[0] = "RUSTORE";
 
         Assert.Equal(("android-rustore", "RuStore", "Android"), (copy.Id, copy.Name, copy.Platform));
-        Assert.Equal((true, "alpha"), (copy.AndroidAppBundle, copy.AndroidTrack));
+        Assert.Equal((true, "alpha", true), (copy.AndroidAppBundle, copy.AndroidTrack, copy.Profiler));
         Assert.Equal(["GOOGLE_PLAY"], play.Defines);
     }
 

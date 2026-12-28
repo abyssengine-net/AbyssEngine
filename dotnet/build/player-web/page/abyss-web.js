@@ -349,6 +349,12 @@ scripts.set("#engine", {
     return given ? new URL(given, location.href).href : null;
   },
 
+  // Where the editor's Profiler is, for a build that has it: ?profiler=, which the editor's Build And
+  // Run gives, or null.
+  profilerAddress() {
+    return new URLSearchParams(location.search).get("profiler") || null;
+  },
+
   // What the page was opened with for the game's network as it starts, as a desktop's command line
   // says it - ?join= the server it joins, ?code= the game it joins through the relay, ?relay= a
   // relay other than the engine's own - or null.

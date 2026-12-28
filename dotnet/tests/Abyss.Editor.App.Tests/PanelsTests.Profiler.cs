@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Net.WebSockets;
 using System.Numerics;
 using Abyss.Core;
 using Abyss.Editor.Gui;
@@ -9,7 +11,8 @@ namespace Abyss.Editor.App.Tests;
 
 /// <summary>
 /// The Profiler, as the editor shows it: closed at first, a tab beside the Logs; the frames' bars,
-/// one clicked picking its frame; Record, the kinds' ticks and the table's lines, each clicked.
+/// one clicked picking its frame; Record, the kinds' ticks and the table's lines, each clicked;
+/// what is profiled, picked from its list.
 /// </summary>
 public sealed partial class PanelsTests
 {
@@ -164,5 +167,54 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Assert.Null(panels.PlaceOfProfilerItem("gpu"));
         Assert.NotNull(panels.PlaceOfProfilerItem("gpu-none"));
+    }
+
+    /// <summary>
+    /// The list at the toolbar's left names the editor and each game connected: the game Build And
+    /// Run started is shown once it connects, with no kind of the editor's; picked from the list,
+    /// the editor's own again, then the game once more.
+    /// </summary>
+    [Fact]
+    public async Task TheProfilersTargetIsPickedFromItsList()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (EditorViewModel editor, Panels panels, _) = Profiled(gui);
+        ProfilerViewModel profiler = editor.Profiler;
+        using ProfilerServer server = profiler.Server;
+        Assert.NotNull(panels.PlaceOfProfilerItem("kind:Editor"));
+
+        (Uri, ProfiledGame)? expected = server.Expect("Orbit", "Android", "SM A165F", network: false);
+        Assert.True(expected.HasValue);
+        (Uri address, ProfiledGame game) = expected.Value;
+        using var socket = new ClientWebSocket();
+        using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
+        {
+            await socket.ConnectAsync(address, timeout.Token);
+        }
+
+        var clock = Stopwatch.StartNew();
+        while (profiler.Target != game)
+        {
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(30), "the Profiler waited too long for the game");
+            Thread.Sleep(5);
+            profiler.FollowGames(wanted: true);
+        }
+
+        Settle(gui, panels);
+        Assert.Null(panels.PlaceOfProfilerItem("kind:Editor"));
+        Assert.Null(panels.PlaceOfProfilerItem("target:editor"));
+
+        Click(gui, panels, ProfilerItem(panels, "target"));
+        Settle(gui, panels);
+        Click(gui, panels, ProfilerItem(panels, "target:editor"));
+        Assert.Null(profiler.Target);
+        Settle(gui, panels);
+        Assert.NotNull(panels.PlaceOfProfilerItem("kind:Editor"));
+
+        Click(gui, panels, ProfilerItem(panels, "target"));
+        Settle(gui, panels);
+        Click(gui, panels, ProfilerItem(panels, "target:0"));
+        Assert.Same(game, profiler.Target);
     }
 }

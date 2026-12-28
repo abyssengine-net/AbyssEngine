@@ -1046,9 +1046,9 @@ internal static partial class Program
 
         // The Profiler: recording while it is open and its Record is on, the engine timing its side,
         // the GPU's too while its GPU button is on, and the game's systems and sections timed as
-        // they run; as each frame ends, what the
-        // editor took of it and counted is told, and what the engine finished of the frames before
-        // read.
+        // they run; as each frame ends, what the editor took of it and counted is told, and what the
+        // engine finished of the frames before read. Or a built game's, which records instead of the
+        // editor while the Profiler shows it.
         bool profiling = false;
         long processBytes = 0;
         int drawn = 0;
@@ -1056,7 +1056,9 @@ internal static partial class Program
         void Profile(double gameMs, double interfaceMs)
         {
             ProfilerViewModel profiler = editor.Profiler;
-            bool wanted = profiler.Recording && panels.ProfilerShown;
+            bool shown = profiler.Recording && panels.ProfilerShown;
+            profiler.FollowGames(shown);
+            bool wanted = shown && profiler.Target is null;
             if (wanted != profiling)
             {
                 profiling = wanted;
@@ -2020,6 +2022,7 @@ internal static partial class Program
         StopAnswering(agents);
         s_android.Dispose();
         s_ios.Dispose();
+        editor.Profiler.Server.Dispose();
         SaveViews();
 
         // Quit, the open scene's changes were asked about, so its backup goes; stopped by a panic, the
@@ -2106,7 +2109,7 @@ internal static partial class Program
                 editor.Play.Play.Execute();
             }
         };
-        editor.BuildSettings.RunRequested += built => RunBuilt(editor.AddOnSettings, built, editor.Project.Home);
+        editor.BuildSettings.RunRequested += built => RunBuilt(editor.AddOnSettings, editor.Profiler, built, editor.Project.Home);
     }
 
     /// <summary>

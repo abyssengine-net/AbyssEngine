@@ -77,7 +77,8 @@ public sealed partial class IOSRunner : IDisposable
     /// <param name="identifier">Its bundle identifier, which the Simulator starts it by.</param>
     /// <param name="name">What the game is called, as the Console says it.</param>
     /// <param name="arguments">Its command line, such as <c>--content</c> and where to download its add-ons from; none for none.</param>
-    public void Run(IOSTools tools, string app, string identifier, string name, IReadOnlyList<string>? arguments = null)
+    /// <param name="picked">Told the name of the simulated device it is played on, once it is picked; on a thread of its own.</param>
+    public void Run(IOSTools tools, string app, string identifier, string name, IReadOnlyList<string>? arguments = null, Action<string>? picked = null)
     {
         ArgumentNullException.ThrowIfNull(tools);
         ArgumentException.ThrowIfNullOrEmpty(app);
@@ -93,7 +94,7 @@ public sealed partial class IOSRunner : IDisposable
         }
 
         IReadOnlyList<string> given = arguments ?? [];
-        _ = Task.Run(() => Play(tools.Developer, app, identifier, name, given, stop), stop);
+        _ = Task.Run(() => Play(tools.Developer, app, identifier, name, given, picked, stop), stop);
     }
 
     /// <inheritdoc/>
@@ -117,7 +118,8 @@ public sealed partial class IOSRunner : IDisposable
     /// <param name="identifier">Its bundle identifier, which the device starts it by.</param>
     /// <param name="name">What the game is called, as the Console says it.</param>
     /// <param name="arguments">Its command line, such as <c>--content</c> and where to download its add-ons from; none for none.</param>
-    public void RunOnDevice(IOSTools tools, string app, string identifier, string name, IReadOnlyList<string>? arguments = null)
+    /// <param name="picked">Told the name of the device it is installed on, once it is picked; on a thread of its own.</param>
+    public void RunOnDevice(IOSTools tools, string app, string identifier, string name, IReadOnlyList<string>? arguments = null, Action<string>? picked = null)
     {
         ArgumentNullException.ThrowIfNull(tools);
         ArgumentException.ThrowIfNullOrEmpty(app);
@@ -133,7 +135,7 @@ public sealed partial class IOSRunner : IDisposable
         }
 
         IReadOnlyList<string> given = arguments ?? [];
-        _ = Task.Run(() => PlayOnDevice(tools, app, identifier, name, given, stop), stop);
+        _ = Task.Run(() => PlayOnDevice(tools, app, identifier, name, given, picked, stop), stop);
     }
 
     /// <summary>The iPhones and iPads this Mac knows, as <c>devicectl list devices</c> writes them to a JSON file, the stable way it says them to a program.</summary>
@@ -342,7 +344,7 @@ public sealed partial class IOSRunner : IDisposable
     }
 
     /// <summary>The whole of Build And Run in the Simulator, said in the Console as it goes.</summary>
-    private static void Play(string developer, string app, string identifier, string name, IReadOnlyList<string> arguments, CancellationToken stop)
+    private static void Play(string developer, string app, string identifier, string name, IReadOnlyList<string> arguments, Action<string>? picked, CancellationToken stop)
     {
         try
         {
@@ -370,6 +372,7 @@ public sealed partial class IOSRunner : IDisposable
                 Ran("/usr/bin/open", opening, stop, developer);
             }
 
+            picked?.Invoke(simulator.Name);
             Log.Write(LogSeverity.Info, Source, $"installing {Path.GetFileName(app)} on the {simulator.Name} simulator");
             (int installed, _, string installErrors) = Ran(developer, ["simctl", "install", simulator.Udid, app], stop);
             if (installed != 0)
@@ -413,7 +416,7 @@ public sealed partial class IOSRunner : IDisposable
     }
 
     /// <summary>The whole of Build And Run on a device, said in the Console as it goes.</summary>
-    private static void PlayOnDevice(IOSTools tools, string app, string identifier, string name, IReadOnlyList<string> arguments, CancellationToken stop)
+    private static void PlayOnDevice(IOSTools tools, string app, string identifier, string name, IReadOnlyList<string> arguments, Action<string>? picked, CancellationToken stop)
     {
         try
         {
@@ -441,6 +444,7 @@ public sealed partial class IOSRunner : IDisposable
                 return;
             }
 
+            picked?.Invoke(device.Name);
             Log.Write(LogSeverity.Info, Source, $"installing {Path.GetFileName(app)} on {device.Name}");
             (int installed, string installOutput, string installErrors) = Ran(tools.Developer, ["devicectl", "device", "install", "app", "--device", device.Identifier, app], stop);
             if (installed != 0)

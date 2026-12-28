@@ -361,7 +361,7 @@ public sealed class AddOnServer : IDisposable
     }
 
     /// <summary>A request's lines, up to the blank one after its headers; none where it ended first.</summary>
-    private static async Task<string[]> Head(Stream stream, CancellationToken stop)
+    internal static async Task<string[]> Head(Stream stream, CancellationToken stop)
     {
         var read = new StringBuilder();
         byte[] one = new byte[1];

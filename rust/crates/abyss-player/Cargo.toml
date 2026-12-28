@@ -26,6 +26,9 @@ ui = ["abyss-ffi/ui"]
 3d = ["abyss-ffi/3d"]
 clouds = ["3d", "abyss-ffi/clouds"]
 video = ["abyss-ffi/video"]
+# The Profiler, never by default: only in a build whose profile asks for it (AbyssProfiler in
+# dotnet/build/Abyss.Game.targets).
+profiler = ["abyss-ffi/profiler"]
 webgl2 = ["abyss-ffi/webgl2"]
 webgpu = ["abyss-ffi/webgpu"]
 

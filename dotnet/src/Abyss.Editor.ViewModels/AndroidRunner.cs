@@ -64,7 +64,8 @@ public sealed class AndroidRunner : IDisposable
     /// More of the game's command line, such as <c>--content</c> and the editor's server: an address on this computer
     /// is reached from the phone through adb (<see cref="Reversed"/>).
     /// </param>
-    public void Run(AndroidTools tools, string apk, string package, string name, IReadOnlyList<string>? arguments = null)
+    /// <param name="picked">Told the model of the phone it is installed on, once it is picked; on a thread of its own.</param>
+    public void Run(AndroidTools tools, string apk, string package, string name, IReadOnlyList<string>? arguments = null, Action<string>? picked = null)
     {
         ArgumentNullException.ThrowIfNull(tools);
         ArgumentException.ThrowIfNullOrEmpty(apk);
@@ -80,7 +81,7 @@ public sealed class AndroidRunner : IDisposable
             stop = _playing.Token;
         }
 
-        _ = Task.Run(() => Play(tools.Adb, apk, package, name, told, stop), stop);
+        _ = Task.Run(() => Play(tools.Adb, apk, package, name, told, picked, stop), stop);
     }
 
     /// <summary>
@@ -198,7 +199,7 @@ public sealed class AndroidRunner : IDisposable
     }
 
     /// <summary>The whole of Build And Run on the phone, said in the Console as it goes.</summary>
-    private static void Play(string adb, string apk, string package, string name, IReadOnlyList<string> arguments, CancellationToken stop)
+    private static void Play(string adb, string apk, string package, string name, IReadOnlyList<string> arguments, Action<string>? picked, CancellationToken stop)
     {
         try
         {
@@ -215,6 +216,7 @@ public sealed class AndroidRunner : IDisposable
                 return;
             }
 
+            picked?.Invoke(device.Model);
             Log.Write(LogSeverity.Info, Source, $"installing {Path.GetFileName(apk)} on {device.Model}");
             string[] on = ["-s", device.Serial];
             (int installed, string output, string errors) = Ran(adb, [.. on, "install", "-r", apk], stop);

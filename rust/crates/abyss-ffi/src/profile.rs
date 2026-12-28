@@ -1,5 +1,6 @@
 //! The Profiler: the engine's side of each frame's time, recorded while it is asked for, and told as
-//! a stream of records the host takes. See `abyss_core::profile`.
+//! a stream of records the host takes. See `abyss_core::profile`. The editor has it, and a game's
+//! executable whose build profile asks for the Profiler: the module `profiler`.
 
 use super::*;
 
@@ -9,7 +10,7 @@ use super::*;
 /// # Safety
 ///
 /// See [`abyss_world_create`].
-#[editor_only]
+#[module("profiler")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_profile_record(world: *mut AbyssWorldHandle, recording: u32) -> i32 {
     guard(|| {
@@ -26,7 +27,7 @@ pub unsafe extern "C" fn abyss_profile_record(world: *mut AbyssWorldHandle, reco
 /// # Safety
 ///
 /// See [`abyss_world_create`].
-#[editor_only]
+#[module("profiler")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_profile_gpu(world: *mut AbyssWorldHandle, wanted: u32) -> i32 {
     guard(|| {
@@ -45,7 +46,7 @@ pub unsafe extern "C" fn abyss_profile_gpu(world: *mut AbyssWorldHandle, wanted:
 ///
 /// See [`abyss_world_create`]; `out_frame` must be valid for writing a `u64`, and `out_session` and
 /// `out_found` a `u32` each.
-#[editor_only]
+#[module("profiler")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_profile_frame(
     world: *mut AbyssWorldHandle,
@@ -77,7 +78,7 @@ pub unsafe extern "C" fn abyss_profile_frame(
 ///
 /// See [`abyss_world_create`]; `buffer` must be null with `capacity` 0, or valid for writing
 /// `capacity` bytes, and `out_written` and `out_next` must be valid for writing a `u32` each.
-#[editor_only]
+#[module("profiler")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_profile_take(
     world: *mut AbyssWorldHandle,
@@ -118,7 +119,7 @@ pub unsafe extern "C" fn abyss_profile_take(
 ///
 /// See [`abyss_world_create`]; `records` must be null with `length` 0, or valid for reading
 /// `length` bytes.
-#[editor_only]
+#[module("profiler")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_profile_push(
     world: *mut AbyssWorldHandle,

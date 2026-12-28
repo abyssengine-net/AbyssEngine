@@ -124,7 +124,8 @@ public sealed class PlayerBuildTests : IDisposable
     /// A game's executable is built with the engine's modules its packs need, which the editor finds,
     /// and those its compiled C# names: an entry point only such a game calls, or a component's name it
     /// writes as a string. Every module where nothing is known, and those the command line names over
-    /// both. Each its own feature, however many the build finds.
+    /// both; the Profiler only where its build profile asks for it. Each its own feature, however many
+    /// the build finds.
     /// </summary>
     [Fact]
     public void AGamesExecutableHasTheEngineModulesItsPacksAndItsCodeUse()
@@ -149,6 +150,11 @@ public sealed class PlayerBuildTests : IDisposable
         Assert.Equal("\"audio\", \"3d\"", Features("-p:AbyssEngineModulesFound=none"));
         Assert.Equal("\"audio\", \"gamepads\", \"ui\", \"3d\", \"clouds\", \"video\"", Features());
         Assert.Equal("\"ui\"", Features("-p:AbyssEngineModules=ui"));
+
+        // The Profiler is in a build whose profile asks for it, and in no other, whatever names it.
+        Assert.Equal("\"audio\", \"gamepads\", \"3d\", \"profiler\"", Features("-p:AbyssEngineModulesFound=gamepads", "-p:AbyssProfiler=true"));
+        Assert.Equal("\"ui\", \"profiler\"", Features("-p:AbyssEngineModules=ui", "-p:AbyssProfiler=true"));
+        Assert.Equal(string.Empty, Features("-p:AbyssEngineModules=profiler"));
 
         // A word inside a longer string is not the component's name.
         File.WriteAllBytes(library, [.. BitConverter.GetBytes("PointLights".Length), .. System.Text.Encoding.Unicode.GetBytes("PointLights\0")]);

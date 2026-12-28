@@ -19,6 +19,12 @@ internal sealed partial class Panels
     /// <summary>The layout file's line for the Profiler while it is open.</summary>
     private const string ProfilerOpenKey = "ProfilerOpen";
 
+    /// <summary>What the toolbar's list calls the editor, which the Profiler shows unless a built game is picked.</summary>
+    private const string ProfilerEditorTarget = "Editor";
+
+    /// <summary>How wide the toolbar's list of what is profiled is, in lines of text.</summary>
+    private const float ProfilerTargetWidth = 11f;
+
     /// <summary>How wide the column down the left is, in logical pixels.</summary>
     private const float ProfilerSideWidth = 212f;
 
@@ -67,7 +73,8 @@ internal sealed partial class Panels
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _profilerPlaces = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Where an item of the Profiler was drawn on the last frame: <c>record</c>, <c>gpu</c>,
+    /// Where an item of the Profiler was drawn on the last frame: <c>target</c> (the list of what is
+    /// profiled) and, while it is open, <c>target:editor</c> and <c>target:0</c> for each game, <c>record</c>, <c>gpu</c>,
     /// <c>clear</c>, <c>previous</c>, <c>next</c>, <c>latest</c>, <c>graph</c>, <c>bars</c> (the
     /// frames' bars together, a bar every <see cref="ProfilerBarWidth"/> from the left),
     /// <c>gpu-graph</c>, <c>gpu-bars</c>, <c>gpu-none</c> (the line saying the GPU is not timed),
@@ -189,9 +196,51 @@ internal sealed partial class Panels
         Dim(text);
     }
 
+    /// <summary>
+    /// What the Profiler shows, first in its toolbar: the editor, or a built game connected to it,
+    /// each its device and the game, the platform it was built for after it.
+    /// </summary>
+    private void DrawProfilerTarget(ProfilerViewModel profiler)
+    {
+        ProfiledGame? target = profiler.Target;
+        ImGui.SetNextItemWidth(ImGui.GetFontSize() * ProfilerTargetWidth);
+        if (ImGui.BeginCombo("##profiler-target", target?.Label ?? ProfilerEditorTarget))
+        {
+            if (Buttons.MenuItem(ProfilerEditorTarget, null, target is null))
+            {
+                profiler.Watch(null);
+            }
+
+            ProfilerPlace("target:editor");
+            IReadOnlyList<ProfiledGame> games = profiler.Games;
+            if (games.Count > 0)
+            {
+                ImGui.Separator();
+            }
+
+            for (int at = 0; at < games.Count; at++)
+            {
+                ProfiledGame game = games[at];
+                if (Buttons.MenuItem($"{game.Label}##profiled-{at}", game.Platform, game == target))
+                {
+                    profiler.Watch(game);
+                }
+
+                ProfilerPlace($"target:{at}");
+            }
+
+            ImGui.EndCombo();
+        }
+
+        ProfilerPlace("target");
+        Tooltips.ForItem("What is profiled");
+    }
+
     /// <summary>Record, Clear, the frame picked moved back and on and to the newest, and the picked frame's time on the right.</summary>
     private void DrawProfilerToolbar(ProfilerViewModel profiler)
     {
+        DrawProfilerTarget(profiler);
+        ImGui.SameLine();
         bool recording = profiler.Recording;
         ImGui.PushStyleColor(ImGuiCol.Text, recording ? RecordColor : ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
         ImGui.PushStyleColor(ImGuiCol.Button, recording ? ImGui.GetColorU32(ImGuiCol.ButtonActive) : 0u);
@@ -298,6 +347,11 @@ internal sealed partial class Panels
         Dim("CPU ms");
         foreach (ProfileKind kind in Enum.GetValues<ProfileKind>())
         {
+            if (!profiler.Has(kind))
+            {
+                continue;
+            }
+
             bool shown = profiler.IsShown(kind);
             if (ImGui.Checkbox($"##profile-{kind}", ref shown))
             {

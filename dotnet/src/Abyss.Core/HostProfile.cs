@@ -66,7 +66,11 @@ internal readonly record struct HostFrame(
     int Drawn,
     int Collections0,
     int Collections1,
-    int Collections2);
+    int Collections2)
+{
+    /// <summary>Milliseconds as the record's whole nanoseconds, none for a negative.</summary>
+    internal static ulong Ns(double ms) => (ulong)Math.Max(0, Math.Round(ms * 1e6));
+}
 
 /// <summary>
 /// The host's side of the Profiler's frames: the C# systems' runs as a schedule's

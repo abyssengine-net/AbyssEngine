@@ -74,6 +74,14 @@ public List<string> Defines { get; }
 
 The symbols the game's C\# and its packages' are compiled with in a build of it, and in the editor while it is the one picked, each as [`BuildProfile.IsDefine`](abyss.core.buildprofile.md#isdefine) takes: `STEAM`.
 
+### Profiler
+
+```csharp
+public bool Profiler { get; set; }
+```
+
+Whether its builds carry the Profiler, which the editor's Profiler connects to as Build And Run starts the game; without it, nothing of the Profiler is in the build.
+
 ### AndroidAppBundle
 
 ```csharp

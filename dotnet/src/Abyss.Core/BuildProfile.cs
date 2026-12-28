@@ -65,6 +65,12 @@ public sealed class BuildProfile
     public List<string> Defines { get; } = [];
 
     /// <summary>
+    /// Whether its builds carry the Profiler, which the editor's Profiler connects to as Build And Run
+    /// starts the game; without it, nothing of the Profiler is in the build.
+    /// </summary>
+    public bool Profiler { get; set; }
+
+    /// <summary>
     /// Whether a build for Android makes an App Bundle, <c>.aab</c>, the file Google Play takes and
     /// makes each phone's app from, rather than an APK a phone installs. Build And Run always makes an
     /// APK, to install.
@@ -185,6 +191,7 @@ public sealed class BuildProfile
     {
         var copy = new BuildProfile(id, name, Platform)
         {
+            Profiler = Profiler,
             AndroidAppBundle = AndroidAppBundle,
             AndroidUpload = AndroidUpload,
             AndroidTrack = AndroidTrack,
@@ -244,6 +251,8 @@ public sealed class BuildProfile
                 }
             }
         }
+
+        profile.Profiler = entry.TryGetProperty("profiler", out JsonElement profiler) && profiler.ValueKind == JsonValueKind.True;
 
         if (entry.TryGetProperty("android", out JsonElement android))
         {
@@ -334,6 +343,11 @@ public sealed class BuildProfile
             }
 
             writer.WriteEndArray();
+        }
+
+        if (Profiler)
+        {
+            writer.WriteBoolean("profiler", true);
         }
 
         if (AndroidAppBundle || AndroidUpload || AndroidTrack != BuildSettings.DefaultAndroidTrack

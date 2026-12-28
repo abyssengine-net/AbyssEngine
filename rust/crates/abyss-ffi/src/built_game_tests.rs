@@ -203,17 +203,6 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
             "abyss_world_outline",
             abyss_world_outline(nothing(), none(), 0, none(), nothing(), 0, nothing(), nothing()),
         );
-        check("abyss_profile_record", abyss_profile_record(nothing(), 1));
-        check("abyss_profile_gpu", abyss_profile_gpu(nothing(), 1));
-        check(
-            "abyss_profile_frame",
-            abyss_profile_frame(nothing(), nothing(), nothing(), nothing()),
-        );
-        check(
-            "abyss_profile_take",
-            abyss_profile_take(nothing(), nothing(), 0, nothing(), nothing()),
-        );
-        check("abyss_profile_push", abyss_profile_push(nothing(), 1, none(), 0));
         check(
             "abyss_pack_writer_create",
             abyss_pack_writer_create(none(), 1, ptr::null_mut::<*mut c_void>()),
@@ -244,6 +233,36 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
         );
         // No writer is ever made, so none is ever let go of but null.
         abyss_pack_writer_destroy(ptr::null_mut());
+    }
+}
+
+/// A game built without the Profiler, as its build profile asks unless told, has the Profiler's
+/// entry points to link against, each refusing by the code of a module left out, naming itself and
+/// what put the Profiler in.
+#[test]
+fn the_profilers_entry_points_refuse_in_a_build_without_it() {
+    let refused = AbyssError::LeftOutOfBuild("", "").code();
+    let check = |entry: &str, code: i32| {
+        assert_eq!(code, refused, "{entry} refuses");
+        let message = said();
+        assert!(message.contains(entry), "{entry} names itself: {message}");
+        assert!(message.contains("build profile"), "{entry} says why: {message}");
+    };
+    let (none, nothing) = (ptr::null::<c_void>, ptr::null_mut::<c_void>);
+
+    // SAFETY: a refusing entry point reads none of what it is given.
+    unsafe {
+        check("abyss_profile_record", abyss_profile_record(nothing(), 1));
+        check("abyss_profile_gpu", abyss_profile_gpu(nothing(), 1));
+        check(
+            "abyss_profile_frame",
+            abyss_profile_frame(nothing(), nothing(), nothing(), nothing()),
+        );
+        check(
+            "abyss_profile_take",
+            abyss_profile_take(nothing(), nothing(), 0, nothing(), nothing()),
+        );
+        check("abyss_profile_push", abyss_profile_push(nothing(), 1, none(), 0));
     }
 }
 

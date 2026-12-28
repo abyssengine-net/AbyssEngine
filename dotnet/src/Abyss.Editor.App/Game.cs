@@ -64,6 +64,9 @@ internal sealed class GameProject : IPlayerPublisher
     /// <summary>The id of the Build Profile the build under way is of.</summary>
     private string _profile = string.Empty;
 
+    /// <summary>Whether the build under way carries the Profiler, as its Build Profile says.</summary>
+    private bool _profiler;
+
     /// <summary>What the build under way's profile makes of Player that the build reads from its file itself.</summary>
     private IReadOnlyList<string> _player = [];
 
@@ -77,8 +80,15 @@ internal sealed class GameProject : IPlayerPublisher
         _leftOut = [.. leftOut];
         _modules = [.. modules];
         _profile = profile.Id;
+        _profiler = profile.Profiler;
         _player = PlayerArguments(profile);
     }
+
+    /// <summary>
+    /// What tells MSBuild whether a build carries the Profiler, <c>-p:AbyssProfiler=true</c>, as its Build Profile says:
+    /// its engine module and the C# that links the game to the editor's Profiler (dotnet/build/Abyss.Game.targets).
+    /// </summary>
+    internal static string ProfilerArgument(bool profiler) => $"-p:AbyssProfiler={(profiler ? "true" : "false")}";
 
     /// <summary>
     /// What tells MSBuild what a profile makes of Player that the build reads from <c>settings/player.json</c> itself -
@@ -530,7 +540,7 @@ internal sealed class GameProject : IPlayerPublisher
         foreach (string argument in (string[])[
             .. command ?? ["publish", ProjectFile, "-c", "Release"], "-nologo", "-nodeReuse:false",
             "-p:AbyssPlayer=true", $"-p:AbyssPlayerOutput={Path.TrimEndingDirectorySeparator(folder)}{Path.DirectorySeparatorChar}",
-            $"-p:AbyssPlayerName={name}", $"-p:AbyssBuildProfile={_profile}", DefinesArgument(_publishing), LeftOutArgument(_leftOut), ModulesArgument(_modules), .. _player, .. options])
+            $"-p:AbyssPlayerName={name}", $"-p:AbyssBuildProfile={_profile}", DefinesArgument(_publishing), LeftOutArgument(_leftOut), ModulesArgument(_modules), ProfilerArgument(_profiler), .. _player, .. options])
         {
             start.ArgumentList.Add(argument);
         }

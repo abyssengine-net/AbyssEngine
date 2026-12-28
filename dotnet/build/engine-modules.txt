@@ -6,6 +6,8 @@
 #   its test `modules_tests`;
 # - in quotes, a string such a game's code writes: the name of a component it adds by name
 #   (World.ComponentByName), which no game without the module holds, the engine's own C# included.
+# The profiler is listed too, as it is marked, but no game is found to use it: its build profile's
+# Profiler puts it in (AbyssProfiler), and AbyssEngineModulesOf keeps only AbyssEngineModulesAll's.
 audio abyss_audio_bus_levels
 audio abyss_audio_change_bus
 audio abyss_audio_change_bus_effect
@@ -108,3 +110,8 @@ video abyss_video_stop
 video abyss_video_track
 video abyss_video_track_text
 video "VideoPlayer"
+profiler abyss_profile_frame
+profiler abyss_profile_gpu
+profiler abyss_profile_push
+profiler abyss_profile_record
+profiler abyss_profile_take
