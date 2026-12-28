@@ -194,6 +194,9 @@ public sealed unsafe class GameUi
 {
     private const string LogSource = "ui";
 
+    /// <summary>What the marks a load puts on are read into: as big as the biggest, an asset's identity.</summary>
+    private const int MarkBytes = 16;
+
     /// <summary>What the Profiler calls the code of the bindings of a document with no class of its own.</summary>
     private static readonly ProfiledCode s_unowned = new("UI", null, ProfileRole.Async);
     private readonly Dictionary<AssetGuid, Func<UiView>> _classes = [];
@@ -212,6 +215,11 @@ public sealed unsafe class GameUi
 
     /// <summary>The field <see cref="Typing"/> last gave, kept so a field typed into for many frames is one element.</summary>
     private UiElement? _typing;
+
+    // The marks a load puts on, once the world has them; see Marked.
+    private ComponentId? _sceneId;
+    private ComponentId? _instanceMark;
+    private ComponentId? _templateMark;
 
     internal GameUi(World world) => World = world;
 
@@ -825,8 +833,10 @@ public sealed unsafe class GameUi
         // Built once its top carries the instance's mark, or, built from a pack, the identity its
         // document gave it: a world playing from a pack registers no such mark, as its images carry
         // the identities instead, so the mark is looked for only where there is one.
-        if (World.ComponentByName(nameof(SceneEntityId)) is not { } sceneId
-            || !(Holds(instance.Root, sceneId) || (World.ComponentByName(nameof(PrefabInstance)) is { } mark && Holds(instance.Root, mark))))
+        Span<byte> bytes = stackalloc byte[MarkBytes];
+        if (Marked(ref _sceneId, nameof(SceneEntityId)) is not { } sceneId
+            || !(World.TryReadComponent(instance.Root, sceneId, bytes)
+                || (Marked(ref _instanceMark, nameof(PrefabInstance)) is { } mark && World.TryReadComponent(instance.Root, mark, bytes))))
         {
             return;
         }
@@ -882,8 +892,10 @@ public sealed unsafe class GameUi
 
         // Built once its top carries the instance's mark, or, built from a pack, the identity the
         // document gave it; what is under it carries the identities the document gave its elements.
-        if (World.ComponentByName(nameof(SceneEntityId)) is not { } sceneId
-            || !(Holds(shown.Root, sceneId) || (World.ComponentByName(nameof(PrefabInstance)) is { } instance && Holds(shown.Root, instance))))
+        Span<byte> bytes = stackalloc byte[MarkBytes];
+        if (Marked(ref _sceneId, nameof(SceneEntityId)) is not { } sceneId
+            || !(World.TryReadComponent(shown.Root, sceneId, bytes)
+                || (Marked(ref _instanceMark, nameof(PrefabInstance)) is { } instance && World.TryReadComponent(shown.Root, instance, bytes))))
         {
             return;
         }
@@ -903,17 +915,16 @@ public sealed unsafe class GameUi
     {
         // Marked as a template a prefab's file placed; or, of a document read out of a pack, which is
         // its own file, as an instance.
-        ComponentId? template = World.ComponentByName(nameof(UiTemplate));
-        ComponentId? instance = World.ComponentByName(nameof(PrefabInstance));
+        ComponentId? template = Marked(ref _templateMark, nameof(UiTemplate));
+        ComponentId? instance = Marked(ref _instanceMark, nameof(PrefabInstance));
         var inside = new Dictionary<ulong, Held> { [root] = holder };
-        Span<byte> bytes = stackalloc byte[16];
+        Span<byte> bytes = stackalloc byte[MarkBytes];
         foreach (ulong part in World.UiParts(root))
         {
             Held owner = part != root && World.ParentOf(part) is ulong parent && inside.TryGetValue(parent, out Held? found) ? found : holder;
             holder.Parts.Add(part);
-            if (Holds(part, sceneId))
+            if (World.TryReadComponent(part, sceneId, bytes))
             {
-                World.ReadComponent(part, sceneId, bytes[..8]);
                 ulong id = MemoryMarshal.Read<SceneEntityId>(bytes).Id;
                 owner.Elements[id] = part;
                 _byEntity[part] = (owner, id);
@@ -924,9 +935,9 @@ public sealed unsafe class GameUi
                 continue;
             }
 
-            AssetGuid placed = template is { } marked && Holds(part, marked) && World.ReadComponent(part, marked, bytes) > 0
+            AssetGuid placed = template is { } marked && World.TryReadComponent(part, marked, bytes)
                 ? MemoryMarshal.Read<UiTemplate>(bytes).Document
-                : instance is { } built && Holds(part, built) && World.ReadComponent(part, built, bytes) > 0
+                : instance is { } built && World.TryReadComponent(part, built, bytes)
                     ? MemoryMarshal.Read<PrefabInstance>(bytes).Prefab
                     : AssetGuid.None;
             if (placed.Known)
@@ -1049,18 +1060,12 @@ public sealed unsafe class GameUi
             ? HostProfile.Call(binding.Owner is { } owner ? HostProfile.CodeOf(owner) : s_unowned, role, awaits: role != ProfileRole.Bound)
             : default;
 
-    /// <summary>Whether an entity is there and carries the component.</summary>
-    private bool Holds(ulong entity, ComponentId component)
-    {
-        try
-        {
-            return Array.Exists(World.ComponentsOf(entity), held => held.Value == component.Value);
-        }
-        catch (AbyssException)
-        {
-            return false;
-        }
-    }
+    /// <summary>
+    /// The mark a load puts on called <paramref name="name"/>, kept in <paramref name="kept"/> once
+    /// there is one: a load registers each the first time a world needs it, and its id is the same
+    /// for the world's life from then on, so it is asked for by name until then alone.
+    /// </summary>
+    private ComponentId? Marked(ref ComponentId? kept, string name) => kept ??= World.ComponentByName(name);
 
     /// <summary>Lets go of a document, its class told it is hidden.</summary>
     /// <param name="shown">The document.</param>

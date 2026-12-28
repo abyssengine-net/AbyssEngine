@@ -63,8 +63,8 @@ public static partial class SceneFile
         private readonly Dictionary<string, ulong> _images = new(StringComparer.Ordinal);
         private readonly Dictionary<string, MeshId> _meshes = new(StringComparer.Ordinal);
         private readonly Dictionary<string, MaterialId> _materials = new(StringComparer.Ordinal);
-        private readonly Dictionary<uint, ComponentId[]> _requires = [];
-        private readonly Found?[] _found;
+        private Dictionary<uint, ComponentId[]> _requires = [];
+        private Found?[] _found;
         private readonly ulong[] _entities;
         private readonly int[] _firstValue;
         private readonly bool[] _added;
@@ -112,8 +112,23 @@ public static partial class SceneFile
         /// <summary>The entity reserved for the image's one top entity, which is built at it: an instance's; zero to spawn it anywhere.</summary>
         public ulong Root { get; init; }
 
+        /// <summary>
+        /// What each of the image's entities with no parent is put under, as the rest are under theirs:
+        /// an instance's parent; zero to leave them among the entities with no parent, after the rest.
+        /// </summary>
+        public ulong Parent { get; init; }
+
         /// <summary>Whether what the build loads is let go of once its entities hold it, so it goes when they do: a game's scene, and an instance.</summary>
         public bool LetsGo { get; init; }
+
+        /// <summary>
+        /// The image's components as an earlier build of it found them, taken rather than found again
+        /// while they are still what the world has (<see cref="ImageComponents.Fits"/>).
+        /// </summary>
+        public ImageComponents? Known { get; init; }
+
+        /// <summary>The image's components as this build found or took them, once it has: for the next build of the image, as its <see cref="Known"/>.</summary>
+        public ImageComponents? Components { get; private set; }
 
         private enum Stage
         {
@@ -187,6 +202,12 @@ public static partial class SceneFile
             switch (_stage)
             {
                 case Stage.Components:
+                    if (_at == 0 && Known is { } known && known.Fits(_world, _image))
+                    {
+                        Take(known);
+                        break;
+                    }
+
                     if (_at < _image.Components.Length)
                     {
                         _found[_at] = Find(_image.Components[_at]);
@@ -194,6 +215,8 @@ public static partial class SceneFile
                         break;
                     }
 
+                    // Taken as the world has them now, after the marks and what is kept for a missing name are registered.
+                    Components = new ImageComponents(_world, _image, _found, _requires, _notes.Every());
                     Next(Stage.Pictures);
                     break;
 
@@ -287,7 +310,12 @@ public static partial class SceneFile
                         break;
                     }
 
-                    _world.OrderRoots([.. _roots]);
+                    // Ordering roots numbers every root in the world again: none for one built under a parent.
+                    if (_roots.Count > 0)
+                    {
+                        _world.OrderRoots([.. _roots]);
+                    }
+
                     Result = new SceneLoad(_scene, _spawned, _named, _notes.ToArray());
                     _stage = Stage.Done;
 
@@ -311,6 +339,21 @@ public static partial class SceneFile
         {
             _unapplied = 0;
             _asked.Give(_world);
+        }
+
+        /// <summary>Takes the components an earlier build found, and what finding them said, as all of the stage's pieces at once.</summary>
+        private void Take(ImageComponents known)
+        {
+            _found = known.Found;
+            _requires = known.Requires;
+            foreach (string note in known.Notes)
+            {
+                _notes.Add(note);
+            }
+
+            Components = known;
+            _done += _image.Components.Length;
+            Next(Stage.Pictures);
         }
 
         /// <summary>
@@ -672,27 +715,49 @@ public static partial class SceneFile
         /// <summary>Gives an entity Bevy's and a plugin's components, in the order a file's are added (<see cref="AddingOrder"/>).</summary>
         private void Add(int entity)
         {
-            int first = _firstValue[entity];
-            int last = _firstValue[entity + 1];
             ulong spawned = _entities[entity];
-            if (spawned == 0 || first == last)
+            if (spawned == 0 || _firstValue[entity] == _firstValue[entity + 1])
             {
                 return;
             }
 
+            // Worked out once for the image, as its components are: they are its, not the entity's.
+            (int Record, ComponentId Id, string Name)[] adding = Components!.Adding[entity] ??= Adding(entity);
+
+            for (int record = _firstValue[entity]; record < _firstValue[entity + 1]; record++)
+            {
+                // One made from bytes was spawned with its column, which holds all of it but its
+                // enums: its record is only those, set by the fill.
+                if (_found[_image.Values[record].Component] is not null && _image.Components[_image.Values[record].Component].Plain)
+                {
+                    _added[record] = true;
+                }
+            }
+
+            foreach ((int record, ComponentId id, string name) in adding)
+            {
+                try
+                {
+                    _world.AddComponent(spawned, id);
+                    _added[record] = true;
+                }
+                catch (AbyssException refused)
+                {
+                    _notes.Add($"'{name}' could not be added: {refused.Message}");
+                }
+            }
+        }
+
+        /// <summary>What of an entity's components is added rather than spawned with it, in <see cref="AddingOrder"/>: each by its record.</summary>
+        private (int Record, ComponentId Id, string Name)[] Adding(int entity)
+        {
+            int first = _firstValue[entity];
+            int last = _firstValue[entity + 1];
             var adding = new List<(int Record, ComponentId Id, string Name)>(last - first);
             for (int record = first; record < last; record++)
             {
-                if (_found[_image.Values[record].Component] is not Found found)
+                if (_found[_image.Values[record].Component] is not Found found || _image.Components[_image.Values[record].Component].Plain)
                 {
-                    continue;
-                }
-
-                // One made from bytes was spawned with its column, which holds all of it but its
-                // enums: its record is only those, set by the fill.
-                if (_image.Components[_image.Values[record].Component].Plain)
-                {
-                    _added[record] = true;
                     continue;
                 }
 
@@ -710,18 +775,7 @@ public static partial class SceneFile
                 return required;
             }
 
-            foreach ((int record, ComponentId id, string name) in AddingOrder(adding, static each => each.Id, Requires))
-            {
-                try
-                {
-                    _world.AddComponent(spawned, id);
-                    _added[record] = true;
-                }
-                catch (AbyssException refused)
-                {
-                    _notes.Add($"'{name}' could not be added: {refused.Message}");
-                }
-            }
+            return AddingOrder(adding, static each => each.Id, Requires);
         }
 
         /// <summary>Writes what an entity holds of Bevy's and a plugin's components, and asks for its parent and its mesh, given when the fill flushes.</summary>
@@ -824,6 +878,10 @@ public static partial class SceneFile
                     _notes.Add("an entity's parent was not built, so the child was left a root");
                 }
             }
+            else if (Parent != 0)
+            {
+                _asked.Parent(spawned, Parent);
+            }
 
             if (described.Mesh >= 0
                 && _meshes.TryGetValue(_image.Assets[described.Mesh].Name, out MeshId geometry)
@@ -919,7 +977,7 @@ public static partial class SceneFile
                 _named[_image.Text(described.Name)!] = spawned;
             }
 
-            if (described.Parent < 0 || _entities[described.Parent] == 0)
+            if (described.Parent < 0 ? Parent == 0 : _entities[described.Parent] == 0)
             {
                 _roots.Add(spawned);
             }
@@ -930,7 +988,7 @@ public static partial class SceneFile
         /// from bytes, its size, and where each of the image's fields is in it - null where it is laid
         /// out as the image has it.
         /// </summary>
-        private sealed record Found(ComponentId Id, byte[]? Start, int Size, ComponentField?[]? Map)
+        internal sealed record Found(ComponentId Id, byte[]? Start, int Size, ComponentField?[]? Map)
         {
             /// <summary>Where each of its fields naming an entity is, in the image's value and in the world's; see <see cref="ImageBuilding.Naming"/>.</summary>
             public (int Image, int World)[] Naming { get; init; } = [];
@@ -938,5 +996,44 @@ public static partial class SceneFile
             /// <summary>Where each of its shared texts is, in the image's value and in the world's; see <see cref="ImageBuilding.Texting"/>.</summary>
             public (int Image, int World)[] Texting { get; init; } = [];
         }
+    }
+
+    /// <summary>
+    /// An image's components as a world has them, the first of <see cref="ImageBuilding"/>'s stages,
+    /// kept for an image built again and again, as a prefab's is for each instance: finding them asks
+    /// the engine of each component several times over.
+    /// </summary>
+    internal sealed class ImageComponents
+    {
+        private readonly World _world;
+        private readonly SceneImage _image;
+        private readonly int _declared;
+
+        internal ImageComponents(World world, SceneImage image, ImageBuilding.Found?[] found, Dictionary<uint, ComponentId[]> requires, string[] notes)
+        {
+            _world = world;
+            _image = image;
+            _declared = world.DeclaredVersion;
+            Found = found;
+            Requires = requires;
+            Notes = notes;
+            Adding = new (int Record, ComponentId Id, string Name)[]?[image.EntityCount];
+        }
+
+        /// <summary>Each of the image's components as the world has it, by its place among the image's; null for one not restored.</summary>
+        internal ImageBuilding.Found?[] Found { get; }
+
+        /// <summary>What Bevy puts on an entity along with each component, asked as a build first adds it.</summary>
+        internal Dictionary<uint, ComponentId[]> Requires { get; }
+
+        /// <summary>What of each of the image's entities is added rather than spawned with it, in the order it is added, worked out as a build first adds it.</summary>
+        internal (int Record, ComponentId Id, string Name)[]?[] Adding { get; }
+
+        /// <summary>What finding them said, each as often as it did, for each build to say again.</summary>
+        internal string[] Notes { get; }
+
+        /// <summary>Whether they are the image's in the world, as it declares its components still.</summary>
+        internal bool Fits(World world, SceneImage image) =>
+            ReferenceEquals(world, _world) && ReferenceEquals(image, _image) && world.DeclaredVersion == _declared;
     }
 }

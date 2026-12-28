@@ -210,6 +210,30 @@ public sealed class PrefabLoadTests : IDisposable
     }
 
     /// <summary>
+    /// An instance asked for under a parent is built there, never among the entities with no parent:
+    /// it takes no place in their order, and theirs stays as it was.
+    /// </summary>
+    [Fact]
+    public void AnInstanceUnderAParentIsNeverARoot()
+    {
+        World world = Game();
+        PrefabId lamp = world.LoadPrefab(Lamp);
+        Until(world, () => world.StateOf(lamp) == AssetState.Loaded);
+        ComponentId order = world.ComponentByName("RootOrder")!.Value;
+
+        ulong first = world.Instantiate(lamp, Vector3.Zero, Quaternion.Identity);
+        ulong second = world.Instantiate(lamp, Vector3.Zero, Quaternion.Identity);
+        world.OrderRoots([second, first]);
+        ulong under = world.Instantiate(lamp, Vector3.Zero, Quaternion.Identity, parent: first);
+
+        Assert.Equal(first, world.ParentOf(under));
+        Assert.DoesNotContain(order, world.ComponentsOf(under));
+        ulong[] listed = [first, under, second];
+        world.SortAsHierarchy(listed);
+        Assert.Equal([second, first, under], listed);
+    }
+
+    /// <summary>
     /// An instance of a prefab still loading is not there until the prefab has loaded, and is built
     /// at the entity it gave then; despawned before, it never is.
     /// </summary>

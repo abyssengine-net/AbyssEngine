@@ -237,10 +237,25 @@ internal sealed class PrefabLoads
 
         /// <summary>What it is drawn with, loaded for it and held while it is.</summary>
         public List<ulong> Held { get; } = [];
+
+        /// <summary>Its image's components as the world has them, found as its first instance was built, for the rest to take.</summary>
+        public SceneFile.ImageComponents? Components { get; set; }
     }
 
-    /// <summary>A prefab read from the folders: where the rest is read from, and its document instanced and expanded.</summary>
-    private sealed record Folder(PrefabFolder Source, SceneDocument Expanded);
+    /// <summary>
+    /// A prefab read from the folders: where the rest is read from, its document instanced and
+    /// expanded, and its image, which its instances are built from as a built game's are from its
+    /// pack: written once, as the first is built, rather than its document expanded and planned
+    /// again for each one.
+    /// </summary>
+    private sealed class Folder(PrefabFolder source, SceneDocument expanded)
+    {
+        public PrefabFolder Source { get; } = source;
+
+        public SceneDocument Expanded { get; } = expanded;
+
+        public SceneImage? Image { get; set; }
+    }
 
     /// <summary>Loads a prefab, or holds one loaded already once more.</summary>
     public PrefabId Load(string? path, AssetGuid guid)
@@ -622,14 +637,17 @@ internal sealed class PrefabLoads
             }
 
             AssetDatabase database = _world.SceneLoader.Database;
-            ISceneBuild building = entry.Read switch
+            SceneImage image = entry.Read switch
             {
-                SceneImage image => new SceneFile.ImageBuilding(_world, image, ask.Scene, database) { Root = ask.Root, LetsGo = true },
-                Folder folder => new SceneFile.Building(_world, Instancing(entry.Path, entry.Guid), ask.Scene, database, folder.Source) { Root = ask.Root, LetsGo = true },
+                SceneImage packed => packed,
+                Folder folder => ImageOf(entry, folder),
                 _ => throw new InvalidOperationException($"{Name(entry)} was read as nothing a prefab is"),
             };
 
+            var building = new SceneFile.ImageBuilding(_world, image, ask.Scene, database) { Root = ask.Root, Parent = ask.Parent, LetsGo = true, Known = entry.Components };
+
             building.Step(static () => false);
+            entry.Components = building.Components;
             foreach (string note in building.Result?.Notes ?? [])
             {
                 Log.Write(LogSeverity.Warning, Source, $"{Name(entry)}: {note}");
@@ -650,16 +668,32 @@ internal sealed class PrefabLoads
         }
     }
 
-    /// <summary>Puts an instance's top under its parent and where it was asked to be, its scale the prefab's.</summary>
-    private void Place(InstanceAsk ask)
+    /// <summary>
+    /// The image a prefab read from the folders builds its instances from, written as the first is
+    /// built: on the frame, laid out as this world lays out its components, what could not be
+    /// written exactly said once.
+    /// </summary>
+    private SceneImage ImageOf(Entry entry, Folder folder)
     {
-        if (ask.Parent != 0)
+        if (folder.Image is { } written)
         {
-            CommandBuffer commands = _world.CreateCommandBuffer();
-            commands.SetParent(ask.Root, ask.Parent);
-            _world.Apply(commands);
+            return written;
         }
 
+        using var bytes = new MemoryStream();
+        SceneImageWritten said = SceneImage.Write(_world, Instancing(entry.Path, entry.Guid), folder.Source, bytes);
+        foreach (string note in said.Notes)
+        {
+            Log.Write(LogSeverity.Warning, Source, $"{Name(entry)}: {note}");
+        }
+
+        folder.Image = SceneImage.Read(bytes.ToArray());
+        return folder.Image;
+    }
+
+    /// <summary>Puts an instance's top, built under its parent, where it was asked to be, its scale the prefab's.</summary>
+    private void Place(InstanceAsk ask)
+    {
         HandlePlacement[] placed = _world.Placements([ask.Root]);
         if (placed.Length == 1)
         {

@@ -351,6 +351,7 @@ public sealed unsafe partial class World
         }
 
         ComponentsVersion++;
+        DeclaredVersion++;
         return new ListType<T>(id);
     }
 

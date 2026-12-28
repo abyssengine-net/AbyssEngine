@@ -1836,6 +1836,21 @@ public static partial class SceneFile
             _counts[note]++;
         }
 
+        /// <summary>Every note as often as it was added, the first of each in the order they came: added to another book, it says what this one does.</summary>
+        public string[] Every()
+        {
+            var every = new List<string>(_order.Count);
+            foreach (string note in _order)
+            {
+                for (int count = _counts[note]; count > 0; count--)
+                {
+                    every.Add(note);
+                }
+            }
+
+            return [.. every];
+        }
+
         public string[] ToArray()
         {
             var notes = new string[_order.Count];

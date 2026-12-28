@@ -374,6 +374,37 @@ public sealed class SceneImageTests : IDisposable
         Assert.Equal((0f, 0.5f, 3d), (second.Tilt, second.Lift, second.Speed));
     }
 
+    /// <summary>
+    /// An image's components as a world has them, found by one build, are what the next build of it
+    /// takes, carried and noted as they were, while the world declares what it did then; a component
+    /// registered since has them found again, and another image never takes them.
+    /// </summary>
+    [Fact]
+    public void AnImagesComponentsAreFoundOnceWhileTheWorldDeclaresTheSame()
+    {
+        SceneImage image = Image(Ready(), SceneJson.Parse(Pyramids), out _);
+        SceneImage other = Image(Ready(), SceneJson.Parse(Pyramids), out _);
+        World since = Ready(drift: false);
+        ComponentId drift = DriftSince.Register(since).Id;
+
+        SceneFile.ImageComponents? Built(SceneImage built, SceneFile.ImageComponents? known)
+        {
+            var building = new SceneFile.ImageBuilding(since, built, since.CreateScene(), AssetDatabase.Empty) { Known = known };
+            building.Step(static () => false);
+            SceneLoad load = building.Result!;
+            Assert.Equal(["'Drift' has no field called 'Phase' in this world, so that value was dropped"], load.Notes);
+            Assert.Equal(0.25f, Read<DriftSince>(since, load.Named["Pyramid 1"], drift).Lift);
+            return building.Components;
+        }
+
+        SceneFile.ImageComponents found = Built(image, null)!;
+        Assert.Same(found, Built(image, found));
+        Assert.NotSame(found, Built(other, found));
+
+        Drifting.Register(since);
+        Assert.NotSame(found, Built(image, found));
+    }
+
     /// <summary>A component renamed since the image was written is found by the name it says it had, its values whole.</summary>
     [Fact]
     public void AComponentRenamedIsFoundByTheNameItHad()

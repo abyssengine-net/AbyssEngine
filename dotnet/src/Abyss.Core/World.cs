@@ -383,6 +383,7 @@ public sealed unsafe partial class World : IDisposable
 
         NetInputKind<T>(id, name ?? typeof(T).Name, [], []);
         _registered.TryAdd(typeof(T), id);
+        DeclaredVersion++;
         return new ComponentType<T>(id);
     }
 
@@ -542,6 +543,7 @@ public sealed unsafe partial class World : IDisposable
         }
 
         ComponentsVersion++;
+        DeclaredVersion++;
         return new ComponentType<T>(id);
     }
 
@@ -593,10 +595,20 @@ public sealed unsafe partial class World : IDisposable
         {
             _starts.Remove(type.Id.Value);
         }
+
+        DeclaredVersion++;
     }
 
     /// <summary>A number that changes whenever a component is registered with a field table, for an editor to see what curves can name has.</summary>
     public int ComponentsVersion { get; private set; }
+
+    /// <summary>
+    /// A number that changes whenever what a component's name finds here, or how what it finds is laid
+    /// out or starts, may have: a registration, a start said, a name kept missing or declared again, a
+    /// rename, a type let go of or adopted. For what works a scene's components out once and keeps it,
+    /// as a prefab's instances do, to see when it has to again.
+    /// </summary>
+    internal int DeclaredVersion { get; private set; }
 
     /// <summary>
     /// The fields a clip's curve can write, each <c>Component.Field</c>: every number and flag of a

@@ -44,6 +44,26 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
+    /// Copies <paramref name="entity"/>'s <paramref name="component"/> into <paramref name="into"/>, which
+    /// is at least its size, in one call into the engine that makes no garbage: <c>false</c>, and
+    /// <paramref name="into"/> as it was, where the entity is gone or carries none.
+    /// </summary>
+    /// <exception cref="AbyssException">The component is no component of this world's, or bigger than <paramref name="into"/>.</exception>
+    internal bool TryReadComponent(ulong entity, ComponentId component, Span<byte> into)
+    {
+        ThrowIfDisposed();
+
+        uint found;
+        fixed (byte* bytes = into)
+        {
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_entity_component_get(_handle, entity, component.Value, bytes, (uint)into.Length, &found));
+        }
+
+        return found != 0;
+    }
+
+    /// <summary>
     /// Writes <paramref name="value"/> as <paramref name="entity"/>'s component <typeparamref name="T"/>, at
     /// once, in one call into the engine, which systems after this one see as changed:
     /// <c>false</c>, and nothing written, where the entity is gone or carries no <typeparamref name="T"/>.

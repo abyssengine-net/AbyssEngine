@@ -173,6 +173,7 @@ public sealed unsafe partial class World
 
         // What was kept for it is on what it moved onto now.
         _missing.Remove(from);
+        DeclaredVersion++;
 
         RefreshVersion();
 
@@ -248,6 +249,7 @@ public sealed unsafe partial class World
             AbyssFfi.abyss_component_strip(_handle, component.Value, &stripped));
 
         _missing.Remove(component);
+        DeclaredVersion++;
 
         RefreshVersion();
         return (int)stripped;
@@ -280,6 +282,8 @@ public sealed unsafe partial class World
         {
             _missing.Add(component);
         }
+
+        DeclaredVersion++;
 
         RefreshVersion();
         return (int)carrying;
@@ -413,6 +417,7 @@ public sealed unsafe partial class World
 
         // What they said they were called goes with them.
         _formerlyDeclared = null;
+        DeclaredVersion++;
         ForgetSettingsFrom(assembly);
         ForgetDataAssetsFrom(assembly);
         ForgetWindowStatesFrom(assembly);
@@ -509,6 +514,7 @@ public sealed unsafe partial class World
         ForgetSceneDrawings();
         Services.ForgetTypesFrom(old);
         _formerlyDeclared = null;
+        DeclaredVersion++;
 
         return twins.Count;
     }

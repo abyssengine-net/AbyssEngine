@@ -655,6 +655,8 @@ public sealed unsafe partial class World
         {
             _renamed[name] = names;
         }
+
+        DeclaredVersion++;
     }
 
     /// <summary>The components by the other names <see cref="SayRenamed"/> gave <paramref name="name"/>'s, in name order.</summary>
