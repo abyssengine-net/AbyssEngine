@@ -85,7 +85,7 @@ public sealed partial class ProfilerViewModelTests
         ProfileRow act = Assert.Single(rows, row => row.Name == "KnightSystems.Act");
         Assert.Equal((ProfileKind.Scripts, 2, 1.0, "Scripts/KnightSystems.Act"), (act.Kind!.Value, act.Calls, Math.Round(act.TotalMs, 3), act.Key));
         Assert.Equal(1200, Assert.Single(rows, row => row.Name == "HudSystems.Show").Allocated);
-        Assert.Equal(2.3, Assert.Single(rows, row => row.Name == "The rest of the game's code").TotalMs, 3);
+        Assert.Equal(2.3, Assert.Single(rows, row => row.Key == "Scripts/The rest").TotalMs, 3);
 
         // Closed kinds list no lines; opened, their lines come under them, the most first.
         Assert.DoesNotContain(rows, row => row.Name == "Physics 2D step");
@@ -246,7 +246,7 @@ public sealed partial class ProfilerViewModelTests
         ProfileFrame frame = Assert.Single(profiler.Frames);
         IReadOnlyList<ProfileRow> rows = profiler.RowsOf(frame);
         ProfileRow saving = Assert.Single(rows, row => row.Name == "Saving");
-        ProfileRow rest = Assert.Single(rows, row => row.Name == "The rest of the game's code");
+        ProfileRow rest = Assert.Single(rows, row => row.Key == "Scripts/The rest");
         Assert.Equal(50, frame.KindMs(ProfileKind.Scripts), 3);
         Assert.Equal(50 - saving.TotalMs, rest.TotalMs, 6);
         Assert.DoesNotContain(rows, row => row.Name == "Generating");
@@ -268,7 +268,7 @@ public sealed partial class ProfilerViewModelTests
 
     /// <summary>
     /// A flow is a line of its own under Scripts, named as a flow, with the sections opened in it
-    /// under it, and out of the rest of the game's code; so are the engine's steps it ran in, named
+    /// under it, and out of the scripts' rest; so are the engine's steps it ran in, named
     /// as the engine's.
     /// </summary>
     [Fact]
@@ -293,11 +293,17 @@ public sealed partial class ProfilerViewModelTests
         });
         schedule.Started();
         profiler.Record(world, true);
+        double gameMs;
         try
         {
+            long started = Stopwatch.GetTimestamp();
             world.StepAsync(1f / 60f);
-            Host(profiler, 5, gameMs: 50);
-            profiler.Read(engine.Frame(5, 60, 50, 0, [("Update", 50)]).Take());
+
+            // The game's frame longer than what ran in it, however far a busy machine drew out the
+            // sleeps (a sleep is the timer's 15.6 ms steps), so a part of it is the rest.
+            gameMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds + 10;
+            Host(profiler, 5, gameMs: gameMs);
+            profiler.Read(engine.Frame(5, gameMs + 10, gameMs, 0, [("Update", gameMs)]).Take());
         }
         finally
         {
@@ -307,7 +313,7 @@ public sealed partial class ProfilerViewModelTests
         ProfileFrame frame = Assert.Single(profiler.Frames);
         IReadOnlyList<ProfileRow> rows = profiler.RowsOf(frame);
         ProfileRow waves = Assert.Single(rows, row => row.Name == "Waves");
-        ProfileRow rest = Assert.Single(rows, row => row.Name == "The rest of the game's code");
+        ProfileRow rest = Assert.Single(rows, row => row.Key == "Scripts/The rest");
         Assert.Equal(("Scripts/flow:Waves", "flow", ProfileKind.Scripts, 1, false), (waves.Key, waves.Detail, waves.Kind!.Value, waves.Depth, waves.Section));
         Assert.Equal((1, true, false), (waves.Calls, waves.HasChildren, waves.Open));
         Assert.True(waves.TotalMs >= 32, $"slept 32 ms: {waves.TotalMs}");
@@ -315,11 +321,61 @@ public sealed partial class ProfilerViewModelTests
         Assert.Equal(("Scripts/engine:Async code", "engine", ProfileKind.Scripts, 1, 1), (async.Key, async.Detail, async.Kind!.Value, async.Depth, async.Calls));
         Assert.True(async.TotalMs < 30, $"the flow's 30 ms are its own: {async.TotalMs}");
         double named = rows.Where(row => row.Depth == 1 && row.Kind == ProfileKind.Scripts && row != rest).Sum(row => row.TotalMs);
-        Assert.Equal(50 - named, rest.TotalMs, 6);
+        Assert.Equal(gameMs - named, rest.TotalMs, 6);
 
         profiler.Toggle("Scripts/flow:Waves");
         ProfileRow spawning = Assert.Single(profiler.RowsOf(frame), row => row.Name == "Spawning");
         Assert.Equal((2, true, 1, "Scripts/flow:Waves/section:Spawning"), (spawning.Depth, spawning.Section, spawning.Calls, spawning.Key));
+    }
+
+    /// <summary>
+    /// The game's code the engine runs is a line under Scripts of whose code it is, with how the
+    /// engine ran it said beside its name: a plugin's Started, and what follows the awaits of its
+    /// BeforeFirstScene, lines apart though both are named by the plugin.
+    /// </summary>
+    [Fact]
+    public void APluginsHooksAreLinesOfItsOwn()
+    {
+        (ProfilerViewModel profiler, EngineRecords engine) = Started();
+        using var world = World.Create();
+        using var schedule = new Schedule(world);
+        schedule.AddPlugin(new Hooked());
+        profiler.Record(world, true);
+        try
+        {
+            _ = schedule.Begin(null, inEditor: true, out _);
+            schedule.Started();
+            world.StepAsync(1f / 60f);
+            Host(profiler, 5, gameMs: 50);
+            profiler.Read(engine.Frame(5, 60, 50, 0, [("Update", 50)]).Take());
+        }
+        finally
+        {
+            profiler.Record(world, false);
+        }
+
+        IReadOnlyList<ProfileRow> rows = profiler.RowsOf(Assert.Single(profiler.Frames));
+        ProfileRow started = Assert.Single(rows, row => row.Key == $"Scripts/started:{nameof(Hooked)}");
+        ProfileRow start = Assert.Single(rows, row => row.Key == $"Scripts/start:{nameof(Hooked)}");
+        Assert.Equal((nameof(Hooked), "started", ProfileKind.Scripts, 1, false), (started.Name, started.Detail, started.Kind!.Value, started.Depth, started.Section));
+        Assert.Equal((nameof(Hooked), "before first scene", 1), (start.Name, start.Detail, start.Depth));
+        Assert.True(started.TotalMs >= 2 && start.TotalMs >= 2, $"slept 2 ms each: {started.TotalMs}, {start.TotalMs}");
+    }
+
+    /// <summary>A plugin whose hooks sleep, so their time shows.</summary>
+    private sealed class Hooked : IPlugin
+    {
+        public void Build(Schedule schedule)
+        {
+        }
+
+        public async Task BeforeFirstScene(GameStart start)
+        {
+            await start.NextFrame();
+            Thread.Sleep(2);
+        }
+
+        public void Started(World world) => Thread.Sleep(2);
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace Abyss.Core;
@@ -72,12 +73,74 @@ internal readonly record struct HostFrame(
     internal static ulong Ns(double ms) => (ulong)Math.Max(0, Math.Round(ms * 1e6));
 }
 
+/// <summary>What a line of the host's record times: code of the game's, by whose it is and how the engine ran it, or a part of the engine's own frame.</summary>
+internal enum ProfileRole : byte
+{
+    /// <summary>One of the game's systems, as its schedule timed it.</summary>
+    System = 0,
+
+    /// <summary>A section of the game's code (<see cref="Profiler.Section"/>).</summary>
+    Section = 1,
+
+    /// <summary>A flow's code, wherever it ran.</summary>
+    Flow = 2,
+
+    /// <summary>A part of the engine's frame (<see cref="HostProfile.Part"/>).</summary>
+    Engine = 3,
+
+    /// <summary>A UI class told its document or template is shown.</summary>
+    Shown = 4,
+
+    /// <summary>A UI class told its document or template goes.</summary>
+    Hidden = 5,
+
+    /// <summary>A UI class hearing what its elements did, and their bindings writing what the player did.</summary>
+    Heard = 6,
+
+    /// <summary>The bindings of a UI class's elements reading what they are bound to.</summary>
+    Bound = 7,
+
+    /// <summary>What follows an await in code of the game's that is no flow, such as a UI class's.</summary>
+    Async = 8,
+
+    /// <summary>A plugin's <see cref="IPlugin.Started"/>.</summary>
+    Started = 9,
+
+    /// <summary>A plugin's <see cref="IPlugin.BeforeFirstScene"/>, and what follows each of its awaits.</summary>
+    FirstScene = 10,
+
+    /// <summary>A method of the game's the platform called: a <c>[JSExport]</c>, <c>[JavaExport]</c> or <c>[SwiftExport]</c> one.</summary>
+    Export = 11,
+
+    /// <summary>The game's handlers of an event the engine raised.</summary>
+    Event = 12,
+}
+
+/// <summary>
+/// Code of the game's that the Profiler names by whose it is, wherever it runs: a flow, a UI class, a
+/// plugin, an export. What follows an await of its is a line of its own, as <see cref="Resumed"/> says.
+/// </summary>
+/// <param name="name">What the Profiler calls it.</param>
+/// <param name="plugin">The plugin it is of, or its own class, whose kind of work it is (<see cref="HostProfile.KindOf"/>).</param>
+/// <param name="resumed">What its code after an await is.</param>
+internal sealed class ProfiledCode(string name, Type? plugin, ProfileRole resumed)
+{
+    /// <summary>What the Profiler calls it.</summary>
+    public string Name { get; } = name;
+
+    /// <summary>The plugin it is of, or its own class; null for none.</summary>
+    public Type? Plugin { get; } = plugin;
+
+    /// <summary>What its code after an await is, as a line of its own.</summary>
+    public ProfileRole Resumed { get; } = resumed;
+}
+
 /// <summary>
 /// The host's side of the Profiler's frames: the C# systems' runs as a schedule's
-/// <see cref="Schedule.Timings"/> tells them, the flows' code (<see cref="Schedule.AddFlow"/>), and
-/// the sections of the game's code (<see cref="Profiler.Section"/>), each under the system, flow or
-/// section it ran in; written once a frame as the host's records, which the engine passes on among
-/// its own.
+/// <see cref="Schedule.Timings"/> tells them, the code of the game's the engine runs, by whose it is,
+/// the sections of the game's code (<see cref="Profiler.Section"/>), each under what it ran in, and
+/// the parts of the engine's own frame; written once a frame as the host's records, which the
+/// engine passes on among its own.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -85,10 +148,10 @@ internal readonly record struct HostFrame(
 /// game's and the interface's nanoseconds (u64 each), the heap and the process's bytes (u64 each),
 /// the entities and those drawn (u32 each), C#'s collections so far by generation (u32 each); then
 /// its lines (u32 count), each its number, its parent's number plus one or 0 for none, its name's
-/// number (u32 each), its kind (u8: <see cref="Scripts"/> or <see cref="Physics"/>), its flags (u8:
-/// <see cref="SectionFlag"/>, <see cref="BackgroundFlag"/>, <see cref="FlowFlag"/>), its nanoseconds
-/// (u64), its runs (u32) and the bytes of C#'s heap it allocated (u64). A line's number stays its
-/// own for as long as the profile lives. Names are told once a session in a
+/// number (u32 each), its kind (u8: <see cref="Scripts"/> or <see cref="Physics"/>), its role (u8:
+/// <see cref="ProfileRole"/>), its flags (u8: <see cref="BackgroundFlag"/>), its nanoseconds (u64),
+/// its runs (u32) and the bytes of C#'s heap it allocated (u64). A line's number stays its own for
+/// as long as the profile lives. Names are told once a session in a
 /// <see cref="ProfileRecord.HostNames"/> record before the first that uses them, as the engine
 /// tells its own: the first one's number and how many (u32 each), then each as its length (u16)
 /// and its UTF-8.
@@ -101,17 +164,19 @@ internal readonly record struct HostFrame(
 /// rather than all of it in the frame it ended in, which never took that long.
 /// </para>
 /// <para>
-/// A flow's code is known by an <see cref="AsyncLocal{T}"/> set as it starts, which every await of
-/// its carries on to what follows: as the frame's thread changes to and from a context that holds
-/// it, the flow's code starts and stops running there. What a flow runs is its own alone: where an
-/// await of one comes back inside another's code, as a task one finished goes on at once, the
-/// other's time waits while it runs. Its runs are its starts and the times its awaits came back.
+/// What runs on the frame's thread is a stack of runs: parts of the engine's frame (<see cref="Part"/>)
+/// and code of the game's the engine called (<see cref="Call"/>), each under what it ran in and in
+/// its time; and what follows the awaits of the game's code, a line of its own at the top named by
+/// whose code it is, wherever it ran, and none of the time of what it ran in. Where an await of one
+/// comes back inside another's code, as a task one finished goes on at once, the other's time waits
+/// while it runs. Its runs are its starts and the times its awaits came back.
 /// </para>
 /// <para>
-/// The engine's own C# in the frame is timed in parts (<see cref="Part"/>, <see cref="EngineFlag"/>):
-/// the interface's step and the async code's, each with the parts inside it, so no time of the
-/// game's frame is left unnamed but what goes between them. A part's time is the time it ran,
-/// those inside it included, but not the flows whose code ran in it, which is theirs.
+/// Whose code follows an await is known by an <see cref="AsyncLocal{T}"/> that every await carries
+/// on to what follows it: set as a flow or a plugin's start begins, whether or not a profile
+/// records, and as the engine calls a UI class or a plugin while one does. As the frame's thread
+/// changes to and from a context that holds one, that code starts and stops running there. What
+/// setting it for a call allocates is the Profiler's own, taken out of every line it would fall in.
 /// </para>
 /// <para>
 /// Runs are told from every thread a schedule runs systems on; a frame is written on the thread it
@@ -126,22 +191,22 @@ internal sealed class HostProfile : ISystemTimings
     /// <summary>A line of a physics package's, as the Profiler's second kind of work.</summary>
     internal const byte Physics = 1;
 
-    /// <summary>A line that is a section of code rather than a system.</summary>
-    internal const byte SectionFlag = 1;
-
     /// <summary>A line of a section on a background thread, counted apart from the frame.</summary>
-    internal const byte BackgroundFlag = 2;
-
-    /// <summary>A line that is a flow's code rather than a system.</summary>
-    internal const byte FlowFlag = 4;
-
-    /// <summary>A line that is a part of the engine's frame (<see cref="Part"/>) rather than a system.</summary>
-    internal const byte EngineFlag = 8;
+    internal const byte BackgroundFlag = 1;
 
     private static readonly double NsPerTick = 1e9 / Stopwatch.Frequency;
 
-    /// <summary>The flow whose code runs here: set as it starts, and carried by its awaits to what follows each.</summary>
-    private static readonly AsyncLocal<Flow?> s_flow = new(FlowChanged);
+    /// <summary>Whose code runs here: set as a flow starts and as the engine calls the game's, and carried by its awaits to what follows each.</summary>
+    private static readonly AsyncLocal<ProfiledCode?> s_code = new(CodeChanged);
+
+    /// <summary>The names of the UI classes and plugins whose code the engine calls, made once a class and let go with it.</summary>
+    private static readonly ConditionalWeakTable<Type, ProfiledCode> s_classes = new();
+
+    /// <summary>The names of the plugins' starts (<see cref="IPlugin.BeforeFirstScene"/>), made once a plugin and let go with it.</summary>
+    private static readonly ConditionalWeakTable<Type, ProfiledCode> s_starts = new();
+
+    /// <summary>The names of code known by its name alone, such as an export's.</summary>
+    private static readonly Dictionary<string, ProfiledCode> s_named = new(StringComparer.Ordinal);
 
     /// <summary>What sections are timed into: the profile recording, if one is.</summary>
     private static HostProfile? s_active;
@@ -153,6 +218,10 @@ internal sealed class HostProfile : ISystemTimings
     [ThreadStatic]
     private static Type? s_plugin;
 
+    /// <summary>How many runs the frame's thread had as the system running here started: those started since are inside it.</summary>
+    [ThreadStatic]
+    private static int s_runsBefore;
+
     /// <summary>
     /// The sections open on this thread, innermost last: each one's line, the number it was opened
     /// as, and its slot among the background sections running, or -1 for one of the frame's.
@@ -160,15 +229,23 @@ internal sealed class HostProfile : ISystemTimings
     [ThreadStatic]
     private static List<(int Line, int Opened, int Slot)>? s_open;
 
-    /// <summary>How many of <see cref="s_open"/> were open before the system running started: none of its.</summary>
+    /// <summary>How many of <see cref="s_open"/> were open before the system or the run innermost here started: none of its.</summary>
     [ThreadStatic]
     private static int s_openBefore;
 
     [ThreadStatic]
     private static int s_opened;
 
+    /// <summary>Whether whose code runs here is being set for a call, which times itself, so the change starts and stops nothing.</summary>
+    [ThreadStatic]
+    private static bool s_quiet;
+
+    /// <summary>The bytes of C#'s heap the Profiler's own marks allocated on this thread so far, which every time measured here takes out.</summary>
+    [ThreadStatic]
+    private static long s_ownBytes;
+
     private readonly Lock _lock = new();
-    private readonly Dictionary<(int Parent, string Name, byte Kind, byte Flags), int> _lineOf = [];
+    private readonly Dictionary<(int Parent, string Name, byte Kind, ProfileRole Role, byte Flags), int> _lineOf = [];
     private readonly List<Line> _lines = [];
     private readonly Dictionary<string, uint> _names = new(StringComparer.Ordinal);
     private readonly List<string> _fresh = [];
@@ -180,18 +257,8 @@ internal sealed class HostProfile : ISystemTimings
     private readonly List<(int Line, long Since)> _running = [];
     private readonly Stack<int> _free = new();
 
-    /// <summary>
-    /// What runs on the frame's thread now, innermost last: flows' code, and parts of the engine's
-    /// frame (<see cref="Part"/>); more than one flow where an await of one came back inside
-    /// another's code. Frame thread, under the lock.
-    /// </summary>
+    /// <summary>What runs on the frame's thread now, innermost last; see <see cref="Run"/>. Frame thread, under the lock.</summary>
     private readonly List<Run> _runs = [];
-
-    /// <summary>The time the frame's thread spent in flows' code so far, in ticks: what a part they ran in takes out of its own.</summary>
-    private long _flowTicks;
-
-    /// <summary>The bytes of C#'s heap flows' code allocated on the frame's thread so far.</summary>
-    private long _flowBytes;
     private uint? _session;
 
     /// <summary>The thread the frames are written on, which started the profile: a section on any other outside a system is a background one.</summary>
@@ -200,12 +267,43 @@ internal sealed class HostProfile : ISystemTimings
     /// <summary>The profile sections are timed into while it records; null while none does.</summary>
     internal static HostProfile? Active => Volatile.Read(ref s_active);
 
+    /// <summary>Whether a profile records and this is the thread its frames are written on, where parts and calls are timed.</summary>
+    internal static bool Timing => Active is { } profile && Environment.CurrentManagedThreadId == profile._frameThread;
+
     /// <summary>The system running on this thread and its plugin, as <see cref="Running"/> was told; none outside one, or while nothing times systems.</summary>
     internal static (string? System, Type? Plugin) RunningHere => (s_system, s_plugin);
+
+    /// <summary>Whose code runs here, as what follows an await of its says: a flow's or a plugin's start, or, while a profile records, what the engine called; none for the engine's own.</summary>
+    internal static ProfiledCode? CodeHere => s_code.Value;
+
+    /// <summary>The bytes of C#'s heap the Profiler's own marks allocated on this thread so far, which a time measured here takes out of its own.</summary>
+    internal static long OwnBytes => s_ownBytes;
 
     /// <summary>The kind a plugin's systems are of: the engine's physics packages' are physics, the rest the game's scripts.</summary>
     internal static byte KindOf(Type? plugin) =>
         plugin?.Namespace?.StartsWith("Abyss.Physics", StringComparison.Ordinal) == true ? Physics : Scripts;
+
+    /// <summary>What the Profiler calls the code of a UI class or a plugin: by its class's name, what follows its awaits <see cref="ProfileRole.Async"/>.</summary>
+    internal static ProfiledCode CodeOf(Type type) =>
+        s_classes.GetValue(type, static type => new ProfiledCode(type.Name, type, ProfileRole.Async));
+
+    /// <summary>What the Profiler calls a plugin's <see cref="IPlugin.BeforeFirstScene"/> and what follows its awaits.</summary>
+    internal static ProfiledCode StartOf(Type plugin) =>
+        s_starts.GetValue(plugin, static type => new ProfiledCode(type.Name, type, ProfileRole.FirstScene));
+
+    /// <summary>What the Profiler calls code known by its name alone, such as an export the platform calls: made once a name.</summary>
+    internal static ProfiledCode CodeNamed(string name)
+    {
+        lock (s_named)
+        {
+            if (!s_named.TryGetValue(name, out ProfiledCode? code))
+            {
+                s_named[name] = code = new ProfiledCode(name, null, ProfileRole.Async);
+            }
+
+            return code;
+        }
+    }
 
     /// <summary>
     /// A system starts running on this thread (<paramref name="system"/> its name), or it ended
@@ -219,6 +317,9 @@ internal sealed class HostProfile : ISystemTimings
         if (system is not null)
         {
             s_openBefore = s_open?.Count ?? 0;
+
+            // Only the frame's thread changes its runs, so it reads them as they are.
+            s_runsBefore = Active is { } profile && Environment.CurrentManagedThreadId == profile._frameThread ? profile._runs.Count : 0;
         }
         else
         {
@@ -232,152 +333,227 @@ internal sealed class HostProfile : ISystemTimings
     }
 
     /// <summary>
-    /// Runs <paramref name="start"/>, which starts <paramref name="flow"/>, as that flow's code: it,
-    /// and what follows each await of the flow's, is timed as the flow's while a profile records.
+    /// Runs <paramref name="start"/> as <paramref name="code"/>'s: it, and what follows each await of
+    /// what it starts, is timed as that code's while a profile records. What starts a flow, and a
+    /// plugin's start.
     /// </summary>
-    internal static void StartFlow(Flow flow, Action start)
+    internal static T RunAs<T>(ProfiledCode code, Func<T> start)
     {
-        // Set whether or not a profile records now, as one may start while the flow goes on.
-        Flow? outer = s_flow.Value;
-        s_flow.Value = flow;
+        // Set whether or not a profile records now, as one may start while the code goes on.
+        ProfiledCode? outer = s_code.Value;
+        s_code.Value = code;
         try
         {
-            start();
+            return start();
         }
         finally
         {
-            s_flow.Value = outer;
+            s_code.Value = outer;
         }
     }
 
     /// <summary>
-    /// Told as the flow of the context this thread runs in changes, whatever thread: one that a
+    /// Starts timing a part of the engine's frame, <paramref name="name"/> under what runs here,
+    /// ended as what it returns is disposed: its time but that of what followed the awaits of the
+    /// game's code in it, which is that code's. Nothing on a thread other than the frame's, or while
+    /// no profile records.
+    /// </summary>
+    internal static HostRun Part(string name) =>
+        Active is { } profile && Environment.CurrentManagedThreadId == profile._frameThread ? profile.Begin(name, null, ProfileRole.Engine, awaits: false) : default;
+
+    /// <summary>
+    /// Starts timing code of the game's the engine calls, <paramref name="code"/>'s as
+    /// <paramref name="role"/> says, under what runs here; ended as what it returns is disposed.
+    /// What follows an await of its is that code's, unless <paramref name="awaits"/> says it never
+    /// awaits. Nothing on a thread other than the frame's, or while no profile records.
+    /// </summary>
+    internal static HostRun Call(ProfiledCode code, ProfileRole role, bool awaits = true) =>
+        Active is { } profile && Environment.CurrentManagedThreadId == profile._frameThread ? profile.Begin(code.Name, code, role, awaits) : default;
+
+    /// <summary>
+    /// Asks <paramref name="until"/>, which <paramref name="code"/> awaits, as that code's: its time
+    /// that code's after an await, not that of the engine's step that asks it.
+    /// </summary>
+    internal static bool Asks(ProfiledCode? code, Func<bool> until)
+    {
+        if (code is null || Active is not { } profile || Environment.CurrentManagedThreadId != profile._frameThread)
+        {
+            return until();
+        }
+
+        using HostRun run = profile.Resumes(code);
+        return until();
+    }
+
+    /// <summary>
+    /// Told as the code of the context this thread runs in changes, whatever thread: one that a
     /// flow's task runs on too, of which only the frame's runs the flow's own code. An exception
     /// thrown here ends the process (.NET's <c>ExecutionContext.OnValuesChanged</c>), and none is.
     /// </summary>
-    private static void FlowChanged(AsyncLocalValueChangedArgs<Flow?> change)
+    private static void CodeChanged(AsyncLocalValueChangedArgs<ProfiledCode?> change)
     {
-        if (Active is { } profile && Environment.CurrentManagedThreadId == profile._frameThread)
+        if (!s_quiet && Active is { } profile && Environment.CurrentManagedThreadId == profile._frameThread)
         {
-            profile.FlowRuns(change.CurrentValue);
+            profile.CodeRuns(change.CurrentValue);
         }
     }
 
     /// <summary>
-    /// The flow whose code runs on the frame's thread is now <paramref name="now"/>, or none: what
-    /// ran until now is counted to the flow that was running, if one was. One that was running
-    /// already, an await of another's having come back inside it, goes on, those inside it stopped;
-    /// none goes back to the part the flows ran in, if any; any other flow starts, inside what runs.
+    /// Sets whose code runs here for a call or back after it, quietly, as the call times itself:
+    /// what the setting allocates counted as the Profiler's own.
     /// </summary>
-    private void FlowRuns(Flow? now)
+    private static void Mark(ProfiledCode? code)
+    {
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        s_quiet = true;
+        try
+        {
+            s_code.Value = code;
+        }
+        finally
+        {
+            s_quiet = false;
+        }
+
+        s_ownBytes += GC.GetAllocatedBytesForCurrentThread() - before;
+    }
+
+    /// <summary>
+    /// The code that runs on the frame's thread is now <paramref name="now"/>'s, or none: where a run
+    /// there is in it, what runs above the innermost such has ended, an await having come back out of
+    /// it; otherwise what follows an await of its starts, inside what runs.
+    /// </summary>
+    private void CodeRuns(ProfiledCode? now)
     {
         long ticks = Stopwatch.GetTimestamp();
         long bytes = GC.GetAllocatedBytesForCurrentThread();
         lock (_lock)
         {
-            Paused(ticks, bytes);
-            int back = _runs.Count - 1;
-            while (back >= 0 && (now is null ? !_runs[back].Part : !ReferenceEquals(_runs[back].Flow, now)))
+            int at = _runs.Count - 1;
+            while (at >= 0 && !ReferenceEquals(_runs[at].Code, now))
             {
-                back--;
+                at--;
             }
 
-            if (back >= 0 || now is null)
+            if (at >= 0 || now is null)
             {
-                StopInside(back);
-                GoOn(ticks, bytes);
+                StopInside(at, ticks, bytes);
                 return;
             }
 
-            int line = LineOf(-1, now.Name, KindOf(now.Plugin), FlowFlag);
-            _lines[line].Called();
-            Push(new Run(now, line, ticks, bytes, 0, 0, s_open?.Count ?? 0, s_openBefore));
+            Push(now, now, resumed: true, ticks, bytes);
+        }
+    }
+
+    /// <summary>Starts a run of what follows <paramref name="code"/>'s await on the frame's thread, inside what runs, ended as what it returns is disposed.</summary>
+    private HostRun Resumes(ProfiledCode code)
+    {
+        long ticks = Stopwatch.GetTimestamp();
+        long bytes = GC.GetAllocatedBytesForCurrentThread();
+        lock (_lock)
+        {
+            // Found by the context it runs in, which is not the code's: the step's that asks it.
+            int line = Push(code, s_code.Value, resumed: true, ticks, bytes);
+            return new HostRun(this, _runs.Count - 1, line, marked: false, null);
         }
     }
 
     /// <summary>
-    /// Starts timing a part of the engine's frame, <paramref name="name"/> under the part it runs
-    /// in if any, ended as what it returns is disposed: its time but that of the flows whose code
-    /// ran in it, which is theirs. Nothing on a thread other than the frame's, or while no profile
-    /// records.
+    /// Starts a part (<paramref name="code"/> null) or a call on the frame's thread, under what runs
+    /// here; for a call that may await, whose code runs set to its first.
     /// </summary>
-    internal static EnginePart Part(string name) =>
-        Active is { } profile && Environment.CurrentManagedThreadId == profile._frameThread ? profile.Begin(name) : default;
-
-    /// <summary>Starts timing a part on the frame's thread; see <see cref="Part"/>.</summary>
-    private EnginePart Begin(string name)
+    private HostRun Begin(string name, ProfiledCode? code, ProfileRole role, bool awaits)
     {
-        long ticks = Stopwatch.GetTimestamp();
-        long bytes = GC.GetAllocatedBytesForCurrentThread();
-        lock (_lock)
+        ProfiledCode? outer = s_code.Value;
+        bool marked = code is not null && awaits && !ReferenceEquals(outer, code);
+        if (marked)
         {
-            Paused(ticks, bytes);
-            int parent = _runs.Count > 0 && _runs[^1].Part ? _runs[^1].Line : -1;
-            int line = LineOf(parent, name, Scripts, EngineFlag);
-            Push(new Run(null, line, ticks, bytes, _flowTicks, _flowBytes, s_open?.Count ?? 0, s_openBefore));
-            return new EnginePart(this, _runs.Count - 1, line);
+            Mark(code);
         }
-    }
 
-    /// <summary>Ends the part at <paramref name="depth"/> among what runs, begun as line <paramref name="line"/>, with what still runs inside it; nothing for one let go already.</summary>
-    internal void End(int depth, int line)
-    {
         long ticks = Stopwatch.GetTimestamp();
         long bytes = GC.GetAllocatedBytesForCurrentThread();
         lock (_lock)
         {
-            if (depth >= _runs.Count || _runs[depth] is not { Part: true } part || part.Line != line)
+            int parent = Here(s_open, out byte kind, out _);
+            if (parent < 0)
             {
-                return;
+                kind = KindOf(code?.Plugin);
             }
 
-            Paused(ticks, bytes);
-            StopInside(depth - 1);
-            _lines[line].Add(
-                ticks - part.Since - (_flowTicks - part.FlowTicks),
-                bytes - part.Allocated - (_flowBytes - part.FlowBytes));
-            GoOn(ticks, bytes);
+            int line = LineOf(parent, name, kind, role, 0);
+            _runs.Add(new Run(marked ? code : outer, false, line, ticks, bytes, s_ownBytes, 0, 0, s_open?.Count ?? 0, s_openBefore));
+            s_openBefore = s_open?.Count ?? 0;
+            return new HostRun(this, _runs.Count - 1, line, marked, outer);
         }
-    }
-
-    /// <summary>The flow running innermost, if one is, counts what it ran until now. Under the lock.</summary>
-    private void Paused(long ticks, long bytes)
-    {
-        if (_runs.Count > 0 && _runs[^1].Flow is not null)
-        {
-            Run running = _runs[^1];
-            _lines[running.Line].Count(ticks - running.Since, bytes - running.Allocated);
-            _flowTicks += ticks - running.Since;
-            _flowBytes += bytes - running.Allocated;
-        }
-    }
-
-    /// <summary>The flow running innermost, if one is, goes on from now. Under the lock.</summary>
-    private void GoOn(long ticks, long bytes)
-    {
-        if (_runs.Count > 0 && _runs[^1].Flow is not null)
-        {
-            _runs[^1] = _runs[^1] with { Since = ticks, Allocated = bytes };
-        }
-    }
-
-    /// <summary>Starts <paramref name="run"/> inside what runs: the sections opened in it are its own. Under the lock.</summary>
-    private void Push(Run run)
-    {
-        _runs.Add(run);
-        s_openBefore = run.OpenBefore;
     }
 
     /// <summary>
-    /// Stops what runs inside the run at <paramref name="back"/>, or everything for -1: the sections
-    /// each opened and left open let go, as a system's are, and those open before each are those
-    /// before what it ran in again. Under the lock.
+    /// Starts what follows an await of <paramref name="code"/>'s, a line of its own at the top, found
+    /// by <paramref name="context"/>; its line. Under the lock.
     /// </summary>
-    private void StopInside(int back)
+    private int Push(ProfiledCode code, ProfiledCode? context, bool resumed, long ticks, long bytes)
+    {
+        int line = LineOf(-1, code.Name, KindOf(code.Plugin), code.Resumed, 0);
+        _lines[line].Called();
+        _runs.Add(new Run(context, resumed, line, ticks, bytes, s_ownBytes, 0, 0, s_open?.Count ?? 0, s_openBefore));
+        s_openBefore = s_open?.Count ?? 0;
+        return line;
+    }
+
+    /// <summary>
+    /// Ends the run at <paramref name="depth"/> among what runs, begun as line <paramref name="line"/>,
+    /// with what still runs inside it; nothing for one let go already. Whose code runs is set back
+    /// to <paramref name="outer"/> where the run <paramref name="marked"/> it.
+    /// </summary>
+    internal void End(int depth, int line, bool marked, ProfiledCode? outer)
+    {
+        long ticks = Stopwatch.GetTimestamp();
+        long bytes = GC.GetAllocatedBytesForCurrentThread();
+        lock (_lock)
+        {
+            if (depth < _runs.Count && _runs[depth].Line == line)
+            {
+                StopInside(depth - 1, ticks, bytes);
+            }
+        }
+
+        if (marked)
+        {
+            Mark(outer);
+        }
+    }
+
+    /// <summary>
+    /// Stops what runs inside the run at <paramref name="back"/>, or everything for -1, innermost
+    /// first: each counts its time but what it left out, and leaves out of the run it ran in what
+    /// that leaves out too (all of it, for what followed an await); the sections each opened and left
+    /// open let go, as a system's are, and those open before each are those before what it ran in
+    /// again. Under the lock.
+    /// </summary>
+    private void StopInside(int back, long ticks, long bytes)
     {
         for (int inside = _runs.Count - 1; inside > back; inside--)
         {
             Run stopped = _runs[inside];
+            long ranTicks = ticks - stopped.Since;
+            long ranBytes = bytes - stopped.Allocated - (s_ownBytes - stopped.Own);
+            if (stopped.Resumed)
+            {
+                _lines[stopped.Line].Count(ranTicks - stopped.OutTicks, ranBytes - stopped.OutBytes);
+            }
+            else
+            {
+                _lines[stopped.Line].Add(ranTicks - stopped.OutTicks, ranBytes - stopped.OutBytes);
+            }
+
+            if (inside > 0)
+            {
+                Run under = _runs[inside - 1];
+                (long outTicks, long outBytes) = stopped.Resumed ? (ranTicks, ranBytes) : (stopped.OutTicks, stopped.OutBytes);
+                _runs[inside - 1] = under with { OutTicks = under.OutTicks + outTicks, OutBytes = under.OutBytes + outBytes };
+            }
+
             if (s_open is { } open && open.Count > stopped.OpenBefore)
             {
                 for (int at = stopped.OpenBefore; at < open.Count; at++)
@@ -394,14 +570,13 @@ internal sealed class HostProfile : ISystemTimings
         _runs.RemoveRange(back + 1, _runs.Count - back - 1);
     }
 
-    /// <summary>Starts timing sections and flows into this, on the thread its frames are written on, and lets go of everything timed before.</summary>
+    /// <summary>Starts timing sections and runs into this, on the thread its frames are written on, and lets go of everything timed before.</summary>
     internal void Start()
     {
         _frameThread = Environment.CurrentManagedThreadId;
         lock (_lock)
         {
             _runs.Clear();
-            (_flowTicks, _flowBytes) = (0, 0);
         }
 
         LetGo();
@@ -440,14 +615,13 @@ internal sealed class HostProfile : ISystemTimings
     {
         lock (_lock)
         {
-            _lines[LineOf(-1, timing.System, KindOf(timing.Plugin), 0)].Add(timing.Ticks, timing.Allocated);
+            _lines[LineOf(-1, timing.System, KindOf(timing.Plugin), ProfileRole.System, 0)].Add(timing.Ticks, timing.Allocated);
         }
     }
 
     /// <summary>
-    /// Opens a section on this thread, under the section open in the system or flow running here,
-    /// or under that system or flow, or under none; a background one on a thread that runs neither
-    /// the frame nor a system, as is one opened in a background one.
+    /// Opens a section on this thread, under what runs here (<see cref="Here"/>); a background one
+    /// on a thread that runs neither the frame nor a system, as is one opened in a background one.
     /// </summary>
     internal ProfilerSection Open(string name)
     {
@@ -457,37 +631,8 @@ internal sealed class HostProfile : ISystemTimings
         long started;
         lock (_lock)
         {
-            int parent = -1;
-            byte kind = Scripts;
-            bool background;
-            if (open.Count > s_openBefore)
-            {
-                parent = open[^1].Line;
-                kind = _lines[parent].Kind;
-                background = _lines[parent].Background;
-            }
-            else if (s_system is { } system)
-            {
-                kind = KindOf(s_plugin);
-                parent = LineOf(-1, system, kind, 0);
-                background = false;
-            }
-            else if (Environment.CurrentManagedThreadId != _frameThread)
-            {
-                background = true;
-            }
-            else
-            {
-                if (_runs.Count > 0)
-                {
-                    parent = _runs[^1].Line;
-                    kind = _lines[parent].Kind;
-                }
-
-                background = false;
-            }
-
-            line = LineOf(parent, name, kind, (byte)(SectionFlag | (background ? BackgroundFlag : 0)));
+            int parent = Here(open, out byte kind, out bool background);
+            line = LineOf(parent, name, kind, ProfileRole.Section, background ? BackgroundFlag : (byte)0);
             started = Stopwatch.GetTimestamp();
             if (background)
             {
@@ -497,7 +642,43 @@ internal sealed class HostProfile : ISystemTimings
 
         int opened = ++s_opened;
         open.Add((line, opened, slot));
-        return new ProfilerSection(this, line, opened, slot, started, GC.GetAllocatedBytesForCurrentThread());
+        return new ProfilerSection(this, line, opened, slot, started, GC.GetAllocatedBytesForCurrentThread(), s_ownBytes);
+    }
+
+    /// <summary>
+    /// The line what starts here goes under: the innermost section open in what runs here; else the
+    /// system running here, unless the frame's thread started a run inside it; else the innermost
+    /// run of the frame's thread; else none. Its kind is that line's, and whether it is of a
+    /// background thread's: one that runs neither the frame nor a system. Under the lock.
+    /// </summary>
+    private int Here(List<(int Line, int Opened, int Slot)>? open, out byte kind, out bool background)
+    {
+        if (open is not null && open.Count > s_openBefore)
+        {
+            int section = open[^1].Line;
+            kind = _lines[section].Kind;
+            background = _lines[section].Background;
+            return section;
+        }
+
+        bool frame = Environment.CurrentManagedThreadId == _frameThread;
+        if (s_system is { } system && !(frame && _runs.Count > s_runsBefore))
+        {
+            kind = KindOf(s_plugin);
+            background = false;
+            return LineOf(-1, system, kind, ProfileRole.System, 0);
+        }
+
+        background = !frame;
+        if (frame && _runs.Count > 0)
+        {
+            int run = _runs[^1].Line;
+            kind = _lines[run].Kind;
+            return run;
+        }
+
+        kind = Scripts;
+        return -1;
     }
 
     /// <summary>
@@ -505,10 +686,10 @@ internal sealed class HostProfile : ISystemTimings
     /// which count no further; nothing for one already closed. A background one counts what it ran
     /// since the last frame was written, which counted the rest.
     /// </summary>
-    internal void Close(int line, int opened, int slot, long started, long allocated)
+    internal void Close(int line, int opened, int slot, long started, long allocated, long own)
     {
         long now = Stopwatch.GetTimestamp();
-        long bytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - allocated - (s_ownBytes - own);
         if (s_open is not { } open)
         {
             return;
@@ -645,6 +826,7 @@ internal sealed class HostProfile : ISystemTimings
                 records.U32((uint)(line.Parent + 1));
                 records.U32(_names[line.Name]);
                 records.U8(line.Kind);
+                records.U8((byte)line.Role);
                 records.U8(line.Flags);
                 records.U64((ulong)Math.Round(Math.Max(0, line.Ticks) * NsPerTick));
                 records.U32((uint)line.Calls);
@@ -672,42 +854,42 @@ internal sealed class HostProfile : ISystemTimings
     }
 
     /// <summary>
-    /// The line of <paramref name="name"/> under <paramref name="parent"/>, made the first time, its
-    /// <paramref name="flags"/> those of a section, a background one and a flow, none for a system.
+    /// The line of <paramref name="name"/> under <paramref name="parent"/>, made the first time, as
+    /// <paramref name="role"/> says, with <paramref name="flags"/>: a background section's or none.
     /// Under the lock.
     /// </summary>
-    private int LineOf(int parent, string name, byte kind, byte flags)
+    private int LineOf(int parent, string name, byte kind, ProfileRole role, byte flags)
     {
-        if (!_lineOf.TryGetValue((parent, name, kind, flags), out int line))
+        if (!_lineOf.TryGetValue((parent, name, kind, role, flags), out int line))
         {
             line = _lines.Count;
-            _lines.Add(new Line(parent, name, kind, flags));
-            _lineOf.Add((parent, name, kind, flags), line);
+            _lines.Add(new Line(parent, name, kind, role, flags));
+            _lineOf.Add((parent, name, kind, role, flags), line);
         }
 
         return line;
     }
 
     /// <summary>
-    /// A flow's code or a part of the engine's frame running on the frame's thread: its flow, none
-    /// for a part; its line; the timestamp and the thread's allocated bytes its time counts from, a
-    /// flow's from where it last went on and a part's from its start; for a part, the flows' time
-    /// and bytes as it started; how many sections were open there as it started; and the
+    /// A run on the frame's thread: whose code its context holds, by which the thread changing back
+    /// to one finds it; whether it is what followed an await, a line of its own at the top, rather
+    /// than a part or a call inside what it ran in; its line; the timestamp, the thread's allocated
+    /// bytes and the Profiler's own it started at; the time and bytes inside it that are not its own,
+    /// of what followed an await in it; how many sections were open there as it started; and the
     /// <see cref="s_openBefore"/> it found, given back as it stops.
     /// </summary>
-    private readonly record struct Run(Flow? Flow, int Line, long Since, long Allocated, long FlowTicks, long FlowBytes, int OpenBefore, int Found)
-    {
-        public bool Part => Flow is null;
-    }
+    private readonly record struct Run(ProfiledCode? Code, bool Resumed, int Line, long Since, long Allocated, long Own, long OutTicks, long OutBytes, int OpenBefore, int Found);
 
-    /// <summary>A system, flow, part or section: what it is under and called, and what was timed of it since the last frame was written.</summary>
-    private sealed class Line(int parent, string name, byte kind, byte flags)
+    /// <summary>A system, run or section: what it is under, called and is, and what was timed of it since the last frame was written.</summary>
+    private sealed class Line(int parent, string name, byte kind, ProfileRole role, byte flags)
     {
         public int Parent { get; } = parent;
 
         public string Name { get; } = name;
 
         public byte Kind { get; } = kind;
+
+        public ProfileRole Role { get; } = role;
 
         public byte Flags { get; } = flags;
 
@@ -731,7 +913,8 @@ internal sealed class HostProfile : ISystemTimings
 
         /// <summary>
         /// Time it ran, and bytes it allocated, that are not a whole run: of a background section not
-        /// over yet, its run counted once it is, or of a flow's run, which counted it as it started.
+        /// over yet, its run counted once it is, or of what followed an await, which counted its run
+        /// as it started.
         /// </summary>
         public void Count(long ticks, long allocated = 0)
         {
@@ -739,7 +922,7 @@ internal sealed class HostProfile : ISystemTimings
             Allocated += allocated;
         }
 
-        /// <summary>A flow's run started, its time counted as it goes.</summary>
+        /// <summary>What follows an await started, its time counted as it stops.</summary>
         public void Called() => Calls++;
 
         public void Clear()
@@ -805,20 +988,24 @@ internal sealed class HostProfile : ISystemTimings
     }
 }
 
-/// <summary>A part of the engine's frame being timed for the Profiler, ended as it is disposed; see <see cref="HostProfile.Part"/>.</summary>
-internal readonly struct EnginePart : IDisposable
+/// <summary>A part of the engine's frame or a call of the game's code being timed for the Profiler, ended as it is disposed; see <see cref="HostProfile.Part"/> and <see cref="HostProfile.Call"/>.</summary>
+internal readonly struct HostRun : IDisposable
 {
     private readonly HostProfile? _profile;
+    private readonly ProfiledCode? _outer;
     private readonly int _depth;
     private readonly int _line;
+    private readonly bool _marked;
 
-    internal EnginePart(HostProfile profile, int depth, int line)
+    internal HostRun(HostProfile profile, int depth, int line, bool marked, ProfiledCode? outer)
     {
         _profile = profile;
         _depth = depth;
         _line = line;
+        _marked = marked;
+        _outer = outer;
     }
 
-    /// <summary>Ends the part, what ran in it but flows' code counted to it.</summary>
-    public void Dispose() => _profile?.End(_depth, _line);
+    /// <summary>Ends the run, what ran in it but what followed the awaits of the game's code counted to it.</summary>
+    public void Dispose() => _profile?.End(_depth, _line, _marked, _outer);
 }

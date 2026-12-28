@@ -7,6 +7,7 @@ namespace Abyss.Core.Tests;
 /// call for a task fails as a call for a value throws, what Java called runs at the next step in its
 /// order with what it throws said, and an export is said to have no Java to be bound to.
 /// </summary>
+[Collection(ProfilerCollection.Name)]
 public sealed class JavaCallsTests
 {
     /// <summary>A call for a task fails at once with what a call for a value throws, and a task's null is refused where its method says it gives none.</summary>
@@ -47,9 +48,9 @@ public sealed class JavaCallsTests
     {
         LogReader reader = LogReader.FromNow();
         List<string> ran = [];
-        JavaCalls.Later(() => ran.Add("first"));
-        JavaCalls.Later(() => throw new InvalidOperationException("no store"));
-        JavaCalls.Later(() => ran.Add("second"));
+        JavaCalls.Later("Shop.First", () => ran.Add("first"));
+        JavaCalls.Later("Shop.Buy", () => throw new InvalidOperationException("no store"));
+        JavaCalls.Later("Shop.Second", () => ran.Add("second"));
         Assert.Empty(ran);
 
         JavaCalls.Step();

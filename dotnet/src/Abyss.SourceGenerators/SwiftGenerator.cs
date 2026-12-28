@@ -784,7 +784,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
                 }
             }
 
-            w.Line($"{Calls}.Later(() => {method.Method}({string.Join(", ", arguments)}));");
+            w.Line($"{Calls}.Later({JSGenerator.Literal(method.Shown)}, () => {method.Method}({string.Join(", ", arguments)}));");
             w.Close();
             w.Line("catch (global::System.Exception __failed)");
             w.Open();

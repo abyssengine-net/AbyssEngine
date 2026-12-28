@@ -171,7 +171,7 @@ public static class JavaCalls
     private static readonly HashSet<string> s_unanswered = [];
     private static readonly Dictionary<ulong, Action<Answer>> s_waiting = [];
     private static readonly List<(string JavaClass, string Method, string Signature, nint Function)> s_unbound = [];
-    private static readonly ConcurrentQueue<Action> s_called = new();
+    private static readonly ConcurrentQueue<(string Method, Action Run)> s_called = new();
     private static ulong s_next;
 
     /// <summary>Calls a Java method that returns nothing.</summary>
@@ -329,8 +329,8 @@ public static class JavaCalls
     /// <summary>What a <c>byte[]</c> a native method was given with <paramref name="env"/> holds, null for null; on the thread Java called it on.</summary>
     public static byte[]? ReadBytes(nint env, nint value) => Read(env, value, bytes: true);
 
-    /// <summary>Runs <paramref name="run"/> at the start of the next frame, on the engine thread, after what was asked before it: a <see cref="JavaExportAttribute"/> method called by Java.</summary>
-    public static void Later(Action run) => s_called.Enqueue(run);
+    /// <summary>Runs <paramref name="run"/> at the start of the next frame, on the engine thread, after what was asked before it: a <see cref="JavaExportAttribute"/> method called by Java, <paramref name="method"/> its class's name and its own, as the Profiler names it.</summary>
+    public static void Later(string method, Action run) => s_called.Enqueue((method, run));
 
     /// <summary>Says in the log that what Java gave its native method <paramref name="method"/> could not be read, so its <see cref="JavaExportAttribute"/> method does not run.</summary>
     public static void Unread(string method, Exception failed) =>
@@ -381,11 +381,14 @@ public static class JavaCalls
             }
         }
 
-        while (s_called.TryDequeue(out Action? run))
+        while (s_called.TryDequeue(out (string Method, Action Run) called))
         {
             try
             {
-                run();
+                using (HostProfile.Timing ? HostProfile.Call(HostProfile.CodeNamed(called.Method), ProfileRole.Export) : default)
+                {
+                    called.Run();
+                }
             }
             catch (Exception failed)
             {

@@ -70,6 +70,9 @@ internal sealed class GameWait<TResult> : IGameWait, IValueTaskSource<TResult>, 
     /// <summary>What else it waits on: the function an <c>Until</c> asks.</summary>
     public object? State { get; private set; }
 
+    /// <summary>Whose code awaits it, which the function it asks is timed as; null for the engine's own, or none known.</summary>
+    public ProfiledCode? Code { get; private set; }
+
     /// <summary>A wait, one of its kind used before where there is one, over once <paramref name="over"/> says so.</summary>
     /// <param name="session">The session it waits in.</param>
     /// <param name="world">The world it asks.</param>
@@ -78,7 +81,8 @@ internal sealed class GameWait<TResult> : IGameWait, IValueTaskSource<TResult>, 
     /// <param name="other">A second number it waits on.</param>
     /// <param name="left">The game's seconds it waits.</param>
     /// <param name="state">What else it waits on.</param>
-    public static GameWait<TResult> Rent(GameSession session, World world, Func<GameWait<TResult>, bool> over, ulong number = 0, ulong other = 0, float left = 0f, object? state = null)
+    /// <param name="code">Whose code awaits it, where the function it asks is that code's.</param>
+    public static GameWait<TResult> Rent(GameSession session, World world, Func<GameWait<TResult>, bool> over, ulong number = 0, ulong other = 0, float left = 0f, object? state = null, ProfiledCode? code = null)
     {
         GameWait<TResult>? wait;
         lock (s_spareGate)
@@ -94,6 +98,7 @@ internal sealed class GameWait<TResult> : IGameWait, IValueTaskSource<TResult>, 
         wait.Other = other;
         wait.Left = left;
         wait.State = state;
+        wait.Code = code;
         return wait;
     }
 
@@ -209,7 +214,7 @@ internal sealed class GameWait<TResult> : IGameWait, IValueTaskSource<TResult>, 
             (_over, _failed, _result) = (null, null, default!);
         }
 
-        (Session, World, State) = (null!, null!, null);
+        (Session, World, State, Code) = (null!, null!, null, null);
         (Number, Other, Left) = (0, 0, 0f);
         lock (s_spareGate)
         {

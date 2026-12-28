@@ -1046,7 +1046,7 @@ public sealed partial class Schedule : IDisposable
     {
         ISystemTimings? timings = (_phaseOf ?? this).Timings;
         long started = timings is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
-        long allocated = timings is null ? 0 : GC.GetAllocatedBytesForCurrentThread();
+        long allocated = timings is null ? 0 : GC.GetAllocatedBytesForCurrentThread() - HostProfile.OwnBytes;
         bool applied = false;
 
         foreach (int index in _order)
@@ -1076,7 +1076,7 @@ public sealed partial class Schedule : IDisposable
                 null,
                 IsFixed,
                 System.Diagnostics.Stopwatch.GetTimestamp() - started,
-                GC.GetAllocatedBytesForCurrentThread() - allocated));
+                GC.GetAllocatedBytesForCurrentThread() - HostProfile.OwnBytes - allocated));
         }
     }
 
@@ -1131,9 +1131,10 @@ public sealed partial class Schedule : IDisposable
         bool resolved = false;
 
         // Measured only while a profiler asks: its query and resources taken and given back with it.
+        // What the Profiler's own marks allocate meanwhile is the Profiler's, not the system's.
         ISystemTimings? timings = (_phaseOf ?? this).Timings;
         long started = timings is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
-        long allocated = timings is null ? 0 : GC.GetAllocatedBytesForCurrentThread();
+        long allocated = timings is null ? 0 : GC.GetAllocatedBytesForCurrentThread() - HostProfile.OwnBytes;
 
         // What it drew when it last ran goes now, whether or not it gets as far as running again: a
         // system that cannot run this frame draws nothing in it.
@@ -1241,7 +1242,7 @@ public sealed partial class Schedule : IDisposable
                 system.Plugin,
                 IsFixed,
                 System.Diagnostics.Stopwatch.GetTimestamp() - started,
-                GC.GetAllocatedBytesForCurrentThread() - allocated));
+                GC.GetAllocatedBytesForCurrentThread() - HostProfile.OwnBytes - allocated));
         }
     }
 

@@ -1996,8 +1996,11 @@ internal static partial class Program
                 editor.Play.Play.Execute();
             }
 
-            // Then what the game asked to load and unload, a slice of it within the loader's budget.
+            // Then what the game asked to load and unload, a slice of it within the loader's budget:
+            // the engine's work for the game, so of the game's time.
+            long loading = System.Diagnostics.Stopwatch.GetTimestamp();
             world.SceneLoader.Step();
+            gameMs += System.Diagnostics.Stopwatch.GetElapsedTime(loading).TotalMilliseconds;
             scene.Step(editor.Scene.Camera.Position, editor.Scene.Camera.Rotation, SceneLens.Projection(editor.Scene.Camera));
 
             // A tenth of one frame's news, which settles in about a second and rides out the odd

@@ -242,13 +242,8 @@ public sealed partial class ProfilerViewModel
     /// <summary>What the sections the game's own threads ran are called in the table.</summary>
     public const string BackgroundThreads = "Background threads";
 
-    private const string OtherCode = "The rest of the game's code";
-
-    /// <summary>What a flow's line says after its name, dimmed, as one of Bevy's systems says its crate.</summary>
-    private const string FlowDetail = "flow";
-
-    /// <summary>What the line of a part of the engine's frame says after its name, dimmed: the interface's step, the async code's and those inside them.</summary>
-    private const string EngineDetail = "engine";
+    /// <summary>What the time of the game's frame that no line names is called: what runs between them.</summary>
+    private const string OtherCode = "The rest";
     private const string Interface = "Interface";
     private const string EditorRest = "The rest";
     private const string FixedSteps = "Fixed steps";
@@ -631,6 +626,7 @@ public sealed partial class ProfilerViewModel
             int parent = (int)Math.Min(body.U32(), int.MaxValue) - 1;
             string? name = Named(_hostNames, body.U32());
             ProfileKind kind = body.U8() == HostProfile.Physics ? ProfileKind.Physics : ProfileKind.Scripts;
+            var role = (ProfileRole)body.U8();
             byte flags = body.U8();
             double ms = body.U64() / 1e6;
             int calls = (int)Math.Min(body.U32(), int.MaxValue);
@@ -645,9 +641,7 @@ public sealed partial class ProfilerViewModel
                 parent,
                 name,
                 kind,
-                (flags & HostProfile.SectionFlag) != 0,
-                (flags & HostProfile.FlowFlag) != 0,
-                (flags & HostProfile.EngineFlag) != 0,
+                role,
                 (flags & HostProfile.BackgroundFlag) != 0,
                 ms,
                 calls,
@@ -953,16 +947,32 @@ public sealed partial class ProfilerViewModel
                 ? [.. lines.Select(Made).OrderByDescending(child => child.TotalMs)]
                 : [];
             double selfMs = Math.Max(0, line.Ms - under.Sum(child => child.TotalMs));
-            (string key, string? detail) = line switch
-            {
-                { Section: true } => ($"section:{line.Name}", null),
-                { Flow: true } => ($"flow:{line.Name}", FlowDetail),
-                { Engine: true } => ($"engine:{line.Name}", EngineDetail),
-                _ => (line.Name, (string?)null),
-            };
-            return new ProfileLine(key, line.Name, detail, null, line.Kind, line.Ms, selfMs, line.Calls, line.Allocated, line.Section, under);
+            (string key, string? detail) = Told(line.Role) is { } told ? ($"{told.Key}:{line.Name}", told.Detail) : (line.Name, null);
+            return new ProfileLine(key, line.Name, detail, null, line.Kind, line.Ms, selfMs, line.Calls, line.Allocated, line.Role == ProfileRole.Section, under);
         }
     }
+
+    /// <summary>
+    /// How a host line of <paramref name="role"/> is told: what its key starts with, so lines of one
+    /// name and different roles are apart, and what it says after its name, dimmed, as one of Bevy's
+    /// systems says its crate; none for a system, known by its name alone.
+    /// </summary>
+    private static (string Key, string? Detail)? Told(ProfileRole role) => role switch
+    {
+        ProfileRole.Section => ("section", null),
+        ProfileRole.Flow => ("flow", "flow"),
+        ProfileRole.Engine => ("engine", "engine"),
+        ProfileRole.Shown => ("shown", "shown"),
+        ProfileRole.Hidden => ("hidden", "hidden"),
+        ProfileRole.Heard => ("heard", "heard"),
+        ProfileRole.Bound => ("bound", "bound"),
+        ProfileRole.Async => ("async", "async"),
+        ProfileRole.Started => ("started", "started"),
+        ProfileRole.FirstScene => ("start", "before first scene"),
+        ProfileRole.Export => ("export", "export"),
+        ProfileRole.Event => ("event", "event"),
+        _ => null,
+    };
 
     /// <summary>A line with nothing under it, of time no part of which is told apart.</summary>
     private static ProfileLine Plain(string name, ProfileKind kind, double ms) =>
@@ -1024,7 +1034,7 @@ public sealed partial class ProfilerViewModel
     }
 
     /// <summary>A line of the host's record: its number, its parent's or -1, whether a background thread ran it, and what it timed.</summary>
-    private sealed record HostLine(int Line, int Parent, string Name, ProfileKind Kind, bool Section, bool Flow, bool Engine, bool Background, double Ms, int Calls, long Allocated);
+    private sealed record HostLine(int Line, int Parent, string Name, ProfileKind Kind, ProfileRole Role, bool Background, double Ms, int Calls, long Allocated);
 
     /// <summary>What the host told of a frame, kept until the engine's record of it comes.</summary>
     private sealed record HostTold(double GameMs, double InterfaceMs, ProfileCounters Counters, (int, int, int) Collected, IReadOnlyList<HostLine> Lines);

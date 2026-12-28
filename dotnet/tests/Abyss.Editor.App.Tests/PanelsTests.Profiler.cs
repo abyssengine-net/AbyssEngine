@@ -104,11 +104,11 @@ public sealed partial class PanelsTests
         Assert.False(profiler.IsShown(ProfileKind.Engine));
 
         // Scripts is open from the start: clicked, it closes, and clicked again it opens.
-        Assert.NotNull(panels.PlaceOfProfilerItem("row:Scripts/The rest of the game's code"));
+        Assert.NotNull(panels.PlaceOfProfilerItem("row:Scripts/The rest"));
         Click(gui, panels, ProfilerItem(panels, "row:Scripts"));
-        Assert.Null(panels.PlaceOfProfilerItem("row:Scripts/The rest of the game's code"));
+        Assert.Null(panels.PlaceOfProfilerItem("row:Scripts/The rest"));
         Click(gui, panels, ProfilerItem(panels, "row:Scripts"));
-        Assert.NotNull(panels.PlaceOfProfilerItem("row:Scripts/The rest of the game's code"));
+        Assert.NotNull(panels.PlaceOfProfilerItem("row:Scripts/The rest"));
 
         // The engine's schedules open to Bevy's systems in them, a line deeper; opened from the view
         // model, as the panel in a window this short shows the engine's line at its bottom edge.

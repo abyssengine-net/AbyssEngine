@@ -11,12 +11,19 @@ namespace Abyss.Core.Tests;
 /// as the host's records once a frame, with the names they give told once a session.
 /// </summary>
 [Collection(ProfilerCollection.Name)]
-public sealed class ProfilerTests
+public sealed partial class ProfilerTests
 {
     private const float Dt = 1f / 60f;
 
     /// <summary>A line of a host record, read back.</summary>
-    private sealed record Line(int Number, int Parent, string Name, byte Kind, bool Section, bool Background, bool Flow, bool Engine, ulong Ns, int Calls, long Allocated);
+    private sealed record Line(int Number, int Parent, string Name, byte Kind, ProfileRole Role, bool Background, ulong Ns, int Calls, long Allocated)
+    {
+        public bool Section => Role == ProfileRole.Section;
+
+        public bool Flow => Role == ProfileRole.Flow;
+
+        public bool Engine => Role == ProfileRole.Engine;
+    }
 
     /// <summary>What a host record told: its frame, what it counted and its lines.</summary>
     private sealed record Told(ulong Frame, ulong GameNs, ulong InterfaceNs, int Entities, int Collections0, IReadOnlyList<Line> Lines);
@@ -79,14 +86,12 @@ public sealed class ProfilerTests
                     (int)BinaryPrimitives.ReadUInt32LittleEndian(body[4..]) - 1,
                     Names[(int)BinaryPrimitives.ReadUInt32LittleEndian(body[8..])],
                     body[12],
-                    (body[13] & HostProfile.SectionFlag) != 0,
-                    (body[13] & HostProfile.BackgroundFlag) != 0,
-                    (body[13] & HostProfile.FlowFlag) != 0,
-                    (body[13] & HostProfile.EngineFlag) != 0,
-                    BinaryPrimitives.ReadUInt64LittleEndian(body[14..]),
-                    (int)BinaryPrimitives.ReadUInt32LittleEndian(body[22..]),
-                    (long)BinaryPrimitives.ReadUInt64LittleEndian(body[26..])));
-                body = body[34..];
+                    (ProfileRole)body[13],
+                    (body[14] & HostProfile.BackgroundFlag) != 0,
+                    BinaryPrimitives.ReadUInt64LittleEndian(body[15..]),
+                    (int)BinaryPrimitives.ReadUInt32LittleEndian(body[23..]),
+                    (long)BinaryPrimitives.ReadUInt64LittleEndian(body[27..])));
+                body = body[35..];
             }
 
             Assert.True(body.IsEmpty, "read to its end");

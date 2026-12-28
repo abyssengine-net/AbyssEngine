@@ -133,7 +133,7 @@ public static class SwiftCalls
     private static readonly HashSet<string> s_unanswered = [];
     private static readonly Dictionary<long, Action<bool, SwiftSettled>> s_waiting = [];
     private static readonly ConcurrentQueue<(long Call, bool Ok, SwiftSettled Settled)> s_settled = new();
-    private static readonly ConcurrentQueue<Action> s_called = new();
+    private static readonly ConcurrentQueue<(string Method, Action Run)> s_called = new();
     private static long s_next;
 
     /// <summary>
@@ -268,8 +268,8 @@ public static class SwiftCalls
     /// <summary>The bytes Swift gave a <see cref="SwiftExportAttribute"/> method, which Swift keeps: null for nil, a length of -1.</summary>
     public static unsafe byte[]? ReadBytes(byte* data, int length) => length < 0 ? null : new ReadOnlySpan<byte>(data, length).ToArray();
 
-    /// <summary>Runs <paramref name="run"/> at the start of the next frame, on the engine thread, after what was asked before it: a <see cref="SwiftExportAttribute"/> method called by Swift.</summary>
-    public static void Later(Action run) => s_called.Enqueue(run);
+    /// <summary>Runs <paramref name="run"/> at the start of the next frame, on the engine thread, after what was asked before it: a <see cref="SwiftExportAttribute"/> method called by Swift, <paramref name="method"/> its class's name and its own, as the Profiler names it.</summary>
+    public static void Later(string method, Action run) => s_called.Enqueue((method, run));
 
     /// <summary>Says in the log that what Swift gave <paramref name="method"/> could not be read, so its <see cref="SwiftExportAttribute"/> method does not run.</summary>
     public static void Unread(string method, Exception failed) =>
@@ -304,11 +304,14 @@ public static class SwiftCalls
             waiting?.Invoke(answer.Ok, answer.Settled);
         }
 
-        while (s_called.TryDequeue(out Action? run))
+        while (s_called.TryDequeue(out (string Method, Action Run) called))
         {
             try
             {
-                run();
+                using (HostProfile.Timing ? HostProfile.Call(HostProfile.CodeNamed(called.Method), ProfileRole.Export) : default)
+                {
+                    called.Run();
+                }
             }
             catch (Exception failed)
             {

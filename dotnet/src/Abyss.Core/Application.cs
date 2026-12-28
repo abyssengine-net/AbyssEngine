@@ -140,6 +140,9 @@ public sealed class GameApplication
     /// </summary>
     public event Action? InBackgroundChanged;
 
+    /// <summary>What the Profiler calls the game's handlers of <see cref="InBackgroundChanged"/>.</summary>
+    private static readonly ProfiledCode s_backgroundChanged = new(nameof(InBackgroundChanged), null, ProfileRole.Async);
+
     /// <summary>Says whether the game is in the background, as the player reads it each frame: <see cref="InBackgroundChanged"/> raised where that changed.</summary>
     internal void Follow(bool inBackground)
     {
@@ -149,7 +152,13 @@ public sealed class GameApplication
         }
 
         InBackground = inBackground;
-        InBackgroundChanged?.Invoke();
+        if (InBackgroundChanged is { } changed)
+        {
+            using (HostProfile.Call(s_backgroundChanged, ProfileRole.Event))
+            {
+                changed();
+            }
+        }
     }
 
     /// <summary>

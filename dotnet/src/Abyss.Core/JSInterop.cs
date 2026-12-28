@@ -128,7 +128,7 @@ public delegate T JSRead<out T>(ref Utf8JsonReader reader);
 public static class JSCalls
 {
     private static readonly Dictionary<uint, TaskCompletionSource<string>> s_waiting = [];
-    private static readonly Dictionary<(string Type, string Function), Func<string, Task<string>>> s_exports = [];
+    private static readonly Dictionary<(string Type, string Function), (Func<string, Task<string>> Run, ProfiledCode Code)> s_exports = [];
     private static readonly HashSet<string> s_unanswered = [];
     private static uint s_next;
 
@@ -169,14 +169,14 @@ public static class JSCalls
     public static void Export(string type, string function, Func<string, string> run)
     {
         ArgumentNullException.ThrowIfNull(run);
-        s_exports[(type, function)] = args => Task.FromResult(run(args));
+        s_exports[(type, function)] = (args => Task.FromResult(run(args)), Named(type, function));
     }
 
     /// <summary>Makes <paramref name="run"/> what the page's call to <paramref name="type"/>'s <paramref name="function"/> runs, answered once its task finishes.</summary>
     public static void ExportAsync(string type, string function, Func<string, Task<string>> run)
     {
         ArgumentNullException.ThrowIfNull(run);
-        s_exports[(type, function)] = run;
+        s_exports[(type, function)] = (run, Named(type, function));
     }
 
     /// <summary>Says once in the log that <paramref name="method"/> has nothing to answer it outside a browser: no stand-in.</summary>
@@ -330,15 +330,21 @@ public static class JSCalls
             string args = Text(0);
             string type = Text(1);
             string function = Text(2);
-            if (!s_exports.TryGetValue((type, function), out Func<string, Task<string>>? run))
+            if (!s_exports.TryGetValue((type, function), out (Func<string, Task<string>> Run, ProfiledCode Code) export))
             {
                 Resolve(call, false, $"the game has no [JSExport] method {type}.{function}");
                 continue;
             }
 
-            Answer(call, run, args);
+            using (HostProfile.Call(export.Code, ProfileRole.Export))
+            {
+                Answer(call, export.Run, args);
+            }
         }
     }
+
+    /// <summary>What the Profiler calls a [JSExport] method's code: its class's name and its own.</summary>
+    private static ProfiledCode Named(string type, string function) => new($"{type}.{function}", null, ProfileRole.Async);
 
     // Runs the method and answers the page once its task finishes: at once for one that gives a
     // value, and on the engine thread for one that awaits.

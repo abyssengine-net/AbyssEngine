@@ -194,6 +194,8 @@ public sealed unsafe class GameUi
 {
     private const string LogSource = "ui";
 
+    /// <summary>What the Profiler calls the code of the bindings of a document with no class of its own.</summary>
+    private static readonly ProfiledCode s_unowned = new("UI", null, ProfileRole.Async);
     private readonly Dictionary<AssetGuid, Func<UiView>> _classes = [];
     private readonly Dictionary<Type, AssetGuid> _documents = [];
     private readonly Dictionary<AssetGuid, PrefabId> _loaded = [];
@@ -447,6 +449,7 @@ public sealed unsafe class GameUi
         }
 
         Unbind(entity);
+        binding.Owner = _byEntity[entity].Holder.View?.GetType();
         _bindings[entity] = binding;
         try
         {
@@ -479,7 +482,7 @@ public sealed unsafe class GameUi
             return;
         }
 
-        using EnginePart part = HostProfile.Part("Bindings");
+        using HostRun part = HostProfile.Part("Bindings");
 
         // What a binding does may take away a card bound itself, so the bindings are read as they were.
         foreach (UiBinding binding in _bindings.Values.ToArray())
@@ -491,7 +494,10 @@ public sealed unsafe class GameUi
 
             try
             {
-                binding.Poll();
+                using (Calling(binding, ProfileRole.Bound))
+                {
+                    binding.Poll();
+                }
             }
             catch (Exception failed)
             {
@@ -716,6 +722,9 @@ public sealed unsafe class GameUi
             Placed placed => placed.Host,
             _ => throw new InvalidOperationException("The element is part of no document shown."),
         };
+
+        // The engine's work for the code that asked for it, told apart from that code's own.
+        using HostRun part = HostProfile.Part("Templates made");
         PrefabId prefab = World.LoadPrefab(document);
         ulong root = World.Instantiate(prefab, System.Numerics.Vector3.Zero, System.Numerics.Quaternion.Identity, under.Entity);
         var view = (T)make();
@@ -776,7 +785,10 @@ public sealed unsafe class GameUi
         {
             try
             {
-                instance.View!.Hidden();
+                using (Calling(instance.View!, ProfileRole.Hidden))
+                {
+                    instance.View!.Hidden();
+                }
             }
             catch (Exception failed)
             {
@@ -830,7 +842,10 @@ public sealed unsafe class GameUi
         try
         {
             instance.View!.Attach(this, instance.Root, instance.Host.Owner, instance.Elements);
-            instance.View.Shown();
+            using (Calling(instance.View, ProfileRole.Shown))
+            {
+                instance.View.Shown();
+            }
         }
         catch (Exception failed)
         {
@@ -947,7 +962,10 @@ public sealed unsafe class GameUi
                 view.Attach(this, placed.Root, owner, placed.Elements);
                 placed.View = view;
                 _byEntity[placed.Root] = (placed, view.TopId);
-                view.Shown();
+                using (Calling(view, ProfileRole.Shown))
+                {
+                    view.Shown();
+                }
             }
             catch (Exception failed)
             {
@@ -968,7 +986,10 @@ public sealed unsafe class GameUi
 
             try
             {
-                view.Hidden();
+                using (Calling(view, ProfileRole.Hidden))
+                {
+                    view.Hidden();
+                }
             }
             catch (Exception failed)
             {
@@ -1003,13 +1024,30 @@ public sealed unsafe class GameUi
             // Its top, built from the document's folder, carries the instance's mark rather than the
             // identity the document gave it.
             _byEntity[shown.Root] = (shown, view.TopId);
-            view.Shown();
+            using (Calling(view, ProfileRole.Shown))
+            {
+                view.Shown();
+            }
         }
         catch (Exception failed)
         {
             Log.Write(LogSeverity.Error, LogSource, $"the UI document {shown.Document}'s class failed as it was shown: {failed}");
         }
     }
+
+    /// <summary>Times a UI class's code the engine calls as that class's, as <paramref name="role"/> says, while the Profiler records.</summary>
+    private static HostRun Calling(UiView view, ProfileRole role) =>
+        HostProfile.Timing ? HostProfile.Call(HostProfile.CodeOf(view.GetType()), role) : default;
+
+    /// <summary>
+    /// Times what a binding does as the code of the class whose element it binds, or of the
+    /// interface's where that document has none, while the Profiler records: reading what it is
+    /// bound to never awaits.
+    /// </summary>
+    private static HostRun Calling(UiBinding binding, ProfileRole role) =>
+        HostProfile.Timing
+            ? HostProfile.Call(binding.Owner is { } owner ? HostProfile.CodeOf(owner) : s_unowned, role, awaits: role != ProfileRole.Bound)
+            : default;
 
     /// <summary>Whether an entity is there and carries the component.</summary>
     private bool Holds(ulong entity, ComponentId component)
@@ -1049,7 +1087,10 @@ public sealed unsafe class GameUi
         {
             try
             {
-                view.Hidden();
+                using (Calling(view, ProfileRole.Hidden))
+                {
+                    view.Hidden();
+                }
             }
             catch (Exception failed)
             {
@@ -1131,7 +1172,10 @@ public sealed unsafe class GameUi
         {
             try
             {
-                letGo = binding.Heard(kind, value);
+                using (Calling(binding, ProfileRole.Heard))
+                {
+                    letGo = binding.Heard(kind, value);
+                }
             }
             catch (Exception failed)
             {
@@ -1143,7 +1187,10 @@ public sealed unsafe class GameUi
         {
             try
             {
-                view.Dispatch(found.Id, kind, value);
+                using (Calling(view, ProfileRole.Heard))
+                {
+                    view.Dispatch(found.Id, kind, value);
+                }
             }
             catch (Exception failed)
             {

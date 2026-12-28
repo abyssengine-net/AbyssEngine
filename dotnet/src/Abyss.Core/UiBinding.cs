@@ -18,6 +18,9 @@ internal abstract class UiBinding(UiElement element)
     /// <summary>Whether it was let go of: its element bound again or unbound, or gone with its document.</summary>
     public bool Gone { get; set; }
 
+    /// <summary>The class of the document whose element it binds, as it was bound, whose code the Profiler counts it as; null for a document with none.</summary>
+    public Type? Owner { get; set; }
+
     /// <summary>Brings the element to what the game holds, where that says otherwise than it was last shown.</summary>
     public abstract void Poll();
 

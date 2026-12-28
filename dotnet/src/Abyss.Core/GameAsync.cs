@@ -54,7 +54,7 @@ public abstract partial class GameCode
 
     private static readonly Func<GameWait<bool>, bool> s_nextFrame = static wait => wait.Session.Frame > (long)wait.Number;
     private static readonly Func<GameWait<bool>, bool> s_seconds = static wait => (wait.Left -= wait.Session.Delta) <= 0f;
-    private static readonly Func<GameWait<bool>, bool> s_until = static wait => ((Func<bool>)wait.State!)();
+    private static readonly Func<GameWait<bool>, bool> s_until = static wait => HostProfile.Asks(wait.Code, (Func<bool>)wait.State!);
     private static readonly Func<GameWait<AssetState>, bool> s_prefab = static wait => LoadOver(wait, wait.World.StateOf(new PrefabId(wait.Number)));
     private static readonly Func<GameWait<AssetState>, bool> s_mesh = static wait => LoadOver(wait, wait.World.StateOf(new MeshId(wait.Number)));
     private static readonly Func<GameWait<AssetState>, bool> s_material = static wait => LoadOver(wait, wait.World.StateOf(new MaterialId(wait.Number)));
@@ -83,7 +83,9 @@ public abstract partial class GameCode
     public ValueTask Until(Func<bool> done)
     {
         ArgumentNullException.ThrowIfNull(done);
-        return Wait(s_until, state: done);
+
+        // Asked by the engine's step for the code that awaits it, and timed as that code's.
+        return Wait(s_until, state: done, code: HostProfile.CodeHere);
     }
 
     /// <summary>Waits for a prefab's load to end, and says how: <see cref="AssetState.Loaded"/> or <see cref="AssetState.Failed"/>.</summary>
@@ -144,9 +146,9 @@ public abstract partial class GameCode
     public ValueTask<bool> Ended(AnimationAction action) => WaitFor(s_actionEnded, number: action.Id, other: action.Animator);
 
     /// <summary>A wait of this code's session that ends with nothing, over once <paramref name="over"/> says so.</summary>
-    private ValueTask Wait(Func<GameWait<bool>, bool> over, ulong number = 0, float left = 0f, object? state = null)
+    private ValueTask Wait(Func<GameWait<bool>, bool> over, ulong number = 0, float left = 0f, object? state = null, ProfiledCode? code = null)
     {
-        GameWait<bool> wait = _session.Add(GameWait<bool>.Rent(_session, World, over, number, 0, left, state));
+        GameWait<bool> wait = _session.Add(GameWait<bool>.Rent(_session, World, over, number, 0, left, state, code));
         return new ValueTask(wait, wait.Token);
     }
 
@@ -212,14 +214,14 @@ public sealed class Flow : GameCode
         : base(world, session)
     {
         Name = name;
-        Plugin = plugin;
+        Code = new ProfiledCode(name, plugin, ProfileRole.Flow);
     }
 
     /// <summary>What it is called, which what it says in the log is said under.</summary>
     public string Name { get; }
 
-    /// <summary>The plugin that added it, whose kind of work the Profiler shows it as; null for none.</summary>
-    internal Type? Plugin { get; }
+    /// <summary>What the Profiler calls its code: its name, of the kind of work of the plugin that added it.</summary>
+    internal ProfiledCode Code { get; }
 }
 
 /// <summary>
@@ -731,7 +733,7 @@ public sealed partial class Schedule
                 {
                     try
                     {
-                        await plugin.BeforeFirstScene(made).ConfigureAwait(true);
+                        await HostProfile.RunAs(HostProfile.StartOf(plugin.GetType()), () => plugin.BeforeFirstScene(made)).ConfigureAwait(true);
                     }
                     catch (Exception failed) when (failed is not OperationCanceledException)
                     {
@@ -755,7 +757,10 @@ public sealed partial class Schedule
         {
             try
             {
-                plugin.Started(_world);
+                using (HostProfile.Call(HostProfile.CodeOf(plugin.GetType()), ProfileRole.Started))
+                {
+                    plugin.Started(_world);
+                }
             }
             catch (Exception failed)
             {
@@ -808,6 +813,6 @@ public sealed partial class Schedule
     private void Start(string name, Type? plugin, Func<Flow, Task> body)
     {
         var flow = new Flow(_world, Session, name, plugin);
-        HostProfile.StartFlow(flow, () => Session.Run(() => body(flow), $"the flow {name}"));
+        _ = HostProfile.RunAs(flow.Code, () => Session.Run(() => body(flow), $"the flow {name}"));
     }
 }

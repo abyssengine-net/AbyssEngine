@@ -281,6 +281,8 @@ public sealed class SceneLoader
     /// </summary>
     public void Step()
     {
+        // The engine's work for the game, a part of its own in the game's frame.
+        using HostRun part = HostProfile.Part("Scenes");
         _watch.Restart();
         Func<bool> enough = _enough;
 

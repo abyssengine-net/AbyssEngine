@@ -50,9 +50,9 @@ public sealed class SwiftCallsTests
     {
         LogReader reader = LogReader.FromNow();
         List<string> ran = [];
-        SwiftCalls.Later(() => ran.Add("first"));
-        SwiftCalls.Later(() => throw new InvalidOperationException("no store"));
-        SwiftCalls.Later(() => ran.Add("second"));
+        SwiftCalls.Later("Shop.First", () => ran.Add("first"));
+        SwiftCalls.Later("Shop.Buy", () => throw new InvalidOperationException("no store"));
+        SwiftCalls.Later("Shop.Second", () => ran.Add("second"));
         Assert.Empty(ran);
 
         SwiftCalls.Step();

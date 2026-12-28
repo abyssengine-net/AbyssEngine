@@ -10,7 +10,7 @@ While **Record** is on, the Profiler records every frame, both in Play and while
 
 | Kind | Description |
 | --- | --- |
-| **Scripts** | Your C#, with each system and flow by its name, the sections you timed in them, the commands the systems recorded, the engine's own C# steps, and your other code. |
+| **Scripts** | Your C#, with each system and flow by its name, the sections you timed in them, the commands the systems recorded, your other code the engine ran, such as your UI classes, and the engine's own C# steps. |
 | **Physics** | The physics packages' 2D or 3D step. |
 | **Engine** | Bevy's schedules, such as Update and PostUpdate, each with Bevy's systems that ran in it, without your C#. **Extract** copies what the render thread draws. |
 | **Editor** | The editor's own work. |
@@ -24,7 +24,22 @@ The graph has a bar per frame, stacked by kind. Dashed lines mark 60 and 30 fram
 
 The left side shows each kind's time for the selected frame, in milliseconds, and the memory C# allocated. Untick a kind to hide it from the graph.
 
-The table under the graph breaks the frame down by kind, largest first. Click a row's arrow to open it. Bevy's systems show by their function's name, with the crate they come from dimmed after it. Your flows show by their name, with **flow** dimmed after it: the time their code ran in the frame, and how many times it went on after an await. The engine's own C# steps show with **engine** dimmed after them. **UI** shows your UI documents, hears their events and reads their bindings, which runs your UI classes' code. **Async code** checks what your flows wait for and runs what follows an await outside a flow. A flow that goes on inside one of them counts as the flow's time. **The rest of the game's code** is the time between all of these. The **Render thread** row opens to its parts, each with the systems that ran in it.
+The table under the graph breaks the frame down by kind, largest first. Click a row's arrow to open it. Bevy's systems show by their function's name, with the crate they come from dimmed after it. Your flows show by their name, with **flow** dimmed after it: the time their code ran in the frame, and how many times it went on after an await. The engine's own C# steps show with **engine** dimmed after them, such as **UI**, which shows your UI documents, hears their events and reads their bindings, **Async code**, which checks what your code waits for, and **Scenes**, which loads the scenes your game asked for.
+
+Your other code that the engine runs shows by its class's name under the step that ran it, with how it ran dimmed after it:
+
+| Dimmed | Your code |
+| --- | --- |
+| **shown**, **hidden** | A UI class's `Shown` or `Hidden`. |
+| **heard** | A UI class handling an event, such as a click. |
+| **bound** | The bindings of a UI class's document, read. |
+| **async** | What follows an await outside a flow, such as in a UI class's async handler. It shows at the top, as a flow does. |
+| **started** | A plugin's `Started`. |
+| **before first scene** | What a plugin's `BeforeFirstScene` runs after an await. |
+| **export** | A method of yours that the page, Java or Swift called, by its class and name. |
+| **event** | Your handlers of an engine event, such as `world.Application.InBackgroundChanged`. |
+
+What the engine does for your code shows under it with **engine** dimmed after it, such as **Templates made** for the templates a UI class added. The function an `Until` checks counts as the code that waits on it. **The rest** is the time none of these account for, which is next to nothing. The **Render thread** row opens to its parts, each with the systems that ran in it.
 
 | Column | Description |
 | --- | --- |

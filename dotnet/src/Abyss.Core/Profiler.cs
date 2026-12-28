@@ -45,9 +45,10 @@ public ref struct ProfilerSection
     private readonly int _slot;
     private readonly long _started;
     private readonly long _allocated;
+    private readonly long _own;
     private HostProfile? _profile;
 
-    internal ProfilerSection(HostProfile profile, int line, int opened, int slot, long started, long allocated)
+    internal ProfilerSection(HostProfile profile, int line, int opened, int slot, long started, long allocated, long own)
     {
         _profile = profile;
         _line = line;
@@ -55,6 +56,7 @@ public ref struct ProfilerSection
         _slot = slot;
         _started = started;
         _allocated = allocated;
+        _own = own;
     }
 
     /// <summary>Ends the section, what ran since it started counted to it; any section opened in it and left open is let go.</summary>
@@ -63,7 +65,7 @@ public ref struct ProfilerSection
         if (_profile is { } profile)
         {
             _profile = null;
-            profile.Close(_line, _opened, _slot, _started, _allocated);
+            profile.Close(_line, _opened, _slot, _started, _allocated, _own);
         }
     }
 }

@@ -353,7 +353,8 @@ public sealed class JSGeneratorTests
     private static Func<string, Task<string>> Export(string type, string function)
     {
         var exports = (System.Collections.IDictionary)typeof(JSCalls).GetField("s_exports", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
-        return (Func<string, Task<string>>)exports[(type, function)]!;
+        // Each with the name the Profiler times it under, which is the engine's own to read.
+        return (Func<string, Task<string>>)((System.Runtime.CompilerServices.ITuple)exports[(type, function)]!)[0]!;
     }
 
     private static string Write(Type helper, Type type, object value)
