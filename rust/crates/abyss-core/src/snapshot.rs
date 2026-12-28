@@ -57,6 +57,10 @@
 //! neither is restored. Registration time would not work instead: a game system's `Res<Time>`
 //! registers Bevy's clock the first time the game's schedule runs, in a world without a clock.
 //!
+//! One of Bevy's is the game's all the same: the clear color, which a game sets through the
+//! engine (`AbyssWorld::set_clear_color`) and nothing else in a world changes. The editor's Game
+//! and Scene views show it behind the scene, so a game's last sky would stay there after Stop.
+//!
 //! # Assets
 //!
 //! A game that creates and keeps a material during play has made something Stop must remove, and
@@ -890,7 +894,10 @@ fn is_games(world: &World, component: ComponentId, games: &[String]) -> bool {
     };
 
     // Declared from C#, which has no Rust type, and which only a game does.
-    if info.type_id().is_none() {
+    let Some(type_id) = info.type_id() else {
+        return true;
+    };
+    if type_id == core::any::TypeId::of::<bevy_camera::ClearColor>() {
         return true;
     }
 
@@ -1710,6 +1717,26 @@ mod tests {
         assert!(!bevy.contains_resource::<game::Met>(), "what the game made is taken away");
         assert_eq!(bevy.resource::<engine::Clock>(), &engine::Clock(9.0), "the engine's left");
         assert!(bevy.contains_resource::<engine::Hoard>(), "and what it made kept");
+    }
+
+    /// The clear color is Bevy's, and a game sets it as it plays: left as the game left it, the
+    /// editor's views would go on showing the game's last sky after Stop.
+    #[test]
+    fn the_clear_color_a_game_set_is_put_back() {
+        use bevy_camera::ClearColor;
+        use bevy_color::Color;
+
+        let mut world = AbyssWorld::new();
+        let editing = Color::srgb(0.10, 0.12, 0.17);
+        world.bevy_world_mut().insert_resource(ClearColor(editing));
+
+        let mut snapshot = world.snapshot(&[]).unwrap();
+        assert_eq!(snapshot.resources(), 1);
+
+        world.bevy_world_mut().insert_resource(ClearColor(Color::srgb(0.6, 0.75, 1.0)));
+        world.restore(&mut snapshot).unwrap();
+
+        assert_eq!(world.bevy_world().resource::<ClearColor>().0, editing);
     }
 
     #[test]
