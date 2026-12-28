@@ -12,6 +12,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// frame, each line under its kind, the render thread told to the frame it drew; the frame picked,
 /// followed or not; and the table's lines.
 /// </summary>
+[Collection(ProfilerCollection.Name)]
 public sealed partial class ProfilerViewModelTests
 {
     private const uint Session = 1;
@@ -199,6 +200,126 @@ public sealed partial class ProfilerViewModelTests
         Assert.Equal((1, true, ProfileKind.Scripts), (saving.Depth, saving.Section, saving.Kind!.Value));
         Assert.True(open.TotalMs >= 1 && path.TotalMs >= open.TotalMs && think.TotalMs >= path.TotalMs);
         Assert.Equal(path.TotalMs - open.TotalMs, path.SelfMs, 6);
+    }
+
+    /// <summary>
+    /// The sections the game's own threads ran are under Background threads, after the kinds, one
+    /// in another under it, as the game's C#; none of the frame's time, so the scripts' rest of the
+    /// code is what the frame's own sections leave.
+    /// </summary>
+    [Fact]
+    public void TheBackgroundThreadsSectionsAreApartFromTheFrame()
+    {
+        (ProfilerViewModel profiler, EngineRecords engine) = Started();
+        using var world = World.Create();
+        profiler.Record(world, true);
+        try
+        {
+            var worker = new Thread(() =>
+            {
+                using (Profiler.Section("Generating"))
+                {
+                    using (Profiler.Section("Noise"))
+                    {
+                        Thread.Sleep(2);
+                        GC.KeepAlive(new byte[4096]);
+                    }
+
+                    Thread.Sleep(2);
+                }
+            });
+            worker.Start();
+            Assert.True(worker.Join(TimeSpan.FromSeconds(10)));
+            using (Profiler.Section("Saving"))
+            {
+                Thread.Sleep(1);
+            }
+
+            Host(profiler, 5, gameMs: 50);
+            profiler.Read(engine.Frame(5, 60, 50, 0, [("Update", 50)]).Take());
+        }
+        finally
+        {
+            profiler.Record(world, false);
+        }
+
+        ProfileFrame frame = Assert.Single(profiler.Frames);
+        IReadOnlyList<ProfileRow> rows = profiler.RowsOf(frame);
+        ProfileRow saving = Assert.Single(rows, row => row.Name == "Saving");
+        ProfileRow rest = Assert.Single(rows, row => row.Name == "The rest of the game's code");
+        Assert.Equal(50, frame.KindMs(ProfileKind.Scripts), 3);
+        Assert.Equal(50 - saving.TotalMs, rest.TotalMs, 6);
+        Assert.DoesNotContain(rows, row => row.Name == "Generating");
+
+        ProfileRow threads = rows[^1];
+        Assert.Equal((ProfilerViewModel.BackgroundThreads, ProfileKind.Scripts, 0, true, false), (threads.Name, threads.Kind!.Value, threads.Depth, threads.HasChildren, threads.Open));
+        Assert.True(threads.TotalMs >= 4, $"slept 2 ms twice: {threads.TotalMs}");
+        Assert.True(threads.Allocated >= 4096);
+
+        profiler.Toggle(ProfilerViewModel.BackgroundThreads);
+        profiler.Toggle($"{ProfilerViewModel.BackgroundThreads}/section:Generating");
+        rows = profiler.RowsOf(frame);
+        ProfileRow generating = Assert.Single(rows, row => row.Name == "Generating");
+        ProfileRow noise = Assert.Single(rows, row => row.Name == "Noise");
+        Assert.Equal((1, true, 1, $"{ProfilerViewModel.BackgroundThreads}/section:Generating"), (generating.Depth, generating.Section, generating.Calls, generating.Key));
+        Assert.Equal((2, true, 1), (noise.Depth, noise.Section, noise.Calls));
+        Assert.Equal(threads.TotalMs, generating.TotalMs, 6);
+    }
+
+    /// <summary>
+    /// A flow is a line of its own under Scripts, named as a flow, with the sections opened in it
+    /// under it, and out of the rest of the game's code; so are the engine's steps it ran in, named
+    /// as the engine's.
+    /// </summary>
+    [Fact]
+    public void AFlowIsALineOfItsOwnUnderScripts()
+    {
+        (ProfilerViewModel profiler, EngineRecords engine) = Started();
+        using var world = World.Create();
+        using var schedule = new Schedule(world);
+        schedule.AddFlow("Waves", async flow =>
+        {
+            while (true)
+            {
+                await flow.NextFrame();
+                using (Profiler.Section("Spawning"))
+                {
+                    Thread.Sleep(2);
+                }
+
+                // Long past what the async step takes of its own on a busy machine.
+                Thread.Sleep(30);
+            }
+        });
+        schedule.Started();
+        profiler.Record(world, true);
+        try
+        {
+            world.StepAsync(1f / 60f);
+            Host(profiler, 5, gameMs: 50);
+            profiler.Read(engine.Frame(5, 60, 50, 0, [("Update", 50)]).Take());
+        }
+        finally
+        {
+            profiler.Record(world, false);
+        }
+
+        ProfileFrame frame = Assert.Single(profiler.Frames);
+        IReadOnlyList<ProfileRow> rows = profiler.RowsOf(frame);
+        ProfileRow waves = Assert.Single(rows, row => row.Name == "Waves");
+        ProfileRow rest = Assert.Single(rows, row => row.Name == "The rest of the game's code");
+        Assert.Equal(("Scripts/flow:Waves", "flow", ProfileKind.Scripts, 1, false), (waves.Key, waves.Detail, waves.Kind!.Value, waves.Depth, waves.Section));
+        Assert.Equal((1, true, false), (waves.Calls, waves.HasChildren, waves.Open));
+        Assert.True(waves.TotalMs >= 32, $"slept 32 ms: {waves.TotalMs}");
+        ProfileRow async = Assert.Single(rows, row => row.Name == "Async code");
+        Assert.Equal(("Scripts/engine:Async code", "engine", ProfileKind.Scripts, 1, 1), (async.Key, async.Detail, async.Kind!.Value, async.Depth, async.Calls));
+        Assert.True(async.TotalMs < 30, $"the flow's 30 ms are its own: {async.TotalMs}");
+        double named = rows.Where(row => row.Depth == 1 && row.Kind == ProfileKind.Scripts && row != rest).Sum(row => row.TotalMs);
+        Assert.Equal(50 - named, rest.TotalMs, 6);
+
+        profiler.Toggle("Scripts/flow:Waves");
+        ProfileRow spawning = Assert.Single(profiler.RowsOf(frame), row => row.Name == "Spawning");
+        Assert.Equal((2, true, 1, "Scripts/flow:Waves/section:Spawning"), (spawning.Depth, spawning.Section, spawning.Calls, spawning.Key));
     }
 
     /// <summary>

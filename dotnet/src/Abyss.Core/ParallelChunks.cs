@@ -90,6 +90,10 @@ internal sealed unsafe class ParallelSlices : IThreadPoolWorkItem
     private EditorSelection? _selection;
     private ParallelChunkBody? _body;
 
+    /// <summary>The system the slices are of and its plugin, while the Profiler times it: what the pool's threads run them as.</summary>
+    private string? _system;
+    private Type? _plugin;
+
     /// <summary>For each slice: its chunk, its first row and how many rows.</summary>
     private int[] _sliceChunk = [];
     private int[] _sliceStart = [];
@@ -149,6 +153,7 @@ internal sealed unsafe class ParallelSlices : IThreadPoolWorkItem
         run._frame = frame;
         run._selection = selection;
         run._body = body;
+        (run._system, run._plugin) = HostProfile.RunningHere;
         run.Slice(chunks, size);
 
         int helpers = Math.Min(run._sliceCount - 1, threads - 1);
@@ -180,6 +185,8 @@ internal sealed unsafe class ParallelSlices : IThreadPoolWorkItem
         run._selection = null;
         run._body = null;
         run._error = null;
+        run._system = null;
+        run._plugin = null;
         run.LetGo();
 
         error?.Throw();
@@ -188,7 +195,26 @@ internal sealed unsafe class ParallelSlices : IThreadPoolWorkItem
     /// <inheritdoc/>
     void IThreadPoolWorkItem.Execute()
     {
-        Work();
+        // A slice is its system's work whichever thread runs it, so the sections opened in one the
+        // pool runs are under the system, as those of the slices the system's own thread runs are.
+        string? system = _system;
+        if (system is not null)
+        {
+            HostProfile.Running(system, _plugin);
+        }
+
+        try
+        {
+            Work();
+        }
+        finally
+        {
+            if (system is not null)
+            {
+                HostProfile.Running(null, null);
+            }
+        }
+
         LetGo();
     }
 

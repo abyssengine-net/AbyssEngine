@@ -388,7 +388,7 @@ Adds a flow: an async method of the game's, run once the game has started - afte
 
 **Parameters**
 
-- `name`: What it is called.
+- `name`: What it is called, as the log and the Profiler name it.
 - `body`: The flow.
 
 ### Begin

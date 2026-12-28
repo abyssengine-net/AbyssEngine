@@ -3121,7 +3121,7 @@
           "page": "abyss.core.profiler",
           "title": "Profiler",
           "kind": "Class",
-          "summary": "The Profiler's sections: parts of the game's code timed apart under names of their own, each shown in the Profiler beneath the system or section that ran it."
+          "summary": "The Profiler's sections: parts of the game's code timed apart under names of their own, each shown in the Profiler beneath the system, flow or section that ran it, or under Background threads where it ran on a thread of the game's own."
         },
         {
           "page": "abyss.core.profilersection",

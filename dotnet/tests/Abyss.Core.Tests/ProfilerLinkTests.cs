@@ -13,6 +13,7 @@ namespace Abyss.Core.Tests;
 /// records once the editor asks and sends its frames, the session's start first, and stops when the
 /// editor closes the link; an address that is not a WebSocket's is no link.
 /// </summary>
+[Collection(ProfilerCollection.Name)]
 public sealed class ProfilerLinkTests
 {
     private const string Token = "0123456789abcdef0123456789abcdef";

@@ -208,14 +208,18 @@ public abstract partial class GameCode
 /// </summary>
 public sealed class Flow : GameCode
 {
-    internal Flow(World world, GameSession session, string name)
+    internal Flow(World world, GameSession session, string name, Type? plugin)
         : base(world, session)
     {
         Name = name;
+        Plugin = plugin;
     }
 
     /// <summary>What it is called, which what it says in the log is said under.</summary>
     public string Name { get; }
+
+    /// <summary>The plugin that added it, whose kind of work the Profiler shows it as; null for none.</summary>
+    internal Type? Plugin { get; }
 }
 
 /// <summary>
@@ -604,44 +608,65 @@ public sealed partial class World
     {
         ThrowIfDisposed();
 
-        // What the page said since, in a browser: calls to it that settled, their tasks finished,
-        // and its calls to the game's [JSExport] methods run, where the world is the game's; then
-        // .NET's timers that are due and the thread pool's work, which nothing else runs there.
-        if (Browser.IsHost)
+        // Each step a part of the Profiler's, so none of the game's frame goes unnamed.
+        if (Browser.IsHost || Android.IsHost || IOS.IsHost)
         {
-            JSCalls.Step();
-            Browser.Step();
-        }
+            using (HostProfile.Part("Platform calls"))
+            {
+                // What the page said since, in a browser: calls to it that settled, their tasks
+                // finished, and its calls to the game's [JSExport] methods run, where the world is
+                // the game's; then .NET's timers that are due and the thread pool's work, which
+                // nothing else runs there.
+                if (Browser.IsHost)
+                {
+                    JSCalls.Step();
+                    Browser.Step();
+                }
 
-        // And what Java said, on Android: calls to it that settled, their tasks finished, the game's
-        // [JavaExport] methods bound, and Java's calls to them run.
-        if (Android.IsHost)
-        {
-            JavaCalls.Step();
-        }
+                // And what Java said, on Android: calls to it that settled, their tasks finished, the
+                // game's [JavaExport] methods bound, and Java's calls to them run.
+                if (Android.IsHost)
+                {
+                    JavaCalls.Step();
+                }
 
-        // And what Swift said, on iOS: calls to it that settled, their tasks finished, and its calls to
-        // the game's [SwiftExport] methods run.
-        if (IOS.IsHost)
-        {
-            SwiftCalls.Step();
+                // And what Swift said, on iOS: calls to it that settled, their tasks finished, and its
+                // calls to the game's [SwiftExport] methods run.
+                if (IOS.IsHost)
+                {
+                    SwiftCalls.Step();
+                }
+            }
         }
 
         // What arrived of its add-ons' downloads, so a flow waiting on one goes on this step.
-        _downloads?.Step();
+        if (_downloads is { } downloads)
+        {
+            using (HostProfile.Part("Downloads"))
+            {
+                downloads.Step();
+            }
+        }
 
         // The interface first, so a flow waiting on a click hears it this step; while editing, its
         // documents are previews. Its classes run in the game's session, as a flow does.
-        if (Playing is { Ended: false } playing)
+        using (HostProfile.Part("UI"))
         {
-            playing.Within(Ui.Step);
-        }
-        else
-        {
-            Ui.Step();
+            if (Playing is { Ended: false } playing)
+            {
+                playing.Within(Ui.Step);
+            }
+            else
+            {
+                Ui.Step();
+            }
         }
 
-        _sessions.Step(delta, paused);
+        // The waits checked, and what follows the awaits that came back: the flows' timed as theirs.
+        using (HostProfile.Part("Async code"))
+        {
+            _sessions.Step(delta, paused);
+        }
     }
 }
 
@@ -649,7 +674,7 @@ public sealed partial class World
 public sealed partial class Schedule
 {
     private readonly List<IPlugin> _plugins = [];
-    private readonly List<(string Name, Func<Flow, Task> Body)> _flows = [];
+    private readonly List<(string Name, Type? Plugin, Func<Flow, Task> Body)> _flows = [];
     private GameSession? _session;
     private bool _started;
     private bool _stopped;
@@ -664,7 +689,7 @@ public sealed partial class Schedule
     /// plugin's <see cref="IPlugin.BeforeFirstScene"/>, the first scene active - on the engine thread,
     /// awaiting frames, seconds and loads, and stopped with the game. See <see cref="Abyss.Core.Flow"/>.
     /// </summary>
-    /// <param name="name">What it is called.</param>
+    /// <param name="name">What it is called, as the log and the Profiler name it.</param>
     /// <param name="body">The flow.</param>
     public void AddFlow(string name, Func<Flow, Task> body)
     {
@@ -676,10 +701,10 @@ public sealed partial class Schedule
             return;
         }
 
-        _flows.Add((name, body));
+        _flows.Add((name, _building, body));
         if (_started && !_stopped)
         {
-            Start(name, body);
+            Start(name, _building, body);
         }
     }
 
@@ -738,9 +763,9 @@ public sealed partial class Schedule
             }
         }
 
-        foreach ((string name, Func<Flow, Task> body) in _flows)
+        foreach ((string name, Type? plugin, Func<Flow, Task> body) in _flows)
         {
-            Start(name, body);
+            Start(name, plugin, body);
         }
     }
 
@@ -780,9 +805,9 @@ public sealed partial class Schedule
         }
     }
 
-    private void Start(string name, Func<Flow, Task> body)
+    private void Start(string name, Type? plugin, Func<Flow, Task> body)
     {
-        var flow = new Flow(_world, Session, name);
-        Session.Run(() => body(flow), $"the flow {name}");
+        var flow = new Flow(_world, Session, name, plugin);
+        HostProfile.StartFlow(flow, () => Session.Run(() => body(flow), $"the flow {name}"));
     }
 }

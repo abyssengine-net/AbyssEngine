@@ -32,7 +32,7 @@ public enum ProfileKind
 /// <param name="Kind">The kind of work it is, or of; null for the render thread's.</param>
 /// <param name="TotalMs">Its time, in milliseconds.</param>
 /// <param name="SelfMs">Its time no line under it accounts for.</param>
-/// <param name="Calls">How many times it ran, for a system or a section; zero for a part of a frame.</param>
+/// <param name="Calls">How many times it ran, for a system, a flow or a section; zero for a part of a frame.</param>
 /// <param name="Allocated">How many bytes of C#'s heap it allocated.</param>
 /// <param name="Depth">How far in it is: 0 for a kind, 1 under it, and on.</param>
 /// <param name="HasChildren">Whether there are lines under it.</param>
@@ -70,7 +70,7 @@ public readonly record struct ProfileCounters(
     int Collections1,
     int Collections2);
 
-/// <summary>What a frame's time was spent on, under a kind of work or another line: a system, a section, a schedule or a part.</summary>
+/// <summary>What a frame's time was spent on, under a kind of work or another line: a system, a flow, a section, a schedule or a part.</summary>
 internal sealed class ProfileLine(
     string key,
     string name,
@@ -110,7 +110,7 @@ internal sealed class ProfileLine(
     public IReadOnlyList<ProfileLine> Lines { get; } = lines;
 }
 
-/// <summary>A frame as the Profiler shows it: its time by kind of work and the lines under each, the render thread's, and the counters.</summary>
+/// <summary>A frame as the Profiler shows it: its time by kind of work and the lines under each, the render thread's, the background threads', and the counters.</summary>
 public sealed class ProfileFrame
 {
     private readonly double[] _kinds;
@@ -121,6 +121,7 @@ public sealed class ProfileFrame
         double totalMs,
         double[] kinds,
         IReadOnlyList<ProfileLine> lines,
+        IReadOnlyList<ProfileLine> background,
         long allocated,
         (int Young, int Middle, int Old) collected,
         ProfileCounters counters)
@@ -129,6 +130,7 @@ public sealed class ProfileFrame
         TotalMs = totalMs;
         _kinds = kinds;
         Lines = lines;
+        Background = background;
         Allocated = allocated;
         Collected = collected;
         Counters = counters;
@@ -148,6 +150,9 @@ public sealed class ProfileFrame
 
     /// <summary>What each kind was spent on, each kind's in order of their time, with the lines under them.</summary>
     internal IReadOnlyList<ProfileLine> Lines { get; }
+
+    /// <summary>The sections of the game's code that ran on its own threads during it, the most first, with those opened in them under them: none of its time.</summary>
+    internal IReadOnlyList<ProfileLine> Background { get; }
 
     /// <summary>How many bytes of C#'s heap the game's systems allocated.</summary>
     public long Allocated { get; }
@@ -198,15 +203,15 @@ public sealed class ProfileFrame
 /// game's C# systems by name with the sections of its code, the physics packages', Bevy's schedules
 /// with their systems, the editor's own work and the wait for the display), with the game's
 /// allocations, C# garbage collections and the counters, for the last <see cref="Kept"/> frames,
-/// the render thread beside them, part by part, and the GPU's time by camera and pass while
-/// <see cref="GpuWanted"/>.
+/// the render thread beside them, part by part, the sections the game's own threads ran during
+/// each, and the GPU's time by camera and pass while <see cref="GpuWanted"/>.
 /// </summary>
 /// <remarks>
 /// <para>
 /// What a frame was spent on is read from the profile's records (<see cref="Read"/>), the same
 /// whether they are the editor's own engine's or a game's: the engine's record of the frame
 /// (Bevy's schedules and systems and the host's calls inside them), which comes once the next frame
-/// has started, and the host's (its C# systems and sections, and what it counted), which it writes
+/// has started, and the host's (its C# systems, flows and sections, and what it counted), which it writes
 /// as the frame ends (<see cref="HostFrameEnded"/>) and the engine passes on among its own. The
 /// render thread's record comes later still, and the GPU's a few frames after that, once the GPU
 /// has drawn the frame and its times are read back.
@@ -221,7 +226,8 @@ public sealed class ProfileFrame
 /// (systems, commands and the rest, async code included), with the physics packages' systems
 /// separate; the editor is the host's frame minus the game's, which in a built game is its link to
 /// the Profiler, the engine's; the engine is Bevy's schedules minus the host calls, and its
-/// extraction between frames; and waiting is the rest.
+/// extraction between frames; and waiting is the rest. The sections the game's own threads ran are
+/// none of it: a thread's time is not the frame's, and several add up to more than the frame.
 /// </para>
 /// <para>Interface thread, except for <see cref="Timings"/>, which schedules tell from theirs.</para>
 /// </remarks>
@@ -233,7 +239,16 @@ public sealed partial class ProfilerViewModel
     /// <summary>What the render thread's work is called in the table.</summary>
     public const string RenderThread = "Render thread";
 
+    /// <summary>What the sections the game's own threads ran are called in the table.</summary>
+    public const string BackgroundThreads = "Background threads";
+
     private const string OtherCode = "The rest of the game's code";
+
+    /// <summary>What a flow's line says after its name, dimmed, as one of Bevy's systems says its crate.</summary>
+    private const string FlowDetail = "flow";
+
+    /// <summary>What the line of a part of the engine's frame says after its name, dimmed: the interface's step, the async code's and those inside them.</summary>
+    private const string EngineDetail = "engine";
     private const string Interface = "Interface";
     private const string EditorRest = "The rest";
     private const string FixedSteps = "Fixed steps";
@@ -427,7 +442,8 @@ public sealed partial class ProfilerViewModel
     /// <summary>
     /// The table's lines for <paramref name="frame"/>: each kind of work, and under the open ones
     /// what it was spent on, the most first, and under those that are open what they were; then the
-    /// render thread's, its parts under it and their systems under them.
+    /// render thread's, its parts under it and their systems under them; then the background
+    /// threads', the sections they ran under it, as the game's C#.
     /// </summary>
     public IReadOnlyList<ProfileRow> RowsOf(ProfileFrame frame)
     {
@@ -455,6 +471,17 @@ public sealed partial class ProfilerViewModel
             if (open)
             {
                 AddRows(rows, frame.RenderParts, RenderThread, 1);
+            }
+        }
+
+        if (frame.Background.Count > 0)
+        {
+            double total = frame.Background.Sum(line => line.TotalMs);
+            bool open = _open.Contains(BackgroundThreads);
+            rows.Add(new ProfileRow(BackgroundThreads, BackgroundThreads, null, null, ProfileKind.Scripts, total, 0, 0, frame.Background.Sum(line => line.Allocated), 0, true, open, false));
+            if (open)
+            {
+                AddRows(rows, frame.Background, BackgroundThreads, 1);
             }
         }
 
@@ -582,7 +609,7 @@ public sealed partial class ProfilerViewModel
         }
     }
 
-    /// <summary>The host's side of a frame: what it took and counted, and its systems and sections, kept until the engine's record of the frame comes.</summary>
+    /// <summary>The host's side of a frame: what it took and counted, and its systems, flows and sections, kept until the engine's record of the frame comes.</summary>
     private void ReadHost(ref Body body)
     {
         ulong frame = body.U64();
@@ -604,7 +631,7 @@ public sealed partial class ProfilerViewModel
             int parent = (int)Math.Min(body.U32(), int.MaxValue) - 1;
             string? name = Named(_hostNames, body.U32());
             ProfileKind kind = body.U8() == HostProfile.Physics ? ProfileKind.Physics : ProfileKind.Scripts;
-            bool section = (body.U8() & HostProfile.SectionFlag) != 0;
+            byte flags = body.U8();
             double ms = body.U64() / 1e6;
             int calls = (int)Math.Min(body.U32(), int.MaxValue);
             long allocated = (long)Math.Min(body.U64(), long.MaxValue);
@@ -613,7 +640,18 @@ public sealed partial class ProfilerViewModel
                 return;
             }
 
-            lines.Add(new HostLine(line, parent, name, kind, section, ms, calls, allocated));
+            lines.Add(new HostLine(
+                line,
+                parent,
+                name,
+                kind,
+                (flags & HostProfile.SectionFlag) != 0,
+                (flags & HostProfile.FlowFlag) != 0,
+                (flags & HostProfile.EngineFlag) != 0,
+                (flags & HostProfile.BackgroundFlag) != 0,
+                ms,
+                calls,
+                allocated));
         }
 
         if (!body.Whole)
@@ -670,9 +708,12 @@ public sealed partial class ProfilerViewModel
         var lines = new List<ProfileLine>();
         long allocated = 0;
 
-        // The game's systems and its sections, under the kind of the plugin that added them.
+        // The game's systems, flows and sections, under the kind of the plugin that added them; those
+        // its own threads ran apart, none of the frame's time.
+        IReadOnlyList<HostLine> told = host?.Lines ?? [];
+        List<ProfileLine> background = HostLines([.. told.Where(line => line.Background)]);
         double[] systemsMs = new double[_hidden.Length];
-        foreach (ProfileLine line in HostLines(host?.Lines ?? []))
+        foreach (ProfileLine line in HostLines([.. told.Where(line => !line.Background)]))
         {
             systemsMs[(int)line.Kind!.Value] += line.TotalMs;
             allocated += line.Allocated;
@@ -763,6 +804,7 @@ public sealed partial class ProfilerViewModel
             totalMs,
             kinds,
             [.. lines.OrderBy(line => line.Kind).ThenByDescending(line => line.TotalMs)],
+            background,
             allocated,
             host?.Collected ?? default,
             host?.Counters ?? _lastCounters ?? default));
@@ -879,7 +921,7 @@ public sealed partial class ProfilerViewModel
         return lines;
     }
 
-    /// <summary>The host's systems and sections as lines, each section under the system or section it ran in.</summary>
+    /// <summary>The host's systems, flows, the engine's parts and sections as lines, each under what it ran in.</summary>
     private static List<ProfileLine> HostLines(IReadOnlyList<HostLine> told)
     {
         var present = new HashSet<int>(told.Select(line => line.Line));
@@ -911,8 +953,14 @@ public sealed partial class ProfilerViewModel
                 ? [.. lines.Select(Made).OrderByDescending(child => child.TotalMs)]
                 : [];
             double selfMs = Math.Max(0, line.Ms - under.Sum(child => child.TotalMs));
-            string key = line.Section ? $"section:{line.Name}" : line.Name;
-            return new ProfileLine(key, line.Name, null, null, line.Kind, line.Ms, selfMs, line.Calls, line.Allocated, line.Section, under);
+            (string key, string? detail) = line switch
+            {
+                { Section: true } => ($"section:{line.Name}", null),
+                { Flow: true } => ($"flow:{line.Name}", FlowDetail),
+                { Engine: true } => ($"engine:{line.Name}", EngineDetail),
+                _ => (line.Name, (string?)null),
+            };
+            return new ProfileLine(key, line.Name, detail, null, line.Kind, line.Ms, selfMs, line.Calls, line.Allocated, line.Section, under);
         }
     }
 
@@ -975,8 +1023,8 @@ public sealed partial class ProfilerViewModel
         }
     }
 
-    /// <summary>A line of the host's record: its number, its parent's or -1, and what it timed.</summary>
-    private sealed record HostLine(int Line, int Parent, string Name, ProfileKind Kind, bool Section, double Ms, int Calls, long Allocated);
+    /// <summary>A line of the host's record: its number, its parent's or -1, whether a background thread ran it, and what it timed.</summary>
+    private sealed record HostLine(int Line, int Parent, string Name, ProfileKind Kind, bool Section, bool Flow, bool Engine, bool Background, double Ms, int Calls, long Allocated);
 
     /// <summary>What the host told of a frame, kept until the engine's record of it comes.</summary>
     private sealed record HostTold(double GameMs, double InterfaceMs, ProfileCounters Counters, (int, int, int) Collected, IReadOnlyList<HostLine> Lines);

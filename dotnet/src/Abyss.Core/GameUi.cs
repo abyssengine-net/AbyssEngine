@@ -408,7 +408,10 @@ public sealed unsafe class GameUi
 
         try
         {
-            Show();
+            using (HostProfile.Part("Documents"))
+            {
+                Show();
+            }
         }
         catch (AbyssException refused) when (refused.Status == AbyssStatus.AssetsNotEnabled)
         {
@@ -426,7 +429,11 @@ public sealed unsafe class GameUi
             return;
         }
 
-        Hear();
+        using (HostProfile.Part("Events"))
+        {
+            Hear();
+        }
+
         Poll();
     }
 
@@ -471,6 +478,8 @@ public sealed unsafe class GameUi
         {
             return;
         }
+
+        using EnginePart part = HostProfile.Part("Bindings");
 
         // What a binding does may take away a card bound itself, so the bindings are read as they were.
         foreach (UiBinding binding in _bindings.Values.ToArray())

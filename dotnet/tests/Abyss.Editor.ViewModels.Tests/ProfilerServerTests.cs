@@ -10,6 +10,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// editor's own, with no editor's work in them; picking the editor stops it recording, and once it
 /// goes the editor's own frames are shown again. A connection at any other path is refused.
 /// </summary>
+[Collection(ProfilerCollection.Name)]
 public sealed class ProfilerServerTests
 {
     private const uint Session = 1;

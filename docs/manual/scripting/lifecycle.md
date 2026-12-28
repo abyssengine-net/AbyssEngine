@@ -76,7 +76,7 @@ A flow has `World`, `Stopping`, `Assets`, `Scenes`, `Packs` and `Name`, and thes
 | `Tween(entity, field, to, seconds)` | Whether the tween got there. See [Tweens](../animation/tweens.md). |
 | `Ended(tween)` | Whether a tween from `world.Tween` got there. |
 
-Between waits, a flow changes the world directly, such as with `flow.World.Instantiate` or `flow.Scenes.Load`. An exception in a flow is logged.
+Between waits, a flow changes the world directly, such as with `flow.World.Instantiate` or `flow.Scenes.Load`. An exception in a flow is logged. The [Profiler](../editor/profiler.md) shows each flow's time by its name.
 
 Each wait is a `ValueTask`, which the engine reuses once it is awaited, so a flow that waits every frame makes no garbage. Await each wait once. To wait for two things at once, start both, then await each:
 
