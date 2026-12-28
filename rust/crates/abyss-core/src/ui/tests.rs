@@ -1202,6 +1202,23 @@ mod styles {
         let _ = std::fs::remove_dir_all(folder);
     }
 
+    /// What reading elements' own values takes of flair's properties is worked out as the first
+    /// document is shown, and kept for every one shown after.
+    #[test]
+    fn what_reading_own_values_takes_is_worked_out_once() {
+        let (mut world, folder) =
+            project("reading", &[("ui/menu.css", ".button:active { background-color: red; }")]);
+        let bevy = world.bevy_world_mut();
+        let first = bevy.spawn(Node::default()).id();
+        let second = bevy.spawn(Node::default()).id();
+        shown(&mut world, first, &["ui/menu.css"]);
+        let kept = world.bevy_world().resource::<crate::ui::style::StyleReading>().0.clone();
+        shown(&mut world, second, &["ui/menu.css"]);
+        let again = world.bevy_world().resource::<crate::ui::style::StyleReading>();
+        assert!(std::sync::Arc::ptr_eq(&kept, &again.0), "the second document took the first's");
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
     /// What an element sets over its sheets ([`UiInline`]) is drawn over every rule that sets it, as a
     /// style attribute is - a hover's included - and said to be by the rules found for it; the rest
     /// of its own values stay beneath the rules, and a name flair does not know is passed over.

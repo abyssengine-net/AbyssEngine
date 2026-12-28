@@ -384,7 +384,10 @@ pub(crate) fn prepare(world: &mut World, root: Entity, parts: &[Entity], host: O
     if world.get::<DocumentStyle>(root).is_some() {
         return;
     }
-    let mut own = own_values(world, parts);
+    let Some(reading) = reading(world) else {
+        return;
+    };
+    let mut own = own_values(world, &reading, parts);
     for (index, &part) in parts.iter().enumerate() {
         let values = std::mem::take(&mut own[index]);
         let mut element = world.entity_mut(part);
@@ -399,7 +402,7 @@ pub(crate) fn prepare(world: &mut World, root: Entity, parts: &[Entity], host: O
     // gave it, so it is mirrored from that and never from what was drawn.
     for &part in parts {
         let named = inline_names(world, part);
-        let given = live_values(world, part, &named);
+        let given = live_values(world, &reading, part, &named);
         if let Some(mut base) = world.get_mut::<ElementBase>(part) {
             base.inline = given;
         }
@@ -483,65 +486,59 @@ pub(crate) fn waiting_within(world: &World, root: Entity) -> bool {
 /// the ring drawn and log that it could not reset it
 /// (`src/systems/apply_computed_values.rs:64-75`), and its own `initial` is Bevy's default outline,
 /// a one-pixel white line.
-fn own_values(world: &World, parts: &[Entity]) -> Vec<Vec<(ComponentPropertyId, ReflectValue)>> {
-    let (Some(properties), Some(types)) =
-        (world.get_resource::<PropertyRegistry>(), world.get_resource::<AppTypeRegistry>())
-    else {
+fn own_values(
+    world: &World,
+    reading: &Reading,
+    parts: &[Entity],
+) -> Vec<Vec<(ComponentPropertyId, ReflectValue)>> {
+    let Some(properties) = world.get_resource::<PropertyRegistry>() else {
         return vec![Vec::new(); parts.len()];
     };
-    let types = types.read();
-    let initial = properties.create_initial_values_map();
-    let unset = properties.create_unset_values_map();
-    let nothing = drawing_nothing();
     let at: std::collections::HashMap<Entity, usize> =
         parts.iter().enumerate().map(|(index, &part)| (part, index)).collect();
 
-    // What each element holds of each property, and what any element does.
-    let held: Vec<Vec<Option<ReflectValue>>> = parts
+    // What each element holds of each property, by the property's number, and what any element
+    // does: each component it holds read once, for all of its properties.
+    let mut anywhere = vec![false; reading.of.len()];
+    let mut held: Vec<Vec<Option<ReflectValue>>> = parts
         .iter()
         .map(|&part| {
-            let found = world.get_entity(part).ok();
-            properties
-                .iter()
-                .map(|(_, property)| {
-                    let found = found?;
-                    let path = property.canonical_name().component();
-                    let component = types
-                        .get_with_type_path(path)
-                        .and_then(|registration| registration.data::<ReflectComponent>())
-                        .and_then(|reflect| reflect.reflect(found))
-                        .map(|held| held.as_partial_reflect())
-                        .or_else(|| {
-                            nothing
-                                .iter()
-                                .find(|(named, _)| *named == path)
-                                .map(|(_, none)| none.as_partial_reflect())
-                        })?;
-                    property
-                        .get_value(component)
-                        .reflect_clone()
-                        .ok()
-                        .map(ReflectValue::new_from_box)
-                })
-                .collect()
+            let mut values = vec![None; reading.of.len()];
+            let Ok(found) = world.get_entity(part) else {
+                return values;
+            };
+            for styled in &reading.components {
+                let Some(component) = styled.read(found) else {
+                    continue;
+                };
+                for &id in &styled.properties {
+                    let value = properties[id].get_value(component).reflect_clone();
+                    if let Ok(value) = value {
+                        values[usize::from(id)] = Some(ReflectValue::new_from_box(value));
+                        anywhere[usize::from(id)] = true;
+                    }
+                }
+            }
+            values
         })
         .collect();
-    let anywhere = |at: usize| held.iter().any(|values| values[at].is_some());
 
     // What each element passes on to what is under it, of what is inherited.
     let mut passed: Vec<PropertyMap<ReflectValue>> = Vec::with_capacity(parts.len());
     let mut own = Vec::with_capacity(parts.len());
     for (index, &part) in parts.iter().enumerate() {
         let parent = world.get::<ChildOf>(part).and_then(|parent| at.get(&parent.parent()));
-        let mut passes = parent.map_or_else(|| initial.clone(), |&parent| passed[parent].clone());
+        let mut passes =
+            parent.map_or_else(|| reading.initial.clone(), |&parent| passed[parent].clone());
         let mut values = Vec::new();
-        for (number, (id, _)) in properties.iter().enumerate() {
-            let held = held[index][number].clone();
-            if !matches!(unset[id], PropertyValue::Inherit) {
+        for (id, _) in properties.iter() {
+            let number = usize::from(id);
+            let held = held[index][number].take();
+            if !reading.inherited[number] {
                 values.extend(held.map(|value| (id, value)));
             } else if parent.is_none() {
-                if let Some(value) = held.or_else(|| anywhere(number).then(|| initial[id].clone()))
-                {
+                let given = held.or_else(|| anywhere[number].then(|| reading.initial[id].clone()));
+                if let Some(value) = given {
                     passes[id] = value.clone();
                     values.push((id, value));
                 }
@@ -554,6 +551,102 @@ fn own_values(world: &World, parts: &[Entity]) -> Vec<Vec<(ComponentPropertyId, 
         own.push(values);
     }
     own
+}
+
+/// What reading an element's own values takes of flair's properties ([`own_values`]), worked out
+/// once rather than for every element shown: each component flair styles, with its properties and
+/// how it is read off an entity, flair's initial values, and which properties text inherits.
+/// Flair's registry is filled as the app is built, and cannot change once shared
+/// (bevy_flair_core 0.9.0, `src/registry.rs:262-265`); this is made again all the same where it
+/// has more properties than when this was made.
+#[derive(Resource, Clone)]
+pub(crate) struct StyleReading(pub(crate) std::sync::Arc<Reading>);
+
+/// See [`StyleReading`].
+pub(crate) struct Reading {
+    /// The components flair styles, in its registry's order.
+    components: Vec<StyledComponent>,
+    /// Which of [`Self::components`] each property is of, by the property's number.
+    of: Vec<usize>,
+    /// What each property is where nothing sets it.
+    initial: PropertyMap<ReflectValue>,
+    /// Whether text inherits each property, by its number: those flair unsets by inheriting.
+    inherited: Vec<bool>,
+}
+
+/// A component flair styles, as [`Reading`] reads it.
+struct StyledComponent {
+    /// How it is read off an entity; none for a type nothing registered for reflection.
+    reflect: Option<ReflectComponent>,
+    /// Its properties.
+    properties: Vec<ComponentPropertyId>,
+    /// What an element without one holds of it, where that draws nothing ([`drawing_nothing`]).
+    nothing: Option<Box<dyn bevy_reflect::PartialReflect>>,
+}
+
+impl StyledComponent {
+    /// What `found` holds of it, to read its properties from: its component, or one drawing
+    /// nothing where it holds none and none draws nothing; none otherwise.
+    fn read<'a>(&'a self, found: EntityRef<'a>) -> Option<&'a dyn bevy_reflect::PartialReflect> {
+        let held = self.reflect.as_ref().and_then(|reflect| reflect.reflect(found));
+        held.map(|held| held.as_partial_reflect()).or(self.nothing.as_deref())
+    }
+}
+
+impl Reading {
+    fn new(properties: &PropertyRegistry, types: &bevy_reflect::TypeRegistry) -> Self {
+        let mut nothing: Vec<_> = drawing_nothing().into_iter().collect();
+        let mut of = vec![usize::MAX; properties.iter().count()];
+        let registrations = properties.get_component_registrations();
+        let components = registrations
+            .iter()
+            .enumerate()
+            .map(|(index, registration)| {
+                let ids: Vec<ComponentPropertyId> = registration.iter_properties().collect();
+                for &id in &ids {
+                    of[usize::from(id)] = index;
+                }
+                let path = registration.component_type_path();
+                StyledComponent {
+                    reflect: types
+                        .get(registration.component_type_id())
+                        .and_then(|registered| registered.data::<ReflectComponent>())
+                        .cloned(),
+                    properties: ids,
+                    nothing: nothing
+                        .iter()
+                        .position(|(named, _)| *named == path)
+                        .map(|at| nothing.swap_remove(at).1),
+                }
+            })
+            .collect();
+        let unset = properties.create_unset_values_map();
+        let inherited =
+            properties.iter().map(|(id, _)| matches!(unset[id], PropertyValue::Inherit)).collect();
+        Self { components, of, initial: properties.create_initial_values_map(), inherited }
+    }
+
+    /// The component `id` is of, as [`Self::components`] has it.
+    fn component_of(&self, id: ComponentPropertyId) -> Option<&StyledComponent> {
+        self.of.get(usize::from(id)).and_then(|&at| self.components.get(at))
+    }
+}
+
+/// What reading elements' own values takes ([`StyleReading`]): kept, or made where none is or
+/// flair has registered more properties since. None in a world without flair.
+fn reading(world: &mut World) -> Option<std::sync::Arc<Reading>> {
+    let count = world.get_resource::<PropertyRegistry>()?.iter().count();
+    if let Some(kept) = world.get_resource::<StyleReading>().filter(|kept| kept.0.of.len() == count)
+    {
+        return Some(kept.0.clone());
+    }
+    let made = {
+        let properties = world.get_resource::<PropertyRegistry>()?;
+        let types = world.get_resource::<AppTypeRegistry>()?.read();
+        std::sync::Arc::new(Reading::new(properties, &types))
+    };
+    world.insert_resource(StyleReading(made.clone()));
+    Some(made)
 }
 
 /// Holds what the game's code set of the properties `names`, by their CSS names, on an element
@@ -623,6 +716,7 @@ fn property_ids(world: &World, names: &[&str]) -> Vec<ComponentPropertyId> {
 /// the game's code set on it ([`hold`]), as it set them. As one block of flair's, to be applied
 /// above every rule that selects it; none for an element with none of them flair knows.
 fn inline_block(world: &mut World, part: Entity) -> Option<Handle<StyleBlock>> {
+    let reading = reading(world)?;
     let block = {
         let (Some(properties), Some(css)) =
             (world.get_resource::<PropertyRegistry>(), world.get_resource::<CssPropertyRegistry>())
@@ -646,7 +740,7 @@ fn inline_block(world: &mut World, part: Entity) -> Option<Handle<StyleBlock>> {
             .collect();
         // After, so what the code set is applied over what the document gave: flair applies a
         // block's declarations in order, a later one of a property over an earlier.
-        values.extend(live_values(world, part, &held));
+        values.extend(live_values(world, &reading, part, &held));
         if values.is_empty() {
             return None;
         }
@@ -679,37 +773,21 @@ fn inline_names(world: &World, part: Entity) -> Vec<ComponentPropertyId> {
 /// draws nothing where it holds none; a property it has nothing of is left out.
 fn live_values(
     world: &World,
+    reading: &Reading,
     part: Entity,
     ids: &[ComponentPropertyId],
 ) -> Vec<(ComponentPropertyId, ReflectValue)> {
-    let (Some(properties), Some(types), Ok(found)) = (
-        world.get_resource::<PropertyRegistry>(),
-        world.get_resource::<AppTypeRegistry>(),
-        world.get_entity(part),
-    ) else {
+    let (Some(properties), Ok(found)) =
+        (world.get_resource::<PropertyRegistry>(), world.get_entity(part))
+    else {
         return Vec::new();
     };
-    let types = types.read();
-    let nothing = drawing_nothing();
     let mut values = Vec::new();
     for &id in ids {
-        let property = &properties[id];
-        let path = property.canonical_name().component();
-        let Some(component) = types
-            .get_with_type_path(path)
-            .and_then(|registration| registration.data::<ReflectComponent>())
-            .and_then(|reflect| reflect.reflect(found))
-            .map(|held| held.as_partial_reflect())
-            .or_else(|| {
-                nothing
-                    .iter()
-                    .find(|(named, _)| *named == path)
-                    .map(|(_, none)| none.as_partial_reflect())
-            })
-        else {
+        let Some(component) = reading.component_of(id).and_then(|styled| styled.read(found)) else {
             continue;
         };
-        let Ok(value) = property.get_value(component).reflect_clone() else {
+        let Ok(value) = properties[id].get_value(component).reflect_clone() else {
             continue;
         };
         values.push((id, ReflectValue::new_from_box(value)));
