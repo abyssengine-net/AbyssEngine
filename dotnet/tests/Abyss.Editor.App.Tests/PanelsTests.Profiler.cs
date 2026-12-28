@@ -58,6 +58,23 @@ public sealed partial class PanelsTests
         Assert.NotNull(panels.PlaceOfProfilerItem("row:Scripts"));
     }
 
+    /// <summary>The toolbar's buttons are as tall as the list of what is profiled at its left, and in line with it.</summary>
+    [Fact]
+    public void TheProfilersButtonsAreAsTallAsItsList()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (_, Panels panels, _) = Profiled(gui);
+
+        (Vector2 Min, Vector2 Max) target = Assert.NotNull(panels.PlaceOfProfilerItem("target"));
+        foreach (string button in new[] { "record", "gpu", "clear", "previous", "next", "latest" })
+        {
+            (Vector2 Min, Vector2 Max) place = Assert.NotNull(panels.PlaceOfProfilerItem(button));
+            Assert.Equal(target.Min.Y, place.Min.Y);
+            Assert.Equal(target.Max.Y, place.Max.Y);
+        }
+    }
+
     /// <summary>
     /// A bar clicked picks its frame and stops following the newest, Latest follows it again; the
     /// Record button stops recording; a kind's tick leaves it off the graph; a kind's line closes and opens.

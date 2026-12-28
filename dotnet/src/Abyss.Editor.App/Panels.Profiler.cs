@@ -236,6 +236,9 @@ internal sealed partial class Panels
         Tooltips.ForItem("What is profiled");
     }
 
+    /// <summary>A toolbar button's size: square, as tall as the list of what is profiled beside it.</summary>
+    private static Vector2 ProfilerTool() => new(ImGui.GetFrameHeight());
+
     /// <summary>Record, Clear, the frame picked moved back and on and to the newest, and the picked frame's time on the right.</summary>
     private void DrawProfilerToolbar(ProfilerViewModel profiler)
     {
@@ -244,7 +247,7 @@ internal sealed partial class Panels
         bool recording = profiler.Recording;
         ImGui.PushStyleColor(ImGuiCol.Text, recording ? RecordColor : ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
         ImGui.PushStyleColor(ImGuiCol.Button, recording ? ImGui.GetColorU32(ImGuiCol.ButtonActive) : 0u);
-        if (IconButton("profiler-record", Icons.Record, SmallIcon(Icons.Record)))
+        if (IconButton("profiler-record", Icons.Record, ProfilerTool()))
         {
             profiler.Recording = !recording;
         }
@@ -259,7 +262,7 @@ internal sealed partial class Panels
             bool timing = profiler.GpuWanted;
             ImGui.SameLine();
             ImGui.PushStyleColor(ImGuiCol.Button, timing ? ImGui.GetColorU32(ImGuiCol.ButtonActive) : 0u);
-            if (IconButton("profiler-gpu", Icons.GraphicsCard, SmallIcon(Icons.GraphicsCard)))
+            if (IconButton("profiler-gpu", Icons.GraphicsCard, ProfilerTool()))
             {
                 profiler.GpuWanted = !timing;
             }
@@ -270,7 +273,7 @@ internal sealed partial class Panels
         }
 
         ImGui.SameLine();
-        if (IconButton("profiler-clear", Icons.Trash, SmallIcon(Icons.Trash)))
+        if (IconButton("profiler-clear", Icons.Trash, ProfilerTool()))
         {
             profiler.Clear();
         }
@@ -280,7 +283,7 @@ internal sealed partial class Panels
 
         ImGui.SameLine(0f, ImGui.GetStyle().ItemSpacing.X * 3f);
         ImGui.BeginDisabled(profiler.Frames.Count == 0);
-        if (IconButton("profiler-previous", Icons.CaretLeft, SmallIcon(Icons.CaretLeft)))
+        if (IconButton("profiler-previous", Icons.CaretLeft, ProfilerTool()))
         {
             profiler.PickPrevious();
         }
@@ -288,7 +291,7 @@ internal sealed partial class Panels
         ProfilerPlace("previous");
         Tooltips.ForItem("The frame before");
         ImGui.SameLine();
-        if (IconButton("profiler-next", Icons.CaretRight, SmallIcon(Icons.CaretRight)))
+        if (IconButton("profiler-next", Icons.CaretRight, ProfilerTool()))
         {
             profiler.PickNext();
         }
@@ -297,7 +300,7 @@ internal sealed partial class Panels
         Tooltips.ForItem("The frame after");
         ImGui.SameLine();
         ImGui.PushStyleColor(ImGuiCol.Button, profiler.Following ? ImGui.GetColorU32(ImGuiCol.ButtonActive) : 0u);
-        if (IconButton("profiler-latest", Icons.SkipForward, SmallIcon(Icons.SkipForward)))
+        if (IconButton("profiler-latest", Icons.SkipForward, ProfilerTool()))
         {
             profiler.PickLatest();
         }
