@@ -243,8 +243,8 @@ pub unsafe fn run(
             })
         };
 
-        // What the host's frame took, for the editor's Profiler.
-        #[cfg(feature = "editor")]
+        // What the host's frame took, for the Profiler.
+        #[cfg(feature = "profiler")]
         crate::profile::host(world, now.elapsed(), false);
 
         if let Some(exit) = ended {
@@ -262,13 +262,13 @@ pub unsafe fn run(
             // As `host` above: the wrapper captured whole, and the world lent for the call.
             let engine = &engine;
             let time = fixed_time(world);
-            #[cfg(feature = "editor")]
+            #[cfg(feature = "profiler")]
             let started = Instant::now();
 
             // SAFETY: as for `host`.
             let stop = unsafe { with_lent_world(engine.0, world, || fixed(&time)) };
 
-            #[cfg(feature = "editor")]
+            #[cfg(feature = "profiler")]
             crate::profile::host(world, started.elapsed(), true);
 
             if stop {
@@ -278,9 +278,9 @@ pub unsafe fn run(
         app.add_systems(FixedUpdate, step.in_set(HostFixed));
     }
 
-    // The editor's Profiler's marks, every plugin in and the order of the schedules what it will
+    // The Profiler's marks, every plugin in and the order of the schedules what it will
     // be; see `profile`. Its resource is an entity, and the engine's, as the clock's are above.
-    #[cfg(feature = "editor")]
+    #[cfg(feature = "profiler")]
     {
         let before = app.world().entities().count_spawned();
         crate::profile::install(&mut app);

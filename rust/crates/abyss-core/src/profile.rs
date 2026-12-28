@@ -1,30 +1,41 @@
-//! What each frame's time went to on the engine's side, for the editor's Profiler: how long each
-//! of Bevy's main schedules took, how much of that the host's frame and fixed steps (its C#)
-//! took, and how long the render thread took over the frame it drew, in parts.
+//! What each frame's time went to, for the Profiler: how long each of Bevy's main schedules took,
+//! how much of that the host's frame and fixed steps (its C#) took, how long the render thread
+//! took over the frame it drew, in parts, and with the `profiler` feature each of Bevy's systems by
+//! name (see `systems`).
 //!
 //! A mark is placed between each two main schedules ([`MainScheduleOrder`]), and around them: a
 //! one-system schedule, on the single-threaded executor, that records the time. The render thread
 //! has its own marks between the parts of its `Render` schedule, the window's wait for the display
 //! among them. The marks exist from the start, since the main schedules' order cannot change while
-//! they run, which is when the host asks; while nothing records, each returns at once. Only the
-//! editor's library has them (the `editor` feature); a game's executable is built without.
+//! they run, which is when the host asks; while nothing records, each returns at once. Only a
+//! library built with the `profiler` feature has them: the editor's, and a game's executable whose
+//! build profile asks for the Profiler.
 //!
-//! Records are kept until the host reads them, the most recent [`KEPT`] of each kind; a frame's
-//! record is finished when the next frame starts, and the render thread's when it finishes drawing
-//! it, a frame or two later.
+//! What is recorded is told as a stream of records (see `stream`), the same whether the editor
+//! reads its own engine's or a built game's: a frame's record once the next frame starts, the
+//! render thread's once it finishes drawing, a frame or two later, and the host's own records of
+//! its side of each frame, which it writes and the engine passes on as they are. Records wait until
+//! the host takes them, the oldest let go past [`stream::KEPT`].
 
-use std::collections::VecDeque;
+mod stream;
+#[cfg(feature = "profiler")]
+pub(crate) mod systems;
+#[cfg(test)]
+mod tests;
+
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Instant;
 
 use bevy_app::{App, MainScheduleOrder};
 use bevy_diagnostic::FrameCount;
 use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::{InternedScheduleLabel, ScheduleLabel, SingleThreadedExecutor};
+use bevy_platform::time::Instant;
 
-/// How many of Bevy's main schedules a frame's record times each of; any after them are timed as
-/// the last.
+use stream::{Body, Stream};
+pub use stream::{Taken, kind};
+
+/// How many of Bevy's main schedules are timed apart; any after them are timed as the last.
 pub const MAX_STAGES: usize = 16;
 
 /// The parts the render thread's time is told in; see [`RENDER_PARTS`].
@@ -41,48 +52,9 @@ pub const RENDER_PARTS: [&str; RENDER_PART_COUNT] = [
     "Cleanup",
 ];
 
-/// How many records of each kind are kept before the oldest goes.
-pub const KEPT: usize = 600;
-
-/// A frame of the main thread's, as the engine timed it: its number (Bevy's [`FrameCount`] as it
-/// started), when it started and how long it took, to the next one's start, and of that how long
-/// each main schedule took, and how long the host's frame and fixed steps took within them. Times
-/// in nanoseconds, from when recording started.
-#[repr(C)]
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ProfiledFrame {
-    /// Its number.
-    pub frame: u64,
-    /// When it started.
-    pub started_ns: u64,
-    /// How long it took.
-    pub total_ns: u64,
-    /// How long the host's frame took.
-    pub host_ns: u64,
-    /// How long the host's fixed steps took, together.
-    pub fixed_host_ns: u64,
-    /// How many fixed steps it took.
-    pub fixed_steps: u32,
-    /// How many of `stages_ns` are its schedules'.
-    pub stage_count: u32,
-    /// How long each main schedule took, in [`stage_names`]'s order.
-    pub stages_ns: [u64; MAX_STAGES],
-}
-
-/// The render thread's drawing of a frame, as the engine timed it: the frame it draws, when it
-/// started and how long it took, and how long each of [`RENDER_PARTS`] took.
-#[repr(C)]
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ProfiledRender {
-    /// The frame it draws.
-    pub frame: u64,
-    /// When it started.
-    pub started_ns: u64,
-    /// How long it took.
-    pub total_ns: u64,
-    /// How long each part took.
-    pub parts_ns: [u64; RENDER_PART_COUNT],
-}
+/// What the main thread's systems that run between one frame's schedules and the next's are told
+/// under: Bevy's extraction of what the render world draws.
+pub const EXTRACT: &str = "Extract";
 
 /// The engine's profile, shared by the main world and the render world.
 #[derive(Resource, Clone, Default)]
@@ -98,14 +70,42 @@ struct Shared {
 struct State {
     /// When recording started: what every time is from.
     epoch: Option<Instant>,
-    /// The frame being timed, and when its last mark was.
-    frame: Option<(ProfiledFrame, Instant)>,
-    frames: VecDeque<ProfiledFrame>,
-    /// The drawing being timed, and when its last mark was.
-    render: Option<(ProfiledRender, Instant)>,
-    renders: VecDeque<ProfiledRender>,
+    /// How many times recording started, which the host's records are told against.
+    session: u32,
+    /// The frame being timed.
+    frame: Option<TimedFrame>,
+    /// The drawing being timed.
+    render: Option<TimedRender>,
     /// The main schedules' names, as the marks are between them.
     stages: Vec<String>,
+    stream: Stream,
+    /// Bevy's systems timed and not yet told, and which are the render world's.
+    #[cfg(feature = "profiler")]
+    systems: systems::Pending,
+}
+
+/// A frame of the main thread's being timed: when it started and its last mark was, the host's
+/// calls counted into it, and each main schedule's time and the spans it ran in.
+struct TimedFrame {
+    frame: u64,
+    started: Instant,
+    last: Instant,
+    host_ns: u64,
+    fixed_host_ns: u64,
+    fixed_steps: u32,
+    stages_ns: [u64; MAX_STAGES],
+    stage_count: usize,
+    /// Each main schedule's run: its place in `stages_ns`, and from when to when.
+    spans: Vec<(usize, Instant, Instant)>,
+}
+
+/// The render thread's drawing of a frame being timed, as [`TimedFrame`] for its parts.
+struct TimedRender {
+    frame: u64,
+    started: Instant,
+    last: Instant,
+    parts_ns: [u64; RENDER_PART_COUNT],
+    spans: Vec<(usize, Instant, Instant)>,
 }
 
 impl Profile {
@@ -129,23 +129,27 @@ impl Profile {
         let mut state = self.state();
         let epoch = *state.epoch.get_or_insert(now);
         if index == 0 {
-            if let Some((mut done, _)) = state.frame.take() {
-                done.total_ns = since(epoch, now).saturating_sub(done.started_ns);
-                keep(&mut state.frames, done);
+            if let Some(done) = state.frame.take() {
+                finish_frame(&mut state, epoch, done, now);
             }
 
-            let stage_count = state.stages.len().min(MAX_STAGES) as u32;
-            let started = ProfiledFrame {
+            let stage_count = state.stages.len().min(MAX_STAGES);
+            state.frame = Some(TimedFrame {
                 frame,
-                started_ns: since(epoch, now),
+                started: now,
+                last: now,
+                host_ns: 0,
+                fixed_host_ns: 0,
+                fixed_steps: 0,
+                stages_ns: [0; MAX_STAGES],
                 stage_count,
-                ..ProfiledFrame::default()
-            };
-            state.frame = Some((started, now));
-        } else if let Some((timed, last)) = state.frame.as_mut() {
+                spans: Vec::with_capacity(MAX_STAGES),
+            });
+        } else if let Some(timed) = state.frame.as_mut() {
             let at = (index - 1).min(MAX_STAGES - 1);
-            timed.stages_ns[at] += nanos(now.duration_since(*last));
-            *last = now;
+            timed.stages_ns[at] += nanos(now.duration_since(timed.last));
+            timed.spans.push((at, timed.last, now));
+            timed.last = now;
         }
     }
 
@@ -160,24 +164,27 @@ impl Profile {
         let mut state = self.state();
         let epoch = *state.epoch.get_or_insert(now);
         if index == 0 {
-            let started = ProfiledRender {
+            state.render = Some(TimedRender {
                 frame,
-                started_ns: since(epoch, now),
-                ..ProfiledRender::default()
-            };
-            state.render = Some((started, now));
+                started: now,
+                last: now,
+                parts_ns: [0; RENDER_PART_COUNT],
+                spans: Vec::with_capacity(RENDER_PART_COUNT),
+            });
             return;
         }
 
-        let finished = index == RENDER_PART_COUNT;
-        if let Some((timed, last)) = state.render.as_mut() {
-            timed.parts_ns[index - 1] += nanos(now.duration_since(*last));
-            *last = now;
+        if let Some(timed) = state.render.as_mut() {
+            let at = index - 1;
+            timed.parts_ns[at] += nanos(now.duration_since(timed.last));
+            timed.spans.push((at, timed.last, now));
+            timed.last = now;
         }
 
-        if finished && let Some((mut done, _)) = state.render.take() {
-            done.total_ns = since(epoch, now).saturating_sub(done.started_ns);
-            keep(&mut state.renders, done);
+        if index == RENDER_PART_COUNT
+            && let Some(done) = state.render.take()
+        {
+            finish_render(&mut state, epoch, done, now);
         }
     }
 
@@ -189,7 +196,7 @@ impl Profile {
         }
 
         let mut state = self.state();
-        if let Some((timed, _)) = state.frame.as_mut() {
+        if let Some(timed) = state.frame.as_mut() {
             if fixed {
                 timed.fixed_host_ns += nanos(took);
                 timed.fixed_steps += 1;
@@ -200,19 +207,86 @@ impl Profile {
     }
 }
 
+/// Tells a frame's record, finished at `end`: its schedules, and the systems of Bevy's that ran in
+/// it.
+fn finish_frame(state: &mut State, epoch: Instant, done: TimedFrame, end: Instant) {
+    let mut body = Body::default();
+    body.u64(done.frame);
+    body.u64(since(epoch, done.started));
+    body.u64(nanos(end.duration_since(done.started)));
+    body.u64(done.host_ns);
+    body.u64(done.fixed_host_ns);
+    body.u32(done.fixed_steps);
+
+    let stage_names: Vec<u32> = (0..done.stage_count)
+        .map(|at| state.stream.name(state.stages.get(at).map_or("", String::as_str)))
+        .collect();
+    body.u16(done.stage_count as u16);
+    for (at, name) in stage_names.iter().enumerate() {
+        body.u32(*name);
+        body.u64(done.stages_ns[at]);
+    }
+
+    #[cfg(feature = "profiler")]
+    {
+        let extract = state.stream.name(EXTRACT);
+        let ran = state.systems.frame(&done.spans, done.started, end, state.render.as_ref());
+        let stream = &mut state.stream;
+        body.u32(ran.len() as u32);
+        for system in ran {
+            let group = system.at.and_then(|at| stage_names.get(at).copied()).unwrap_or(extract);
+            body.u32(stream.name(&system.name));
+            body.u32(group);
+            body.u64(system.ns);
+            body.u64(system.own_ns);
+            body.u32(system.calls);
+        }
+    }
+    #[cfg(not(feature = "profiler"))]
+    body.u32(0);
+
+    state.stream.push(kind::FRAME, &body);
+}
+
+/// Tells a drawing's record, finished at `end`: its parts, and the render world's systems that ran
+/// in them.
+fn finish_render(state: &mut State, epoch: Instant, done: TimedRender, end: Instant) {
+    let stream = &mut state.stream;
+    let mut body = Body::default();
+    body.u64(done.frame);
+    body.u64(since(epoch, done.started));
+    body.u64(nanos(end.duration_since(done.started)));
+    body.u8(RENDER_PART_COUNT as u8);
+    for (at, part) in RENDER_PARTS.iter().enumerate() {
+        body.u32(stream.name(part));
+        body.u64(done.parts_ns[at]);
+    }
+
+    #[cfg(feature = "profiler")]
+    {
+        let ran = state.systems.render(&done.spans, done.started, end);
+        let stream = &mut state.stream;
+        body.u32(ran.len() as u32);
+        for system in ran {
+            body.u32(stream.name(&system.name));
+            body.u8(system.at.unwrap_or(0) as u8);
+            body.u64(system.ns);
+            body.u64(system.own_ns);
+            body.u32(system.calls);
+        }
+    }
+    #[cfg(not(feature = "profiler"))]
+    body.u32(0);
+
+    state.stream.push(kind::RENDER, &body);
+}
+
 fn since(epoch: Instant, now: Instant) -> u64 {
     nanos(now.duration_since(epoch))
 }
 
 fn nanos(took: std::time::Duration) -> u64 {
     u64::try_from(took.as_nanos()).unwrap_or(u64::MAX)
-}
-
-fn keep<T>(kept: &mut VecDeque<T>, record: T) {
-    if kept.len() == KEPT {
-        kept.pop_front();
-    }
-    kept.push_back(record);
 }
 
 /// A mark between two of the main schedules: the number of those before it.
@@ -289,6 +363,10 @@ fn install_render(app: &mut App, profile: Profile) {
     let Some(render) = app.get_sub_app_mut(RenderApp) else {
         return;
     };
+    #[cfg(feature = "profiler")]
+    if let Some(schedules) = render.world().get_resource::<bevy_ecs::schedule::Schedules>() {
+        profile.state().systems.learn(schedules);
+    }
     render.insert_resource(profile);
 
     let mark = |index: usize| {
@@ -307,6 +385,11 @@ fn install_render(app: &mut App, profile: Profile) {
             mark(5).after(RenderSystems::PostCleanup),
         ),
     );
+
+    // Which systems are the render world's, read from its schedules above and again as each
+    // session's first extraction runs, for any added since.
+    #[cfg(feature = "profiler")]
+    render.add_systems(bevy_render::ExtractSchedule, systems::learn_render_systems);
 }
 
 /// Counts what a call into the host took into the frame being timed; nothing for a world with no
@@ -317,8 +400,9 @@ pub fn host(world: &World, took: std::time::Duration, fixed: bool) {
     }
 }
 
-/// Starts recording, everything kept before forgotten, or stops it; nothing for a world with no
-/// profile.
+/// Starts recording, everything kept before forgotten and a new session told, or stops it; nothing
+/// for a world with no profile. One world of a process records Bevy's systems at a time: the last
+/// to start.
 pub fn set_recording(world: &World, recording: bool) {
     let Some(profile) = world.get_resource::<Profile>() else {
         return;
@@ -328,11 +412,16 @@ pub fn set_recording(world: &World, recording: bool) {
         let mut state = profile.state();
         state.epoch = None;
         state.frame = None;
-        state.frames.clear();
         state.render = None;
-        state.renders.clear();
+        state.session = state.session.wrapping_add(1);
+        let session = state.session;
+        state.stream.restart(session);
+        #[cfg(feature = "profiler")]
+        state.systems.restart();
     }
     profile.0.recording.store(recording, Ordering::Relaxed);
+    #[cfg(feature = "profiler")]
+    systems::set_recording(recording);
 }
 
 /// Whether the world is recording.
@@ -340,153 +429,33 @@ pub fn recording(world: &World) -> bool {
     world.get_resource::<Profile>().is_some_and(Profile::recording)
 }
 
-/// The number of the frame being timed, if one is.
-pub fn current_frame(world: &World) -> Option<u64> {
+/// The number of the frame being timed and the session it is in, if one is.
+pub fn current_frame(world: &World) -> Option<(u64, u32)> {
     let profile = world.get_resource::<Profile>()?;
-    profile.state().frame.as_ref().map(|(timed, _)| timed.frame)
+    let state = profile.state();
+    state.frame.as_ref().map(|timed| (timed.frame, state.session))
 }
 
-/// Takes up to `most` of the frames timed and not taken yet, oldest first.
-pub fn take_frames(world: &World, most: usize) -> Vec<ProfiledFrame> {
+/// Passes on the host's own records of its side of the frames, as it wrote them, into the stream:
+/// [`AbyssError::InvalidProfile`](crate::error::AbyssError::InvalidProfile), and none passed on,
+/// where they are not whole records of the host's kinds; none passed on either where they are of
+/// another session than the one recording, or nothing records.
+pub fn push_host(world: &World, session: u32, records: &[u8]) -> crate::error::AbyssResult<()> {
+    let records = stream::host_records(records)?;
     let Some(profile) = world.get_resource::<Profile>() else {
-        return Vec::new();
+        return Ok(());
     };
     let mut state = profile.state();
-    let count = most.min(state.frames.len());
-    state.frames.drain(..count).collect()
+    if profile.recording() && session == state.session {
+        state.stream.push_host(records);
+    }
+    Ok(())
 }
 
-/// Takes up to `most` of the render thread's drawings timed and not taken yet, oldest first.
-pub fn take_renders(world: &World, most: usize) -> Vec<ProfiledRender> {
-    let Some(profile) = world.get_resource::<Profile>() else {
-        return Vec::new();
-    };
-    let mut state = profile.state();
-    let count = most.min(state.renders.len());
-    state.renders.drain(..count).collect()
-}
-
-/// What each of a frame's `stages_ns` is: its main schedule's name, in order.
-pub fn stage_names(world: &World) -> Vec<String> {
-    world
-        .get_resource::<Profile>()
-        .map(|profile| profile.state().stages.clone())
-        .unwrap_or_default()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use bevy_app::{First, Last, Update};
-    use std::time::Duration;
-
-    /// An app of Bevy's main schedules with the profile's marks, and a frame count Last moves on.
-    fn profiled() -> App {
-        let mut app = App::new();
-        app.add_plugins(bevy_diagnostic::FrameCountPlugin);
-        install(&mut app);
-        app
-    }
-
-    /// Nothing is kept while nothing records; once it does, each frame finished is kept, numbered,
-    /// its schedules timed under their names, and how long it took counted to the next one's start.
-    #[test]
-    fn a_frame_is_timed_schedule_by_schedule_once_recording_starts() {
-        let mut app = profiled();
-        app.add_systems(Update, || std::thread::sleep(Duration::from_millis(3)));
-
-        app.update();
-        assert!(take_frames(app.world(), 10).is_empty(), "nothing while not recording");
-        assert_eq!(current_frame(app.world()), None);
-
-        set_recording(app.world(), true);
-        for _ in 0..3 {
-            app.update();
-        }
-
-        let names = stage_names(app.world());
-        assert!(names.iter().any(|name| name == "First"), "{names:?}");
-        let update = names.iter().position(|name| name == "Update").expect("Update is timed");
-        let last = names.iter().position(|name| name == "Last").expect("Last is timed");
-        assert!(update < last, "in the order they run: {names:?}");
-
-        let frames = take_frames(app.world(), 10);
-        assert_eq!(frames.len(), 2, "the third is still being timed");
-        assert_eq!(frames[1].frame, frames[0].frame + 1);
-        assert_eq!(frames[0].stage_count as usize, names.len());
-        assert!(frames[0].stages_ns[update] >= 3_000_000, "Update slept 3 ms: {:?}", frames[0]);
-        let schedules: u64 = frames[0].stages_ns.iter().sum();
-        assert!(frames[0].total_ns >= schedules, "the frame is at least its schedules");
-        assert_eq!(frames[1].started_ns, frames[0].started_ns + frames[0].total_ns);
-        assert!(take_frames(app.world(), 10).is_empty(), "taken once");
-        assert!(current_frame(app.world()).is_some());
-
-        set_recording(app.world(), false);
-        app.update();
-        assert!(take_frames(app.world(), 10).is_empty(), "nothing once it stops");
-    }
-
-    /// What the host's calls take is counted into the frame they are in, its fixed steps apart,
-    /// and only while recording.
-    #[test]
-    fn the_hosts_calls_are_counted_into_their_frame() {
-        let mut app = profiled();
-        app.add_systems(First, |world: &mut World| host(world, Duration::from_micros(400), true));
-        app.add_systems(Update, |world: &mut World| host(world, Duration::from_micros(900), false));
-        app.add_systems(Last, |world: &mut World| host(world, Duration::from_micros(200), true));
-
-        app.update();
-        set_recording(app.world(), true);
-        app.update();
-        app.update();
-
-        let frames = take_frames(app.world(), 10);
-        assert_eq!(frames.len(), 1);
-        assert_eq!(frames[0].host_ns, 900_000);
-        assert_eq!(frames[0].fixed_host_ns, 600_000);
-        assert_eq!(frames[0].fixed_steps, 2);
-    }
-
-    /// Starting to record again forgets what was kept; only the most recent KEPT frames are kept.
-    #[test]
-    fn what_is_kept_is_bounded_and_forgotten_as_recording_starts_again() {
-        let mut app = profiled();
-        set_recording(app.world(), true);
-        for _ in 0..(KEPT + 5) {
-            app.update();
-        }
-
-        let frames = take_frames(app.world(), KEPT * 2);
-        assert_eq!(frames.len(), KEPT);
-        assert_eq!(frames[1].frame, frames[0].frame + 1, "the most recent, in order");
-
-        app.update();
-        app.update();
-        set_recording(app.world(), false);
-        set_recording(app.world(), true);
-        assert!(take_frames(app.world(), 10).is_empty(), "forgotten");
-    }
-
-    /// The render thread's marks time its parts and finish its record at the last; a mark out of
-    /// order, before its start, counts nothing.
-    #[test]
-    fn a_drawing_is_timed_part_by_part() {
-        let profile = Profile::default();
-        profile.0.recording.store(true, Ordering::Relaxed);
-
-        profile.render_mark(3, 7);
-        assert!(profile.state().render.is_none(), "no drawing started");
-        for index in 0..=RENDER_PART_COUNT {
-            profile.render_mark(index, 41);
-            std::thread::sleep(Duration::from_millis(1));
-        }
-
-        let renders: Vec<ProfiledRender> = profile.state().renders.drain(..).collect();
-        assert_eq!(renders.len(), 1);
-        assert_eq!(renders[0].frame, 41);
-        assert!(renders[0].parts_ns.iter().all(|&part| part >= 1_000_000), "{:?}", renders[0]);
-        // Each part measured on its own: the whole within a microsecond of them.
-        let parts: u64 = renders[0].parts_ns.iter().sum();
-        assert!(renders[0].total_ns.abs_diff(parts) < 1_000, "{:?}", renders[0]);
+/// Takes the records told and not taken yet, oldest first, as many whole ones as fit in `into`.
+pub fn take(world: &World, into: &mut [u8]) -> Taken {
+    match world.get_resource::<Profile>() {
+        Some(profile) => profile.state().stream.take(into),
+        None => Taken::default(),
     }
 }

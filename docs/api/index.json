@@ -3118,28 +3118,16 @@
           "summary": "Marks a number that means something only in the running copy of the game that made it: an id the engine or a native library hands out while the game runs, such as an entity's (EntityRef) or a mesh's (MeshId)."
         },
         {
-          "page": "abyss.core.profilepart",
-          "title": "ProfilePart",
-          "kind": "Enum",
-          "summary": "Which of a profile's parts a name is asked of."
+          "page": "abyss.core.profiler",
+          "title": "Profiler",
+          "kind": "Class",
+          "summary": "The Profiler's sections: parts of the game's code timed apart under names of their own, each shown in the Profiler beneath the system or section that ran it."
         },
         {
-          "page": "abyss.core.profilestages",
-          "title": "ProfileStages",
+          "page": "abyss.core.profilersection",
+          "title": "ProfilerSection",
           "kind": "Struct",
-          "summary": "How long each of a frame's main schedules took; see ProfiledFrame.StagesNs."
-        },
-        {
-          "page": "abyss.core.profiledframe",
-          "title": "ProfiledFrame",
-          "kind": "Struct",
-          "summary": "A frame of the main thread's as the engine timed it, for the editor's Profiler: its number, when it started and how long it took - to the next one's start - and of that how long each of Bevy's main schedules took, and how long the host's frame and its fixed steps took within them."
-        },
-        {
-          "page": "abyss.core.profiledrender",
-          "title": "ProfiledRender",
-          "kind": "Struct",
-          "summary": "The render thread's drawing of a frame, as the engine timed it: the frame it draws, when it started and how long it took, and how long each of its parts took - up to the window's next image, the wait for it, the frame's draws worked out, drawn and presented, and what is put away after."
+          "summary": "A section of the game's code being timed for the Profiler, ended as it is disposed; see Profiler.Section."
         },
         {
           "page": "abyss.core.projectage",
@@ -3260,12 +3248,6 @@
           "title": "RemappedMaterial",
           "kind": "Record struct",
           "summary": "A material file one of a model's own materials is drawn as instead."
-        },
-        {
-          "page": "abyss.core.renderparts",
-          "title": "RenderParts",
-          "kind": "Struct",
-          "summary": "How long each part of a drawing took; see ProfiledRender.PartsNs."
         },
         {
           "page": "abyss.core.rendersetup",

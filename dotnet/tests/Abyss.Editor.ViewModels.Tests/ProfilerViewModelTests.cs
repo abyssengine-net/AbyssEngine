@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using Abyss.Core;
 using Abyss.Editor.ViewModels;
 using Abyss.Physics2D.ProfilerTests;
@@ -7,65 +6,46 @@ using Abyss.Physics2D.ProfilerTests;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// The Profiler's frames, put together from the game's systems as they ran, what the editor said
-/// of its frame, and the engine's record of it a frame later: the kinds of work adding up to the
+/// The Profiler's frames, put together from the profile's records: the host's side of each frame
+/// (the game's systems and sections, what the editor said of it) and the engine's record of it a
+/// frame later, with Bevy's systems under their schedules; the kinds of work adding up to the
 /// frame, each line under its kind, the render thread told to the frame it drew; the frame picked,
 /// followed or not; and the table's lines.
 /// </summary>
 public sealed class ProfilerViewModelTests
 {
-    private static readonly string[] Stages = ["First", "PreUpdate", "RunFixedMainLoop", "Update", "PostUpdate", "Last"];
-    private static readonly string[] Parts = ["Assets and views", "Window (waits for the display)", "Queue, sort and prepare", "Draw, submit and present", "Cleanup"];
+    private const uint Session = 1;
+
+    private static readonly (string, double)[] NoStages = [];
 
     /// <summary>The scripts' own plugin, not a physics package's.</summary>
     private sealed class GamePlugin;
 
     private static long Ticks(double ms) => (long)(ms * Stopwatch.Frequency / 1000.0);
 
-    private static ulong Ns(double ms) => (ulong)Math.Round(ms * 1e6);
-
-    /// <summary>The engine's record of frame <paramref name="number"/>, laid out as the engine writes it.</summary>
-    private static ProfiledFrame Engine(ulong number, double totalMs, double hostMs, double fixedMs, params double[] stagesMs)
-    {
-        var bytes = new byte[Marshal.SizeOf<ProfiledFrame>()];
-        Span<ulong> words = MemoryMarshal.Cast<byte, ulong>(bytes.AsSpan());
-        words[0] = number;
-        words[2] = Ns(totalMs);
-        words[3] = Ns(hostMs);
-        words[4] = Ns(fixedMs);
-        MemoryMarshal.Cast<byte, uint>(bytes.AsSpan(40, 8))[0] = fixedMs > 0 ? 1u : 0u;
-        MemoryMarshal.Cast<byte, uint>(bytes.AsSpan(40, 8))[1] = (uint)stagesMs.Length;
-        for (int at = 0; at < stagesMs.Length; at++)
-        {
-            words[6 + at] = Ns(stagesMs[at]);
-        }
-
-        return MemoryMarshal.Read<ProfiledFrame>(bytes);
-    }
-
-    /// <summary>The render thread's record of drawing what frame <paramref name="drewAfter"/> ended with: the frame count past it.</summary>
-    private static ProfiledRender Render(ulong drewAfter, params double[] partsMs)
-    {
-        var bytes = new byte[Marshal.SizeOf<ProfiledRender>()];
-        Span<ulong> words = MemoryMarshal.Cast<byte, ulong>(bytes.AsSpan());
-        words[0] = drewAfter + 1;
-        words[2] = Ns(partsMs.Sum());
-        for (int at = 0; at < partsMs.Length; at++)
-        {
-            words[3 + at] = Ns(partsMs[at]);
-        }
-
-        return MemoryMarshal.Read<ProfiledRender>(bytes);
-    }
-
     private static ProfileCounters Counters(int young = 0) => new(48 << 20, 612 << 20, 1284, 412, young, 0, 0);
 
-    /// <summary>A frame the editor told and the engine timed, empty but for its time: 16 ms, the whole of it waiting.</summary>
-    private static void Idle(ProfilerViewModel profiler, ulong number)
+    /// <summary>A Profiler reading a session the engine started.</summary>
+    private static (ProfilerViewModel Profiler, EngineRecords Engine) Started()
     {
-        profiler.HostFrameEnded(number, 0, 0, Counters());
-        profiler.EngineFrame(Engine(number, 16, 0, 0, 0, 0, 0, 0, 0, 0), Stages);
+        var profiler = new ProfilerViewModel();
+        var engine = new EngineRecords();
+        profiler.Read(engine.Start(Session).Take());
+        return (profiler, engine);
     }
+
+    /// <summary>The host's side of frame <paramref name="number"/>, passed on among the engine's records as the engine passes it.</summary>
+    private static void Host(ProfilerViewModel profiler, ulong number, double gameMs = 0, double interfaceMs = 0, int young = 0) =>
+        profiler.Read(profiler.EndHostFrame(number, Session, gameMs, interfaceMs, Counters(young)));
+
+    /// <summary>A frame the editor told and the engine timed, empty but for its time: 16 ms, the whole of it waiting.</summary>
+    private static void Idle(ProfilerViewModel profiler, EngineRecords engine, ulong number)
+    {
+        Host(profiler, number);
+        profiler.Read(engine.Frame(number, 16, 0, 0, NoStages).Take());
+    }
+
+    private static string[] Said(IEnumerable<ProfileRow> rows) => [.. rows.Select(row => $"{row.Name} {row.TotalMs:F1}")];
 
     /// <summary>
     /// The kinds add up to the frame: the game's code its frame and fixed steps, the physics
@@ -76,17 +56,17 @@ public sealed class ProfilerViewModelTests
     [Fact]
     public void AFramesKindsAddUpToItsTime()
     {
-        var profiler = new ProfilerViewModel();
-        ISystemTimings timings = profiler;
+        (ProfilerViewModel profiler, EngineRecords engine) = Started();
+        ISystemTimings timings = profiler.Timings;
         timings.Ran(new SystemTiming("KnightSystems.Act", typeof(GamePlugin), false, Ticks(0.6), 0));
         timings.Ran(new SystemTiming("KnightSystems.Act", typeof(GamePlugin), true, Ticks(0.4), 0));
         timings.Ran(new SystemTiming("HudSystems.Show", typeof(GamePlugin), false, Ticks(0.5), 1200));
         timings.Ran(new SystemTiming("Physics 2D step", typeof(StepPlugin), true, Ticks(1.2), 0));
-        profiler.HostFrameEnded(41, 3, 4, Counters());
+        Host(profiler, 41, gameMs: 3, interfaceMs: 4);
 
         // First, PreUpdate, the fixed steps, Update, PostUpdate, Last: 14.5 ms, 9 of them the host's
         // frame (in Update) and 2 its fixed steps.
-        profiler.EngineFrame(Engine(41, 20, 9, 2, 0.5, 0, 2.5, 10, 1, 0.5), Stages);
+        profiler.Read(engine.Frame(41, 20, 9, 2, [("First", 0.5), ("PreUpdate", 0), ("RunFixedMainLoop", 2.5), ("Update", 10), ("PostUpdate", 1), ("Last", 0.5)]).Take());
 
         ProfileFrame frame = Assert.Single(profiler.Frames);
         Assert.Equal(41ul, frame.Number);
@@ -98,10 +78,11 @@ public sealed class ProfilerViewModelTests
         Assert.Equal(20, Enum.GetValues<ProfileKind>().Sum(frame.KindMs), 3);
         Assert.Equal(14.5, frame.WorkMs, 3);
         Assert.Equal(1200, frame.Allocated);
+        Assert.Equal(Counters(), frame.Counters);
 
         IReadOnlyList<ProfileRow> rows = profiler.RowsOf(frame);
         ProfileRow act = Assert.Single(rows, row => row.Name == "KnightSystems.Act");
-        Assert.Equal((ProfileKind.Scripts, 2, 1.0), (act.Kind!.Value, act.Calls, Math.Round(act.TotalMs, 3)));
+        Assert.Equal((ProfileKind.Scripts, 2, 1.0, "Scripts/KnightSystems.Act"), (act.Kind!.Value, act.Calls, Math.Round(act.TotalMs, 3), act.Key));
         Assert.Equal(1200, Assert.Single(rows, row => row.Name == "HudSystems.Show").Allocated);
         Assert.Equal(2.3, Assert.Single(rows, row => row.Name == "The rest of the game's code").TotalMs, 3);
 
@@ -112,10 +93,8 @@ public sealed class ProfilerViewModelTests
         profiler.Toggle(nameof(ProfileKind.Physics));
         rows = profiler.RowsOf(frame);
         Assert.Equal(ProfileKind.Physics, Assert.Single(rows, row => row.Name == "Physics 2D step").Kind);
-        string[] engine = [.. rows.Where(row => row.Kind == ProfileKind.Engine && row.Depth == 1).Select(row => $"{row.Name} {row.TotalMs:F1}")];
-        Assert.Equal(["Update 1.0", "PostUpdate 1.0", "First 0.5", "Fixed steps 0.5", "Last 0.5"], engine);
-        string[] editor = [.. rows.Where(row => row.Kind == ProfileKind.Editor && row.Depth == 1).Select(row => $"{row.Name} {row.TotalMs:F1}")];
-        Assert.Equal(["Interface 4.0", "The rest 2.0"], editor);
+        Assert.Equal(["Update 1.0", "PostUpdate 1.0", "First 0.5", "Fixed steps 0.5", "Last 0.5"], Said(rows.Where(row => row.Kind == ProfileKind.Engine && row.Depth == 1)));
+        Assert.Equal(["Interface 4.0", "The rest 2.0"], Said(rows.Where(row => row.Kind == ProfileKind.Editor && row.Depth == 1)));
         ProfileRow scripts = rows[0];
         Assert.Equal((nameof(ProfileKind.Scripts), 0, true, 1200L), (scripts.Name, scripts.Depth, scripts.Open, scripts.Allocated));
         Assert.Equal(0, scripts.SelfMs, 3);
@@ -123,22 +102,127 @@ public sealed class ProfilerViewModelTests
     }
 
     /// <summary>
+    /// Bevy's systems are under the schedule they ran in, by their function's name with the crate
+    /// beside it, a schedule's own time what none of them accounts for; those run between frames
+    /// are the engine's extraction, its time the engine's and not the wait's.
+    /// </summary>
+    [Fact]
+    public void BevysSystemsAreUnderTheirSchedules()
+    {
+        (ProfilerViewModel profiler, EngineRecords engine) = Started();
+        Host(profiler, 7, gameMs: 1);
+        profiler.Read(engine.Frame(
+            7,
+            10,
+            1,
+            0,
+            [("First", 0.2), ("Update", 3), ("PostUpdate", 1.5)],
+            ("bevy_time::time_system", "First", 0.1, 0.1, 1),
+            ("bevy_transform::systems::propagate_parent_transforms", "PostUpdate", 0.8, 0.8, 1),
+            ("bevy_asset::assets::Assets<bevy_mesh::mesh::Mesh>::track_assets", "PostUpdate", 0.5, 0.5, 1),
+            ("bevy_render::extract_resource::extract_resource<bevy_core_pipeline::tonemapping::TonemappingLuts>", "Extract", 0.3, 0.3, 1),
+            ("bevy_render::view::extract_cameras", "Extract", 0.2, 0.2, 2)).Take());
+
+        ProfileFrame frame = Assert.Single(profiler.Frames);
+        Assert.Equal(4.2, frame.KindMs(ProfileKind.Engine), 3);
+        Assert.Equal(4.8, frame.KindMs(ProfileKind.Waiting), 3);
+        Assert.Equal(10, Enum.GetValues<ProfileKind>().Sum(frame.KindMs), 3);
+
+        profiler.Toggle(nameof(ProfileKind.Engine));
+        profiler.Toggle("Engine/PostUpdate");
+        profiler.Toggle("Engine/Extract");
+        IReadOnlyList<ProfileRow> rows = profiler.RowsOf(frame);
+        Assert.Equal(["Update 2.0", "PostUpdate 1.5", "Extract 0.5", "First 0.2"], Said(rows.Where(row => row.Kind == ProfileKind.Engine && row.Depth == 1)));
+        Assert.True(Assert.Single(rows, row => row.Name == "First").HasChildren);
+        Assert.Equal(0.2, Assert.Single(rows, row => row.Name == "PostUpdate").SelfMs, 3);
+
+        ProfileRow propagate = Assert.Single(rows, row => row.Name == "propagate_parent_transforms");
+        Assert.Equal(("bevy_transform", 2, "Engine/PostUpdate/bevy_transform::systems::propagate_parent_transforms"), (propagate.Detail, propagate.Depth, propagate.Key));
+        Assert.Equal("bevy_transform::systems::propagate_parent_transforms", propagate.Path);
+        Assert.Null(Assert.Single(rows, row => row.Name == "PostUpdate").Path);
+        Assert.Equal("bevy_asset", Assert.Single(rows, row => row.Name == "Assets<Mesh>::track_assets").Detail);
+        Assert.Equal(["extract_resource<TonemappingLuts> 0.3", "extract_cameras 0.2"], Said(rows.Where(row => row.Key.StartsWith("Engine/Extract/", StringComparison.Ordinal))));
+        Assert.Equal(2, Assert.Single(rows, row => row.Name == "extract_cameras").Calls);
+        Assert.DoesNotContain(rows, row => row.Name == "time_system");
+    }
+
+    /// <summary>
+    /// A section of the game's code is under the system that ran it, a section in it under that,
+    /// told apart from the systems; one opened outside every system is on its own under the scripts.
+    /// </summary>
+    [Fact]
+    public void ASectionIsUnderItsSystem()
+    {
+        (ProfilerViewModel profiler, EngineRecords engine) = Started();
+        using var world = World.Create();
+        using var schedule = new Schedule(world) { Timings = profiler.Timings };
+        schedule.Add("BrainSystems.Think", [], _ =>
+        {
+            using (Profiler.Section("Pathfinding"))
+            {
+                using (Profiler.Section("Open list"))
+                {
+                    Thread.Sleep(1);
+                }
+            }
+        });
+
+        profiler.Record(world, true);
+        try
+        {
+            schedule.Run(1f / 60f);
+            using (Profiler.Section("Saving"))
+            {
+                Thread.Sleep(1);
+            }
+
+            Host(profiler, 3, gameMs: 50);
+            profiler.Read(engine.Frame(3, 60, 50, 0, [("Update", 50)]).Take());
+        }
+        finally
+        {
+            profiler.Record(world, false);
+        }
+
+        ProfileFrame frame = Assert.Single(profiler.Frames);
+        profiler.Toggle("Scripts/BrainSystems.Think");
+        profiler.Toggle("Scripts/BrainSystems.Think/section:Pathfinding");
+        IReadOnlyList<ProfileRow> rows = profiler.RowsOf(frame);
+
+        ProfileRow think = Assert.Single(rows, row => row.Name == "BrainSystems.Think");
+        ProfileRow path = Assert.Single(rows, row => row.Name == "Pathfinding");
+        ProfileRow open = Assert.Single(rows, row => row.Name == "Open list");
+        ProfileRow saving = Assert.Single(rows, row => row.Name == "Saving");
+        Assert.Equal((1, false, true, true), (think.Depth, think.Section, think.HasChildren, think.Open));
+        Assert.Equal((2, true, "Scripts/BrainSystems.Think/section:Pathfinding", 1), (path.Depth, path.Section, path.Key, path.Calls));
+        Assert.Equal((3, true), (open.Depth, open.Section));
+        Assert.Equal((1, true, ProfileKind.Scripts), (saving.Depth, saving.Section, saving.Kind!.Value));
+        Assert.True(open.TotalMs >= 1 && path.TotalMs >= open.TotalMs && think.TotalMs >= path.TotalMs);
+        Assert.Equal(path.TotalMs - open.TotalMs, path.SelfMs, 6);
+    }
+
+    /// <summary>
     /// The render thread's record is told to the frame it drew, its work without the wait for the
-    /// display; the newest frame followed is the newest the render thread has drawn.
+    /// display; the newest frame followed is the newest the render thread has drawn; the render
+    /// world's systems are under the part they ran in.
     /// </summary>
     [Fact]
     public void TheRenderThreadIsToldToTheFrameItDrew()
     {
-        var profiler = new ProfilerViewModel();
-        Idle(profiler, 10);
-        Idle(profiler, 11);
+        (ProfilerViewModel profiler, EngineRecords engine) = Started();
+        Idle(profiler, engine, 10);
+        Idle(profiler, engine, 11);
         Assert.Equal(1, profiler.PickedIndex);
         Assert.Null(profiler.Picked!.RenderMs);
 
-        profiler.RenderFrame(Render(10, 1, 9, 2, 3, 0.5), Parts);
+        profiler.Read(engine.Render(
+            11,
+            [1, 9, 2, 3, 0.5],
+            ("bevy_render::render_phase::sort_phase_system<bevy_core_pipeline::core_3d::Opaque3d>", 2, 0.4, 0.4, 1),
+            ("bevy_render::renderer::render_system", 3, 2.5, 2.5, 1)).Take());
         Assert.Equal(0, profiler.PickedIndex);
-        Assert.Equal(6.5, profiler.Picked!.RenderMs!.Value, 3);
-        Assert.Equal(Parts, profiler.Picked.RenderParts.Select(part => part.Name));
+        Assert.Equal(10ul, profiler.Picked!.Number);
+        Assert.Equal(6.5, profiler.Picked.RenderMs!.Value, 3);
         Assert.Null(profiler.Frames[1].RenderMs);
 
         IReadOnlyList<ProfileRow> rows = profiler.RowsOf(profiler.Picked);
@@ -146,10 +230,16 @@ public sealed class ProfilerViewModelTests
         Assert.Equal((ProfilerViewModel.RenderThread, (ProfileKind?)null, false), (render.Name, render.Kind, render.Open));
         Assert.Equal(15.5, render.TotalMs, 3);
         profiler.Toggle(ProfilerViewModel.RenderThread);
-        Assert.Contains(profiler.RowsOf(profiler.Picked), row => row.Name == "Window (waits for the display)" && row.Depth == 1);
+        profiler.Toggle($"{ProfilerViewModel.RenderThread}/Queue, sort and prepare");
+        rows = profiler.RowsOf(profiler.Picked);
+        Assert.Equal(EngineRecords.Parts, rows.Where(row => row.Depth == 1 && row.Kind is null).Select(row => row.Name));
+        ProfileRow sort = Assert.Single(rows, row => row.Name == "sort_phase_system<Opaque3d>");
+        Assert.Equal(("bevy_render", 2), (sort.Detail, sort.Depth));
+        Assert.Equal(1.6, Assert.Single(rows, row => row.Name == "Queue, sort and prepare").SelfMs, 3);
+        Assert.DoesNotContain(rows, row => row.Name == "render_system");
 
         // A record of a frame not kept is passed over.
-        profiler.RenderFrame(Render(99, 1, 1, 1, 1, 1), Parts);
+        profiler.Read(engine.Render(100, [1, 1, 1, 1, 1]).Take());
         Assert.Null(profiler.Frames[1].RenderMs);
     }
 
@@ -161,10 +251,10 @@ public sealed class ProfilerViewModelTests
     [Fact]
     public void AFramePickedStaysAsFramesCome()
     {
-        var profiler = new ProfilerViewModel();
+        (ProfilerViewModel profiler, EngineRecords engine) = Started();
         for (ulong number = 1; number <= 5; number++)
         {
-            Idle(profiler, number);
+            Idle(profiler, engine, number);
         }
 
         Assert.True(profiler.Following);
@@ -172,7 +262,7 @@ public sealed class ProfilerViewModelTests
 
         profiler.Pick(1);
         Assert.False(profiler.Following);
-        Idle(profiler, 6);
+        Idle(profiler, engine, 6);
         Assert.Equal(2ul, profiler.Picked!.Number);
         profiler.PickPrevious();
         Assert.Equal(1ul, profiler.Picked!.Number);
@@ -183,13 +273,13 @@ public sealed class ProfilerViewModelTests
 
         profiler.PickLatest();
         Assert.True(profiler.Following);
-        Idle(profiler, 7);
+        Idle(profiler, engine, 7);
         Assert.Equal(7ul, profiler.Picked!.Number);
 
         profiler.Pick(3);
         for (ulong number = 8; number < 8 + ProfilerViewModel.Kept; number++)
         {
-            Idle(profiler, number);
+            Idle(profiler, engine, number);
         }
 
         Assert.Equal(ProfilerViewModel.Kept, profiler.Frames.Count);
@@ -205,40 +295,59 @@ public sealed class ProfilerViewModelTests
     /// <summary>
     /// What was timed while the engine timed no frame is let go; C#'s collections are counted from
     /// one frame to the next; a frame the editor never told is still kept, the host's frame all the
-    /// editor's; and a restart lets go of what was being put together.
+    /// editor's; a new session lets go of what was being put together; and a record cut short, or
+    /// one naming what was never told, is passed over.
     /// </summary>
     [Fact]
     public void WhatIsToldWithoutAFrameIsLetGo()
     {
-        var profiler = new ProfilerViewModel();
-        ISystemTimings timings = profiler;
+        (ProfilerViewModel profiler, EngineRecords engine) = Started();
+        ISystemTimings timings = profiler.Timings;
         timings.Ran(new SystemTiming("Early", typeof(GamePlugin), false, Ticks(1), 0));
-        profiler.HostFrameEnded(null, 1, 0, Counters(young: 3));
+        Assert.Null(profiler.EndHostFrame(null, 0, 1, 0, Counters()));
 
-        profiler.HostFrameEnded(20, 0, 0, Counters(young: 5));
-        profiler.EngineFrame(Engine(20, 16, 0, 0, 0, 0, 0, 0, 0, 0), Stages);
+        Host(profiler, 20, young: 3);
+        profiler.Read(engine.Frame(20, 16, 0, 0, NoStages).Take());
+        Host(profiler, 21, young: 5);
+        profiler.Read(engine.Frame(21, 16, 0, 0, NoStages).Take());
         Assert.DoesNotContain(profiler.RowsOf(profiler.Frames[0]), row => row.Name == "Early");
-        Assert.Equal((2, 0, 0), profiler.Frames[0].Collected);
-        Assert.True(profiler.Frames[0].Collects);
+        Assert.False(profiler.Frames[0].Collects);
+        Assert.Equal((2, 0, 0), profiler.Frames[1].Collected);
+        Assert.True(profiler.Frames[1].Collects);
 
-        profiler.EngineFrame(Engine(21, 16, 5, 0, 0, 0, 0, 6, 0, 0), Stages);
-        Assert.Equal(5, profiler.Frames[1].KindMs(ProfileKind.Editor), 3);
-        Assert.Equal(0, profiler.Frames[1].KindMs(ProfileKind.Scripts), 3);
-        Assert.False(profiler.Frames[1].Collects);
+        profiler.Read(engine.Frame(22, 16, 5, 0, [("Update", 6)]).Take());
+        Assert.Equal(5, profiler.Frames[2].KindMs(ProfileKind.Editor), 3);
+        Assert.Equal(0, profiler.Frames[2].KindMs(ProfileKind.Scripts), 3);
+        Assert.False(profiler.Frames[2].Collects);
 
         timings.Ran(new SystemTiming("Late", typeof(GamePlugin), false, Ticks(1), 0));
-        profiler.HostFrameEnded(22, 1, 0, Counters());
-        profiler.Restarted();
-        profiler.EngineFrame(Engine(22, 16, 1, 0, 0, 0, 0, 1, 0, 0), Stages);
-        Assert.DoesNotContain(profiler.RowsOf(profiler.Frames[2]), row => row.Name == "Late");
+        Host(profiler, 23, gameMs: 1);
+        profiler.Read(engine.Start(Session + 1).Frame(23, 16, 1, 0, [("Update", 1)]).Take());
+        Assert.DoesNotContain(profiler.RowsOf(profiler.Frames[3]), row => row.Name == "Late");
+
+        byte[] cut = engine.Frame(24, 16, 0, 0, [("Update", 1)]).Take();
+        profiler.Read(cut.AsSpan(0, cut.Length - 3));
+        Assert.Equal(4, profiler.Frames.Count);
+
+        // A session's names start at none again: a reader that missed its start knows none of them.
+        var late = new ProfilerViewModel();
+        late.Read(new EngineRecords().Start(9).Take());
+        late.Read(engine.Frame(25, 16, 0, 0, [("Update", 1)]).Take());
+        Assert.Empty(late.Frames);
     }
 
-    /// <summary>The physics packages' plugins' systems are physics; everything else of the game's, scripts.</summary>
-    [Fact]
-    public void ThePhysicsPackagesSystemsArePhysics()
-    {
-        Assert.Equal(ProfileKind.Physics, ProfilerViewModel.KindOf(typeof(StepPlugin)));
-        Assert.Equal(ProfileKind.Scripts, ProfilerViewModel.KindOf(typeof(GamePlugin)));
-        Assert.Equal(ProfileKind.Scripts, ProfilerViewModel.KindOf(null));
-    }
+    /// <summary>
+    /// Bevy's systems are said by their function, with the type a method is of and the types each
+    /// is made for, their paths cut, and the crate they are of beside them.
+    /// </summary>
+    [Theory]
+    [InlineData("bevy_time::time_system", "time_system", "bevy_time")]
+    [InlineData("bevy_render::extract_resource::extract_resource<bevy_core_pipeline::tonemapping::TonemappingLuts>", "extract_resource<TonemappingLuts>", "bevy_render")]
+    [InlineData("bevy_asset::assets::Assets<bevy_mesh::mesh::Mesh>::track_assets", "Assets<Mesh>::track_assets", "bevy_asset")]
+    [InlineData("bevy_app::main_schedule::Main::run_main", "Main::run_main", "bevy_app")]
+    [InlineData("abyss_core::window::follow::{{closure}}", "follow::{{closure}}", "abyss_core")]
+    [InlineData("bevy_ecs::event::update::event_update_system<bevy_ecs::event::Events<a::B>, c::D>", "event_update_system<Events<B>, D>", "bevy_ecs")]
+    [InlineData("apply_deferred", "apply_deferred", null)]
+    public void BevysSystemsAreSaidShort(string full, string name, string? crate) =>
+        Assert.Equal((name, crate), ProfilerViewModel.SystemName(full));
 }

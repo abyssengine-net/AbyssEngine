@@ -37,11 +37,13 @@
   <!--
     The snapshot helper the interface tests already have, shared rather than copied. It writes an
     InputState's bytes, which is a contract mirrored in Rust, so there should be exactly one place
-    that knows the layout. And the atlas reader, which finds where a glyph was drawn.
+    that knows the layout. And the atlas reader, which finds where a glyph was drawn, and the
+    writer of the engine's profile records the Profiler reads.
   -->
   <ItemGroup>
     <Compile Include="..\Abyss.Editor.Gui.Tests\GuiCollection.cs" Link="GuiCollection.cs" />
     <Compile Include="..\Abyss.Editor.Gui.Tests\AtlasGlyph.cs" Link="AtlasGlyph.cs" />
+    <Compile Include="..\Abyss.Editor.ViewModels.Tests\EngineRecords.cs" Link="EngineRecords.cs" />
   </ItemGroup>
 
   <!--

@@ -44,6 +44,9 @@ internal sealed partial class Panels
     /// <summary>What the render thread's line is drawn in.</summary>
     private static readonly Vector4 ProfileRenderColor = new(0.941f, 0.639f, 0.357f, 1f);
 
+    /// <summary>What a section of the game's code is named in.</summary>
+    private static readonly Vector4 ProfileSectionColor = new(0.902f, 0.784f, 0.373f, 1f);
+
     /// <summary>Where each item of the Profiler was drawn on the last frame, by what it is: for the tests.</summary>
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _profilerPlaces = new(StringComparer.Ordinal);
 
@@ -424,9 +427,10 @@ internal sealed partial class Panels
         {
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
-            if (row.Depth > 0)
+            float indent = ImGui.GetFontSize() * 1.6f * row.Depth;
+            if (indent > 0f)
             {
-                ImGui.Indent(ImGui.GetFontSize() * 1.6f);
+                ImGui.Indent(indent);
             }
 
             // The row the whole width, then on it at fixed places: the caret where it has lines under
@@ -440,6 +444,11 @@ internal sealed partial class Panels
             }
 
             ProfilerPlace($"row:{row.Key}");
+            if (row.Path is { } path && ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip))
+            {
+                Tooltips.Show(path);
+            }
+
             {
                 ImDrawListPtr draw = ImGui.GetWindowDrawList();
                 Vector2 min = ImGui.GetItemRectMin();
@@ -463,18 +472,27 @@ internal sealed partial class Panels
                     x += swatch + (space * 1.5f);
                 }
 
-                draw.AddText(new Vector2(x, textY), text, row.Name);
+                draw.AddText(new Vector2(x, textY), row.Section ? ImGui.GetColorU32(ProfileSectionColor) : text, row.Name);
+
+                // One of Bevy's systems: the crate it is of, dim after its name.
+                if (row.Detail is { } detail)
+                {
+                    x += ImGui.CalcTextSize(row.Name).X + (space * 2f);
+                    draw.AddText(new Vector2(x, textY), ImGui.GetColorU32(ImGuiCol.TextDisabled), detail);
+                }
             }
 
-            if (row.Depth > 0)
+            if (indent > 0f)
             {
-                ImGui.Unindent(ImGui.GetFontSize() * 1.6f);
+                ImGui.Unindent(indent);
             }
 
+            // What C# allocated is the game's C#'s alone.
+            bool managed = row.Kind is ProfileKind.Scripts or ProfileKind.Physics;
             RightAligned(string.Create(CultureInfo.InvariantCulture, $"{row.TotalMs:F2} ms"), null);
             RightAligned(string.Create(CultureInfo.InvariantCulture, $"{row.SelfMs:F2} ms"), ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
             RightAligned(row.Calls > 0 ? row.Calls.ToString(CultureInfo.InvariantCulture) : string.Empty, null);
-            RightAligned(row.Kind is null ? string.Empty : Bytes(row.Allocated), row.Allocated > 0 ? WarningColor : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
+            RightAligned(managed ? Bytes(row.Allocated) : string.Empty, row.Allocated > 0 ? WarningColor : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
         }
 
         ImGui.EndTable();

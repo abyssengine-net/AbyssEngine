@@ -261,6 +261,9 @@ public static class AbyssStatus
     /// <summary>A camera's clouds that cannot be what is asked: an entity that is no camera, a number that is not one, a share outside 0 to 1, a size not above 0, a band out of reach or upside down, or a quality there is none of.</summary>
     public const int InvalidClouds = -111;
 
+    /// <summary>The host's records of its side of the Profiler's frames that are not whole records of its kinds.</summary>
+    public const int InvalidProfile = -112;
+
     /// <summary>Vertex data could not describe a mesh; the message says how.</summary>
     public const int InvalidMesh = -34;
 

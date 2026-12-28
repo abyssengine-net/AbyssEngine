@@ -8223,67 +8223,6 @@ public void Dispose()
 
 Destroys the world. Every chunk pointer taken from it becomes dangling.
 
-### RecordProfile
-
-```csharp
-public void RecordProfile(bool recording)
-```
-
-Starts recording the engine's side of each frame's time, what was kept before forgotten, or stops it. Nothing is timed until the frame loop runs.
-
-**Parameters**
-
-- `recording`
-
-### ProfileFrame
-
-```csharp
-public ulong? ProfileFrame()
-```
-
-The number of the frame being timed, which [`TakeProfiledFrames`](abyss.core.world.md#takeprofiledframes) gives later; null while none is.
-
-### TakeProfiledFrames
-
-```csharp
-public int TakeProfiledFrames(Span<ProfiledFrame> into)
-```
-
-Takes the frames timed and not taken yet, oldest first, as many as `into` holds.
-
-**Parameters**
-
-- `into`
-
-**Returns** How many it took.
-
-### TakeProfiledRenders
-
-```csharp
-public int TakeProfiledRenders(Span<ProfiledRender> into)
-```
-
-Takes the render thread's drawings timed and not taken yet, oldest first, as many as `into` holds.
-
-**Parameters**
-
-- `into`
-
-**Returns** How many it took.
-
-### ProfilePartName
-
-```csharp
-public string ProfilePartName(ProfilePart kind, int index)
-```
-
-What part `index` of a profile is called; empty for one past them.
-
-**Parameters**
-
-- `kind`
-- `index`
-
 ### CreateScene
 
 ```csharp

@@ -1,4 +1,6 @@
-using System.Diagnostics;
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Text;
 using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
@@ -12,7 +14,7 @@ public enum ProfileKind
     /// <summary>The engine's physics packages' systems.</summary>
     Physics,
 
-    /// <summary>Bevy's main schedules, the game's C# within them left out.</summary>
+    /// <summary>Bevy's main schedules and their systems, the game's C# within them left out, and Bevy's extraction of what the render thread draws.</summary>
     Engine,
 
     /// <summary>The editor's own work each frame: its interface drawn, and the rest.</summary>
@@ -25,17 +27,22 @@ public enum ProfileKind
 /// <summary>A line of the Profiler's table: a kind of work, or what it was spent on under it.</summary>
 /// <param name="Key">What it is known by, which <see cref="ProfilerViewModel.Toggle"/> opens and closes.</param>
 /// <param name="Name">What it says.</param>
+/// <param name="Detail">What it says after its name, dimmed: the crate one of Bevy's systems is of; null for none.</param>
+/// <param name="Path">What its tooltip says: the full path of one of Bevy's systems; null for none.</param>
 /// <param name="Kind">The kind of work it is, or of; null for the render thread's.</param>
 /// <param name="TotalMs">Its time, in milliseconds.</param>
 /// <param name="SelfMs">Its time no line under it accounts for.</param>
-/// <param name="Calls">How many times it ran, for a system; zero for a part of a frame.</param>
+/// <param name="Calls">How many times it ran, for a system or a section; zero for a part of a frame.</param>
 /// <param name="Allocated">How many bytes of C#'s heap it allocated.</param>
-/// <param name="Depth">How far in it is: 0 for a kind, 1 under it.</param>
+/// <param name="Depth">How far in it is: 0 for a kind, 1 under it, and on.</param>
 /// <param name="HasChildren">Whether there are lines under it.</param>
 /// <param name="Open">Whether those lines are shown.</param>
+/// <param name="Section">Whether it is a section of the game's code (<see cref="Profiler.Section"/>).</param>
 public sealed record ProfileRow(
     string Key,
     string Name,
+    string? Detail,
+    string? Path,
     ProfileKind? Kind,
     double TotalMs,
     double SelfMs,
@@ -43,11 +50,12 @@ public sealed record ProfileRow(
     long Allocated,
     int Depth,
     bool HasChildren,
-    bool Open);
+    bool Open,
+    bool Section);
 
-/// <summary>What the editor counted as a frame ended, beside its time: memory, entities, and C#'s collections so far.</summary>
+/// <summary>What was counted as a frame ended, beside its time: memory, entities, and C#'s collections so far.</summary>
 /// <param name="HeapBytes">C#'s heap.</param>
-/// <param name="ProcessBytes">The editor's memory, as the platform counts it.</param>
+/// <param name="ProcessBytes">The process's memory, as the platform counts it.</param>
 /// <param name="Entities">Every entity in the world, the engine's own among them.</param>
 /// <param name="Drawn">Those the cameras drew.</param>
 /// <param name="Collections0">C#'s collections of its youngest generation so far.</param>
@@ -62,6 +70,46 @@ public readonly record struct ProfileCounters(
     int Collections1,
     int Collections2);
 
+/// <summary>What a frame's time was spent on, under a kind of work or another line: a system, a section, a schedule or a part.</summary>
+internal sealed class ProfileLine(
+    string key,
+    string name,
+    string? detail,
+    string? path,
+    ProfileKind? kind,
+    double totalMs,
+    double selfMs,
+    int calls,
+    long allocated,
+    bool section,
+    IReadOnlyList<ProfileLine> lines)
+{
+    /// <summary>What it is known by among the lines beside it.</summary>
+    public string Key { get; } = key;
+
+    public string Name { get; } = name;
+
+    public string? Detail { get; } = detail;
+
+    /// <summary>The full path of one of Bevy's systems, null for any other line.</summary>
+    public string? Path { get; } = path;
+
+    public ProfileKind? Kind { get; } = kind;
+
+    public double TotalMs { get; } = totalMs;
+
+    public double SelfMs { get; } = selfMs;
+
+    public int Calls { get; } = calls;
+
+    public long Allocated { get; } = allocated;
+
+    public bool Section { get; } = section;
+
+    /// <summary>The lines under it, the most first.</summary>
+    public IReadOnlyList<ProfileLine> Lines { get; } = lines;
+}
+
 /// <summary>A frame as the Profiler shows it: its time by kind of work and the lines under each, the render thread's, and the counters.</summary>
 public sealed class ProfileFrame
 {
@@ -71,7 +119,7 @@ public sealed class ProfileFrame
         ulong number,
         double totalMs,
         double[] kinds,
-        IReadOnlyList<ProfileRow> lines,
+        IReadOnlyList<ProfileLine> lines,
         long allocated,
         (int Young, int Middle, int Old) collected,
         ProfileCounters counters)
@@ -97,8 +145,8 @@ public sealed class ProfileFrame
     /// <summary>How long it spent on <paramref name="kind"/>.</summary>
     public double KindMs(ProfileKind kind) => _kinds[(int)kind];
 
-    /// <summary>What each kind was spent on, depth 1, each kind's in order of their time.</summary>
-    internal IReadOnlyList<ProfileRow> Lines { get; }
+    /// <summary>What each kind was spent on, each kind's in order of their time, with the lines under them.</summary>
+    internal IReadOnlyList<ProfileLine> Lines { get; }
 
     /// <summary>How many bytes of C#'s heap the game's systems allocated.</summary>
     public long Allocated { get; }
@@ -109,16 +157,16 @@ public sealed class ProfileFrame
     /// <summary>Whether C# collected during it.</summary>
     public bool Collects => Collected.Young + Collected.Middle + Collected.Old > 0;
 
-    /// <summary>What the editor counted as it ended.</summary>
+    /// <summary>What was counted as it ended.</summary>
     public ProfileCounters Counters { get; }
 
     /// <summary>How long the render thread worked drawing it, its wait for the display left out; null until the render thread has drawn it.</summary>
     public double? RenderMs { get; private set; }
 
-    /// <summary>The render thread's parts, the wait for the display among them; empty until it has drawn it.</summary>
-    public IReadOnlyList<(string Name, double Ms)> RenderParts { get; private set; } = [];
+    /// <summary>The render thread's parts, the wait for the display among them, each with the render world's systems that ran in it; empty until it has drawn it.</summary>
+    internal IReadOnlyList<ProfileLine> RenderParts { get; private set; } = [];
 
-    internal void Rendered(double workMs, IReadOnlyList<(string Name, double Ms)> parts)
+    internal void Rendered(double workMs, IReadOnlyList<ProfileLine> parts)
     {
         RenderMs = workMs;
         RenderParts = parts;
@@ -127,27 +175,29 @@ public sealed class ProfileFrame
 
 /// <summary>
 /// The Profiler: where each frame's time went while the game plays or is edited in the editor (the
-/// game's C# systems by name, the physics packages', Bevy's schedules, the editor's own work and the
-/// wait for the display), with the game's allocations, C# garbage collections and the counters, for
-/// the last <see cref="Kept"/> frames, and the render thread beside them.
+/// game's C# systems by name with the sections of its code, the physics packages', Bevy's schedules
+/// with their systems, the editor's own work and the wait for the display), with the game's
+/// allocations, C# garbage collections and the counters, for the last <see cref="Kept"/> frames,
+/// and the render thread beside them, part by part.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A frame is assembled from three sources. The game's systems are timed as the schedule runs them,
-/// on any thread (<see cref="Schedule.Timings"/>, this); the editor's part of the frame is reported
-/// as it ends (<see cref="HostFrameEnded"/>); and the engine's record (Bevy's schedules and the host
-/// calls inside them) arrives a frame later, once the next has started (<see cref="EngineFrame"/>).
-/// The render thread's arrives later still.
+/// What a frame was spent on is read from the profile's records (<see cref="Read"/>), the same
+/// whether they are the editor's own engine's or a game's: the engine's record of the frame
+/// (Bevy's schedules and systems and the host's calls inside them), which comes once the next frame
+/// has started, and the host's (its C# systems and sections, and what it counted), which it writes
+/// as the frame ends (<see cref="HostFrameEnded"/>) and the engine passes on among its own. The
+/// render thread's record comes later still.
 /// </para>
 /// <para>
-/// The categories add up to the frame. The game's C# is everything its frame and fixed steps took
+/// The kinds add up to the frame. The game's C# is everything its frame and fixed steps took
 /// (systems, commands and the rest, async code included), with the physics packages' systems
 /// separate; the editor is the host's frame minus the game's; the engine is Bevy's schedules minus
-/// the host calls; and waiting is the rest, between one frame's schedules and the next's.
+/// the host calls, and its extraction between frames; and waiting is the rest.
 /// </para>
-/// <para>Interface thread, except for <see cref="Ran"/>.</para>
+/// <para>Interface thread, except for <see cref="Timings"/>, which schedules tell from theirs.</para>
 /// </remarks>
-public sealed class ProfilerViewModel : ISystemTimings
+public sealed class ProfilerViewModel
 {
     /// <summary>How many frames are kept: the most recent.</summary>
     public const int Kept = 300;
@@ -158,19 +208,29 @@ public sealed class ProfilerViewModel : ISystemTimings
     private const string OtherCode = "The rest of the game's code";
     private const string Interface = "Interface";
     private const string EditorRest = "The rest";
+    private const string FixedSteps = "Fixed steps";
 
-    private static readonly double TicksToMs = 1000.0 / Stopwatch.Frequency;
+    /// <summary>What the engine names the systems it ran between the frame's schedules (<c>abyss_core::profile::EXTRACT</c>).</summary>
+    private const string Extract = "Extract";
 
-    private readonly Lock _lock = new();
-    private readonly List<SystemTiming> _timings = [];
-    private readonly Dictionary<ulong, (SystemTiming[] Timings, double GameMs, double InterfaceMs, ProfileCounters Counters, (int, int, int) Collected)> _pending = [];
+    /// <summary>Which of the render thread's parts is its wait for the display (<c>abyss_core::profile::RENDER_PARTS</c>).</summary>
+    private const int WaitPart = 1;
+
+    private readonly HostProfile _host = new();
+    private readonly List<string> _names = [];
+    private readonly List<string> _hostNames = [];
+    private readonly Dictionary<ulong, HostTold> _pending = [];
     private readonly List<ProfileFrame> _frames = [];
     private readonly HashSet<string> _open = new(StringComparer.Ordinal) { nameof(ProfileKind.Scripts) };
     private readonly bool[] _hidden = new bool[Enum.GetValues<ProfileKind>().Length];
     private ProfileCounters? _lastCounters;
+    private byte[] _taken = new byte[64 * 1024];
 
     /// <summary>Whether the Profiler records while it is open: its Record button.</summary>
     public bool Recording { get; set; } = true;
+
+    /// <summary>What a schedule is told each of the game's systems' runs, while the Profiler records; see <see cref="Schedule.Timings"/>.</summary>
+    public ISystemTimings Timings => _host;
 
     /// <summary>The frames kept, oldest first.</summary>
     public IReadOnlyList<ProfileFrame> Frames => _frames;
@@ -193,227 +253,136 @@ public sealed class ProfilerViewModel : ISystemTimings
     /// <summary>Draws a kind of work on the graph, or leaves it off.</summary>
     public void Show(ProfileKind kind, bool shown) => _hidden[(int)kind] = !shown;
 
-    /// <summary>The kind a plugin's systems are of: the engine's physics packages' are physics, the rest the game's scripts.</summary>
-    public static ProfileKind KindOf(Type? plugin) =>
-        plugin?.Namespace?.StartsWith("Abyss.Physics", StringComparison.Ordinal) == true ? ProfileKind.Physics : ProfileKind.Scripts;
-
-    /// <inheritdoc/>
-    public void Ran(in SystemTiming timing)
+    /// <summary>
+    /// Starts recording <paramref name="world"/>'s frames, the engine's side and the game's systems
+    /// and sections, or stops: what was being put together is let go; the frames kept stay.
+    /// </summary>
+    public void Record(World world, bool recording)
     {
-        lock (_lock)
+        ArgumentNullException.ThrowIfNull(world);
+        if (recording)
         {
-            _timings.Add(timing);
+            _host.Start();
         }
+        else
+        {
+            _host.Stop();
+        }
+
+        world.RecordProfile(recording);
+        _pending.Clear();
+        _lastCounters = null;
     }
 
     /// <summary>
-    /// The host's frame <paramref name="frame"/> ended: how long the game's frame took of it and the
-    /// editor's interface, and what it counted. The game's systems timed since the last frame ended,
-    /// its fixed steps' among them, are this frame's.
+    /// The host's frame of <paramref name="world"/> ended: how long the game's frame took of it and
+    /// the editor's interface, and what it counted, told with the game's systems and sections timed
+    /// since the last frame ended; then what the engine finished of the frames before is read.
     /// </summary>
-    /// <param name="frame">The engine's number for it; null while the engine times none, and what was timed is let go.</param>
+    /// <param name="world">The world recording.</param>
     /// <param name="gameMs">How long the game's frame took: its systems, commands and the rest of its code.</param>
     /// <param name="interfaceMs">How long the editor's interface took to draw.</param>
     /// <param name="counters">What the editor counted.</param>
-    public void HostFrameEnded(ulong? frame, double gameMs, double interfaceMs, ProfileCounters counters)
+    public void HostFrameEnded(World world, double gameMs, double interfaceMs, ProfileCounters counters)
     {
-        SystemTiming[] timings;
-        lock (_lock)
+        ArgumentNullException.ThrowIfNull(world);
+        if (world.ProfileFrame() is { } timed)
         {
-            timings = [.. _timings];
-            _timings.Clear();
+            world.PushProfile(timed.Session, EndHostFrame(timed.Frame, timed.Session, gameMs, interfaceMs, counters)!);
+        }
+        else
+        {
+            EndHostFrame(null, 0, gameMs, interfaceMs, counters);
         }
 
-        ProfileCounters before = _lastCounters ?? counters;
-        _lastCounters = counters;
+        while (true)
+        {
+            int written = world.TakeProfile(_taken, out int next);
+            Read(_taken.AsSpan(0, written));
+            if (next == 0 || (written == 0 && next <= _taken.Length))
+            {
+                return;
+            }
+
+            if (next > _taken.Length)
+            {
+                _taken = new byte[Math.Max(next, _taken.Length * 2)];
+            }
+        }
+    }
+
+    /// <summary>
+    /// The host's records of frame <paramref name="frame"/> of <paramref name="session"/>, which the
+    /// engine passes on: the game's systems and sections timed since the last; null while the
+    /// engine times no frame, and what was timed is let go.
+    /// </summary>
+    internal byte[]? EndHostFrame(ulong? frame, uint session, double gameMs, double interfaceMs, ProfileCounters counters)
+    {
         if (frame is not { } number)
         {
-            return;
+            _host.LetGo();
+            return null;
         }
 
-        (int, int, int) collected = (
-            Math.Max(0, counters.Collections0 - before.Collections0),
-            Math.Max(0, counters.Collections1 - before.Collections1),
-            Math.Max(0, counters.Collections2 - before.Collections2));
-        _pending[number] = (timings, gameMs, interfaceMs, counters, collected);
+        return _host.Finish(number, session, new HostFrame(
+            Ns(gameMs),
+            Ns(interfaceMs),
+            counters.HeapBytes,
+            counters.ProcessBytes,
+            counters.Entities,
+            counters.Drawn,
+            counters.Collections0,
+            counters.Collections1,
+            counters.Collections2));
 
-        // The engine's record of a frame comes a frame or two later; one that never came is let go.
-        foreach (ulong stale in _pending.Keys.Where(key => key + 8 < number).ToList())
-        {
-            _pending.Remove(stale);
-        }
+        static ulong Ns(double ms) => (ulong)Math.Max(0, Math.Round(ms * 1e6));
     }
 
     /// <summary>
-    /// The engine's record of a frame: put together with what the editor said of it and kept, the
-    /// newest picked while it is followed.
+    /// Reads profile records as the engine gives them, each a frame's, a drawing's, the host's or
+    /// what they name: frames put together and kept, the newest picked while it is followed. A
+    /// record cut short, or one that names what was never told, is passed over.
     /// </summary>
-    /// <param name="engine">The engine's record.</param>
-    /// <param name="stages">Bevy's main schedules' names, in its order.</param>
-    public void EngineFrame(in ProfiledFrame engine, IReadOnlyList<string> stages)
+    public void Read(ReadOnlySpan<byte> records)
     {
-        ArgumentNullException.ThrowIfNull(stages);
-        double totalMs = engine.TotalNs / 1e6;
-        double hostMs = engine.HostNs / 1e6;
-        double fixedMs = engine.FixedHostNs / 1e6;
-        double stagesMs = 0;
-        int count = (int)Math.Min(engine.StageCount, ProfiledFrame.MaxStages);
-        for (int at = 0; at < count; at++)
+        while (records.Length >= ProfileRecord.Header)
         {
-            stagesMs += engine.StagesNs[at] / 1e6;
-        }
-
-        bool told = _pending.Remove(engine.Frame, out var editor);
-        SystemTiming[] timings = told ? editor.Timings : [];
-        double gameMs = told ? editor.GameMs : 0;
-
-        var lines = new List<ProfileRow>();
-        long allocated = 0;
-
-        // The game's systems, each once however many times it ran: in fixed steps, as many as they took.
-        double[] systemsMs = new double[_hidden.Length];
-        foreach (var group in timings.GroupBy(timing => (timing.System, Kind: KindOf(timing.Plugin))))
-        {
-            double ms = group.Sum(timing => timing.Ticks) * TicksToMs;
-            long bytes = group.Sum(timing => timing.Allocated);
-            systemsMs[(int)group.Key.Kind] += ms;
-            allocated += bytes;
-            lines.Add(new ProfileRow($"{group.Key.Kind}/{group.Key.System}", group.Key.System, group.Key.Kind, ms, ms, group.Count(), bytes, 1, false, false));
-        }
-
-        // All of the game's code is its frame and fixed steps; what its systems do not account for is the rest of it.
-        double codeMs = gameMs + fixedMs;
-        double physicsMs = systemsMs[(int)ProfileKind.Physics];
-        double scriptsMs = Math.Max(0, codeMs - physicsMs);
-        double restOfCode = scriptsMs - systemsMs[(int)ProfileKind.Scripts];
-        if (restOfCode > 0.0005)
-        {
-            lines.Add(new ProfileRow($"{ProfileKind.Scripts}/{OtherCode}", OtherCode, ProfileKind.Scripts, restOfCode, restOfCode, 0, 0, 1, false, false));
-        }
-
-        // The engine's schedules, the host's calls within them taken out of the ones they are in.
-        double engineMs = 0;
-        for (int at = 0; at < count; at++)
-        {
-            string stage = at < stages.Count ? stages[at] : $"Schedule {at + 1}";
-            double ms = engine.StagesNs[at] / 1e6;
-            if (stage == "Update")
+            byte kind = records[0];
+            int length = (int)Math.Min(BinaryPrimitives.ReadUInt32LittleEndian(records[1..]), int.MaxValue);
+            if (records.Length - ProfileRecord.Header < length)
             {
-                ms -= hostMs;
-            }
-            else if (stage == "RunFixedMainLoop")
-            {
-                ms -= fixedMs;
-                stage = "Fixed steps";
+                return;
             }
 
-            ms = Math.Max(0, ms);
-            engineMs += ms;
-            if (ms > 0.0005)
+            var body = new Body(records.Slice(ProfileRecord.Header, length));
+            records = records[(ProfileRecord.Header + length)..];
+            switch (kind)
             {
-                lines.Add(new ProfileRow($"{ProfileKind.Engine}/{stage}", stage, ProfileKind.Engine, ms, ms, 0, 0, 1, false, false));
+                case ProfileRecord.Started:
+                    Started();
+                    break;
+                case ProfileRecord.Names:
+                    ReadNames(ref body, _names);
+                    break;
+                case ProfileRecord.HostNames:
+                    ReadNames(ref body, _hostNames);
+                    break;
+                case ProfileRecord.Host:
+                    ReadHost(ref body);
+                    break;
+                case ProfileRecord.Frame:
+                    ReadFrame(ref body);
+                    break;
+                case ProfileRecord.Render:
+                    ReadRender(ref body);
+                    break;
             }
         }
-
-        // The editor: the host's frame without the game's, its interface apart.
-        double editorMs = Math.Max(0, hostMs - gameMs);
-        double interfaceMs = told ? Math.Min(editor.InterfaceMs, editorMs) : 0;
-        if (interfaceMs > 0)
-        {
-            lines.Add(new ProfileRow($"{ProfileKind.Editor}/{Interface}", Interface, ProfileKind.Editor, interfaceMs, interfaceMs, 0, 0, 1, false, false));
-        }
-
-        if (editorMs - interfaceMs > 0.0005)
-        {
-            double rest = editorMs - interfaceMs;
-            lines.Add(new ProfileRow($"{ProfileKind.Editor}/{EditorRest}", EditorRest, ProfileKind.Editor, rest, rest, 0, 0, 1, false, false));
-        }
-
-        double waitingMs = Math.Max(0, totalMs - stagesMs);
-        double[] kinds = new double[_hidden.Length];
-        kinds[(int)ProfileKind.Scripts] = scriptsMs;
-        kinds[(int)ProfileKind.Physics] = physicsMs;
-        kinds[(int)ProfileKind.Engine] = engineMs;
-        kinds[(int)ProfileKind.Editor] = editorMs;
-        kinds[(int)ProfileKind.Waiting] = waitingMs;
-
-        var frame = new ProfileFrame(
-            engine.Frame,
-            totalMs,
-            kinds,
-            [.. lines.OrderBy(line => line.Kind).ThenByDescending(line => line.TotalMs)],
-            allocated,
-            told ? editor.Collected : default,
-            told ? editor.Counters : _lastCounters ?? default);
-        Keep(frame);
-    }
-
-    /// <summary>The render thread's record of drawing a frame: told to the frame it drew, where it is kept.</summary>
-    /// <param name="render">The engine's record.</param>
-    /// <param name="parts">Its parts' names, in its order.</param>
-    public void RenderFrame(in ProfiledRender render, IReadOnlyList<string> parts)
-    {
-        ArgumentNullException.ThrowIfNull(parts);
-
-        // Drawn as the frame after it starts: its state, the frame count moved on past it.
-        ulong drawn = render.Frame - 1;
-        ProfileFrame? frame = null;
-        for (int at = _frames.Count - 1; at >= 0; at--)
-        {
-            if (_frames[at].Number == drawn)
-            {
-                frame = _frames[at];
-                break;
-            }
-        }
-
-        if (frame is null)
-        {
-            return;
-        }
-
-        var named = new List<(string, double)>(ProfiledRender.PartCount);
-        double workMs = 0;
-        for (int at = 0; at < ProfiledRender.PartCount; at++)
-        {
-            double ms = render.PartsNs[at] / 1e6;
-            named.Add((at < parts.Count ? parts[at] : $"Part {at + 1}", ms));
-            if (at != ProfiledRender.WaitPart)
-            {
-                workMs += ms;
-            }
-        }
-
-        frame.Rendered(workMs, named);
-        if (Following)
-        {
-            FollowNewest();
-        }
-    }
-
-    /// <summary>
-    /// Recording started or stopped: what was being put together is let go, as the engine forgets
-    /// its side; the frames kept stay.
-    /// </summary>
-    public void Restarted()
-    {
-        lock (_lock)
-        {
-            _timings.Clear();
-        }
-
-        _pending.Clear();
-        _lastCounters = null;
     }
 
     /// <summary>Forgets every frame kept and every one being put together.</summary>
     public void Clear()
     {
-        lock (_lock)
-        {
-            _timings.Clear();
-        }
-
         _pending.Clear();
         _frames.Clear();
         PickedIndex = -1;
@@ -457,7 +426,8 @@ public sealed class ProfilerViewModel : ISystemTimings
 
     /// <summary>
     /// The table's lines for <paramref name="frame"/>: each kind of work, and under the open ones
-    /// what it was spent on, the most first; then the render thread's, its parts under it.
+    /// what it was spent on, the most first, and under those that are open what they were; then the
+    /// render thread's, its parts under it and their systems under them.
     /// </summary>
     public IReadOnlyList<ProfileRow> RowsOf(ProfileFrame frame)
     {
@@ -465,32 +435,478 @@ public sealed class ProfilerViewModel : ISystemTimings
         var rows = new List<ProfileRow>();
         foreach (ProfileKind kind in Enum.GetValues<ProfileKind>())
         {
-            List<ProfileRow> under = [.. frame.Lines.Where(line => line.Kind == kind)];
+            List<ProfileLine> under = [.. frame.Lines.Where(line => line.Kind == kind)];
             double total = frame.KindMs(kind);
             double accounted = under.Sum(line => line.TotalMs);
             string key = kind.ToString();
             bool open = _open.Contains(key) && under.Count > 0;
-            rows.Add(new ProfileRow(key, kind.ToString(), kind, total, Math.Max(0, total - accounted), 0, under.Sum(line => line.Allocated), 0, under.Count > 0, open));
+            rows.Add(new ProfileRow(key, kind.ToString(), null, null, kind, total, Math.Max(0, total - accounted), 0, under.Sum(line => line.Allocated), 0, under.Count > 0, open, false));
             if (open)
             {
-                rows.AddRange(under);
+                AddRows(rows, under, key, 1);
             }
         }
 
         if (frame.RenderParts.Count > 0)
         {
-            double total = frame.RenderParts.Sum(part => part.Ms);
+            double total = frame.RenderParts.Sum(part => part.TotalMs);
             bool open = _open.Contains(RenderThread);
-            rows.Add(new ProfileRow(RenderThread, RenderThread, null, total, 0, 0, 0, 0, true, open));
+            rows.Add(new ProfileRow(RenderThread, RenderThread, null, null, null, total, 0, 0, 0, 0, true, open, false));
             if (open)
             {
-                rows.AddRange(frame.RenderParts.Select(part =>
-                    new ProfileRow($"{RenderThread}/{part.Name}", part.Name, null, part.Ms, part.Ms, 0, 0, 1, false, false)));
+                AddRows(rows, frame.RenderParts, RenderThread, 1);
             }
         }
 
         return rows;
     }
+
+    /// <summary>
+    /// What one of Bevy's systems is called in the table, and the crate it is of: its function with
+    /// the type it is of and the types it is made for, without their paths,
+    /// <c>bevy_render::extract_resource::extract_resource&lt;bevy_core_pipeline::tonemapping::TonemappingLuts&gt;</c>
+    /// as <c>extract_resource&lt;TonemappingLuts&gt;</c> of <c>bevy_render</c>.
+    /// </summary>
+    internal static (string Name, string? Crate) SystemName(string full)
+    {
+        ArgumentNullException.ThrowIfNull(full);
+        int generic = full.IndexOf('<', StringComparison.Ordinal);
+        string path = generic < 0 ? full : full[..generic];
+        string[] segments = path.Split("::");
+        string? crate = segments.Length > 1 ? segments[0] : null;
+
+        // A closure is said as the function it is in; a method with its type.
+        int last = segments.Length - 1;
+        int closures = 0;
+        while (last > 0 && segments[last] == "{{closure}}")
+        {
+            closures++;
+            last--;
+        }
+
+        string name = segments[last];
+        if (last > 0 && segments[last - 1].Length > 0 && char.IsUpper(segments[last - 1][0]))
+        {
+            name = $"{segments[last - 1]}::{name}";
+        }
+
+        var said = new StringBuilder(name);
+        if (generic >= 0)
+        {
+            said.Append(WithoutPaths(full.AsSpan(generic)));
+        }
+
+        for (int at = 0; at < closures; at++)
+        {
+            said.Append("::{{closure}}");
+        }
+
+        return (said.ToString(), crate);
+    }
+
+    /// <summary>Type names with each path cut to its last part: <c>&lt;a::B, c::D&lt;e::F&gt;&gt;</c> as <c>&lt;B, D&lt;F&gt;&gt;</c>.</summary>
+    private static string WithoutPaths(ReadOnlySpan<char> types)
+    {
+        var said = new StringBuilder(types.Length);
+        int word = 0;
+        for (int at = 0; at <= types.Length; at++)
+        {
+            bool part = at < types.Length && (char.IsLetterOrDigit(types[at]) || types[at] == '_' || types[at] == ':');
+            if (part)
+            {
+                continue;
+            }
+
+            // A path after a closing '>' is a method of the type before it, its "::" kept: Assets<Mesh>::track_assets.
+            ReadOnlySpan<char> path = types[word..at];
+            int cut = path.LastIndexOf("::", StringComparison.Ordinal);
+            if (path.StartsWith("::", StringComparison.Ordinal))
+            {
+                said.Append("::");
+            }
+
+            said.Append(cut < 0 ? path : path[(cut + 2)..]);
+            if (at < types.Length)
+            {
+                said.Append(types[at]);
+            }
+
+            word = at + 1;
+        }
+
+        return said.ToString();
+    }
+
+    private void AddRows(List<ProfileRow> rows, IReadOnlyList<ProfileLine> lines, string parent, int depth)
+    {
+        foreach (ProfileLine line in lines)
+        {
+            string key = $"{parent}/{line.Key}";
+            bool hasChildren = line.Lines.Count > 0;
+            bool open = hasChildren && _open.Contains(key);
+            rows.Add(new ProfileRow(key, line.Name, line.Detail, line.Path, line.Kind, line.TotalMs, line.SelfMs, line.Calls, line.Allocated, depth, hasChildren, open, line.Section));
+            if (open)
+            {
+                AddRows(rows, line.Lines, key, depth + 1);
+            }
+        }
+    }
+
+    /// <summary>A session started: the names and what was being put together are let go, as the engine let go of its side.</summary>
+    private void Started()
+    {
+        _names.Clear();
+        _hostNames.Clear();
+        _pending.Clear();
+        _lastCounters = null;
+    }
+
+    private static void ReadNames(ref Body body, List<string> names)
+    {
+        uint first = body.U32();
+        uint count = body.U32();
+        if (first != names.Count)
+        {
+            return;
+        }
+
+        var told = new List<string>();
+        for (uint at = 0; at < count && body.Whole; at++)
+        {
+            told.Add(body.Text());
+        }
+
+        if (body.Whole)
+        {
+            names.AddRange(told);
+        }
+    }
+
+    /// <summary>The host's side of a frame: what it took and counted, and its systems and sections, kept until the engine's record of the frame comes.</summary>
+    private void ReadHost(ref Body body)
+    {
+        ulong frame = body.U64();
+        double gameMs = body.U64() / 1e6;
+        double interfaceMs = body.U64() / 1e6;
+        var counters = new ProfileCounters(
+            (long)Math.Min(body.U64(), long.MaxValue),
+            (long)Math.Min(body.U64(), long.MaxValue),
+            (int)Math.Min(body.U32(), int.MaxValue),
+            (int)Math.Min(body.U32(), int.MaxValue),
+            (int)Math.Min(body.U32(), int.MaxValue),
+            (int)Math.Min(body.U32(), int.MaxValue),
+            (int)Math.Min(body.U32(), int.MaxValue));
+        uint count = body.U32();
+        var lines = new List<HostLine>();
+        for (uint at = 0; at < count && body.Whole; at++)
+        {
+            int line = (int)Math.Min(body.U32(), int.MaxValue);
+            int parent = (int)Math.Min(body.U32(), int.MaxValue) - 1;
+            string? name = Named(_hostNames, body.U32());
+            ProfileKind kind = body.U8() == HostProfile.Physics ? ProfileKind.Physics : ProfileKind.Scripts;
+            bool section = (body.U8() & HostProfile.SectionFlag) != 0;
+            double ms = body.U64() / 1e6;
+            int calls = (int)Math.Min(body.U32(), int.MaxValue);
+            long allocated = (long)Math.Min(body.U64(), long.MaxValue);
+            if (name is null)
+            {
+                return;
+            }
+
+            lines.Add(new HostLine(line, parent, name, kind, section, ms, calls, allocated));
+        }
+
+        if (!body.Whole)
+        {
+            return;
+        }
+
+        ProfileCounters before = _lastCounters ?? counters;
+        _lastCounters = counters;
+        (int, int, int) collected = (
+            Math.Max(0, counters.Collections0 - before.Collections0),
+            Math.Max(0, counters.Collections1 - before.Collections1),
+            Math.Max(0, counters.Collections2 - before.Collections2));
+        _pending[frame] = new HostTold(gameMs, interfaceMs, counters, collected, lines);
+
+        // The engine's record of a frame comes a frame or two later; one that never came is let go.
+        foreach (ulong stale in _pending.Keys.Where(key => key + 8 < frame).ToList())
+        {
+            _pending.Remove(stale);
+        }
+    }
+
+    /// <summary>The engine's record of a frame: put together with what the host told of it, and kept.</summary>
+    private void ReadFrame(ref Body body)
+    {
+        ulong number = body.U64();
+        _ = body.U64();
+        double totalMs = body.U64() / 1e6;
+        double hostMs = body.U64() / 1e6;
+        double fixedMs = body.U64() / 1e6;
+        _ = body.U32();
+
+        var stages = new List<(string Name, double Ms)>();
+        for (int at = body.U16(); at > 0 && body.Whole; at--)
+        {
+            string? name = Named(_names, body.U32());
+            double ms = body.U64() / 1e6;
+            if (name is null)
+            {
+                return;
+            }
+
+            stages.Add((name, ms));
+        }
+
+        List<EngineSystem>? systems = ReadSystems(ref body, part: false);
+        if (systems is null || !body.Whole)
+        {
+            return;
+        }
+
+        _pending.Remove(number, out HostTold? host);
+        double gameMs = host?.GameMs ?? 0;
+        var lines = new List<ProfileLine>();
+        long allocated = 0;
+
+        // The game's systems and its sections, under the kind of the plugin that added them.
+        double[] systemsMs = new double[_hidden.Length];
+        foreach (ProfileLine line in HostLines(host?.Lines ?? []))
+        {
+            systemsMs[(int)line.Kind!.Value] += line.TotalMs;
+            allocated += line.Allocated;
+            lines.Add(line);
+        }
+
+        // All of the game's code is its frame and fixed steps; what its systems do not account for is the rest of it.
+        double codeMs = gameMs + fixedMs;
+        double physicsMs = systemsMs[(int)ProfileKind.Physics];
+        double scriptsMs = Math.Max(0, codeMs - physicsMs);
+        double restOfCode = scriptsMs - systemsMs[(int)ProfileKind.Scripts];
+        if (restOfCode > 0.0005)
+        {
+            lines.Add(Plain(OtherCode, ProfileKind.Scripts, restOfCode));
+        }
+
+        // The engine's schedules, the host's calls within them taken out of the ones they are in,
+        // each with Bevy's systems that ran in it; and its extraction between frames.
+        double engineMs = 0;
+        double stagesMs = 0;
+        foreach ((string stage, double stageMs) in stages)
+        {
+            stagesMs += stageMs;
+            double ms = stageMs;
+            string name = stage;
+            if (stage == "Update")
+            {
+                ms -= hostMs;
+            }
+            else if (stage == "RunFixedMainLoop")
+            {
+                ms -= fixedMs;
+                name = FixedSteps;
+            }
+
+            ms = Math.Max(0, ms);
+            engineMs += ms;
+            List<ProfileLine> under = SystemLines(systems, stage, ProfileKind.Engine);
+            if (ms > 0.0005 || under.Count > 0)
+            {
+                lines.Add(Grouping(name, ProfileKind.Engine, ms, under));
+            }
+        }
+
+        List<ProfileLine> extracted = SystemLines(systems, Extract, ProfileKind.Engine);
+        double extractMs = extracted.Sum(line => line.TotalMs);
+        if (extracted.Count > 0)
+        {
+            engineMs += extractMs;
+            lines.Add(Grouping(Extract, ProfileKind.Engine, extractMs, extracted));
+        }
+
+        // The editor: the host's frame without the game's, its interface apart.
+        double editorMs = Math.Max(0, hostMs - gameMs);
+        double interfaceMs = host is null ? 0 : Math.Min(host.InterfaceMs, editorMs);
+        if (interfaceMs > 0)
+        {
+            lines.Add(Plain(Interface, ProfileKind.Editor, interfaceMs));
+        }
+
+        if (editorMs - interfaceMs > 0.0005)
+        {
+            lines.Add(Plain(EditorRest, ProfileKind.Editor, editorMs - interfaceMs));
+        }
+
+        double[] kinds = new double[_hidden.Length];
+        kinds[(int)ProfileKind.Scripts] = scriptsMs;
+        kinds[(int)ProfileKind.Physics] = physicsMs;
+        kinds[(int)ProfileKind.Engine] = engineMs;
+        kinds[(int)ProfileKind.Editor] = editorMs;
+        kinds[(int)ProfileKind.Waiting] = Math.Max(0, totalMs - stagesMs - extractMs);
+
+        Keep(new ProfileFrame(
+            number,
+            totalMs,
+            kinds,
+            [.. lines.OrderBy(line => line.Kind).ThenByDescending(line => line.TotalMs)],
+            allocated,
+            host?.Collected ?? default,
+            host?.Counters ?? _lastCounters ?? default));
+    }
+
+    /// <summary>The render thread's record of drawing a frame: told to the frame it drew, where it is kept.</summary>
+    private void ReadRender(ref Body body)
+    {
+        ulong drawing = body.U64();
+        _ = body.U64();
+        _ = body.U64();
+        var parts = new List<(string Name, double Ms)>();
+        for (int at = body.U8(); at > 0 && body.Whole; at--)
+        {
+            string? name = Named(_names, body.U32());
+            double ms = body.U64() / 1e6;
+            if (name is null)
+            {
+                return;
+            }
+
+            parts.Add((name, ms));
+        }
+
+        List<EngineSystem>? systems = ReadSystems(ref body, part: true);
+        if (systems is null || !body.Whole)
+        {
+            return;
+        }
+
+        // Drawn as the frame after it starts: its state, the frame count moved on past it.
+        ulong drawn = drawing - 1;
+        ProfileFrame? frame = null;
+        for (int at = _frames.Count - 1; at >= 0; at--)
+        {
+            if (_frames[at].Number == drawn)
+            {
+                frame = _frames[at];
+                break;
+            }
+        }
+
+        if (frame is null)
+        {
+            return;
+        }
+
+        var lines = new List<ProfileLine>(parts.Count);
+        double workMs = 0;
+        for (int at = 0; at < parts.Count; at++)
+        {
+            List<ProfileLine> under = SystemLines(systems, at.ToString(CultureInfo.InvariantCulture), null);
+            lines.Add(Grouping(parts[at].Name, null, parts[at].Ms, under));
+            if (at != WaitPart)
+            {
+                workMs += parts[at].Ms;
+            }
+        }
+
+        frame.Rendered(workMs, lines);
+        if (Following)
+        {
+            FollowNewest();
+        }
+    }
+
+    /// <summary>Bevy's systems in a record, each under its schedule's name, or its part's place in the drawing as text; null where one names what was never told.</summary>
+    private List<EngineSystem>? ReadSystems(ref Body body, bool part)
+    {
+        var systems = new List<EngineSystem>();
+        for (uint at = body.U32(); at > 0 && body.Whole; at--)
+        {
+            string? name = Named(_names, body.U32());
+            string? under = part
+                ? body.U8().ToString(CultureInfo.InvariantCulture)
+                : Named(_names, body.U32());
+            double ms = body.U64() / 1e6;
+            double ownMs = body.U64() / 1e6;
+            int calls = (int)Math.Min(body.U32(), int.MaxValue);
+            if (name is null || under is null)
+            {
+                return null;
+            }
+
+            systems.Add(new EngineSystem(name, under, ms, ownMs, calls));
+        }
+
+        return systems;
+    }
+
+    /// <summary>What <paramref name="number"/> names, or null for a number never told.</summary>
+    private static string? Named(List<string> names, uint number) =>
+        number < names.Count ? names[(int)number] : null;
+
+    /// <summary>The lines of the systems in <paramref name="systems"/> under <paramref name="under"/>, the most first.</summary>
+    private static List<ProfileLine> SystemLines(List<EngineSystem> systems, string under, ProfileKind? kind)
+    {
+        var lines = new List<ProfileLine>();
+        foreach (EngineSystem system in systems)
+        {
+            if (system.Under != under)
+            {
+                continue;
+            }
+
+            (string name, string? crate) = SystemName(system.Name);
+            lines.Add(new ProfileLine(system.Name, name, crate, system.Name, kind, system.Ms, system.OwnMs, system.Calls, 0, false, []));
+        }
+
+        lines.Sort((a, b) => b.TotalMs.CompareTo(a.TotalMs));
+        return lines;
+    }
+
+    /// <summary>The host's systems and sections as lines, each section under the system or section it ran in.</summary>
+    private static List<ProfileLine> HostLines(IReadOnlyList<HostLine> told)
+    {
+        var present = new HashSet<int>(told.Select(line => line.Line));
+        var children = new Dictionary<int, List<HostLine>>();
+        var top = new List<HostLine>();
+        foreach (HostLine line in told)
+        {
+            // A line's parent is always made before it, so a number not below its own is no parent.
+            if (line.Parent >= 0 && line.Parent < line.Line && present.Contains(line.Parent))
+            {
+                if (!children.TryGetValue(line.Parent, out List<HostLine>? under))
+                {
+                    children[line.Parent] = under = [];
+                }
+
+                under.Add(line);
+            }
+            else
+            {
+                top.Add(line);
+            }
+        }
+
+        return [.. top.Select(Made).OrderByDescending(line => line.TotalMs)];
+
+        ProfileLine Made(HostLine line)
+        {
+            List<ProfileLine> under = children.TryGetValue(line.Line, out List<HostLine>? lines)
+                ? [.. lines.Select(Made).OrderByDescending(child => child.TotalMs)]
+                : [];
+            double selfMs = Math.Max(0, line.Ms - under.Sum(child => child.TotalMs));
+            string key = line.Section ? $"section:{line.Name}" : line.Name;
+            return new ProfileLine(key, line.Name, null, null, line.Kind, line.Ms, selfMs, line.Calls, line.Allocated, line.Section, under);
+        }
+    }
+
+    /// <summary>A line with nothing under it, of time no part of which is told apart.</summary>
+    private static ProfileLine Plain(string name, ProfileKind kind, double ms) =>
+        new(name, name, null, null, kind, ms, ms, 0, 0, false, []);
+
+    /// <summary>A schedule's or a part's line, its systems under it, its own time what none of theirs accounts for.</summary>
+    private static ProfileLine Grouping(string name, ProfileKind? kind, double ms, List<ProfileLine> under) =>
+        new(name, name, null, null, kind, ms, Math.Max(0, ms - under.Sum(line => line.SelfMs)), 0, 0, false, under);
 
     /// <summary>
     /// Picks the newest frame the render thread has drawn, so the render thread's time is there to
@@ -527,6 +943,75 @@ public sealed class ProfilerViewModel : ISystemTimings
         {
             // The frame picked stays picked as the oldest goes; once it goes too, the oldest is.
             PickedIndex--;
+        }
+    }
+
+    /// <summary>A line of the host's record: its number, its parent's or -1, and what it timed.</summary>
+    private sealed record HostLine(int Line, int Parent, string Name, ProfileKind Kind, bool Section, double Ms, int Calls, long Allocated);
+
+    /// <summary>What the host told of a frame, kept until the engine's record of it comes.</summary>
+    private sealed record HostTold(double GameMs, double InterfaceMs, ProfileCounters Counters, (int, int, int) Collected, IReadOnlyList<HostLine> Lines);
+
+    /// <summary>One of Bevy's systems in a record: its name, what it ran under, its time and own time, and its runs.</summary>
+    private sealed record EngineSystem(string Name, string Under, double Ms, double OwnMs, int Calls);
+
+    /// <summary>A record's body read in order, numbers little-endian; past its end every number is zero and it is no longer whole.</summary>
+    private ref struct Body
+    {
+        private ReadOnlySpan<byte> _bytes;
+
+        public Body(ReadOnlySpan<byte> bytes)
+        {
+            _bytes = bytes;
+            Whole = true;
+        }
+
+        /// <summary>Whether everything read so far was there.</summary>
+        public bool Whole { get; private set; }
+
+        public byte U8()
+        {
+            ReadOnlySpan<byte> bytes = Take(1);
+            return bytes.Length == 1 ? bytes[0] : (byte)0;
+        }
+
+        public ushort U16()
+        {
+            ReadOnlySpan<byte> bytes = Take(2);
+            return bytes.Length == 2 ? BinaryPrimitives.ReadUInt16LittleEndian(bytes) : (ushort)0;
+        }
+
+        public uint U32()
+        {
+            ReadOnlySpan<byte> bytes = Take(4);
+            return bytes.Length == 4 ? BinaryPrimitives.ReadUInt32LittleEndian(bytes) : 0u;
+        }
+
+        public ulong U64()
+        {
+            ReadOnlySpan<byte> bytes = Take(8);
+            return bytes.Length == 8 ? BinaryPrimitives.ReadUInt64LittleEndian(bytes) : 0ul;
+        }
+
+        /// <summary>A name: its length in bytes (u16) and its UTF-8.</summary>
+        public string Text()
+        {
+            ReadOnlySpan<byte> bytes = Take(U16());
+            return Whole ? Encoding.UTF8.GetString(bytes) : string.Empty;
+        }
+
+        private ReadOnlySpan<byte> Take(int count)
+        {
+            if (_bytes.Length < count)
+            {
+                Whole = false;
+                _bytes = [];
+                return [];
+            }
+
+            ReadOnlySpan<byte> taken = _bytes[..count];
+            _bytes = _bytes[count..];
+            return taken;
         }
     }
 }

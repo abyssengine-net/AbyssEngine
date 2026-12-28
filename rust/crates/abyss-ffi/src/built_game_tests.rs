@@ -204,13 +204,15 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
             abyss_world_outline(nothing(), none(), 0, none(), nothing(), 0, nothing(), nothing()),
         );
         check("abyss_profile_record", abyss_profile_record(nothing(), 1));
-        check("abyss_profile_frame", abyss_profile_frame(nothing(), nothing(), nothing()));
-        check("abyss_profile_frames", abyss_profile_frames(nothing(), nothing(), 0, nothing()));
-        check("abyss_profile_renders", abyss_profile_renders(nothing(), nothing(), 0, nothing()));
         check(
-            "abyss_profile_part_name",
-            abyss_profile_part_name(nothing(), 1, 0, nothing(), 0, nothing()),
+            "abyss_profile_frame",
+            abyss_profile_frame(nothing(), nothing(), nothing(), nothing()),
         );
+        check(
+            "abyss_profile_take",
+            abyss_profile_take(nothing(), nothing(), 0, nothing(), nothing()),
+        );
+        check("abyss_profile_push", abyss_profile_push(nothing(), 1, none(), 0));
         check(
             "abyss_pack_writer_create",
             abyss_pack_writer_create(none(), 1, ptr::null_mut::<*mut c_void>()),

@@ -97,7 +97,13 @@ webgpu = [
     "bevy_sprite_render/webgpu",
     "bevy_post_process/webgpu",
 ]
+# The Profiler: marks between Bevy's main schedules and between the parts of the render thread's
+# drawing, and each of Bevy's systems timed by name through the span bevy_ecs's `trace` feature
+# gives it; see `src/profile.rs`. The editor has it, and a game's executable whose build profile
+# asks for the Profiler.
+profiler = ["bevy_ecs/trace"]
 editor = [
+    "profiler",
     "audio",
     "gamepads",
     "ui",

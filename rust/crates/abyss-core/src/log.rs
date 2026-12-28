@@ -337,8 +337,16 @@ pub fn install() -> Capture {
             !(NO_RENDER_WORLD.load(Ordering::Relaxed)
                 && metadata.target() == NO_RENDER_WORLD_TARGET)
         });
+        // Bevy's own spans, which the Profiler has its systems' and schedules' runs in, are left
+        // out of the line: it would start with the system each message was written in.
+        let terminal =
+            terminal.with_filter(bevy_log::tracing_subscriber::filter::filter_fn(|metadata| {
+                !(metadata.is_span() && metadata.target().starts_with("bevy_ecs"))
+            }));
         let subscriber =
             Registry::default().with(Keep).with(filter()).with(rendered).with(terminal);
+        #[cfg(feature = "profiler")]
+        let subscriber = subscriber.with(crate::profile::systems::layer());
 
         match subscriber.try_init() {
             Ok(()) => Capture::Installed,

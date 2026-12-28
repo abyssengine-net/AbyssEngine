@@ -5217,9 +5217,9 @@ fn a_pack_is_written_and_read_across_the_abi() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// The Profiler's calls cross the boundary: recording asked for and read back with nothing yet
-/// timed - a world whose loop has not started has no marks - a null buffer with room asked of it
-/// refused, and the render thread's parts named, an index past them or another kind empty.
+/// The Profiler's calls cross the boundary: recording asked for and read back with nothing told -
+/// a world whose loop has not started has no profile - a null buffer with room asked of it refused,
+/// and the host's records taken whole, those that are not whole records of its kinds refused.
 #[test]
 fn the_profile_crosses_the_abi() {
     unsafe {
@@ -5227,37 +5227,33 @@ fn the_profile_crosses_the_abi() {
         assert_eq!(abyss_world_create(ptr::null(), &mut world), ABYSS_OK);
         assert_eq!(abyss_profile_record(world, 1), ABYSS_OK);
 
-        let (mut frame, mut found) = (7u64, 7u32);
-        assert_eq!(abyss_profile_frame(world, &mut frame, &mut found), ABYSS_OK);
-        assert_eq!((frame, found), (0, 0), "no frame is being timed");
+        let (mut frame, mut session, mut found) = (7u64, 7u32, 7u32);
+        assert_eq!(abyss_profile_frame(world, &mut frame, &mut session, &mut found), ABYSS_OK);
+        assert_eq!((frame, session, found), (0, 0, 0), "no frame is being timed");
 
-        let mut frames = [abyss_core::profile::ProfiledFrame::default(); 4];
-        let mut written = 9u32;
-        assert_eq!(abyss_profile_frames(world, frames.as_mut_ptr(), 4, &mut written), ABYSS_OK);
-        assert_eq!(written, 0);
+        let mut buffer = [0u8; 64];
+        let (mut written, mut next) = (9u32, 9u32);
         assert_eq!(
-            abyss_profile_frames(world, ptr::null_mut(), 4, &mut written),
-            AbyssError::NullArgument("").code()
-        );
-        let mut renders = [abyss_core::profile::ProfiledRender::default(); 4];
-        assert_eq!(abyss_profile_renders(world, renders.as_mut_ptr(), 4, &mut written), ABYSS_OK);
-        assert_eq!(written, 0);
-
-        let mut text = [0u8; 64];
-        assert_eq!(
-            abyss_profile_part_name(world, 1, 1, text.as_mut_ptr().cast(), 64, &mut written),
+            abyss_profile_take(world, buffer.as_mut_ptr(), 64, &mut written, &mut next),
             ABYSS_OK
         );
-        let name = std::ffi::CStr::from_bytes_until_nul(&text).unwrap().to_str().unwrap();
-        assert_eq!(name, "Window (waits for the display)");
-        assert_eq!(written as usize, name.len() + 1);
-        for (kind, index) in [(1, 9), (0, 0), (5, 0)] {
-            assert_eq!(
-                abyss_profile_part_name(world, kind, index, ptr::null_mut(), 0, &mut written),
-                ABYSS_OK
-            );
-            assert_eq!(written, 1, "kind {kind}, index {index}: empty");
-        }
+        assert_eq!((written, next), (0, 0), "nothing told");
+        assert_eq!(
+            abyss_profile_take(world, ptr::null_mut(), 4, &mut written, &mut next),
+            AbyssError::NullArgument("").code()
+        );
+
+        let host = [abyss_core::profile::kind::HOST, 2, 0, 0, 0, 0xAB, 0xCD];
+        assert_eq!(abyss_profile_push(world, 1, host.as_ptr(), host.len() as u32), ABYSS_OK);
+        assert_eq!(
+            abyss_profile_push(world, 1, host.as_ptr(), host.len() as u32 - 1),
+            AbyssError::InvalidProfile(String::new()).code(),
+            "cut short"
+        );
+        assert_eq!(
+            abyss_profile_push(world, 1, ptr::null(), 4),
+            AbyssError::NullArgument("").code()
+        );
 
         assert_eq!(abyss_profile_record(world, 0), ABYSS_OK);
         abyss_world_destroy(world);

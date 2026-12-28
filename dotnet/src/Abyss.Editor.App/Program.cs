@@ -1045,13 +1045,10 @@ internal static partial class Program
         }
 
         // The Profiler: recording while it is open and its Record is on, the engine timing its side
-        // and the game's systems timed as they run; as each frame ends, what the editor took of it
-        // and counted is told, and what the engine finished of the frames before taken.
+        // and the game's systems and sections timed as they run; as each frame ends, what the
+        // editor took of it and counted is told, and what the engine finished of the frames before
+        // read.
         bool profiling = false;
-        string[] profileStages = [];
-        string[] profileParts = [];
-        var engineFrames = new ProfiledFrame[64];
-        var renderFrames = new ProfiledRender[64];
         long processBytes = 0;
         int drawn = 0;
         long profiled = 0;
@@ -1062,22 +1059,13 @@ internal static partial class Program
             if (wanted != profiling)
             {
                 profiling = wanted;
-                world.RecordProfile(wanted);
-                play.Timings = wanted ? profiler : null;
-                profiler.Restarted();
+                play.Timings = wanted ? profiler.Timings : null;
+                profiler.Record(world, wanted);
             }
 
             if (!profiling)
             {
                 return;
-            }
-
-            if (profileStages.Length == 0)
-            {
-                profileStages = [.. Enumerable.Range(0, ProfiledFrame.MaxStages)
-                    .Select(index => world.ProfilePartName(ProfilePart.Stage, index))
-                    .TakeWhile(name => name.Length > 0)];
-                profileParts = [.. Enumerable.Range(0, ProfiledRender.PartCount).Select(index => world.ProfilePartName(ProfilePart.Render, index))];
             }
 
             // The platform's count of the editor's memory and what the cameras drew, every tenth frame.
@@ -1088,31 +1076,10 @@ internal static partial class Program
             }
 
             profiler.HostFrameEnded(
-                world.ProfileFrame(),
+                world,
                 gameMs,
                 interfaceMs,
                 new ProfileCounters(GC.GetTotalMemory(false), processBytes, editor.Hierarchy.Total, drawn, GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2)));
-
-            int taken;
-            do
-            {
-                taken = world.TakeProfiledFrames(engineFrames);
-                for (int at = 0; at < taken; at++)
-                {
-                    profiler.EngineFrame(engineFrames[at], profileStages);
-                }
-            }
-            while (taken == engineFrames.Length);
-
-            do
-            {
-                taken = world.TakeProfiledRenders(renderFrames);
-                for (int at = 0; at < taken; at++)
-                {
-                    profiler.RenderFrame(renderFrames[at], profileParts);
-                }
-            }
-            while (taken == renderFrames.Length);
         }
 
         // A scene file's identity, which what is kept of it goes by; none for a scene never saved.

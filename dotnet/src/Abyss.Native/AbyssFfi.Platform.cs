@@ -375,23 +375,18 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_profile_record(nint world, uint recording);
 
-    /// <summary>The number of the frame being timed, and whether one is.</summary>
+    /// <summary>The number of the frame being timed, the session it is in, and whether one is.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_profile_frame(nint world, ulong* outFrame, uint* outFound);
+    public static partial int abyss_profile_frame(nint world, ulong* outFrame, uint* outSession, uint* outFound);
 
-    /// <summary>Takes the frames timed and not read yet, oldest first, as many as fit.</summary>
+    /// <summary>Takes the profile's records not taken yet, oldest first, as many whole ones as fit, and how long the next one left is.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_profile_frames(nint world, void* outFrames, uint capacity, uint* outWritten);
+    public static partial int abyss_profile_take(nint world, byte* buffer, uint capacity, uint* outWritten, uint* outNext);
 
-    /// <summary>Takes the render thread's drawings timed and not read yet, oldest first, as many as fit.</summary>
+    /// <summary>Passes on the host's own records of its side of the frames, written for a session.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_profile_renders(nint world, void* outRenders, uint capacity, uint* outWritten);
-
-    /// <summary>What a part of a profile is called: a frame's main schedule (kind 0) or a render thread's part (kind 1).</summary>
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_profile_part_name(nint world, uint kind, uint index, byte* outText, uint capacity, uint* outWritten);
+    public static partial int abyss_profile_push(nint world, uint session, byte* records, uint length);
 }

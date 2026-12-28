@@ -1,9 +1,9 @@
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Abyss.Core;
 using Abyss.Editor.Gui;
 using Abyss.Editor.Gui.Tests;
 using Abyss.Editor.ViewModels;
+using Abyss.Editor.ViewModels.Tests;
 
 namespace Abyss.Editor.App.Tests;
 
@@ -13,28 +13,19 @@ namespace Abyss.Editor.App.Tests;
 /// </summary>
 public sealed partial class PanelsTests
 {
-    /// <summary>The engine's record of frame <paramref name="number"/>: 16 ms, 4 of them Update's, all of it the host's frame.</summary>
-    private static ProfiledFrame EngineRecord(ulong number)
-    {
-        var bytes = new byte[Marshal.SizeOf<ProfiledFrame>()];
-        Span<ulong> words = MemoryMarshal.Cast<byte, ulong>(bytes.AsSpan());
-        words[0] = number;
-        words[2] = 16_000_000;
-        words[3] = 4_000_000;
-        MemoryMarshal.Cast<byte, uint>(bytes.AsSpan(40, 8))[1] = 2;
-        words[6] = 1_000_000;
-        words[7] = 4_000_000;
-        return MemoryMarshal.Read<ProfiledFrame>(bytes);
-    }
-
-    /// <summary>An editor whose Profiler has three frames, and the Profiler in front.</summary>
+    /// <summary>
+    /// An editor whose Profiler has three frames, each 16 ms, 4 of them Update's and all of that
+    /// the host's frame, with one of Bevy's systems in First; and the Profiler in front.
+    /// </summary>
     private static (EditorViewModel Editor, Panels Panels) Profiled(GuiRuntime gui)
     {
         EditorViewModel editor = Editor();
+        var engine = new EngineRecords();
+        editor.Profiler.Read(engine.Start(1).Take());
         for (ulong number = 1; number <= 3; number++)
         {
-            editor.Profiler.HostFrameEnded(number, 1, 2, new ProfileCounters(1 << 20, 1 << 28, 7, 3, 0, 0, 0));
-            editor.Profiler.EngineFrame(EngineRecord(number), ["First", "Update"]);
+            editor.Profiler.Read(editor.Profiler.EndHostFrame(number, 1, 1, 2, new ProfileCounters(1 << 20, 1 << 28, 7, 3, 0, 0, 0)));
+            editor.Profiler.Read(engine.Frame(number, 16, 4, 0, [("First", 1), ("Update", 4)], ("bevy_time::time_system", "First", 0.5, 0.5, 1)).Take());
         }
 
         var panels = new Panels(editor);
@@ -98,5 +89,16 @@ public sealed partial class PanelsTests
         Assert.Null(panels.PlaceOfProfilerItem("row:Scripts/The rest of the game's code"));
         Click(gui, panels, ProfilerItem(panels, "row:Scripts"));
         Assert.NotNull(panels.PlaceOfProfilerItem("row:Scripts/The rest of the game's code"));
+
+        // The engine's schedules open to Bevy's systems in them, a line deeper; opened from the view
+        // model, as the panel in a window this short shows the engine's line at its bottom edge.
+        profiler.Toggle(nameof(ProfileKind.Engine));
+        Settle(gui, panels);
+        (Vector2 Min, Vector2 Max) first = Assert.NotNull(panels.PlaceOfProfilerItem("row:Engine/First"));
+        Assert.Null(panels.PlaceOfProfilerItem("row:Engine/First/bevy_time::time_system"));
+        profiler.Toggle("Engine/First");
+        Settle(gui, panels);
+        (Vector2 Min, Vector2 Max) system = Assert.NotNull(panels.PlaceOfProfilerItem("row:Engine/First/bevy_time::time_system"));
+        Assert.True(system.Min.Y > first.Min.Y, "under its schedule");
     }
 }

@@ -343,6 +343,9 @@ pub enum AbyssError {
     /// not one, a share outside 0 to 1, a size not above 0, a band out of reach or upside down, or a
     /// quality there is none of. See `crate::clouds`.
     InvalidClouds(String),
+    /// The host's records of its side of the profile's frames that are not whole records of its
+    /// kinds; the message says how. See `crate::profile`.
+    InvalidProfile(String),
     /// An asset that exists and whose bytes have not arrived yet.
     ///
     /// **A fact about timing rather than a failure.** The id is real and usable - an entity can
@@ -490,6 +493,7 @@ impl AbyssError {
             Self::UnknownKnotMode(_) => -109,
             Self::InvalidTerrain(_) => -110,
             Self::InvalidClouds(_) => -111,
+            Self::InvalidProfile(_) => -112,
             Self::AppIsDriving => -28,
             Self::AppExited => -29,
             Self::Panic => -99,
@@ -774,6 +778,9 @@ impl fmt::Display for AbyssError {
             ),
             Self::InvalidTerrain(why) => write!(f, "that terrain cannot be: {why}"),
             Self::InvalidClouds(why) => write!(f, "those clouds cannot be: {why}"),
+            Self::InvalidProfile(why) => {
+                write!(f, "those profile records cannot be passed on: {why}")
+            }
             Self::InvalidSortingLayers(why) => write!(f, "{why}"),
             Self::InvalidInputActions(why) => write!(f, "{why}"),
             Self::InvalidPlayerData(why) => write!(f, "{why}"),

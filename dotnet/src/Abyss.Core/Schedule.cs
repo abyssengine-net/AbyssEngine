@@ -1182,6 +1182,12 @@ public sealed partial class Schedule : IDisposable
                 _world.PredictedCommands = system.Commands;
             }
 
+            // The sections it opens are under it, while a profiler times it.
+            if (timings is not null)
+            {
+                HostProfile.Running(system.Name, system.Plugin);
+            }
+
             fixed (nint* resourcePointers = resources)
             {
                 system.Body(new SystemContext(
@@ -1206,6 +1212,11 @@ public sealed partial class Schedule : IDisposable
             if (system.Predicted)
             {
                 _world.PredictedCommands = null;
+            }
+
+            if (timings is not null)
+            {
+                HostProfile.Running(null, null);
             }
 
             // Even when the body threw: it wrote what it wrote, and borrows left out would break every later
