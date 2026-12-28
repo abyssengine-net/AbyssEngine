@@ -12,6 +12,7 @@ use bevy_core_pipeline::schedule::{Core2d, Core3d};
 use bevy_core_pipeline::upscaling::upscaling;
 use bevy_ecs::prelude::*;
 use bevy_platform::collections::{HashMap, HashSet};
+use bevy_render::diagnostic::RecordDiagnostics;
 use bevy_render::render_asset::RenderAssets;
 use bevy_render::render_resource::{Extent3d, PipelineCache};
 use bevy_render::renderer::{RenderContext, ViewQuery};
@@ -133,6 +134,9 @@ fn fill(
     if size != picture.texture_descriptor.size {
         return;
     }
+    let diagnostics = ctx.diagnostic_recorder();
+    let diagnostics = diagnostics.as_deref();
+    let span = diagnostics.time_span(ctx.command_encoder(), "abyss_render_texture_mips");
     ctx.command_encoder().copy_texture_to_texture(
         drawn.texture.as_image_copy(),
         picture.texture.as_image_copy(),
@@ -148,4 +152,5 @@ fn fill(
             &mut ctx,
         );
     }
+    span.end(ctx.command_encoder());
 }

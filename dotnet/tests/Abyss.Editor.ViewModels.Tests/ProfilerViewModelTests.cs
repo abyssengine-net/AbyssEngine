@@ -12,7 +12,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// frame, each line under its kind, the render thread told to the frame it drew; the frame picked,
 /// followed or not; and the table's lines.
 /// </summary>
-public sealed class ProfilerViewModelTests
+public sealed partial class ProfilerViewModelTests
 {
     private const uint Session = 1;
 

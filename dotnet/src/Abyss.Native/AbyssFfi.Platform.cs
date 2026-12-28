@@ -375,6 +375,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_profile_record(nint world, uint recording);
 
+    /// <summary>Has the GPU's time recorded with the rest, by camera and by pass, or not; see <c>abyss_core::profile::gpu</c>.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_profile_gpu(nint world, uint wanted);
+
     /// <summary>The number of the frame being timed, the session it is in, and whether one is.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

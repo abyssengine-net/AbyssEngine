@@ -41,6 +41,17 @@ pub mod kind {
     pub const HOST_NAMES: u8 = 5;
     /// The host's side of a frame. Written by the host.
     pub const HOST: u8 = 6;
+    /// What the device the world draws with can tell of the GPU, once it is known, at the start of
+    /// each session. Body: flags (u8: 1 its time is read, 2 what each pass drew is counted), and
+    /// the name of its backend (u32), such as Vulkan.
+    pub const GPU_ABOUT: u8 = 7;
+    /// The GPU's time over the drawing of a frame, measured a few frames after, while the host asks
+    /// for it. Body: the frame drawn (u64, as [`RENDER`]'s), then its spans (u16 count), each after
+    /// any it is in: the span it is in (u16 place among them, `u16::MAX` none), its name and its
+    /// detail (u32 each, `u32::MAX` none), flags (u8: 1 a camera's, which its passes are in, named
+    /// for what it is and its detail the camera's name; 2 its triangles are counted), its GPU time
+    /// in nanoseconds and the triangles it drew (u64 each).
+    pub const GPU: u8 = 8;
 }
 
 /// What [`super::take`] took: how many bytes it wrote, and how long the next record left is, zero
@@ -112,9 +123,10 @@ impl Record {
         Self { kind, bytes }
     }
 
-    /// Whether every record after it may need it: the session's start, and names.
+    /// Whether every record after it may need it: the session's start, names, and what the GPU can
+    /// tell.
     fn needed(&self) -> bool {
-        matches!(self.kind, kind::STARTED | kind::NAMES | kind::HOST_NAMES)
+        matches!(self.kind, kind::STARTED | kind::NAMES | kind::HOST_NAMES | kind::GPU_ABOUT)
     }
 }
 

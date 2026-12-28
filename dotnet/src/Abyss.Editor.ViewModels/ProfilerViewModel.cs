@@ -114,6 +114,7 @@ internal sealed class ProfileLine(
 public sealed class ProfileFrame
 {
     private readonly double[] _kinds;
+    private double[]? _gpuWork;
 
     internal ProfileFrame(
         ulong number,
@@ -166,10 +167,29 @@ public sealed class ProfileFrame
     /// <summary>The render thread's parts, the wait for the display among them, each with the render world's systems that ran in it; empty until it has drawn it.</summary>
     internal IReadOnlyList<ProfileLine> RenderParts { get; private set; } = [];
 
+    /// <summary>
+    /// The GPU's time over drawing it, every pass measured together; null until it is measured, a
+    /// few frames after it is drawn, and for a frame drawn while the GPU was not timed.
+    /// </summary>
+    public double? GpuMs { get; private set; }
+
+    /// <summary>The GPU's time on <paramref name="work"/>, every camera's together; zero until it is measured.</summary>
+    public double GpuWorkMs(GpuWork work) => _gpuWork is { } measured ? measured[(int)work] : 0;
+
+    /// <summary>The GPU's time by camera, the most first, then what no camera drew, each with its kinds of work; empty until it is measured.</summary>
+    internal IReadOnlyList<GpuLine> GpuLines { get; private set; } = [];
+
     internal void Rendered(double workMs, IReadOnlyList<ProfileLine> parts)
     {
         RenderMs = workMs;
         RenderParts = parts;
+    }
+
+    internal void Measured(double gpuMs, double[] work, IReadOnlyList<GpuLine> lines)
+    {
+        GpuMs = gpuMs;
+        _gpuWork = work;
+        GpuLines = lines;
     }
 }
 
@@ -178,7 +198,8 @@ public sealed class ProfileFrame
 /// game's C# systems by name with the sections of its code, the physics packages', Bevy's schedules
 /// with their systems, the editor's own work and the wait for the display), with the game's
 /// allocations, C# garbage collections and the counters, for the last <see cref="Kept"/> frames,
-/// and the render thread beside them, part by part.
+/// the render thread beside them, part by part, and the GPU's time by camera and pass while
+/// <see cref="GpuWanted"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -187,7 +208,8 @@ public sealed class ProfileFrame
 /// (Bevy's schedules and systems and the host's calls inside them), which comes once the next frame
 /// has started, and the host's (its C# systems and sections, and what it counted), which it writes
 /// as the frame ends (<see cref="HostFrameEnded"/>) and the engine passes on among its own. The
-/// render thread's record comes later still.
+/// render thread's record comes later still, and the GPU's a few frames after that, once the GPU
+/// has drawn the frame and its times are read back.
 /// </para>
 /// <para>
 /// The kinds add up to the frame. The game's C# is everything its frame and fixed steps took
@@ -197,7 +219,7 @@ public sealed class ProfileFrame
 /// </para>
 /// <para>Interface thread, except for <see cref="Timings"/>, which schedules tell from theirs.</para>
 /// </remarks>
-public sealed class ProfilerViewModel
+public sealed partial class ProfilerViewModel
 {
     /// <summary>How many frames are kept: the most recent.</summary>
     public const int Kept = 300;
@@ -375,6 +397,12 @@ public sealed class ProfilerViewModel
                     break;
                 case ProfileRecord.Render:
                     ReadRender(ref body);
+                    break;
+                case ProfileRecord.GpuAbout:
+                    ReadGpuAbout(ref body);
+                    break;
+                case ProfileRecord.Gpu:
+                    ReadGpu(ref body);
                     break;
             }
         }
@@ -781,18 +809,7 @@ public sealed class ProfilerViewModel
         }
 
         // Drawn as the frame after it starts: its state, the frame count moved on past it.
-        ulong drawn = drawing - 1;
-        ProfileFrame? frame = null;
-        for (int at = _frames.Count - 1; at >= 0; at--)
-        {
-            if (_frames[at].Number == drawn)
-            {
-                frame = _frames[at];
-                break;
-            }
-        }
-
-        if (frame is null)
+        if (drawing == 0 || FrameNumbered(drawing - 1) is not { } frame)
         {
             return;
         }
@@ -838,6 +855,20 @@ public sealed class ProfilerViewModel
         }
 
         return systems;
+    }
+
+    /// <summary>The frame kept that is numbered <paramref name="number"/>, if one is; the newest are looked at first.</summary>
+    private ProfileFrame? FrameNumbered(ulong number)
+    {
+        for (int at = _frames.Count - 1; at >= 0; at--)
+        {
+            if (_frames[at].Number == number)
+            {
+                return _frames[at];
+            }
+        }
+
+        return null;
     }
 
     /// <summary>What <paramref name="number"/> names, or null for a number never told.</summary>
@@ -911,11 +942,24 @@ public sealed class ProfilerViewModel
     /// <summary>
     /// Picks the newest frame the render thread has drawn, so the render thread's time is there to
     /// read: one of the last few, as it draws a frame or two behind; the newest where it drew none
-    /// of them, a world that draws nothing.
+    /// of them, a world that draws nothing. While the GPU is timed, the newest it was measured for,
+    /// a few frames further behind as its times are read back once it has drawn.
     /// </summary>
     private void FollowNewest()
     {
         PickedIndex = _frames.Count - 1;
+        if (GpuWanted && GpuTimes)
+        {
+            for (int at = _frames.Count - 1; at >= Math.Max(0, _frames.Count - 8); at--)
+            {
+                if (_frames[at].GpuMs is not null)
+                {
+                    PickedIndex = at;
+                    return;
+                }
+            }
+        }
+
         for (int at = _frames.Count - 1; at >= Math.Max(0, _frames.Count - 4); at--)
         {
             if (_frames[at].RenderMs is not null)

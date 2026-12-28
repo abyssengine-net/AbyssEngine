@@ -74,6 +74,7 @@ use bevy_ecs::prelude::*;
 use bevy_math::{Mat4, UVec2, Vec2, Vec3, Vec4};
 use bevy_platform::time::Instant;
 use bevy_render::camera::ExtractedCamera;
+use bevy_render::diagnostic::RecordDiagnostics;
 use bevy_render::extract_component::{
     ComponentUniforms, DynamicUniformIndex, UniformComponentPlugin,
 };
@@ -956,6 +957,9 @@ fn draw(
         return;
     };
     let offsets = [view_offset.offset, shafts_offset.index()];
+    let diagnostics = ctx.diagnostic_recorder();
+    let diagnostics = diagnostics.as_deref();
+    let span = diagnostics.time_span(ctx.command_encoder(), "abyss_shafts");
     let picture = ctx.render_device().create_bind_group(
         "abyss_shafts_picture_bind_group",
         &cache.get_bind_group_layout(&pipeline.picture),
@@ -986,20 +990,23 @@ fn draw(
         pass.draw(0..3, 0..1);
     }
 
-    let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
-        label: Some("abyss_shafts_over"),
-        color_attachments: &[Some(target.get_unsampled_color_attachment())],
-        depth_stencil_attachment: None,
-        timestamp_writes: None,
-        occlusion_query_set: None,
-        multiview_mask: None,
-    });
-    if let Some(viewport) =
-        Viewport::from_viewport_and_override(camera.viewport.as_ref(), resolution)
     {
-        pass.set_camera_viewport(&viewport);
+        let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
+            label: Some("abyss_shafts_over"),
+            color_attachments: &[Some(target.get_unsampled_color_attachment())],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        if let Some(viewport) =
+            Viewport::from_viewport_and_override(camera.viewport.as_ref(), resolution)
+        {
+            pass.set_camera_viewport(&viewport);
+        }
+        pass.set_render_pipeline(over);
+        pass.set_bind_group(0, &bind_groups.over, &offsets);
+        pass.draw(0..3, 0..1);
     }
-    pass.set_render_pipeline(over);
-    pass.set_bind_group(0, &bind_groups.over, &offsets);
-    pass.draw(0..3, 0..1);
+    span.end(ctx.command_encoder());
 }

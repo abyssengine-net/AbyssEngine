@@ -21,6 +21,7 @@ use bevy_core_pipeline::mip_generation::{
 };
 use bevy_ecs::prelude::*;
 use bevy_image::Image;
+use bevy_render::diagnostic::RecordDiagnostics;
 use bevy_render::render_asset::RenderAssets;
 use bevy_render::render_resource::{
     BindGroup, BindGroupEntries, BindGroupLayoutDescriptor, BindGroupLayoutEntries,
@@ -337,6 +338,12 @@ fn draw(
     images: Res<RenderAssets<GpuImage>>,
     mut ctx: RenderContext,
 ) {
+    if uploads.players.is_empty() {
+        return;
+    }
+    let diagnostics = ctx.diagnostic_recorder();
+    let diagnostics = diagnostics.as_deref();
+    let span = diagnostics.time_span(ctx.command_encoder(), "abyss_video");
     for uploaded in uploads.players.values() {
         let Some((id, view)) = &uploaded.draw else {
             continue;
@@ -365,4 +372,5 @@ fn draw(
     if let (Some(jobs), Some(mip_pipelines)) = (jobs, mip_pipelines) {
         generate_mips_for_phase(VIDEO_PHASE, &jobs, &cache, &mip_pipelines, &images, &mut ctx);
     }
+    span.end(ctx.command_encoder());
 }

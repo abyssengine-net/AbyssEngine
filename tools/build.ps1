@@ -172,10 +172,10 @@ if (-not $SkipTests) {
         try { cargo test --all @cargoFlags } finally { Pop-Location }
     }
 
-    # The sky's finished picture, drawn on this machine's GPU and read back (abyss-core's
-    # `sky::pictures`): left out of a plain test run, as a machine or container with no GPU has
-    # nothing to draw it on.
-    Invoke-Step 'cargo test (sky pictures)' {
+    # Pictures drawn on this machine's GPU: the sky's, read back (abyss-core's `sky::pictures`),
+    # and the GPU's time over one (`profile::gpu::tests::pictures`). Left out of a plain test run,
+    # as a machine or container with no GPU has nothing to draw them on.
+    Invoke-Step 'cargo test (GPU pictures)' {
         Push-Location $rustRoot
         try { cargo test -p abyss-core --lib @cargoFlags pictures -- --ignored } finally { Pop-Location }
     }

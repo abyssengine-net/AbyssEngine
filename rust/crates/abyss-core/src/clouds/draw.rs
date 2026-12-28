@@ -48,6 +48,7 @@ use bevy_image::Image;
 use bevy_light::EnvironmentMapLight;
 use bevy_math::{Mat4, UVec2, Vec2, Vec3, Vec4, proj};
 use bevy_render::camera::ExtractedCamera;
+use bevy_render::diagnostic::RecordDiagnostics;
 use bevy_render::extract_component::{
     ComponentUniforms, DynamicUniformIndex, UniformComponentPlugin,
 };
@@ -1288,6 +1289,10 @@ fn draw(
     };
     let offsets = [view_offset.offset, clouds_offset.index()];
     let viewport = Viewport::from_viewport_and_override(camera.viewport.as_ref(), resolution);
+    // One span for every pass, as a frame has room for a few hundred timestamps in all.
+    let diagnostics = ctx.diagnostic_recorder();
+    let diagnostics = diagnostics.as_deref();
+    let span = diagnostics.time_span(ctx.command_encoder(), "abyss_clouds");
 
     // The shadow, then what shades by it: a multisampled camera's shade pass over what it drew,
     // before the clouds are blended over it, as their light is not shaded; a camera of one
@@ -1368,19 +1373,22 @@ fn draw(
     }
 
     let tested = pipelines.depth == DepthUse::Tested;
-    let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
-        label: Some("abyss_clouds_blend"),
-        color_attachments: &[Some(target.get_color_attachment())],
-        depth_stencil_attachment: tested.then(|| depth.get_attachment(StoreOp::Store)),
-        timestamp_writes: None,
-        occlusion_query_set: None,
-        multiview_mask: None,
-    });
-    if let Some(viewport) = &viewport {
-        pass.set_camera_viewport(viewport);
+    {
+        let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
+            label: Some("abyss_clouds_blend"),
+            color_attachments: &[Some(target.get_color_attachment())],
+            depth_stencil_attachment: tested.then(|| depth.get_attachment(StoreOp::Store)),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        if let Some(viewport) = &viewport {
+            pass.set_camera_viewport(viewport);
+        }
+        let (blend, blend_bound) = shaded_blend.unwrap_or((blend, &bind_groups.blend));
+        pass.set_render_pipeline(blend);
+        pass.set_bind_group(0, blend_bound, &offsets);
+        pass.draw(0..3, 0..1);
     }
-    let (blend, blend_bound) = shaded_blend.unwrap_or((blend, &bind_groups.blend));
-    pass.set_render_pipeline(blend);
-    pass.set_bind_group(0, blend_bound, &offsets);
-    pass.draw(0..3, 0..1);
+    span.end(ctx.command_encoder());
 }

@@ -204,6 +204,7 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
             abyss_world_outline(nothing(), none(), 0, none(), nothing(), 0, nothing(), nothing()),
         );
         check("abyss_profile_record", abyss_profile_record(nothing(), 1));
+        check("abyss_profile_gpu", abyss_profile_gpu(nothing(), 1));
         check(
             "abyss_profile_frame",
             abyss_profile_frame(nothing(), nothing(), nothing(), nothing()),

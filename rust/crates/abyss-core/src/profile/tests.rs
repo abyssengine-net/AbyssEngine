@@ -7,11 +7,11 @@ use bevy_app::{First, Last, Update};
 
 use super::*;
 
-/// The tests that record, one at a time: Bevy's systems are timed for the whole process, and a
-/// profile that records takes every thread's.
+/// The tests that record, one at a time, the GPU's among them: Bevy's systems are timed for the
+/// whole process, and a profile that records takes every thread's.
 static SERIAL: Mutex<()> = Mutex::new(());
 
-fn serial() -> MutexGuard<'static, ()> {
+pub(super) fn serial() -> MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(PoisonError::into_inner)
 }
 

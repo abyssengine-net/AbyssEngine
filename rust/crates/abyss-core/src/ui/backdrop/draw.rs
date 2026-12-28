@@ -42,6 +42,7 @@ use bevy_math::{Affine2, FloatOrd, Rect, URect, UVec2, Vec2};
 use bevy_mesh::VertexBufferLayout;
 use bevy_platform::collections::HashMap;
 use bevy_render::camera::ExtractedCamera;
+use bevy_render::diagnostic::RecordDiagnostics;
 use bevy_render::render_phase::{
     AddRenderCommand, DrawFunctions, PhaseItem, PhaseItemExtraIndex, RenderCommand,
     RenderCommandResult, SetItemPipeline, TrackedRenderPass, ViewSortedRenderPhases,
@@ -820,7 +821,11 @@ fn blur_behind(
         &pipeline_cache.get_bind_group_layout(&pipeline.layout),
         &BindGroupEntries::sequential((target.main_texture_view(), &pipeline.sampler)),
     );
+    let diagnostics = ctx.diagnostic_recorder();
+    let diagnostics = diagnostics.as_deref();
+    let span = diagnostics.time_span(ctx.command_encoder(), "abyss_backdrop");
     make_chain(&mut ctx, &chain.levels, &groups.0, &source, (copy, halve), None);
+    span.end(ctx.command_encoder());
 }
 
 /// Copies `source` into a chain's first picture, then halves it into each next; all of each, or
@@ -970,6 +975,9 @@ fn draw_layered(
             bevy_log::error!("the interface could not be drawn under its glass: {error:?}");
         }
     };
+    let diagnostics = ctx.diagnostic_recorder();
+    let diagnostics = diagnostics.as_deref();
+    let span = diagnostics.time_span(ctx.command_encoder(), "abyss_ui_layered");
     let mut from = 0;
     for ((layer, chain), &cut) in layers.layers.iter().zip(&groups.0).zip(&cuts) {
         draw(&mut ctx, from..cut);
@@ -977,6 +985,7 @@ fn draw_layered(
         from = cut;
     }
     draw(&mut ctx, from..phase.items.len());
+    span.end(ctx.command_encoder());
     layers.drawn.store(true, Ordering::Release);
 }
 

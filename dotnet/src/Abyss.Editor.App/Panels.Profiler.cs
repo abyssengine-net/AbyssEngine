@@ -31,6 +31,22 @@ internal sealed partial class Panels
     /// <summary>How many milliseconds the graph is tall: a frame of 30 a second, and some.</summary>
     private const double ProfilerGraphMs = 40.0;
 
+    /// <summary>How tall the GPU's graph is beside the CPU's, and how many milliseconds it is tall: as many a pixel as on the CPU's.</summary>
+    private const float ProfilerGpuScale = 0.6f;
+
+    /// <summary>What each kind of the GPU's work is drawn in, in <see cref="GpuWork"/>'s order.</summary>
+    private static readonly Vector4[] GpuWorkColors =
+    [
+        new(0.408f, 0.451f, 0.855f, 1f),
+        new(0.788f, 0.635f, 0.153f, 1f),
+        new(0.878f, 0.475f, 0.357f, 1f),
+        new(0.294f, 0.639f, 0.780f, 1f),
+        new(0.373f, 0.761f, 0.910f, 1f),
+        new(0.839f, 0.420f, 0.627f, 1f),
+        new(0.608f, 0.769f, 0.416f, 1f),
+        new(0.443f, 0.467f, 0.525f, 1f),
+    ];
+
     /// <summary>What each kind of work is drawn in, in <see cref="ProfileKind"/>'s order.</summary>
     private static readonly Vector4[] ProfileKindColors =
     [
@@ -51,10 +67,11 @@ internal sealed partial class Panels
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _profilerPlaces = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Where an item of the Profiler was drawn on the last frame: <c>record</c>, <c>clear</c>,
-    /// <c>previous</c>, <c>next</c>, <c>latest</c>, <c>graph</c>, <c>bars</c> (the frames' bars
-    /// together, a bar every <see cref="ProfilerBarWidth"/> from the left), <c>kind:Scripts</c>,
-    /// <c>row:Scripts</c>.
+    /// Where an item of the Profiler was drawn on the last frame: <c>record</c>, <c>gpu</c>,
+    /// <c>clear</c>, <c>previous</c>, <c>next</c>, <c>latest</c>, <c>graph</c>, <c>bars</c> (the
+    /// frames' bars together, a bar every <see cref="ProfilerBarWidth"/> from the left),
+    /// <c>gpu-graph</c>, <c>gpu-bars</c>, <c>gpu-none</c> (the line saying the GPU is not timed),
+    /// <c>kind:Scripts</c>, <c>work:Opaque</c>, <c>row:Scripts</c>, <c>gpu-row:</c> and a GPU line's key.
     /// </summary>
     internal (Vector2 Min, Vector2 Max)? PlaceOfProfilerItem(string key) =>
         _profilerPlaces.TryGetValue(key, out (Vector2 Min, Vector2 Max) place) ? place : null;
@@ -104,16 +121,72 @@ internal sealed partial class Panels
             }
             else
             {
-                DrawProfilerGraph(profiler);
-                if (picked is not null)
+                // Under half of a short panel, so the table has the rest; the GPU's graph shorter
+                // under the CPU's, as many milliseconds a pixel.
+                bool gpu = GpuShown(profiler);
+                string? untimed = GpuUntimed(profiler);
+                float height = Math.Clamp(ImGui.GetContentRegionAvail().Y * (gpu ? 0.3f : 0.45f), gpu ? 50f : 60f, ProfilerGraphHeight);
+                DrawProfilerGraph(profiler, false, height);
+                if (gpu)
                 {
-                    DrawProfilerRows(profiler, picked);
+                    DrawProfilerGpuLabel(picked?.GpuMs);
+                    DrawProfilerGraph(profiler, true, height * ProfilerGpuScale);
+                }
+                else if (untimed is not null)
+                {
+                    DrawProfilerGpuLabel(null);
+                    Dim(untimed);
+                    ProfilerPlace("gpu-none");
+                }
+
+                if (picked is not null && gpu)
+                {
+                    float half = MathF.Floor((ImGui.GetContentRegionAvail().X - ImGui.GetStyle().ItemSpacing.X) / 2f);
+                    if (ImGui.BeginChild("profiler-cpu", new Vector2(half, 0f)))
+                    {
+                        DrawProfilerRows(profiler, picked, narrow: true);
+                    }
+
+                    ImGui.EndChild();
+                    ImGui.SameLine();
+                    if (ImGui.BeginChild("profiler-gpu", Vector2.Zero))
+                    {
+                        DrawProfilerGpuRows(profiler, picked);
+                    }
+
+                    ImGui.EndChild();
+                }
+                else if (picked is not null)
+                {
+                    DrawProfilerRows(profiler, picked, narrow: false);
                 }
             }
         }
 
         ImGui.EndChild();
         ImGui.End();
+    }
+
+    /// <summary>Whether the GPU's part of the Profiler is shown: while its GPU button is on, on a device that can time it or not yet known not to.</summary>
+    private static bool GpuShown(ProfilerViewModel profiler) => profiler.GpuWanted && GpuUntimed(profiler) is null;
+
+    /// <summary>What is said in place of the GPU's times on a device that cannot time it, such as on Metal; null on any other.</summary>
+    private static string? GpuUntimed(ProfilerViewModel profiler) =>
+        profiler.GpuBackend is { } backend && !profiler.GpuTimes ? $"No GPU times on {backend}" : null;
+
+    /// <summary>The line over the GPU's graph: its name, and the picked frame's GPU time at the right.</summary>
+    private static void DrawProfilerGpuLabel(double? ms)
+    {
+        ImGui.TextUnformatted("GPU");
+        if (ms is not { } time)
+        {
+            return;
+        }
+
+        string text = string.Create(CultureInfo.InvariantCulture, $"{time:F2} ms");
+        ImGui.SameLine();
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(text).X);
+        Dim(text);
     }
 
     /// <summary>Record, Clear, the frame picked moved back and on and to the newest, and the picked frame's time on the right.</summary>
@@ -130,6 +203,22 @@ internal sealed partial class Panels
         ImGui.PopStyleColor(2);
         ProfilerPlace("record");
         Tooltips.ForItem(recording ? "Recording each frame. Click to stop" : "Record each frame");
+
+        // No button where the device is known to have no GPU times: there is nothing it could do.
+        if (GpuUntimed(profiler) is null)
+        {
+            bool timing = profiler.GpuWanted;
+            ImGui.SameLine();
+            ImGui.PushStyleColor(ImGuiCol.Button, timing ? ImGui.GetColorU32(ImGuiCol.ButtonActive) : 0u);
+            if (IconButton("profiler-gpu", Icons.GraphicsCard, SmallIcon(Icons.GraphicsCard)))
+            {
+                profiler.GpuWanted = !timing;
+            }
+
+            ImGui.PopStyleColor();
+            ProfilerPlace("gpu");
+            Tooltips.ForItem(timing ? "Timing the GPU. Click to stop" : "Time the GPU");
+        }
 
         ImGui.SameLine();
         if (IconButton("profiler-clear", Icons.Trash, SmallIcon(Icons.Trash)))
@@ -200,10 +289,13 @@ internal sealed partial class Panels
         }
     }
 
-    /// <summary>The kinds of work, each ticked to be drawn and with the picked frame's time, then what the editor counted.</summary>
+    /// <summary>
+    /// The kinds of work, each ticked to be drawn and with the picked frame's time, the GPU's kinds
+    /// the same way while it is timed, then what the editor counted.
+    /// </summary>
     private void DrawProfilerSide(ProfilerViewModel profiler, ProfileFrame? picked)
     {
-        Dim(picked is null ? "Milliseconds" : string.Create(CultureInfo.InvariantCulture, $"Frame {picked.Number:N0} · ms"));
+        Dim("CPU ms");
         foreach (ProfileKind kind in Enum.GetValues<ProfileKind>())
         {
             bool shown = profiler.IsShown(kind);
@@ -224,6 +316,30 @@ internal sealed partial class Panels
 
         ProfilerPlace("kind:render");
         SideRow(ProfilerViewModel.RenderThread, ProfileRenderColor, picked?.RenderMs);
+
+        if (GpuShown(profiler))
+        {
+            ImGui.Spacing();
+            Dim("GPU ms");
+            bool measured = picked?.GpuMs is not null;
+            foreach (GpuWork work in Enum.GetValues<GpuWork>())
+            {
+                bool shown = profiler.IsShown(work);
+                if (ImGui.Checkbox($"##profile-gpu-{work}", ref shown))
+                {
+                    profiler.Show(work, shown);
+                }
+
+                ProfilerPlace($"work:{work}");
+                SideRow(ProfilerViewModel.NameOf(work), GpuWorkColors[(int)work], measured ? picked!.GpuWorkMs(work) : null);
+            }
+        }
+        else if (GpuUntimed(profiler) is { } untimed)
+        {
+            ImGui.Spacing();
+            Dim("GPU ms");
+            Dim(untimed);
+        }
 
         ImGui.Spacing();
         Dim("This frame");
@@ -281,31 +397,34 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A bar a frame, the kinds shown stacked from the bottom, the newest at the right: 16.7 and 33.3
-    /// ms lines, C#'s collections marked over their frame, the render thread's line, and the frame
-    /// picked outlined. Clicked or dragged over, it picks the frame under the pointer.
+    /// A bar a frame, the kinds shown stacked from the bottom, the newest at the right, and the frame
+    /// picked outlined: on the CPU's, 16.7 and 33.3 ms lines, C#'s collections marked over their frame
+    /// and the render thread's line; on the GPU's, the GPU's kinds of work, with 8.3 and 16.7 ms
+    /// lines, the same frames under the CPU's. Clicked or dragged over, it picks the frame under the
+    /// pointer.
     /// </summary>
-    private void DrawProfilerGraph(ProfilerViewModel profiler)
+    private void DrawProfilerGraph(ProfilerViewModel profiler, bool gpu, float tall)
     {
         IReadOnlyList<ProfileFrame> frames = profiler.Frames;
         Vector2 origin = ImGui.GetCursorScreenPos();
         float width = MathF.Max(ImGui.GetContentRegionAvail().X, 40f);
 
-        // Under half of a short panel, so the table has the rest.
-        Vector2 size = new(width, Math.Clamp(ImGui.GetContentRegionAvail().Y * 0.45f, 60f, ProfilerGraphHeight));
-        ImGui.InvisibleButton("profiler-graph", size);
-        ProfilerPlace("graph");
+        Vector2 size = new(width, tall);
+        ImGui.InvisibleButton(gpu ? "profiler-gpu-graph" : "profiler-graph", size);
+        ProfilerPlace(gpu ? "gpu-graph" : "graph");
         bool pressed = ImGui.IsItemActive();
 
         ImDrawListPtr draw = ImGui.GetWindowDrawList();
         draw.AddRectFilled(origin, origin + size, ImGui.GetColorU32(ImGuiCol.FrameBg) & 0x80FFFFFFu, 3f);
 
+        // Both graphs leave room for the CPU's widest label, so their bars line up.
         string top = "33.3 ms";
         float labels = ImGui.CalcTextSize(top).X + 8f;
         float left = origin.X + labels;
         float bottom = origin.Y + size.Y - 2f;
         float height = size.Y - 4f;
-        float Y(double ms) => bottom - (float)(Math.Min(ms, ProfilerGraphMs) / ProfilerGraphMs * height);
+        double range = gpu ? ProfilerGraphMs * ProfilerGpuScale : ProfilerGraphMs;
+        float Y(double ms) => bottom - (float)(Math.Min(ms, range) / range * height);
 
         // Which frames fit: the newest, or as far back as the frame picked.
         int fit = Math.Max(1, (int)((origin.X + size.X - left) / ProfilerBarWidth));
@@ -316,30 +435,37 @@ internal sealed partial class Panels
         }
 
         int last = Math.Min(frames.Count, first + fit);
-        _profilerPlaces["bars"] = (new Vector2(left, origin.Y), new Vector2(left + ((last - first) * ProfilerBarWidth), bottom));
+        _profilerPlaces[gpu ? "gpu-bars" : "bars"] = (new Vector2(left, origin.Y), new Vector2(left + ((last - first) * ProfilerBarWidth), bottom));
         for (int at = first; at < last; at++)
         {
             ProfileFrame frame = frames[at];
             float x = left + ((at - first) * ProfilerBarWidth);
             double stacked = 0;
+            if (gpu)
+            {
+                // A frame the GPU was not measured for has no bar.
+                if (frame.GpuMs is null)
+                {
+                    continue;
+                }
+
+                foreach (GpuWork work in Enum.GetValues<GpuWork>())
+                {
+                    if (profiler.IsShown(work))
+                    {
+                        stacked = Stack(x, stacked, frame.GpuWorkMs(work), GpuWorkColors[(int)work]);
+                    }
+                }
+
+                continue;
+            }
+
             foreach (ProfileKind kind in Enum.GetValues<ProfileKind>())
             {
-                if (!profiler.IsShown(kind))
+                if (profiler.IsShown(kind))
                 {
-                    continue;
+                    stacked = Stack(x, stacked, frame.KindMs(kind), ProfileKindColors[(int)kind]);
                 }
-
-                double ms = frame.KindMs(kind);
-                if (ms <= 0)
-                {
-                    continue;
-                }
-
-                draw.AddRectFilled(
-                    new Vector2(x, Y(stacked + ms)),
-                    new Vector2(x + ProfilerBarWidth - 1f, Y(stacked)),
-                    ImGui.GetColorU32(ProfileKindColors[(int)kind]));
-                stacked += ms;
             }
 
             if (frame.Collects)
@@ -353,7 +479,7 @@ internal sealed partial class Panels
         }
 
         // The render thread, a line through the frames it has drawn.
-        if (profiler.RenderShown)
+        if (!gpu && profiler.RenderShown)
         {
             uint color = ImGui.GetColorU32(ProfileRenderColor);
             Vector2? before = null;
@@ -375,9 +501,12 @@ internal sealed partial class Panels
             }
         }
 
-        // 60 and 30 frames a second.
+        // 60 and 30 frames a second; on the GPU's, 120 and 60.
         uint guide = ImGui.GetColorU32(ImGuiCol.Text) & 0x59FFFFFFu;
-        foreach ((double ms, string label) in (ReadOnlySpan<(double, string)>)[(1000.0 / 60.0, "16.7 ms"), (1000.0 / 30.0, top)])
+        ReadOnlySpan<(double, string)> guides = gpu
+            ? [(1000.0 / 120.0, "8.3 ms"), (1000.0 / 60.0, "16.7 ms")]
+            : [(1000.0 / 60.0, "16.7 ms"), (1000.0 / 30.0, top)];
+        foreach ((double ms, string label) in guides)
         {
             float y = Y(ms);
             for (float x = left; x < origin.X + size.X; x += 7f)
@@ -403,13 +532,31 @@ internal sealed partial class Panels
                 profiler.Pick(under);
             }
         }
+
+        // A kind's part of a frame's bar, over those under it; how high the bar is with it.
+        double Stack(float x, double stacked, double ms, Vector4 color)
+        {
+            if (ms <= 0)
+            {
+                return stacked;
+            }
+
+            draw.AddRectFilled(
+                new Vector2(x, Y(stacked + ms)),
+                new Vector2(x + ProfilerBarWidth - 1f, Y(stacked)),
+                ImGui.GetColorU32(color));
+            return stacked + ms;
+        }
     }
 
-    /// <summary>The frame picked's work: each kind, what it was spent on under the open ones, then the render thread's.</summary>
-    private void DrawProfilerRows(ProfilerViewModel profiler, ProfileFrame frame)
+    /// <summary>
+    /// The frame picked's work: each kind, what it was spent on under the open ones, then the render
+    /// thread's; <paramref name="narrow"/> beside the GPU's table, with its time and self time alone.
+    /// </summary>
+    private void DrawProfilerRows(ProfilerViewModel profiler, ProfileFrame frame, bool narrow)
     {
         const ImGuiTableFlags flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.PadOuterX;
-        if (!ImGui.BeginTable("profiler-rows", 5, flags, ImGui.GetContentRegionAvail()))
+        if (!ImGui.BeginTable("profiler-rows", narrow ? 3 : 5, flags, ImGui.GetContentRegionAvail()))
         {
             return;
         }
@@ -419,26 +566,20 @@ internal sealed partial class Panels
         ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableSetupColumn("Total", ImGuiTableColumnFlags.WidthFixed, number);
         ImGui.TableSetupColumn("Self", ImGuiTableColumnFlags.WidthFixed, number);
-        ImGui.TableSetupColumn("Calls", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Calls").X + 8f);
-        ImGui.TableSetupColumn("C# allocated", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("C# allocated").X + 8f);
+        if (!narrow)
+        {
+            ImGui.TableSetupColumn("Calls", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Calls").X + 8f);
+            ImGui.TableSetupColumn("C# allocated", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("C# allocated").X + 8f);
+        }
+
         ImGui.TableHeadersRow();
 
         foreach (ProfileRow row in profiler.RowsOf(frame))
         {
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
-            float indent = ImGui.GetFontSize() * 1.6f * row.Depth;
-            if (indent > 0f)
-            {
-                ImGui.Indent(indent);
-            }
-
-            // The row the whole width, then on it at fixed places: the caret where it has lines under
-            // it, a kind's swatch after where the caret is, as the column on the left has it, and the
-            // name a space's room clear of it; so every row's name lines up, a caret or not.
-            // Where its text starts, indented under its kind: the row itself spans the columns.
-            float start = ImGui.GetCursorScreenPos().X;
-            if (Buttons.TreeRow($"##{row.Key}", false, ImGuiSelectableFlags.SpanAllColumns) && row.HasChildren)
+            Vector4? swatch = row.Depth > 0 ? null : row.Kind is { } kind ? ProfileKindColors[(int)kind] : ProfileRenderColor;
+            if (ProfilerNameCell(row.Key, row.Name, row.Detail, row.Depth, row.HasChildren, row.Open, swatch, row.Section ? ProfileSectionColor : null))
             {
                 profiler.Toggle(row.Key);
             }
@@ -449,69 +590,137 @@ internal sealed partial class Panels
                 Tooltips.Show(path);
             }
 
+            ProfilerNumberCell(string.Create(CultureInfo.InvariantCulture, $"{row.TotalMs:F2} ms"), null);
+            ProfilerNumberCell(string.Create(CultureInfo.InvariantCulture, $"{row.SelfMs:F2} ms"), ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
+            if (narrow)
             {
-                ImDrawListPtr draw = ImGui.GetWindowDrawList();
-                Vector2 min = ImGui.GetItemRectMin();
-                float height = ImGui.GetItemRectSize().Y;
-                float space = ImGui.CalcTextSize(" ").X;
-                float textY = min.Y + ((height - ImGui.GetFontSize()) / 2f);
-                uint text = ImGui.GetColorU32(ImGuiCol.Text);
-                float x = start;
-                if (row.HasChildren)
-                {
-                    draw.AddText(new Vector2(x, textY), text, row.Open ? Icons.CaretDown : Icons.CaretRight);
-                }
-
-                x += ImGui.CalcTextSize(Icons.CaretRight).X + space;
-                if (row.Depth == 0)
-                {
-                    float swatch = ImGui.GetFontSize() * 0.55f;
-                    float y = min.Y + ((height - swatch) / 2f);
-                    Vector4 color = row.Kind is { } kind ? ProfileKindColors[(int)kind] : ProfileRenderColor;
-                    draw.AddRectFilled(new Vector2(x, y), new Vector2(x + swatch, y + swatch), ImGui.GetColorU32(color), 2f);
-                    x += swatch + (space * 1.5f);
-                }
-
-                draw.AddText(new Vector2(x, textY), row.Section ? ImGui.GetColorU32(ProfileSectionColor) : text, row.Name);
-
-                // One of Bevy's systems: the crate it is of, dim after its name.
-                if (row.Detail is { } detail)
-                {
-                    x += ImGui.CalcTextSize(row.Name).X + (space * 2f);
-                    draw.AddText(new Vector2(x, textY), ImGui.GetColorU32(ImGuiCol.TextDisabled), detail);
-                }
-            }
-
-            if (indent > 0f)
-            {
-                ImGui.Unindent(indent);
+                continue;
             }
 
             // What C# allocated is the game's C#'s alone.
             bool managed = row.Kind is ProfileKind.Scripts or ProfileKind.Physics;
-            RightAligned(string.Create(CultureInfo.InvariantCulture, $"{row.TotalMs:F2} ms"), null);
-            RightAligned(string.Create(CultureInfo.InvariantCulture, $"{row.SelfMs:F2} ms"), ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
-            RightAligned(row.Calls > 0 ? row.Calls.ToString(CultureInfo.InvariantCulture) : string.Empty, null);
-            RightAligned(managed ? Bytes(row.Allocated) : string.Empty, row.Allocated > 0 ? WarningColor : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
+            ProfilerNumberCell(row.Calls > 0 ? row.Calls.ToString(CultureInfo.InvariantCulture) : string.Empty, null);
+            ProfilerNumberCell(managed ? Bytes(row.Allocated) : string.Empty, row.Allocated > 0 ? WarningColor : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
         }
 
         ImGui.EndTable();
+    }
 
-        // A cell's text against its right edge, in its color if it has one.
-        static void RightAligned(string text, Vector4? color)
+    /// <summary>
+    /// The frame picked's GPU time: each camera, the most first, then the work no camera drew; under
+    /// the open ones their kinds of work, and under those their passes; the triangles each drew where
+    /// the device counts them.
+    /// </summary>
+    private void DrawProfilerGpuRows(ProfilerViewModel profiler, ProfileFrame frame)
+    {
+        const ImGuiTableFlags flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.PadOuterX;
+        bool counts = profiler.GpuCounts;
+        if (!ImGui.BeginTable("profiler-gpu-rows", counts ? 3 : 2, flags, ImGui.GetContentRegionAvail()))
         {
+            return;
+        }
+
+        ImGui.TableSetupScrollFreeze(0, 1);
+        ImGui.TableSetupColumn("Pass", ImGuiTableColumnFlags.WidthStretch);
+        ImGui.TableSetupColumn("GPU ms", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("000.00 ms").X);
+        if (counts)
+        {
+            ImGui.TableSetupColumn("Triangles", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("00,000,000").X);
+        }
+
+        ImGui.TableHeadersRow();
+
+        foreach (GpuRow row in profiler.GpuRowsOf(frame))
+        {
+            ImGui.TableNextRow();
             ImGui.TableNextColumn();
-            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(text).X);
-            if (color is { } tint)
+
+            // A kind's swatch on its own line, as the column on the left has it; a pass is of the kind it is under.
+            Vector4? swatch = row.Depth == 1 && row.Work is { } work ? GpuWorkColors[(int)work] : null;
+            if (ProfilerNameCell(row.Key, row.Name, row.Detail, row.Depth, row.HasChildren, row.Open, swatch, null))
             {
-                ImGui.PushStyleColor(ImGuiCol.Text, tint);
-                ImGui.TextUnformatted(text);
-                ImGui.PopStyleColor();
+                profiler.Toggle(row.Key);
             }
-            else
+
+            ProfilerPlace($"gpu-row:{row.Key}");
+            ProfilerNumberCell(string.Create(CultureInfo.InvariantCulture, $"{row.Ms:F2} ms"), null);
+            if (counts)
             {
-                ImGui.TextUnformatted(text);
+                ProfilerNumberCell(row.Triangles is { } triangles ? triangles.ToString("N0", CultureInfo.InvariantCulture) : string.Empty, null);
             }
+        }
+
+        ImGui.EndTable();
+    }
+
+    /// <summary>
+    /// A line's first cell: the line the whole width, clicked where it has lines under it; then on it
+    /// at fixed places the caret, a swatch after where the caret is, as the column on the left has
+    /// it, and the name a space's room clear of it, so every line's name lines up, a caret or not;
+    /// its detail dim after its name. Whether it was clicked with lines under it.
+    /// </summary>
+    private static bool ProfilerNameCell(string key, string name, string? detail, int depth, bool hasChildren, bool open, Vector4? swatch, Vector4? nameColor)
+    {
+        float indent = ImGui.GetFontSize() * 1.6f * depth;
+        if (indent > 0f)
+        {
+            ImGui.Indent(indent);
+        }
+
+        // Where its text starts, indented under the line it is in: the line itself spans the columns.
+        float start = ImGui.GetCursorScreenPos().X;
+        bool clicked = Buttons.TreeRow($"##{key}", false, ImGuiSelectableFlags.SpanAllColumns) && hasChildren;
+
+        ImDrawListPtr draw = ImGui.GetWindowDrawList();
+        Vector2 min = ImGui.GetItemRectMin();
+        float height = ImGui.GetItemRectSize().Y;
+        float space = ImGui.CalcTextSize(" ").X;
+        float textY = min.Y + ((height - ImGui.GetFontSize()) / 2f);
+        uint text = ImGui.GetColorU32(ImGuiCol.Text);
+        float x = start;
+        if (hasChildren)
+        {
+            draw.AddText(new Vector2(x, textY), text, open ? Icons.CaretDown : Icons.CaretRight);
+        }
+
+        x += ImGui.CalcTextSize(Icons.CaretRight).X + space;
+        if (swatch is { } color)
+        {
+            float size = ImGui.GetFontSize() * 0.55f;
+            float y = min.Y + ((height - size) / 2f);
+            draw.AddRectFilled(new Vector2(x, y), new Vector2(x + size, y + size), ImGui.GetColorU32(color), 2f);
+            x += size + (space * 1.5f);
+        }
+
+        draw.AddText(new Vector2(x, textY), nameColor is { } tint ? ImGui.GetColorU32(tint) : text, name);
+        if (detail is not null)
+        {
+            x += ImGui.CalcTextSize(name).X + (space * 2f);
+            draw.AddText(new Vector2(x, textY), ImGui.GetColorU32(ImGuiCol.TextDisabled), detail);
+        }
+
+        if (indent > 0f)
+        {
+            ImGui.Unindent(indent);
+        }
+
+        return clicked;
+    }
+
+    /// <summary>A cell's text against its right edge, in its color if it has one.</summary>
+    private static void ProfilerNumberCell(string text, Vector4? color)
+    {
+        ImGui.TableNextColumn();
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(text).X);
+        if (color is { } tint)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Text, tint);
+            ImGui.TextUnformatted(text);
+            ImGui.PopStyleColor();
+        }
+        else
+        {
+            ImGui.TextUnformatted(text);
         }
     }
 

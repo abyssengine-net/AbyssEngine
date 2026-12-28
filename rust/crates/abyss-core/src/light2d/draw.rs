@@ -51,6 +51,7 @@ use bevy_math::{FloatOrd, Vec4};
 use bevy_mesh::VertexBufferLayout;
 use bevy_platform::collections::{HashMap, HashSet};
 use bevy_render::camera::ExtractedCamera;
+use bevy_render::diagnostic::RecordDiagnostics;
 use bevy_render::extract_component::{
     ComponentUniforms, DynamicUniformIndex, UniformComponentPlugin,
 };
@@ -951,6 +952,9 @@ fn draw(
     else {
         return;
     };
+    let diagnostics = ctx.diagnostic_recorder();
+    let diagnostics = diagnostics.as_deref();
+    let span = diagnostics.time_span(ctx.command_encoder(), "abyss_lights_2d");
 
     {
         let ambient = if pipeline.halved() { lit.ambient * 0.5 } else { lit.ambient };
@@ -989,22 +993,25 @@ fn draw(
         }
     }
 
-    let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
-        label: Some("abyss_lights_2d_over"),
-        color_attachments: &[Some(target.get_color_attachment())],
-        depth_stencil_attachment: None,
-        timestamp_writes: None,
-        occlusion_query_set: None,
-        multiview_mask: None,
-    });
-    if let Some(viewport) =
-        Viewport::from_viewport_and_override(camera.viewport.as_ref(), resolution)
     {
-        pass.set_camera_viewport(&viewport);
+        let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
+            label: Some("abyss_lights_2d_over"),
+            color_attachments: &[Some(target.get_color_attachment())],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        if let Some(viewport) =
+            Viewport::from_viewport_and_override(camera.viewport.as_ref(), resolution)
+        {
+            pass.set_camera_viewport(&viewport);
+        }
+        pass.set_render_pipeline(over);
+        pass.set_bind_group(0, &groups.over, &[view_offset.offset, lights_offset.index()]);
+        pass.draw(0..3, 0..1);
     }
-    pass.set_render_pipeline(over);
-    pass.set_bind_group(0, &groups.over, &[view_offset.offset, lights_offset.index()]);
-    pass.draw(0..3, 0..1);
+    span.end(ctx.command_encoder());
 }
 
 /// Draws a lit camera's runs after its first, each after the one before: an unlit run straight into
@@ -1040,6 +1047,9 @@ fn draw_runs(
     let (Some(runs), Some(phase)) = (runs.0.get(&retained), phases.get(&retained)) else {
         return;
     };
+    if runs.len() < 2 {
+        return;
+    }
 
     // How a lit run is lit: the light drawn and laid over by its pipelines, into and from the laid
     // picture.
@@ -1050,6 +1060,9 @@ fn draw_runs(
         Some((lights_offset, groups, groups.laid.as_ref()?, over, laying, laid))
     });
     let viewport = Viewport::from_viewport_and_override(camera.viewport.as_ref(), resolution);
+    let diagnostics = ctx.diagnostic_recorder();
+    let diagnostics = diagnostics.as_deref();
+    let span = diagnostics.time_span(ctx.command_encoder(), "abyss_lit_runs_2d");
 
     for run in runs.iter().skip(1) {
         let Some((lights_offset, groups, laid_group, over, laying, laid)) =
@@ -1136,6 +1149,7 @@ fn draw_runs(
         pass.set_bind_group(0, laid_group, &[]);
         pass.draw(0..3, 0..1);
     }
+    span.end(ctx.command_encoder());
 }
 
 pub(super) const SHADER_SOURCE: &str = "import bevy_render::view::View;

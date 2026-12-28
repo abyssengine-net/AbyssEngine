@@ -20,6 +20,23 @@ pub unsafe extern "C" fn abyss_profile_record(world: *mut AbyssWorldHandle, reco
     })
 }
 
+/// Has the GPU's time recorded with the rest, by camera and by pass, where `wanted` is not zero, or
+/// not. While it is, each camera's schedule runs on one thread. See `abyss_core::profile::gpu`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_profile_gpu(world: *mut AbyssWorldHandle, wanted: u32) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        abyss_core::profile::set_gpu(handle.world.bevy_world(), wanted != 0);
+        Ok(())
+    })
+}
+
 /// Writes the number of the frame being timed to `out_frame`, the session it is in to
 /// `out_session`, and 1 to `out_found`, or 0 there while none is: what the host calls during a frame
 /// to say which frame of which session its own records, given to [`abyss_profile_push`], are of.

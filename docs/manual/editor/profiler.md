@@ -33,6 +33,27 @@ The table under the graph breaks the frame down by kind, largest first. Click a 
 | **Calls** | How many times a system or section ran, including fixed steps. |
 | **C# allocated** | Memory a system or section allocated. Yellow when above zero. |
 
+## GPU time
+
+Turn on the GPU button next to Record to record the GPU's time as well. A second graph shows under the first, stacked by kind of GPU work, with dashed lines at 120 and 60 frames per second. A second table shows beside the frame's table.
+
+The GPU table has a row per camera, named by what it draws to, such as **Game view**, **Scene view** or **Render texture**, with the camera's name dimmed after it. A camera opens to its kinds of work, and each kind opens to the passes that did it. **Shared** is work done once for every camera, such as getting meshes ready to draw.
+
+| Kind | Description |
+| --- | --- |
+| **Shadows** | The lights' shadow maps. |
+| **Prepass** | Depth and normals drawn before the colors, and meshes culled and placed. |
+| **Opaque** | Opaque meshes and sprites, with their lighting, ambient occlusion, reflections and 2D lights. |
+| **Sky and clouds** | The sky, the atmosphere, clouds, fog lighting and sun shafts. |
+| **Transparent** | Transparent meshes and sprites. |
+| **Post-processing** | Tonemapping, bloom, anti-aliasing and other effects, and scaling the picture to the screen. |
+| **UI** | The interface. |
+| **Other** | Everything else, and a camera's time that none of its passes account for. |
+
+The **Triangles** column shows how many triangles each pass drew, where the graphics driver can count them. GPU times arrive a few frames after their frame, so Follow selects a slightly older frame while the GPU is recorded.
+
+GPU times need Vulkan or DirectX 12. On Metal, the Profiler says there are no GPU times and has no GPU button. While the GPU is recorded, each camera draws on one thread, so the render thread can take a little longer.
+
 ## Time a part of your code
 
 To see which part of a system takes the time, wrap it in a section:

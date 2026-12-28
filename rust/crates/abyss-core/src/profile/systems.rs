@@ -88,11 +88,16 @@ pub(super) struct Timed {
 }
 
 /// What the names of the systems left untimed start with: the profile's marks, made in `install`
-/// and `install_render`, and what learns the render world's systems; and the host's frame and
-/// fixed step, the only closures `crate::app::run` makes systems of. Their time is left out of the
-/// systems they run in, as Bevy's loop of fixed steps runs the host's: the host's records tell it.
-const UNTIMED: [&str; 3] =
-    ["abyss_core::profile::install", "abyss_core::profile::systems::", "abyss_core::app::run::"];
+/// and `install_render`, what learns the render world's systems, and what times the GPU; and the
+/// host's frame and fixed step, the only closures `crate::app::run` makes systems of. Their time is
+/// left out of the systems they run in, as Bevy's loop of fixed steps runs the host's: the host's
+/// records tell it.
+const UNTIMED: [&str; 4] = [
+    "abyss_core::profile::install",
+    "abyss_core::profile::systems::",
+    "abyss_core::profile::gpu::marks::",
+    "abyss_core::app::run::",
+];
 
 /// Whether `metadata` is a system's span (bevy_ecs 0.20.1, `src/system/function_system.rs:51`).
 fn is_system_span(metadata: &Metadata<'_>) -> bool {

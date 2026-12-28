@@ -229,7 +229,7 @@ A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; n
 - [Videos](https://abyssengine.net/docs/manual/graphics/videos): a Video Player, its sound tracks, sound kept apart from a video.
 - [C# in a game](https://abyssengine.net/docs/manual/concepts/csharp): project layout, field types and attributes, the parameter table, plugins, resources, settings, data assets, reloading.
 - [Systems and schedules](https://abyssengine.net/docs/manual/scripting/systems): queries, chunks, filters, ordering, fixed and parallel systems, structural access, spawning, events.
-- [The Profiler](https://abyssengine.net/docs/manual/editor/profiler): where each frame's time goes, Bevy's systems by name, sections.
+- [The Profiler](https://abyssengine.net/docs/manual/editor/profiler): where each frame's time goes, Bevy's systems by name, sections, the GPU's time by camera and pass.
 - [A game's start, flows and services](https://abyssengine.net/docs/manual/scripting/lifecycle): start and stop order, plugin hooks, flows and waits, async rules, services.
 - [Transforms and parents](https://abyssengine.net/docs/manual/scripting/transforms): Transform and GlobalTransform members, ResolveTransforms, parents, children, names.
 - [Tweens](https://abyssengine.net/docs/manual/animation/tweens): parameters, the `Fields` keys, eases, stopping and awaiting.

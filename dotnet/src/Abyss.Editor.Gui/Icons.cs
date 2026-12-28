@@ -297,6 +297,9 @@ public static class Icons
     /// <summary>Phosphor's <c>globe</c>, for a handle turned as the world is, and a localized asset.</summary>
     public const string Globe = "\uE288";
 
+    /// <summary>Phosphor's <c>graphics-card</c>, for the Profiler's GPU button.</summary>
+    public const string GraphicsCard = "\uE612";
+
     /// <summary>Phosphor's <c>grid-four</c>, a square in four, for making a plane and the Scene panel's grid.</summary>
     public const string GridFour = "\uE296";
 

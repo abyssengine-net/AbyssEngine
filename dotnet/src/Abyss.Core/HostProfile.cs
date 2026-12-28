@@ -25,6 +25,24 @@ internal static class ProfileRecord
     /// <summary>The host's side of a frame; see <see cref="HostProfile"/>.</summary>
     internal const byte Host = 6;
 
+    /// <summary>What the device the world draws with can tell of the GPU, at the start of each session.</summary>
+    internal const byte GpuAbout = 7;
+
+    /// <summary>The GPU's time over the drawing of a frame, by camera and by pass.</summary>
+    internal const byte Gpu = 8;
+
+    /// <summary>A GPU about record's flags: the GPU's time is read.</summary>
+    internal const byte GpuTimes = 1;
+
+    /// <summary>A GPU about record's flags: what each pass drew is counted.</summary>
+    internal const byte GpuCounts = 2;
+
+    /// <summary>A span's flags in a GPU record: the span is a camera's, its passes under it.</summary>
+    internal const byte GpuCamera = 1;
+
+    /// <summary>A span's flags in a GPU record: its triangles are counted.</summary>
+    internal const byte GpuTriangles = 2;
+
     /// <summary>A record's kind (a byte) and its body's length (four), before its body.</summary>
     internal const int Header = 5;
 }

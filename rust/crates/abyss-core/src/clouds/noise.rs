@@ -11,6 +11,7 @@
 
 use bevy_ecs::prelude::*;
 use bevy_math::Vec4;
+use bevy_render::diagnostic::{DiagnosticsRecorder, RecordDiagnostics};
 use bevy_render::render_resource::binding_types::uniform_buffer;
 use bevy_render::render_resource::{
     BindGroupEntries, BindGroupLayoutDescriptor, BindGroupLayoutEntries, CachedRenderPipelineId,
@@ -113,6 +114,7 @@ pub(crate) fn make(
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
     wanted: Query<(), With<ExtractedClouds>>,
+    diagnostics: Option<Res<DiagnosticsRecorder>>,
 ) {
     if noise.made.is_some() || wanted.is_empty() {
         return;
@@ -174,6 +176,8 @@ pub(crate) fn make(
         TextureViewDescriptor { dimension: Some(TextureViewDimension::D3), ..Default::default() };
     let mut encoder = device
         .create_command_encoder(&CommandEncoderDescriptor { label: Some("abyss_cloud_noise") });
+    let diagnostics = diagnostics.as_deref();
+    let span = diagnostics.time_span(&mut encoder, "abyss_cloud_noise");
     for (made, slice, side, drawn_with, offsets) in [
         (&shape, &shape_slice, SHAPE_SIDE, shape_pipeline, &shape_offsets),
         (&detail, &detail_slice, DETAIL_SIDE, detail_pipeline, &detail_offsets),
@@ -212,6 +216,7 @@ pub(crate) fn make(
             );
         }
     }
+    span.end(&mut encoder);
     queue.submit([encoder.finish()]);
 
     noise.made = Some(Made {

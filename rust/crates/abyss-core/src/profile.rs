@@ -1,7 +1,7 @@
 //! What each frame's time went to, for the Profiler: how long each of Bevy's main schedules took,
 //! how much of that the host's frame and fixed steps (its C#) took, how long the render thread
 //! took over the frame it drew, in parts, and with the `profiler` feature each of Bevy's systems by
-//! name (see `systems`).
+//! name (see `systems`) and, where the host asks, the GPU's time by camera and by pass (see `gpu`).
 //!
 //! A mark is placed between each two main schedules ([`MainScheduleOrder`]), and around them: a
 //! one-system schedule, on the single-threaded executor, that records the time. The render thread
@@ -17,6 +17,8 @@
 //! its side of each frame, which it writes and the engine passes on as they are. Records wait until
 //! the host takes them, the oldest let go past [`stream::KEPT`].
 
+#[cfg(feature = "profiler")]
+mod gpu;
 mod stream;
 #[cfg(feature = "profiler")]
 pub(crate) mod systems;
@@ -63,6 +65,11 @@ pub struct Profile(Arc<Shared>);
 #[derive(Default)]
 struct Shared {
     recording: AtomicBool,
+    /// Whether the host asks for the GPU's time while recording.
+    gpu_wanted: AtomicBool,
+    /// Whether the device the world draws with can tell the GPU's time.
+    #[cfg(feature = "profiler")]
+    gpu_able: AtomicBool,
     state: Mutex<State>,
 }
 
@@ -82,6 +89,9 @@ struct State {
     /// Bevy's systems timed and not yet told, and which are the render world's.
     #[cfg(feature = "profiler")]
     systems: systems::Pending,
+    /// What the GPU's records are told from.
+    #[cfg(feature = "profiler")]
+    gpu: gpu::Pending,
 }
 
 /// A frame of the main thread's being timed: when it started and its last mark was, the host's
@@ -336,6 +346,9 @@ pub fn install(app: &mut App) {
     }
     profile.state().stages = stages;
 
+    #[cfg(feature = "profiler")]
+    gpu::install(app);
+
     for index in 0..=last {
         app.add_systems(
             Mark(index),
@@ -417,11 +430,23 @@ pub fn set_recording(world: &World, recording: bool) {
         let session = state.session;
         state.stream.restart(session);
         #[cfg(feature = "profiler")]
-        state.systems.restart();
+        {
+            state.systems.restart();
+            gpu::tell_about(&mut state);
+        }
     }
     profile.0.recording.store(recording, Ordering::Relaxed);
     #[cfg(feature = "profiler")]
     systems::set_recording(recording);
+}
+
+/// Has the GPU's time recorded with the rest, by camera and by pass, or not; nothing for a world
+/// with no profile, or one whose library was built without the GPU's time. While it is, each
+/// camera's schedule runs on one thread; see `gpu`.
+pub fn set_gpu(world: &World, wanted: bool) {
+    if let Some(profile) = world.get_resource::<Profile>() {
+        profile.0.gpu_wanted.store(wanted, Ordering::Relaxed);
+    }
 }
 
 /// Whether the world is recording.

@@ -1319,25 +1319,27 @@ pub const BEVY_VERSION: &str = "0.20.1";
 /// made its renderer (bevy_render 0.20.1, `src/settings.rs:197`).
 pub fn about(world: &bevy_ecs::world::World) -> String {
     let adapter = world.get_resource::<bevy_render::renderer::RenderAdapterInfo>();
-    // wgpu's own names for its backends (wgpu-types 30.0.2, `src/backend.rs:67`), as people know
-    // them.
-    let backend = adapter.map(|adapter| {
-        match adapter.backend.to_str() {
-            "vulkan" => "Vulkan",
-            "metal" => "Metal",
-            "dx12" => "DirectX 12",
-            "gl" => "OpenGL",
-            "webgpu" => "WebGPU",
-            other => other,
-        }
-        .to_string()
-    });
+    let backend = adapter.map(backend_name);
 
     serde_json::json!({
         "bevy": BEVY_VERSION,
         "adapter": adapter.map(|adapter| adapter.name.clone()),
         "backend": backend,
     })
+    .to_string()
+}
+
+/// What people call the backend a renderer draws with, such as Vulkan, from wgpu's own name for it
+/// (wgpu-types 30.0.2, `src/backend.rs:67`).
+pub(crate) fn backend_name(adapter: &bevy_render::renderer::RenderAdapterInfo) -> String {
+    match adapter.backend.to_str() {
+        "vulkan" => "Vulkan",
+        "metal" => "Metal",
+        "dx12" => "DirectX 12",
+        "gl" => "OpenGL",
+        "webgpu" => "WebGPU",
+        other => other,
+    }
     .to_string()
 }
 

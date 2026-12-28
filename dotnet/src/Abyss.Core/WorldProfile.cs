@@ -16,6 +16,17 @@ public sealed unsafe partial class World
             AbyssFfi.abyss_profile_record(_handle, recording ? 1u : 0u));
     }
 
+    /// <summary>
+    /// Has the GPU's time recorded with the rest while recording, by camera and by pass, or not.
+    /// While it is, each camera's passes are recorded on one thread.
+    /// </summary>
+    internal void TimeGpu(bool wanted)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_profile_gpu(_handle, wanted ? 1u : 0u));
+    }
+
     /// <summary>The number of the frame being timed and the session it is in, which the host's own records of it are given with; null while none is.</summary>
     internal (ulong Frame, uint Session)? ProfileFrame()
     {

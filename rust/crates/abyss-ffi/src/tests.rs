@@ -5226,6 +5226,8 @@ fn the_profile_crosses_the_abi() {
         let mut world = ptr::null_mut();
         assert_eq!(abyss_world_create(ptr::null(), &mut world), ABYSS_OK);
         assert_eq!(abyss_profile_record(world, 1), ABYSS_OK);
+        assert_eq!(abyss_profile_gpu(world, 1), ABYSS_OK);
+        assert_eq!(abyss_profile_gpu(ptr::null_mut(), 1), AbyssError::NullArgument("").code());
 
         let (mut frame, mut session, mut found) = (7u64, 7u32, 7u32);
         assert_eq!(abyss_profile_frame(world, &mut frame, &mut session, &mut found), ABYSS_OK);

@@ -13,6 +13,8 @@ internal sealed class EngineRecords
     private const byte Names = 2;
     private const byte FrameKind = 3;
     private const byte RenderKind = 4;
+    private const byte GpuAboutKind = 7;
+    private const byte GpuKind = 8;
 
     /// <summary>What the render thread's parts are called, in order (<c>abyss_core::profile::RENDER_PARTS</c>).</summary>
     public static readonly string[] Parts = ["Assets and views", "Window (waits for the display)", "Queue, sort and prepare", "Draw, submit and present", "Cleanup"];
@@ -99,6 +101,47 @@ internal sealed class EngineRecords
                 body.Write(Ns(ms));
                 body.Write(Ns(ownMs));
                 body.Write((uint)calls);
+            }
+        });
+        return this;
+    }
+
+    /// <summary>What the device can tell of the GPU: whether it is timed and its triangles counted, and its backend's name.</summary>
+    public EngineRecords GpuAbout(bool times, bool counts, string backend)
+    {
+        Tell([backend]);
+        Write(GpuAboutKind, body =>
+        {
+            body.Write((byte)((times ? 1 : 0) | (counts ? 2 : 0)));
+            body.Write(_names[backend]);
+        });
+        return this;
+    }
+
+    /// <summary>
+    /// The GPU's record of a drawing, told as the frame count past the frame it drew: its spans,
+    /// each after the one it is in, named by the path of spans it is in, such as
+    /// <c>camera0/main_opaque_pass_3d</c>; a camera's span named for what it draws to, with the
+    /// camera's name as its detail, and counted triangles where they are given.
+    /// </summary>
+    public EngineRecords Gpu(ulong drawing, params (string Path, string? Detail, bool Camera, double Ms, long? Triangles)[] spans)
+    {
+        Tell([.. spans.Select(span => span.Path.Split('/')[^1]), .. spans.Select(span => span.Detail).OfType<string>()]);
+        var places = new Dictionary<string, ushort>(StringComparer.Ordinal);
+        Write(GpuKind, body =>
+        {
+            body.Write(drawing);
+            body.Write((ushort)spans.Length);
+            foreach ((string path, string? detail, bool camera, double ms, long? triangles) in spans)
+            {
+                int cut = path.LastIndexOf('/');
+                body.Write(cut < 0 ? ushort.MaxValue : places[path[..cut]]);
+                places[path] = (ushort)places.Count;
+                body.Write(_names[path[(cut + 1)..]]);
+                body.Write(detail is null ? uint.MaxValue : _names[detail]);
+                body.Write((byte)((camera ? 1 : 0) | (triangles is null ? 0 : 2)));
+                body.Write(Ns(ms));
+                body.Write((ulong)(triangles ?? 0));
             }
         });
         return this;

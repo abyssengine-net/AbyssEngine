@@ -17,7 +17,7 @@ public sealed partial class PanelsTests
     /// An editor whose Profiler has three frames, each 16 ms, 4 of them Update's and all of that
     /// the host's frame, with one of Bevy's systems in First; and the Profiler in front.
     /// </summary>
-    private static (EditorViewModel Editor, Panels Panels) Profiled(GuiRuntime gui)
+    private static (EditorViewModel Editor, Panels Panels, EngineRecords Engine) Profiled(GuiRuntime gui)
     {
         EditorViewModel editor = Editor();
         var engine = new EngineRecords();
@@ -35,7 +35,7 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Assert.True(panels.IsShowing(Panels.ProfilerPanel));
         Assert.True(panels.ProfilerShown);
-        return (editor, panels);
+        return (editor, panels, engine);
     }
 
     private static Vector2 ProfilerItem(Panels panels, string key) => Center(Assert.NotNull(panels.PlaceOfProfilerItem(key)));
@@ -46,7 +46,7 @@ public sealed partial class PanelsTests
     {
         using World world = Painting();
         using GuiRuntime gui = Start(world);
-        (EditorViewModel editor, Panels panels) = Profiled(gui);
+        (EditorViewModel editor, Panels panels, _) = Profiled(gui);
 
         Assert.Equal(panels.DockOf(Panels.Logs), panels.DockOf(Panels.ProfilerPanel));
         Assert.Equal($"{Icons.Gauge} Profiler###Profiler", Panels.Label(Panels.ProfilerPanel));
@@ -64,7 +64,7 @@ public sealed partial class PanelsTests
     {
         using World world = Painting();
         using GuiRuntime gui = Start(world);
-        (EditorViewModel editor, Panels panels) = Profiled(gui);
+        (EditorViewModel editor, Panels panels, _) = Profiled(gui);
         ProfilerViewModel profiler = editor.Profiler;
 
         (Vector2 Min, Vector2 Max) bars = Assert.NotNull(panels.PlaceOfProfilerItem("bars"));
@@ -100,5 +100,69 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         (Vector2 Min, Vector2 Max) system = Assert.NotNull(panels.PlaceOfProfilerItem("row:Engine/First/bevy_time::time_system"));
         Assert.True(system.Min.Y > first.Min.Y, "under its schedule");
+    }
+
+    /// <summary>
+    /// The GPU button shows the GPU's graph under the CPU's, its kinds' ticks and its table beside
+    /// the CPU's, the cameras open to their kinds, and clicked again leaves them off; on a device
+    /// with no GPU times there is no button, and the Profiler says so.
+    /// </summary>
+    [Fact]
+    public void TheGpusPartIsShownWhileItsButtonIsOn()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (EditorViewModel editor, Panels panels, EngineRecords engine) = Profiled(gui);
+        ProfilerViewModel profiler = editor.Profiler;
+        profiler.Read(engine.GpuAbout(times: true, counts: true, "Vulkan")
+            .Gpu(4, ("Game view", "Main Camera", true, 5, null), ("Game view/main_opaque_pass_3d", null, false, 3, 1200))
+            .Take());
+        Settle(gui, panels);
+        Assert.Null(panels.PlaceOfProfilerItem("gpu-graph"));
+        Assert.NotNull(panels.PlaceOfProfilerItem("row:Scripts"));
+
+        Click(gui, panels, ProfilerItem(panels, "gpu"));
+        Assert.True(profiler.GpuWanted);
+        Assert.Equal(3ul, profiler.Picked!.Number);
+        (Vector2 Min, Vector2 Max) cpu = Assert.NotNull(panels.PlaceOfProfilerItem("bars"));
+        (Vector2 Min, Vector2 Max) gpu = Assert.NotNull(panels.PlaceOfProfilerItem("gpu-bars"));
+        Assert.True(gpu.Min.Y > cpu.Max.Y, "under the CPU's");
+        Assert.Equal(cpu.Min.X, gpu.Min.X);
+        Assert.Equal(cpu.Max.X, gpu.Max.X);
+
+        const string camera = "gpu-row:gpu:Game view/Main Camera";
+        (Vector2 Min, Vector2 Max) scripts = Assert.NotNull(panels.PlaceOfProfilerItem("row:Scripts"));
+        (Vector2 Min, Vector2 Max) cameraRow = Assert.NotNull(panels.PlaceOfProfilerItem(camera));
+        Assert.True(cameraRow.Min.X > scripts.Max.X, "beside the CPU's table");
+        Assert.NotNull(panels.PlaceOfProfilerItem($"{camera}/Opaque"));
+
+        // The column down the left is taller than this short panel: rolled down to the GPU's kinds.
+        Vector2 side = new(ProfilerItem(panels, "record").X, ProfilerItem(panels, "graph").Y);
+        (Vector2 Min, Vector2 Max) graph = Assert.NotNull(panels.PlaceOfProfilerItem("graph"));
+        for (int roll = 0; roll < 60 && ProfilerItem(panels, "work:Opaque").Y > graph.Max.Y; roll++)
+        {
+            Frame(gui, panels, GuiInputProbe.Scrolled(GuiInputProbe.At(side.X, side.Y), -0.2f));
+            Settle(gui, panels);
+        }
+
+        Click(gui, panels, ProfilerItem(panels, "work:Opaque"));
+        Assert.False(profiler.IsShown(GpuWork.Opaque));
+
+        // Closed from the view model, as the panel in a window this short has the camera's line
+        // under the status bar.
+        profiler.Toggle("gpu:Game view/Main Camera");
+        Settle(gui, panels);
+        Assert.NotNull(panels.PlaceOfProfilerItem(camera));
+        Assert.Null(panels.PlaceOfProfilerItem($"{camera}/Opaque"));
+
+        Click(gui, panels, ProfilerItem(panels, "gpu"));
+        Assert.False(profiler.GpuWanted);
+        Assert.Null(panels.PlaceOfProfilerItem("gpu-graph"));
+        Assert.Null(panels.PlaceOfProfilerItem(camera));
+
+        profiler.Read(engine.GpuAbout(times: false, counts: false, "Metal").Take());
+        Settle(gui, panels);
+        Assert.Null(panels.PlaceOfProfilerItem("gpu"));
+        Assert.NotNull(panels.PlaceOfProfilerItem("gpu-none"));
     }
 }

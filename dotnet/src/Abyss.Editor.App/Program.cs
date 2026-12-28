@@ -1044,8 +1044,9 @@ internal static partial class Program
             sinceViews.Restart();
         }
 
-        // The Profiler: recording while it is open and its Record is on, the engine timing its side
-        // and the game's systems and sections timed as they run; as each frame ends, what the
+        // The Profiler: recording while it is open and its Record is on, the engine timing its side,
+        // the GPU's too while its GPU button is on, and the game's systems and sections timed as
+        // they run; as each frame ends, what the
         // editor took of it and counted is told, and what the engine finished of the frames before
         // read.
         bool profiling = false;
@@ -1063,6 +1064,7 @@ internal static partial class Program
                 profiler.Record(world, wanted);
             }
 
+            profiler.TimeGpu(world);
             if (!profiling)
             {
                 return;

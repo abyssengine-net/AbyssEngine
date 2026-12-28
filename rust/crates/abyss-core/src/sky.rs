@@ -99,6 +99,7 @@ use bevy_pbr::DistanceFog;
 use bevy_reflect::Reflect;
 use bevy_reflect::std_traits::ReflectDefault;
 use bevy_render::camera::ExtractedCamera;
+use bevy_render::diagnostic::RecordDiagnostics;
 use bevy_render::extract_component::{
     ComponentUniforms, DynamicUniformIndex, UniformComponentPlugin,
 };
@@ -905,6 +906,8 @@ pub(crate) fn draw(
         return;
     };
 
+    let diagnostics = ctx.diagnostic_recorder();
+    let diagnostics = diagnostics.as_deref();
     let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
         label: Some("abyss_sky"),
         color_attachments: &[Some(target.get_color_attachment())],
@@ -913,6 +916,7 @@ pub(crate) fn draw(
         occlusion_query_set: None,
         multiview_mask: None,
     });
+    let span = diagnostics.pass_span(&mut pass, "abyss_sky");
     if let Some(viewport) =
         Viewport::from_viewport_and_override(camera.viewport.as_ref(), resolution)
     {
@@ -922,6 +926,7 @@ pub(crate) fn draw(
     pass.set_render_pipeline(pipeline);
     pass.set_bind_group(0, &bind_group.0, &[view_offset.offset, sky_offset.index()]);
     pass.draw(0..3, 0..1);
+    span.end(&mut pass);
 }
 
 #[cfg(test)]
