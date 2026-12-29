@@ -35,7 +35,6 @@ New packages, installed from the Package Manager like Physics 2D, Purchases and 
   support will be a private extension, not open source.
 - **Reloading Rust while the editor runs**: a change to a game's Rust code loaded in place, keeping
   the editor's state, where today the editor restarts to load it.
-- **A deeper Profiler**: more of where a frame's time goes than the Profiler shows today.
 - **GPU particles**, edited as a node graph, beside the Particle Emitter, which runs on the CPU.
 - **Threads in web builds**: a web game runs on one thread today.
 - **Custom render passes from C#**, for post-processing effects such as outlines and color grading.
