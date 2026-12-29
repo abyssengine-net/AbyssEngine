@@ -53,46 +53,10 @@ jobs:
     needs: version
     uses: ./.github/workflows/natives.yml
 
-  # The engine's player checked for an iPhone and for the Simulator, which a Mac alone builds: a
-  # change made on Windows or Linux that iOS cannot compile is caught here, where nothing else
-  # compiles for it, rather than by the next game built for iOS.
-  ios:
-    needs: version
-    runs-on: macos-latest
-    steps:
-      # The engine compiles its interface's font in from assets/fonts (abyss-core ui.rs).
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            rust
-            assets/fonts
-
-      - name: Rust
-        working-directory: rust
-        run: |
-          rustup toolchain install
-          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
-
-      # With the patched winit a game's player for iOS is built with (dotnet/build/player/ios-patch.toml),
-      # as abyss-core's keyboard for iOS calls what only the patch has; the path is from rust/.
-      - name: The player for iOS
-        working-directory: rust
-        env:
-          IPHONEOS_DEPLOYMENT_TARGET: '18.0'
-        run: cargo check --config 'patch.crates-io.winit.path="patches/winit"' -p abyss-player --target aarch64-apple-ios --target aarch64-apple-ios-sim
-
-      # winit with the scene life cycle, which a game's player for iOS is built with in place of the
-      # published one (rust/patches/README.md): checked from a copy, as the engine's workspace, which
-      # the folder is inside, does not take it as a member; run from rust/ for its toolchain, which
-      # has the targets.
-      - name: winit patched for iOS
-        working-directory: rust
-        env:
-          IPHONEOS_DEPLOYMENT_TARGET: '18.0'
-        run: |
-          cp -R patches/winit "$RUNNER_TEMP/winit"
-          cargo check --manifest-path "$RUNNER_TEMP/winit/Cargo.toml" --target aarch64-apple-ios --target aarch64-apple-ios-sim
-
+  # The editor built on each platform, after the natives. The Mac's job also checks the engine's
+  # player for iOS, rather than a job of its own: GitHub's Mac runners are scarce, and a job no runner
+  # takes within about 15 minutes is dropped ("not acquired by Runner of type hosted even after
+  # multiple attempts"), failing the run. Each Mac job of a run asks for one after the other.
   build:
     name: ${{ matrix.runtime }}
     needs: [natives]
@@ -135,6 +99,38 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust -> target
+
+      # The engine's player checked for an iPhone and for the Simulator, which a Mac alone builds: a
+      # change made on Windows or Linux that iOS cannot compile is caught here, where nothing else
+      # compiles for it, rather than by the next game built for iOS. With the patched winit a game's
+      # player for iOS is built with (dotnet/build/player/ios-patch.toml), as abyss-core's keyboard for
+      # iOS calls what only the patch has; the path is from rust/. Into a target folder of its own, so
+      # the cache above keeps no iOS build, and with the lock file put back after it, which the patch
+      # rewrites, for the editor's build below.
+      - name: The player for iOS (macOS)
+        if: runner.os == 'macOS'
+        working-directory: rust
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: '18.0'
+          CARGO_TARGET_DIR: ${{ runner.temp }}/ios-target
+        run: |
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          cargo check --config 'patch.crates-io.winit.path="patches/winit"' -p abyss-player --target aarch64-apple-ios --target aarch64-apple-ios-sim
+          git checkout -- Cargo.lock
+
+      # winit with the scene life cycle, which a game's player for iOS is built with in place of the
+      # published one (rust/patches/README.md): checked from a copy, as the engine's workspace, which
+      # the folder is inside, does not take it as a member; run from rust/ for its toolchain, which
+      # has the targets.
+      - name: winit patched for iOS (macOS)
+        if: runner.os == 'macOS'
+        working-directory: rust
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: '18.0'
+          CARGO_TARGET_DIR: ${{ runner.temp }}/ios-target
+        run: |
+          cp -R patches/winit "$RUNNER_TEMP/winit"
+          cargo check --manifest-path "$RUNNER_TEMP/winit/Cargo.toml" --target aarch64-apple-ios --target aarch64-apple-ios-sim
 
       # Box2D's library for every runtime into the Physics 2D package's native folder, a folder
       # each by its runtime, as the editor's build carries the package.

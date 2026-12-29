@@ -4,6 +4,8 @@
 # Build, whose editors carry the packages with them, and Packages, which publishes them. Not run by
 # itself.
 #
+# The Mac, iPhone and Simulator libraries are built in one job, apple, the rest in a job each.
+#
 # What a run leaves, kept a day, for the job after it to gather:
 #
 #   box2d-<runtime>    box2d.dll, libbox2d.so, libbox2d.dylib or, for the web, Android and iOS, libbox2d.a
@@ -40,12 +42,6 @@ jobs:
             jolt: libjolt.so
             recast: librecast.so
             built: release
-          - os: macos-latest
-            runtime: osx-arm64
-            box2d: libbox2d.dylib
-            jolt: libjolt.dylib
-            recast: librecast.dylib
-            built: release
           # For the web, static libraries a game's build links into its module with its C#, built
           # for WebAssembly against WASI's C library as the C# is (see the crates' build.rs).
           - os: ubuntu-latest
@@ -72,23 +68,6 @@ jobs:
             jolt: libjolt.a
             recast: librecast.a
             built: x86_64-linux-android/release
-          # For iOS, static libraries a game's build links into its executable with its C#, built
-          # with Xcode's clang (see the crates' build.rs and dotnet/build/Abyss.IOS.targets): for an
-          # iPhone or an iPad, and for the Simulator.
-          - os: macos-latest
-            runtime: ios-arm64
-            target: aarch64-apple-ios
-            box2d: libbox2d.a
-            jolt: libjolt.a
-            recast: librecast.a
-            built: aarch64-apple-ios/release
-          - os: macos-latest
-            runtime: iossimulator-arm64
-            target: aarch64-apple-ios-sim
-            box2d: libbox2d.a
-            jolt: libjolt.a
-            recast: librecast.a
-            built: aarch64-apple-ios-sim/release
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -129,17 +108,6 @@ jobs:
           echo "AR_$variable=$bin/llvm-ar" >> "$GITHUB_ENV"
           rustup target add "$TARGET"
 
-      # Rust's iOS target, and the oldest iOS a game runs on (AbyssIOSMinimum,
-      # dotnet/build/Abyss.IOS.targets), which cc tells Xcode's clang.
-      - name: iOS
-        if: contains(matrix.target, '-apple-ios')
-        working-directory: rust
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          echo "IPHONEOS_DEPLOYMENT_TARGET=18.0" >> "$GITHUB_ENV"
-          rustup target add "$TARGET"
-
       - name: Box2D, Jolt Physics and Recast & Detour
         working-directory: rust
         run: cargo build -p abyss-box2d -p abyss-jolt -p abyss-recast --release ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
@@ -162,5 +130,100 @@ jobs:
         with:
           name: recast-${{ matrix.runtime }}
           path: rust/target/${{ matrix.built }}/${{ matrix.recast }}
+          retention-days: 1
+          if-no-files-found: error
+
+  # Apple's three in one job, one after another: the Mac's libraries, and for iOS static libraries a
+  # game's build links into its executable with its C#, built with Xcode's clang (see the crates'
+  # build.rs and dotnet/build/Abyss.IOS.targets), for an iPhone or an iPad and for the Simulator.
+  # One job, not three: GitHub's Mac runners are scarce, a job no runner takes within about 15 minutes
+  # is dropped ("not acquired by Runner of type hosted even after multiple attempts") and fails the
+  # run, and three asked for at once, with Build's and Packages' at the same time, often were.
+  apple:
+    name: natives apple
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: rust
+
+      - name: Rust
+        working-directory: rust
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+
+      - name: Box2D, Jolt Physics and Recast & Detour for the Mac
+        working-directory: rust
+        run: cargo build -p abyss-box2d -p abyss-jolt -p abyss-recast --release
+
+      # For the oldest iOS a game runs on (AbyssIOSMinimum, dotnet/build/Abyss.IOS.targets), which cc
+      # tells Xcode's clang.
+      - name: Box2D, Jolt Physics and Recast & Detour for iOS
+        working-directory: rust
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: '18.0'
+        run: cargo build -p abyss-box2d -p abyss-jolt -p abyss-recast --release --target aarch64-apple-ios --target aarch64-apple-ios-sim
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: box2d-osx-arm64
+          path: rust/target/release/libbox2d.dylib
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jolt-osx-arm64
+          path: rust/target/release/libjolt.dylib
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: recast-osx-arm64
+          path: rust/target/release/librecast.dylib
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: box2d-ios-arm64
+          path: rust/target/aarch64-apple-ios/release/libbox2d.a
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jolt-ios-arm64
+          path: rust/target/aarch64-apple-ios/release/libjolt.a
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: recast-ios-arm64
+          path: rust/target/aarch64-apple-ios/release/librecast.a
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: box2d-iossimulator-arm64
+          path: rust/target/aarch64-apple-ios-sim/release/libbox2d.a
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jolt-iossimulator-arm64
+          path: rust/target/aarch64-apple-ios-sim/release/libjolt.a
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: recast-iossimulator-arm64
+          path: rust/target/aarch64-apple-ios-sim/release/librecast.a
           retention-days: 1
           if-no-files-found: error
