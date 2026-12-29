@@ -12,6 +12,9 @@
 //! fused multiply-adds, and x86-64 builds, with no FMA, have none. A networked game's player then
 //! predicts what its server computes, whatever either runs on.
 //!
+//! **Dependencies**: on Windows, MSVC's C runtime linked statically (`/MT`), so a player needs no
+//! redistributable: vcruntime140.dll is not part of Windows. Elsewhere the system's C library.
+//!
 //! The library goes beside cargo's own output for the profile, `target/release/box2d.dll`, where
 //! the build that fills the Physics 2D package takes it from.
 
@@ -42,6 +45,7 @@ fn main() {
         .files(&sources)
         .include(box2d.join("include"))
         .define("box2d_EXPORTS", None)
+        .static_crt(true)
         .warnings(false);
     // C17 with the compiler's extensions, as Box2D's own build asks (its src/CMakeLists.txt,
     // C_EXTENSIONS YES): GCC's and Clang's gnu17, without which glibc's time.h hides the POSIX

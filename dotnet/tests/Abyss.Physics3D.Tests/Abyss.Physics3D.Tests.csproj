@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\..\packages\abyss.physics3d\scripts\**\*.cs" Link="Package\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Abyss.Physics2D.Tests\WindowsImports.cs" Link="WindowsImports.cs" />
   </ItemGroup>
 
   <ItemGroup>
