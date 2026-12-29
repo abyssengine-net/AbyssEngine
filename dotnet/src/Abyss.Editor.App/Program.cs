@@ -1440,6 +1440,8 @@ internal static partial class Program
         bool quitting = false;
         bool restarting = false;
         bool badged = false;
+        Taskbar? taskbar = null;
+        BuildTaskbar buildTaskbar = new();
 
         // Quitting asks about the open scene's changes first, from the menu or the window's close
         // button alike. A game playing is stopped before, so what is asked about is the scene and
@@ -1533,6 +1535,14 @@ internal static partial class Program
             // has already landed, which is what made a new selection take a tenth of a second to
             // fill in.
             editor.Show();
+
+            // A build on the editor's taskbar button or Dock tile, here rather than with the panels, which are not
+            // drawn while the window is minimized, when it is wanted most. Its window is made by now: badged above.
+            if (badged)
+            {
+                taskbar ??= Taskbar.For(world);
+                taskbar.Show(buildTaskbar.Show(editor.BuildSettings, editor.CloudBuilds, gui.HasFocus));
+            }
 
             // Every frame, like the capture above: nothing new is one call that finds nothing, and
             // an error that appeared a tenth of a second late would look unrelated to what caused it.
@@ -2022,6 +2032,7 @@ internal static partial class Program
         // downloads with it.
         editor.Build.Stop();
         editor.BuildSettings.StopInstalling();
+        taskbar?.Dispose();
         StopAnswering(agents);
         s_android.Dispose();
         s_ios.Dispose();

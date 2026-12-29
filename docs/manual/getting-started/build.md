@@ -31,6 +31,8 @@ Under the list, grayed, are the other scenes the build packs: each scene a `Scen
 
 If a build fails, the **Logs** panel says why.
 
+While a build runs, the editor's icon shows how far it is, so you can minimize the editor and still see it: its taskbar button on Windows, its Dock icon on macOS, and on Linux its icon in docks that show progress, such as KDE Plasma's and Ubuntu's. A build that fails while you're away turns the taskbar button red on Windows, puts a badge on the Dock icon on macOS, or asks for attention on Linux, until you come back to the editor.
+
 ### Build Profiles
 
 The left side of Build Settings lists your game's **Build Profiles**. A new project has one for each platform. Add more to build one platform in several ways, such as one profile for each store you sell in.
