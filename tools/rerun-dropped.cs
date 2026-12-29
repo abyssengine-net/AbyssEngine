@@ -6,11 +6,12 @@
 // GitHub's macOS arm64 runners are scarce: a job waits for one in steps of five minutes, and one no runner
 // took within about 15 is dropped ("The job was not acquired by Runner of type hosted even after multiple
 // attempts"), failing the run though nothing in it failed. Such a run's failed jobs, and what needs them,
-// are run again, and the run watched until it passes or fails for a reason of its own, at most until its
-// sixth attempt. A run that failed for anything else is left as it is: that failure is real.
+// are run again, for each attempt that ends so up to its sixth. A run that failed for anything else is left
+// as it is: that failure is real.
 //
-// The run is watched here, not by the next workflow_run event: a run started again with a workflow's own
-// token starts no new workflow run when it ends (GitHub's rule for that token).
+// Each attempt is judged as it ends, and the one started here is not waited for: its end starts the
+// workflow again, as the end of every Build and Packages run does, and that watch judges it. A watch that
+// waited would be doubled by that one, or cancelled by it.
 //
 // GITHUB_TOKEN is a token with the actions write and checks read permissions, GITHUB_REPOSITORY the
 // repository, owner/name. With --dry-run, each attempt of the run is only judged, and nothing is started.
@@ -52,59 +53,45 @@ if (dry)
         Console.WriteLine($"Attempt {each}: {ended ?? "not ended"}.");
         if (ended == "failure")
         {
-            Console.WriteLine(await WhyNotDropped(each) is { } why ? $"  Not run again: {why}" : "  Every failed job was dropped for want of a runner: it would be run again.");
+            Console.WriteLine(await WhyNotDropped(each) is { } reason ? $"  Not run again: {reason}" : "  Every failed job was dropped for want of a runner: it would be run again.");
         }
     }
 
     return 0;
 }
 
-while (true)
+(string status, string? conclusion, int attempt) = await Run();
+if (status != "completed")
 {
-    (string status, string? conclusion, int attempt) = await Run();
-    if (status != "completed")
-    {
-        await Task.Delay(TimeSpan.FromMinutes(1));
-        continue;
-    }
-
-    Console.WriteLine($"Run {run}, attempt {attempt}: {conclusion}.");
-    if (conclusion != "failure")
-    {
-        return 0;
-    }
-
-    string? why = await WhyNotDropped(attempt);
-    if (why is not null)
-    {
-        Console.WriteLine($"Not run again: {why}");
-        return 0;
-    }
-
-    if (attempt >= LastAttempt)
-    {
-        Console.WriteLine($"::warning::Run {run} was dropped for want of a runner {attempt} times; not run again.");
-        return 0;
-    }
-
-    HttpResponseMessage started = await http.PostAsync($"actions/runs/{run}/rerun-failed-jobs", null);
-    Console.WriteLine(started.IsSuccessStatusCode
-        ? $"Its failed jobs run again, as attempt {attempt + 1}."
-        : $"Running it again was refused ({(int)started.StatusCode}); waiting for an attempt started otherwise.");
-
-    // The run's next attempt, whoever started it; none within five minutes, and there is nothing to watch.
-    DateTime until = DateTime.UtcNow.AddMinutes(5);
-    while ((await Run()).Attempt == attempt)
-    {
-        if (DateTime.UtcNow > until)
-        {
-            Console.WriteLine($"::warning::No attempt after {attempt} began; run {run} is left as it is.");
-            return 0;
-        }
-
-        await Task.Delay(TimeSpan.FromSeconds(20));
-    }
+    // Run again by hand since, or started here by hand while it runs: its end starts the workflow by itself.
+    Console.WriteLine($"Run {run} is running attempt {attempt}; its end is judged as it ends.");
+    return 0;
 }
+
+Console.WriteLine($"Run {run}, attempt {attempt}: {conclusion}.");
+if (conclusion != "failure")
+{
+    return 0;
+}
+
+string? why = await WhyNotDropped(attempt);
+if (why is not null)
+{
+    Console.WriteLine($"Not run again: {why}");
+    return 0;
+}
+
+if (attempt >= LastAttempt)
+{
+    Console.WriteLine($"::warning::Run {run} was dropped for want of a runner {attempt} times; not run again.");
+    return 0;
+}
+
+HttpResponseMessage started = await http.PostAsync($"actions/runs/{run}/rerun-failed-jobs", null);
+Console.WriteLine(started.IsSuccessStatusCode
+    ? $"Its failed jobs run again, as attempt {attempt + 1}."
+    : $"::warning::Running run {run} again was refused ({(int)started.StatusCode}): {await started.Content.ReadAsStringAsync()}");
+return 0;
 
 // The run's status, conclusion and latest attempt.
 async Task<(string Status, string? Conclusion, int Attempt)> Run()
