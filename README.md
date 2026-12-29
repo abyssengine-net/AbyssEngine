@@ -105,7 +105,7 @@ To check formatting, run clippy and run all tests in one command:
 - **Benchmarks**: in `rust/`, `cargo run --release -p abyss-bench` runs the native baselines. In `dotnet/`, `dotnet run --project bench/Abyss.Bench -c Release` runs the C# side and fails if it allocates or gets a wrong result.
 - **NativeAOT**: in `dotnet/`, run `dotnet publish bench/Abyss.Bench -c Release -r win-x64`. On Windows, `vswhere.exe` must be on `PATH`. A Developer Command Prompt has it.
 - **The SDK**: a Release build of the editor also packs the engine as an MSBuild SDK, `AbyssEngine.Sdk`. Games reference it in their project file. See [The engine's SDK](docs/manual/getting-started/build.md#the-engines-sdk).
-- **Releases**: GitHub Actions build the editor and SDK for Windows, Linux and macOS (`build.yml`, `release-editor.yml`). When a package version changes on `main`, `packages.yml` publishes it to the Abyss registry.
+- **Releases**: GitHub Actions build the editor and SDK for Windows, Linux and macOS (`build.yml`, `release-editor.yml`). When a package version changes on `main`, `packages.yml` publishes it to the Abyss registry. A run that fails only because GitHub dropped a job for want of a runner, as its scarce macOS runners do, is run again by `rerun-dropped.yml`.
 
 ## Repository layout
 

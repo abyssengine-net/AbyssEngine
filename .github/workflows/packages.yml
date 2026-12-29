@@ -75,8 +75,10 @@ jobs:
   publish:
     name: publish ${{ matrix.package }}
     needs: [plan, natives]
-    # Natives skipped when nothing to publish carries them, and never published without all three.
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.packages != '[]' && needs.natives.result != 'failure' }}
+    # Natives skipped when nothing to publish carries them, and never published without all three:
+    # natives GitHub dropped for want of a runner leave publishing skipped, not failed, so the run is
+    # one rerun-dropped.yml runs again, publishing with them.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.packages != '[]' && (needs.natives.result == 'success' || needs.natives.result == 'skipped') }}
     strategy:
       fail-fast: false
       matrix:

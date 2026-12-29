@@ -1,0 +1,51 @@
+# A Build or Packages run that failed only because GitHub dropped jobs for want of a runner, run again
+# until it passes, by tools/rerun-dropped.cs: GitHub's macOS arm64 runners are scarce, and a job no
+# runner took within about 15 minutes is dropped ("The job was not acquired by Runner of type hosted
+# even after multiple attempts"), failing a run nothing in which failed. Only those jobs and what needs
+# them run again, until the run's sixth attempt at most; a run that failed for anything else is left
+# as it is. Started by every run of the two that ends in failure, or by hand (Actions > Rerun dropped
+# jobs > Run workflow) for a run of either.
+
+name: Rerun dropped jobs
+
+on:
+  workflow_run:
+    workflows: [Build, Packages]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run:
+        description: The run to watch, by its id
+        required: true
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+# One watch a run: a newer one, as a run started again by hand ends, takes over.
+concurrency:
+  group: rerun-dropped-${{ inputs.run || github.event.workflow_run.id }}
+  cancel-in-progress: true
+
+jobs:
+  rerun:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    # Each attempt is watched to its end, a Build's taking most of an hour.
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/rerun-dropped.cs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run again what GitHub dropped
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run || github.event.workflow_run.id }}
+        run: dotnet run tools/rerun-dropped.cs -- "$RUN"
