@@ -399,7 +399,7 @@ internal sealed partial class Panels
         float file = (max.X - min.X) * 0.38f;
 
         draw.PushClipRect(new Vector2(x, min.Y), new Vector2(min.X + address - style.ItemSpacing.X, max.Y), true);
-        draw.AddText(new Vector2(x, y), row.Repeated ? ImGui.GetColorU32(WarningColor) : text, arrow + row.Address);
+        draw.AddText(new Vector2(x, y), row.Refused is not null ? ImGui.GetColorU32(WarningColor) : text, arrow + row.Address);
         draw.PopClipRect();
         draw.PushClipRect(new Vector2(min.X + address, min.Y), new Vector2(min.X + address + file - style.ItemSpacing.X, max.Y), true);
         draw.AddText(new Vector2(min.X + address, y), dim, row.Folder ? $"{row.Path}/ · {row.Inside.Count:N0} {(row.Inside.Count == 1 ? "file" : "files")}" : row.Path);
@@ -408,9 +408,9 @@ internal sealed partial class Panels
         draw.AddText(new Vector2(min.X + address + file, y), text, string.Join(", ", row.Labels));
         draw.PopClipRect();
 
-        if (row.Repeated)
+        if (row.Refused is { } refused)
         {
-            Tooltips.ForItem("Another file has this address: a load finds the first by path");
+            Tooltips.ForItem(refused);
         }
 
         ImGui.PopID();

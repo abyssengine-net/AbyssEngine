@@ -387,10 +387,10 @@ public sealed partial class PanelsTests
     [Fact]
     public void AnAddOnGroupsBandNamesItsLanguagesPacks()
     {
-        AddressRow Row(string path) => new(path, path, [], false);
+        AddressRow Row(string path) => new(path, path, [], null);
         AddressGroup Group(params AddressRow[] rows) => new("Dialogs", "dialogs.abypack", rows) { AddOn = true };
         Assert.Equal("dialogs.abypack", Panels.AddOnFiles(Group(Row("dialogs/a.png"))));
         Assert.Equal("dialogs-{language}.abypack", Panels.AddOnFiles(Group(Row("dialogs/talk.strings"))));
-        Assert.Equal("dialogs.abypack, dialogs-{language}.abypack", Panels.AddOnFiles(Group(Row("dialogs/a.png"), new AddressRow("d", "dialogs", [], false) { Folder = true, Inside = [Row("dialogs/talk.strings")] })));
+        Assert.Equal("dialogs.abypack, dialogs-{language}.abypack", Panels.AddOnFiles(Group(Row("dialogs/a.png"), new AddressRow("d", "dialogs", [], null) { Folder = true, Inside = [Row("dialogs/talk.strings")] })));
     }
 }

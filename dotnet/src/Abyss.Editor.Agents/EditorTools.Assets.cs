@@ -174,10 +174,10 @@ public sealed partial class EditorTools
             ["projectLabels"] = new JsonArray([.. address.AllLabels.Select(label => (JsonNode?)label)]),
         };
 
-        // A load of an address two files share finds the first by path.
-        if (address.SharedWith is { Count: > 0 } shared)
+        // An address two files share, or another file's path, which the game's build refuses.
+        if (address.Refused is { } refused)
         {
-            answer["sameAddress"] = new JsonArray([.. shared.Select(path => (JsonNode?)_editor.Project.ItemPathOf(path))]);
+            answer["refused"] = refused;
         }
 
         if (address.Problem is { } problem)

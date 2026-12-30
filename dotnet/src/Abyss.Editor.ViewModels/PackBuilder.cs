@@ -232,10 +232,18 @@ public sealed partial class PackBuilder
             bool clean = _clean;
             string addOns = _addOnsWaiting;
             Plan plan = Gather(_overrides);
-            _total = plan.Pieces;
-            Volatile.Write(ref _done, 0);
-            Volatile.Write(ref _stop, 0);
-            _running = Task.Run(() => Build(file, addOns, plan, clean));
+            if (plan.Refused.Count > 0)
+            {
+                // Each would load a file other than the one asked for, so no pack is made of them.
+                Land(new PackBuilt(file, null, plan.Refused));
+            }
+            else
+            {
+                _total = plan.Pieces;
+                Volatile.Write(ref _done, 0);
+                Volatile.Write(ref _stop, 0);
+                _running = Task.Run(() => Build(file, addOns, plan, clean));
+            }
         }
 
         if (_running is { IsCompleted: true } running)
@@ -875,11 +883,7 @@ public sealed partial class PackBuilder
             .Concat(importedFiles.SelectMany(file => file.ModelParts
                 .Where(part => part.Kind is ImportedKind.Clip or ImportedKind.Prefab)
                 .Select(part => $"{file.Path}#{part.Label}"))));
-        var repeated = database.Addresses
-            .GroupBy(held => held.Address.Address, StringComparer.Ordinal)
-            .Where(group => group.Count() > 1)
-            .Select(group => (Address: group.Key, First: group.First().Path, Others: group.Skip(1).Select(held => held.Path).ToList()))
-            .ToList();
+        IReadOnlyList<string> misaddressed = AddressRefusals.Of(database);
 
         // The settings code declares, each as its file says where the project has one and it can be
         // read: one that cannot is left out, and the game plays with what they start as.
@@ -910,7 +914,7 @@ public sealed partial class PackBuilder
             }
         }
 
-        return new Plan(database, images, models, materials, programs, scenes, skipped, settings, unread, player, catalog, repeated)
+        return new Plan(database, images, models, materials, programs, scenes, skipped, settings, unread, player, catalog, misaddressed)
         {
             Platform = _platform,
             Imports = _platform == TexturePlatform.Desktop ? null : _textures.For(_platform),
@@ -1086,11 +1090,6 @@ public sealed partial class PackBuilder
         foreach (CatalogEntry entry in plan.Catalog.Entries.Where(entry => entry.Address is not null && !held.Contains(entry.Path)))
         {
             notes.Add($"{entry.Path} is addressable and in no pack, so a game cannot load '{entry.Address!.Address}'");
-        }
-
-        foreach ((string address, string first, List<string> others) in plan.Repeated)
-        {
-            notes.Add($"{string.Join(", ", others)} {(others.Count == 1 ? "has" : "have")} the address '{address}' too, so a game loading it finds {first}");
         }
 
         foreach ((string path, IReadOnlyList<string> packs) in layout.Copied)
@@ -2778,7 +2777,7 @@ public sealed partial class PackBuilder
         string? SettingsProblem,
         PlayerSettings? Player,
         AssetCatalog Catalog,
-        List<(string Address, string First, List<string> Others)> Repeated)
+        IReadOnlyList<string> Refused)
     {
         public int Pieces => Images.Count + Models.Count + Materials.Count + Clips.Count + Controllers.Count + AnimationClips.Count + Shaders.Count + Scenes.Count + 1 + (Settings is null ? 0 : 1) + (Player is null ? 0 : 1) + (Mix is null ? 0 : 1) + (Sorting is null ? 0 : 1) + (Input is null ? 0 : 1) + StyleSheets.Count + Fonts.Count + RenderTextures.Count + Videos.Count + (Ui is null ? 0 : 1) + (Time is null ? 0 : 1) + (Downloads is null ? 0 : 1) + (Layers is null ? 0 : 1) + (Localization is null ? 0 : 1) + Strings.Count + Declared.Count + DataAssets.Count;
 

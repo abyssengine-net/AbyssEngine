@@ -6,8 +6,8 @@ namespace Abyss.Editor.ViewModels;
 /// <param name="Address">What a game loads it by; a folder's is what the addresses inside it start with.</param>
 /// <param name="Path">The file or folder, under the asset root.</param>
 /// <param name="Labels">Its labels, in order.</param>
-/// <param name="Repeated">Whether another file has the same address.</param>
-public sealed record AddressRow(string Address, string Path, IReadOnlyList<string> Labels, bool Repeated)
+/// <param name="Refused">Why a build refuses its address: another file has it, or it is another file's path; null where it takes it.</param>
+public sealed record AddressRow(string Address, string Path, IReadOnlyList<string> Labels, string? Refused)
 {
     /// <summary>Whether it is a folder, which makes what is inside it addressable.</summary>
     public bool Folder { get; init; }
@@ -36,7 +36,7 @@ public sealed record AddressGroup(string Name, string Pack, IReadOnlyList<Addres
 /// </summary>
 /// <remarks>
 /// It reads the project's files as they are and relists whenever an address changes, wherever it
-/// changed. An address two files share is marked, since a load finds the first by path. The groups
+/// changed. An address a build refuses is marked: one two files share, or another file's path. The groups
 /// are in <c>settings/addressables.json</c> (<see cref="AddressableSettings"/>) and membership in each
 /// file's or folder's sidecar, so renaming or deleting a group rewrites its members' sidecars (a
 /// deleted group's go to <see cref="AssetAddress.DefaultGroup"/>).
@@ -412,20 +412,19 @@ public sealed class AddressablesViewModel
         }
 
         IReadOnlyDictionary<string, string> packs = AddressableSettings.PackNames(names);
-        IReadOnlyList<(string Path, AssetAddress Address)> files = database.Addresses;
-        var counts = files.GroupBy(file => file.Address.Address, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-        bool Repeated(string address) => counts.TryGetValue(address, out int count) && count > 1;
+        IReadOnlyDictionary<string, string> misaddressed = AddressRefusals.ByFile(database);
+        string? Refused(string path) => misaddressed.GetValueOrDefault(path);
 
         var rows = new Dictionary<string, List<AddressRow>>(StringComparer.Ordinal);
         foreach ((string path, AssetAddress address, bool folder) in database.Entries)
         {
             AddressRow row = folder
-                ? new AddressRow(address.Address, path, address.Labels, false)
+                ? new AddressRow(address.Address, path, address.Labels, null)
                 {
                     Folder = true,
-                    Inside = [.. database.Inside(path).Select(inner => new AddressRow(inner.Address.Address, inner.Path, inner.Address.Labels, Repeated(inner.Address.Address)))],
+                    Inside = [.. database.Inside(path).Select(inner => new AddressRow(inner.Address.Address, inner.Path, inner.Address.Labels, Refused(inner.Path)))],
                 }
-                : new AddressRow(address.Address, path, address.Labels, Repeated(address.Address));
+                : new AddressRow(address.Address, path, address.Labels, Refused(path));
 
             if (!rows.TryGetValue(address.Group, out List<AddressRow>? into))
             {

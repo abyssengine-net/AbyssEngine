@@ -122,7 +122,7 @@ public sealed class ArenaPlugin : IPlugin
 
 ## Addressables, labels and packs
 
-- Tick **Addressable** on a file or a folder in the Inspector. The address starts as the file's path, can't contain `#`, and **Simplify** turns it into the file name. Every file inside a ticked folder is addressable by the folder's address plus its path inside it. When two files have the same address, the first by path wins.
+- Tick **Addressable** on a file or a folder in the Inspector. The address starts as the file's path, can't contain `#`, and **Simplify** turns it into the file name. Every file inside a ticked folder is addressable by the folder's address plus its path inside it. Each address belongs to one file and can't be another file's path: the Inspector refuses such an address, and a build stops on one that came about another way (a folder ticked, a sidecar edited) and names the files.
 - `context.Assets.LoadPrefabs(Labels.Wave1)` loads every addressable prefab and model that carries the label.
 - Each **group** is a pack. **Default** goes into `game.abypack` with the build's scenes, and every other group gets its own pack (`Level 2` becomes `level2.abypack`). An **Add-on** group is built into a folder beside the game instead of shipping with it, and is attached later through `flow.Packs`. The groups are listed in `settings/addressables.json`, and each asset's group is stored in its sidecar.
 - A built game reads only its packs, with no folders and no sidecars. The packs hold the scenes ticked in Build Settings and everything they reach, every prefab a `PrefabRef` names, and the addressable assets. An asset that only code reaches and that is not Addressable is left out of the build.

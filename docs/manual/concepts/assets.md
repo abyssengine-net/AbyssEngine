@@ -46,6 +46,8 @@ A build takes the scenes ticked in **File ▸ Build Settings...** and everything
 
 Tick a folder to make every file inside it addressable by the folder's address plus its path inside, such as `enemies/grunt.prefab`.
 
+Each address belongs to one file, and it can't be another file's path. The Inspector won't keep such an address. If one comes about another way, such as by ticking a folder, the build stops and says which files to change.
+
 Each group is a pack. Set an asset's **Group** in its Inspector. **Default** goes into `game.abypack` with the build's scenes, and each other group gets its own pack. Mark a group as an **add-on** to keep its pack out of the game (see [Add-ons](#add-ons)).
 
 ### The Addressables window

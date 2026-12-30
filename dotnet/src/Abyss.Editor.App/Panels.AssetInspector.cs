@@ -392,14 +392,9 @@ internal sealed partial class Panels
         {
             Said(why, WarningColor);
         }
-        else if (address.SharedWith is { Count: > 0 } shared)
+        else if (address.Refused is { } refused)
         {
-            string others = string.Join(", ", shared);
-            Said(
-                address.Found == address.Path
-                    ? $"{others} {(shared.Count == 1 ? "has" : "have")} this address too: a load finds this file, the first by path"
-                    : $"{address.Found} has this address too, and a load finds it, the first by path",
-                WarningColor);
+            Said(refused, WarningColor);
         }
 
         ImGui.PopTextWrapPos();

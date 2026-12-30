@@ -139,17 +139,11 @@ public sealed class AddressViewModel
     public bool CanSimplify => Through is null && Addressable && Address != Simplified;
 
     /// <summary>
-    /// The other files with the same address, which a load does not find while this one, the first by
-    /// path, is there - or which find this one first; empty while the address is the file's alone, and
-    /// for a folder, which is not loaded.
+    /// Why a build refuses the address: other files have it too, or it is another file's path, either
+    /// of which would load a file other than the one asked for; null where it takes it, and for a
+    /// folder, which is not loaded.
     /// </summary>
-    public IReadOnlyList<string> SharedWith =>
-        Addressable && !IsFolder
-            ? [.. _database.Addresses.Where(held => held.Address.Address == Address && !held.Path.Equals(Path, StringComparison.OrdinalIgnoreCase)).Select(held => held.Path)]
-            : [];
-
-    /// <summary>What the load of the address finds: this file, or another with the same address before it by path.</summary>
-    public string? Found => Addressable && !IsFolder ? _database.Addressed(Address) : null;
+    public string? Refused => Addressable && !IsFolder ? AddressRefusals.ByFile(_database).GetValueOrDefault(Path) : null;
 
     /// <summary>
     /// Gives it another address: what is typed, trimmed; nothing typed puts its path back. One that
@@ -171,7 +165,7 @@ public sealed class AddressViewModel
             wanted = Path;
         }
 
-        if (AssetAddress.Problem(wanted) is string why)
+        if ((AssetAddress.Problem(wanted) ?? AddressRefusals.Taken(_database, wanted, Path)) is string why)
         {
             Problem = $"'{wanted}' was not kept: {why}";
             return false;

@@ -202,8 +202,7 @@ public sealed class AddressGroupTests : IDisposable
         folder.Group = "Enemies";
         Assert.Equal(("enemies", "Enemies"), (folder.Address, folder.Group));
         Assert.Equal(["enemies/fast/runner.prefab", "enemies/grunt.prefab"], folder.Inside.Select(held => held.Path));
-        Assert.Empty(folder.SharedWith);
-        Assert.Null(folder.Found);
+        Assert.Null(folder.Refused);
         Assert.Contains("Enemies", folder.Groups);
         Assert.Equal(AssetAddress.DefaultGroup, folder.Groups[0]);
 

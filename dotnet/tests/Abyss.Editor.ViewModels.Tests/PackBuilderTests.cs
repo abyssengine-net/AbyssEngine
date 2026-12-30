@@ -303,10 +303,10 @@ public sealed class PackBuilderTests : IDisposable
         AssetDatabase database = editor.Project.Database;
         Assert.True(database.Set("textures/stone.png", database.SettingsOf("textures/stone.png") with { Filter = ImportFilter.Point }));
 
-        // The model loaded by an address, with a label; the stone by the same address, which a load
-        // does not find; and notes, which no pack holds, ticked as nothing in the editor would.
+        // The model loaded by an address, with a label; the stone by its own; and notes, which no
+        // pack holds, ticked as nothing in the editor would.
         Assert.True(database.SetAddress("models/pyramid.gltf", new AssetAddress("pyramid", ["rain"])));
-        Assert.True(database.SetAddress("textures/stone.png", new AssetAddress("pyramid")));
+        Assert.True(database.SetAddress("textures/stone.png", new AssetAddress("stone")));
         Assert.True(database.SetAddress("notes.txt", new AssetAddress("notes")));
 
         editor.Pack.Start(Packed);
@@ -372,7 +372,6 @@ public sealed class PackBuilderTests : IDisposable
         Assert.Collection(
             made.Notes,
             note => Assert.Equal("notes.txt is addressable and in no pack, so a game cannot load 'notes'", note),
-            note => Assert.Equal("textures/stone.png has the address 'pyramid' too, so a game loading it finds models/pyramid.gltf", note),
             note => Assert.Equal("left out, as nothing reaches them and they are not addressable: scenes/broken.scene", note));
         Assert.Equal(["scenes/broken.scene"], made.LeftOut);
         Assert.Equal(Packed, Assert.Single(made.Packs).File);
@@ -384,6 +383,35 @@ public sealed class PackBuilderTests : IDisposable
         Assert.Contains(said, entry => entry.Source == "pack" && entry.Severity == LogSeverity.Info
             && System.Text.RegularExpressions.Regex.IsMatch(entry.Message, $@"^built {System.Text.RegularExpressions.Regex.Escape(Packed)}: 13 entries, \d+(\.\d)? KB of \d+(\.\d)? KB, LZ4$"));
         Assert.Contains(said, entry => entry.Source == "pack" && entry.Severity == LogSeverity.Warning && entry.Message.StartsWith("notes.txt", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A build refuses an address two files have, and one that is another file's path, as each would
+    /// load a file other than the one asked for: no pack is made, and it says which.
+    /// </summary>
+    [Fact]
+    public void AnAddressTwoFilesHaveOrAnotherFilesPathIsRefused()
+    {
+        World world = Ready(Assets);
+        EditorViewModel editor = Editor(world, Assets);
+        editor.Show();
+        AssetDatabase database = editor.Project.Database;
+        Assert.True(database.SetAddress("models/pyramid.gltf", new AssetAddress("pyramid")));
+        Assert.True(database.SetAddress("textures/stone.png", new AssetAddress("pyramid")));
+        Assert.True(database.SetAddress("notes.txt", new AssetAddress("Textures/Stone.png")));
+
+        editor.Pack.Start(Packed);
+        Built(editor);
+
+        PackBuilt made = Assert.IsType<PackBuilt>(editor.Pack.Last);
+        Assert.Null(made.Written);
+        Assert.Equal(
+            [
+                "the address of notes.txt, 'Textures/Stone.png', is another file's path: give it another",
+                "2 files have the address 'pyramid', models/pyramid.gltf, textures/stone.png: give each its own",
+            ],
+            made.Notes);
+        Assert.False(File.Exists(Packed));
     }
 
     /// <summary>

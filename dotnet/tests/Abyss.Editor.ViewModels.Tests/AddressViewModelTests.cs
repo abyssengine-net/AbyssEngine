@@ -129,29 +129,32 @@ public sealed class AddressViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// Two files with one address are said on each: the first by path is what a load finds, and the
-    /// other knows it is not.
+    /// An address another file has, or another file's path, is refused as a file is given it, saying
+    /// why; and one a file came to have by other means - its sidecar written by hand, a folder ticked -
+    /// is said on each file a build refuses it on.
     /// </summary>
     [Fact]
-    public void AnAddressAnotherFileHasIsSaid()
+    public void AnAddressAnotherFileHasIsRefusedAndSaid()
     {
         AssetDatabase database = AssetDatabase.Open(Assets);
         var enemy = new AddressViewModel(database, "prefabs/enemy.prefab") { Addressable = true };
         var boss = new AddressViewModel(database, "prefabs/boss.prefab") { Addressable = true };
-        Assert.Empty(enemy.SharedWith);
+        Assert.Null(enemy.Refused);
 
-        enemy.Rename("thing");
-        boss.Rename("thing");
+        Assert.True(enemy.Rename("thing"));
+        Assert.False(boss.Rename("thing"));
+        Assert.Equal("'thing' was not kept: prefabs/enemy.prefab has it", boss.Problem);
+        Assert.False(boss.Rename("Textures/Stone.png"));
+        Assert.Equal("'Textures/Stone.png' was not kept: it is another file's path", boss.Problem);
+        Assert.True(boss.Rename("prefabs/BOSS.prefab"));
 
-        Assert.Equal(["prefabs/boss.prefab"], enemy.SharedWith);
-        Assert.Equal(["prefabs/enemy.prefab"], boss.SharedWith);
-        Assert.Equal("prefabs/boss.prefab", enemy.Found);
-        Assert.Equal("prefabs/boss.prefab", boss.Found);
+        Assert.True(database.SetAddress("prefabs/boss.prefab", new AssetAddress("thing")));
+        Assert.Equal(("prefabs/boss.prefab has this address too, so the game does not build", "prefabs/enemy.prefab has this address too, so the game does not build"), (enemy.Refused, boss.Refused));
+        Assert.True(database.SetAddress("prefabs/boss.prefab", new AssetAddress("textures/stone.png")));
+        Assert.Equal(((string?)null, "This address is another file's path, so the game does not build"), (enemy.Refused, boss.Refused));
 
         boss.Addressable = false;
-        Assert.Empty(enemy.SharedWith);
-        Assert.Empty(boss.SharedWith);
-        Assert.Null(boss.Found);
+        Assert.Null(boss.Refused);
     }
 
     /// <summary>A sidecar that cannot be written is said, and nothing changes.</summary>
@@ -208,8 +211,8 @@ public sealed class AddressViewModelTests : IDisposable
 
     /// <summary>
     /// Window > Addressables lists every addressable file by address and then path, an address two
-    /// have marked; searched by address, file or label, case aside; and listed again when an address
-    /// changes, wherever it changed.
+    /// have marked with why a build refuses it; searched by address, file or label, case aside; and
+    /// listed again when an address changes, wherever it changed.
     /// </summary>
     [Fact]
     public void TheWindowListsSearchesAndFollowsEveryAddress()
@@ -226,12 +229,12 @@ public sealed class AddressViewModelTests : IDisposable
         Assert.Equal(3, window.Count);
         Assert.Equal(
             [
-                new AddressRow("Alpha", "textures/stone.png", ["ground"], false),
-                new AddressRow("thing", "prefabs/boss.prefab", [], true),
-                new AddressRow("thing", "prefabs/enemy.prefab", ["Wave1"], true),
+                new AddressRow("Alpha", "textures/stone.png", ["ground"], null),
+                new AddressRow("thing", "prefabs/boss.prefab", [], "prefabs/enemy.prefab has this address too, so the game does not build"),
+                new AddressRow("thing", "prefabs/enemy.prefab", ["Wave1"], "prefabs/boss.prefab has this address too, so the game does not build"),
             ],
             window.Rows,
-            (first, second) => first.Address == second.Address && first.Path == second.Path && first.Repeated == second.Repeated && first.Labels.SequenceEqual(second.Labels));
+            (first, second) => first.Address == second.Address && first.Path == second.Path && first.Refused == second.Refused && first.Labels.SequenceEqual(second.Labels));
 
         window.Search = "WAVE";
         Assert.Equal(["prefabs/enemy.prefab"], window.Rows.Select(row => row.Path));
@@ -246,7 +249,7 @@ public sealed class AddressViewModelTests : IDisposable
         window.Search = " ";
         new AddressViewModel(database, "prefabs/boss.prefab").Addressable = false;
         Assert.Equal(["textures/stone.png", "prefabs/enemy.prefab"], window.Rows.Select(row => row.Path));
-        Assert.False(window.Rows.ElementAt(1).Repeated);
+        Assert.Null(window.Rows.ElementAt(1).Refused);
 
         AssetDatabase other = AssetDatabase.Open(Assets);
         database = other;
