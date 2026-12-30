@@ -270,10 +270,10 @@ Not an [`AddComponents`](abyss.core.commandbuffer.md#addcomponents): the compone
 ### Play
 
 ```csharp
-public void Play(ulong entity, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0)
+public AnimationAction Play(ulong entity, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0)
 ```
 
-Records playing a clip on an animator: faded in from what it was playing over `fade` seconds, or cut to at once for zero; looping or once as `loop` says, or as the clip's own Loop setting says for null.
+Records playing a clip on an animator, and returns the action it plays as: faded in from what it was playing over `fade` seconds, or cut to at once for zero; looping or once as `loop` says, or as the clip's own Loop setting says for null.
 
 **Parameters**
 
@@ -288,7 +288,7 @@ Records playing a clip on an animator: faded in from what it was playing over `f
 
 - `ArgumentOutOfRangeException`: The fade is negative or not a number.
 
-Playing what is already playing continues it, so a system may record it every frame. A removed animator is skipped, and one that does not exist yet (a prefab instance made this frame) plays it once it does. Under a controller it plays on `layer` at `priority` ([`World.Play`](abyss.core.world.md#play)). Needs [`StructuralAccess.AndAnimate`](abyss.core.structuralaccess.md#andanimate).
+Playing what is already playing continues it, so a system may record it every frame. A removed animator is skipped, and one that does not exist yet (a prefab instance made this frame) plays it once it does. Under a controller it plays on `layer` at `priority` ([`World.Play`](abyss.core.world.md#play)). The action is [`ActionState.Unknown`](abyss.core.actionstate.md) to [`World.StateOf`](abyss.core.world.md#stateof-1) until the buffer applies, and a flow waits for it with `Ended`. Needs [`StructuralAccess.AndAnimate`](abyss.core.structuralaccess.md#andanimate).
 
 ### Stop
 

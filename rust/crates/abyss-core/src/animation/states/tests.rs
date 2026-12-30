@@ -1499,7 +1499,7 @@ fn the_commands_play_on_a_layer_weigh_it_and_stop_it() {
 
     // A payload short of what its command says is refused before any of it is read.
     for (kind, words) in
-        [(CommandKind::PlayClip, 5), (CommandKind::StopClips, 2), (CommandKind::SetLayerWeight, 3)]
+        [(CommandKind::PlayClip, 6), (CommandKind::StopClips, 2), (CommandKind::SetLayerWeight, 3)]
     {
         let bytes = vec![0u8; (words - 1) * 8];
         let headers = [CommandHeader { kind: kind as u32, archetype: 0, count: 1, data_offset: 0 }];
@@ -1510,8 +1510,12 @@ fn the_commands_play_on_a_layer_weigh_it_and_stop_it() {
 
     let play = u64::from(0f32.to_bits()) | (1 << 32);
     door.world.play_action(root, open, 0.0, Some(true), 0, 0).unwrap();
-    run(&mut door, CommandKind::PlayClip, &[root, open, play, over, u64::from((-2i32) as u32)]);
+    // An id as a command buffer gives one, apart from the world's own, which count up from 1.
+    let action = (1 << 63) | 7;
+    let priority = u64::from((-2i32) as u32);
+    run(&mut door, CommandKind::PlayClip, &[root, open, play, over, priority, action]);
     assert_eq!((door.report().0[1].action, door.report().0[1].priority), (open, -2));
+    assert_eq!(door.how(action), ActionState::Playing);
 
     let weight = u64::from(0.5f32.to_bits()) | (u64::from(0.2f32.to_bits()) << 32);
     run(&mut door, CommandKind::SetLayerWeight, &[root, over, weight]);

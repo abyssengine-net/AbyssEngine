@@ -493,7 +493,7 @@ public enum CommandKind : uint
     /// Play a clip on animators: entity ids, then clip ids, then a play for each - the fade in
     /// seconds as a float's bits in its low half, and how it loops in its high half: 0 as the clip
     /// says, 1 looping, 2 once - then a layer's key for each, 0 for the first, then a priority for
-    /// each, an int's bits in the low half.
+    /// each, an int's bits in the low half, then the action each play is asked about by.
     /// </summary>
     PlayClip = 9,
 

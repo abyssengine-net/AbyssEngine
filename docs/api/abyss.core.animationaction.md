@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-A clip played from code on an animator, as [`World.Play`](abyss.core.world.md#play) gives it: what [`World.StateOf`](abyss.core.world.md#stateof-1) says how it is getting on by, and [`GameCode.Ended`](abyss.core.gamecode.md#ended) waits for the end of.
+A clip played from code on an animator, as [`World.Play`](abyss.core.world.md#play) or a system's [`CommandBuffer.Play`](abyss.core.commandbuffer.md#play) gives it: what [`World.StateOf`](abyss.core.world.md#stateof-1) says how it is getting on by, and [`GameCode.Ended`](abyss.core.gamecode.md#ended) waits for the end of.
 
 ```csharp
 public readonly record struct AnimationAction
@@ -16,7 +16,7 @@ public readonly record struct AnimationAction
 public AnimationAction(ulong Animator, ulong Id)
 ```
 
-A clip played from code on an animator, as [`World.Play`](abyss.core.world.md#play) gives it: what [`World.StateOf`](abyss.core.world.md#stateof-1) says how it is getting on by, and [`GameCode.Ended`](abyss.core.gamecode.md#ended) waits for the end of.
+A clip played from code on an animator, as [`World.Play`](abyss.core.world.md#play) or a system's [`CommandBuffer.Play`](abyss.core.commandbuffer.md#play) gives it: what [`World.StateOf`](abyss.core.world.md#stateof-1) says how it is getting on by, and [`GameCode.Ended`](abyss.core.gamecode.md#ended) waits for the end of.
 
 **Parameters**
 

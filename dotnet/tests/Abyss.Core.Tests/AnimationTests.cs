@@ -197,8 +197,8 @@ public sealed class AnimationTests : IDisposable
     }
 
     /// <summary>
-    /// A system plays and stops a clip through its commands once it says it animates, and is refused
-    /// where it does not.
+    /// A system plays and stops a clip through its commands once it says it animates, getting the
+    /// action each play is, and is refused where it does not.
     /// </summary>
     [Fact]
     public void ASystemPlaysAClipThroughItsCommands()
@@ -210,6 +210,7 @@ public sealed class AnimationTests : IDisposable
         using var schedule = new Schedule(world);
         bool stop = false;
         bool loop = true;
+        AnimationAction played = AnimationAction.None;
         schedule.Add("Opens", [world.Transform().Read()], context =>
         {
             if (stop)
@@ -218,17 +219,22 @@ public sealed class AnimationTests : IDisposable
             }
             else
             {
-                context.Commands.Play(door, open, fade: 0f, loop: loop);
+                played = context.Commands.Play(door, open, fade: 0f, loop: loop);
             }
         }, structural: StructuralAccess.None.AndAnimate);
         schedule.Run(1f / 60f);
         Assert.True(world.AnimatorOf(door).Clips[0].Loops);
+        AnimationAction first = played;
+        Assert.Equal((door, ActionState.Playing), (first.Animator, world.StateOf(first)));
 
+        // Played again while it plays, the clip carries on under a second action, which ends with the first.
         loop = false;
         schedule.Run(1f / 60f);
         Assert.False(world.AnimatorOf(door).Clips[0].Loops);
+        Assert.NotEqual(first.Id, played.Id);
         Until(world, () => world.AnimatorOf(door).Finished);
         Assert.Equal(90f, Opened(world, hinge), 1f);
+        Assert.Equal((ActionState.Played, ActionState.Played), (world.StateOf(first), world.StateOf(played)));
 
         stop = true;
         schedule.Run(1f / 60f);

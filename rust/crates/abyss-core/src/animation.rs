@@ -1793,6 +1793,27 @@ pub fn play_action(
     Ok(action)
 }
 
+/// Plays `clip` as [`play_action`] does, as the action `action`, whose id its caller gave it before
+/// the clip was played: a command buffer's, made as it was recorded. The caller's ids are kept apart
+/// from the world's own, which count up from 1.
+///
+/// # Errors
+///
+/// As [`play_action`].
+#[allow(clippy::too_many_arguments)]
+pub fn play_action_as(
+    world: &mut World,
+    entity: Entity,
+    action: u64,
+    id: u64,
+    clip: &Handle<AnimationClip>,
+    fade: Duration,
+    looped: Option<bool>,
+    on: ActionOn,
+) -> AbyssResult<()> {
+    play_with(world, entity, action, id, clip, fade, looped, on)
+}
+
 /// [`play_action`] as the action `action`, already given its id.
 #[allow(clippy::too_many_arguments)]
 fn play_with(

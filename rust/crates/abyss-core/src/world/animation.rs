@@ -40,6 +40,43 @@ impl AbyssWorld {
         layer: u64,
         priority: i32,
     ) -> AbyssResult<u64> {
+        self.play_as(entity, None, clip, fade, looped, layer, priority)
+    }
+
+    /// Plays clip `clip` on the animator `entity` as [`play_action`](Self::play_action) does, as
+    /// the action `action`, whose id a command buffer gave it as it was recorded. See
+    /// [`crate::animation::play_action_as`].
+    ///
+    /// # Errors
+    ///
+    /// As [`play_clip`](Self::play_clip).
+    #[allow(clippy::too_many_arguments)]
+    pub fn play_action_as(
+        &mut self,
+        entity: u64,
+        action: u64,
+        clip: u64,
+        fade: f32,
+        looped: Option<bool>,
+        layer: u64,
+        priority: i32,
+    ) -> AbyssResult<()> {
+        self.play_as(entity, Some(action), clip, fade, looped, layer, priority).map(|_| ())
+    }
+
+    /// [`play_action`](Self::play_action) as the action `action` names, or as one of the world's
+    /// next id for none: the action's id.
+    #[allow(clippy::too_many_arguments)]
+    fn play_as(
+        &mut self,
+        entity: u64,
+        action: Option<u64>,
+        clip: u64,
+        fade: f32,
+        looped: Option<bool>,
+        layer: u64,
+        priority: i32,
+    ) -> AbyssResult<u64> {
         let target = entity_of(entity)?;
         let handle = self.asset_registry.clip(clip)?;
         let fade = crate::animation::fade(fade)?;
@@ -53,15 +90,14 @@ impl AbyssWorld {
             Some(relative?)
         };
         let on = crate::animation::ActionOn { layer, priority, relative };
-        crate::animation::play_action(
-            self.try_bevy_world_mut()?,
-            target,
-            clip,
-            &handle,
-            fade,
-            looped,
-            on,
-        )
+        let world = self.try_bevy_world_mut()?;
+        match action {
+            None => crate::animation::play_action(world, target, clip, &handle, fade, looped, on),
+            Some(action) => crate::animation::play_action_as(
+                world, target, action, clip, &handle, fade, looped, on,
+            )
+            .map(|()| action),
+        }
     }
 
     /// How the action `action` played on the animator `entity` is getting on, or how it ended. See

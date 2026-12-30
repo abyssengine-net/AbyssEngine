@@ -677,15 +677,17 @@ public sealed partial class CommandBuffer
     }
 
     /// <summary>
-    /// Records playing a clip on an animator: faded in from what it was playing over
-    /// <paramref name="fade"/> seconds, or cut to at once for zero; looping or once as
+    /// Records playing a clip on an animator, and returns the action it plays as: faded in from what it
+    /// was playing over <paramref name="fade"/> seconds, or cut to at once for zero; looping or once as
     /// <paramref name="loop"/> says, or as the clip's own Loop setting says for null.
     /// </summary>
     /// <remarks>
     /// Playing what is already playing continues it, so a system may record it every frame. A removed
     /// animator is skipped, and one that does not exist yet (a prefab instance made this frame) plays it
     /// once it does. Under a controller it plays on <paramref name="layer"/> at
-    /// <paramref name="priority"/> (<see cref="World.Play"/>). Needs <see cref="StructuralAccess.AndAnimate"/>.
+    /// <paramref name="priority"/> (<see cref="World.Play"/>). The action is <see cref="ActionState.Unknown"/>
+    /// to <see cref="World.StateOf(AnimationAction)"/> until the buffer applies, and a flow waits for it with
+    /// <c>Ended</c>. Needs <see cref="StructuralAccess.AndAnimate"/>.
     /// </remarks>
     /// <param name="entity">The animator.</param>
     /// <param name="clip">The clip.</param>
@@ -694,7 +696,7 @@ public sealed partial class CommandBuffer
     /// <param name="layer">The controller layer it plays on, by name; null for the first.</param>
     /// <param name="priority">Its priority: a clip playing on its layer is replaced only by one of equal or higher priority.</param>
     /// <exception cref="ArgumentOutOfRangeException">The fade is negative or not a number.</exception>
-    public void Play(ulong entity, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0)
+    public AnimationAction Play(ulong entity, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0)
     {
         Require(_access.AllowsAnimate, "playing a clip");
         if (!float.IsFinite(fade) || fade < 0)
@@ -702,13 +704,15 @@ public sealed partial class CommandBuffer
             throw new ArgumentOutOfRangeException(nameof(fade), fade, "A clip is faded in over zero seconds or more.");
         }
 
-        int start = Reserve(5 * sizeof(ulong));
-        Span<ulong> payload = MemoryMarshal.Cast<byte, ulong>(_data.AsSpan(start, 5 * sizeof(ulong)));
+        ulong action = _world.NextRecordedAction();
+        int start = Reserve(6 * sizeof(ulong));
+        Span<ulong> payload = MemoryMarshal.Cast<byte, ulong>(_data.AsSpan(start, 6 * sizeof(ulong)));
         payload[0] = entity;
         payload[1] = clip.Value;
         payload[2] = BitConverter.SingleToUInt32Bits(fade) | ((ulong)World.LoopOf(loop) << 32);
         payload[3] = World.LayerOf(layer);
         payload[4] = (uint)priority;
+        payload[5] = action;
 
         _headers.Add(new NativeCommandHeader
         {
@@ -717,6 +721,7 @@ public sealed partial class CommandBuffer
             Count = 1,
             DataOffset = (uint)start,
         });
+        return new AnimationAction(entity, action);
     }
 
     /// <summary>

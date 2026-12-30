@@ -91,9 +91,9 @@ public enum ActionState
 }
 
 /// <summary>
-/// A clip played from code on an animator, as <see cref="World.Play"/> gives it: what
-/// <see cref="World.StateOf(AnimationAction)"/> says how it is getting on by, and
-/// <see cref="GameCode.Ended(AnimationAction)"/> waits for the end of.
+/// A clip played from code on an animator, as <see cref="World.Play"/> or a system's
+/// <see cref="CommandBuffer.Play"/> gives it: what <see cref="World.StateOf(AnimationAction)"/> says how
+/// it is getting on by, and <see cref="GameCode.Ended(AnimationAction)"/> waits for the end of.
 /// </summary>
 /// <param name="Animator">The animator it was played on.</param>
 /// <param name="Id">Its id, the world's: never 0.</param>
@@ -131,6 +131,9 @@ public sealed record AnimatorState(IReadOnlyList<PlayingClip> Clips)
 
 public sealed unsafe partial class World
 {
+    /// <summary>How many plays command buffers have recorded: <see cref="NextRecordedAction"/>.</summary>
+    private long _recordedActions;
+
     /// <summary>
     /// Starts loading a model's clip - <c>models/fox.gltf#Walk</c> - or a clip file -
     /// <c>sprites/coin.anim</c> - and returns the id it will be known by: a model's read with its skins
@@ -213,7 +216,7 @@ public sealed unsafe partial class World
     }
 
     /// <summary>How an action played on an animator is getting on, or how it ended.</summary>
-    /// <param name="action">The action, as <see cref="Play"/> gave it.</param>
+    /// <param name="action">The action, as <see cref="Play"/> or <see cref="CommandBuffer.Play"/> gave it.</param>
     /// <exception cref="AbyssException">Its animator is not there.</exception>
     public ActionState StateOf(AnimationAction action)
     {
@@ -473,6 +476,13 @@ public sealed unsafe partial class World
             (clip.Flags & 2) != 0,
             (clip.Flags & 4) != 0))]);
     }
+
+    /// <summary>
+    /// The id of a play a command buffer records, given as it is recorded, before the clip plays: the
+    /// top bit set, as the engine's own ids count up from 1 and never reach it. Systems in parallel
+    /// record at once, so it is counted for the world as one.
+    /// </summary>
+    internal ulong NextRecordedAction() => (1UL << 63) | (ulong)Interlocked.Increment(ref _recordedActions);
 
     /// <summary>How a layer's name crosses: its key, or 0 for none, the first or every layer.</summary>
     internal static ulong LayerOf(string? layer) => string.IsNullOrEmpty(layer) ? 0 : ControllerLayer.KeyOf(layer);

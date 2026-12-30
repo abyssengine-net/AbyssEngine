@@ -671,7 +671,7 @@ How an action played on an animator is getting on, or how it ended.
 
 **Parameters**
 
-- `action`: The action, as [`World.Play`](abyss.core.world.md#play) gave it.
+- `action`: The action, as [`World.Play`](abyss.core.world.md#play) or [`CommandBuffer.Play`](abyss.core.commandbuffer.md#play) gave it.
 
 **Exceptions**
 

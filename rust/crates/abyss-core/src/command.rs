@@ -98,11 +98,12 @@ pub enum CommandKind {
     /// Play a clip on `count` animators.
     ///
     /// The payload is `count` entity ids, then `count` clip ids, then `count` plays, then `count`
-    /// layers, then `count` priorities, all `u64`: a play is the fade in seconds as an `f32` in its
-    /// low half and how it loops in its high half - 0 as the clip says, 1 looping, 2 once; a layer
-    /// is [`crate::animation::layer_key`] of its name, 0 for the first; a priority an `i32` in the
-    /// low half. An animator that has gone is skipped; one that is not one yet plays the clip once
-    /// it is. See [`crate::animation::play_action`].
+    /// layers, then `count` priorities, then `count` actions, all `u64`: a play is the fade in
+    /// seconds as an `f32` in its low half and how it loops in its high half - 0 as the clip says,
+    /// 1 looping, 2 once; a layer is [`crate::animation::layer_key`] of its name, 0 for the first; a
+    /// priority an `i32` in the low half; an action the id the buffer gave the play as it was
+    /// recorded, which it is asked about by. An animator that has gone is skipped; one that is not
+    /// one yet plays the clip once it is. See [`crate::animation::play_action_as`].
     PlayClip = 9,
     /// Stop what `count` animators play.
     ///
@@ -545,8 +546,8 @@ unsafe fn check(
         CommandKind::SetMaterial => count * 2 * size_of::<u64>(),
         // Entity ids, then a scene for each.
         CommandKind::SetScene => count * 2 * size_of::<u64>(),
-        // Entity ids, then a clip, a play, a layer and a priority for each.
-        CommandKind::PlayClip => count * 5 * size_of::<u64>(),
+        // Entity ids, then a clip, a play, a layer, a priority and an action for each.
+        CommandKind::PlayClip => count * 6 * size_of::<u64>(),
         // Entity ids, then a layer for each.
         CommandKind::StopClips => count * 2 * size_of::<u64>(),
         // Entity ids, then a layer and a weight for each.
@@ -974,10 +975,10 @@ unsafe fn apply_set_mesh(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u32
 unsafe fn apply_play_clip(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u32> {
     let count = ids.len();
     let mut done = 0;
-    // The clip ids, the plays, the layers and the priorities follow the entity block,
-    // `count` each.
-    // SAFETY: pass 1 proved the payload holds `count` ids and `4 * count` more.
-    let rest: &[u64] = unsafe { following(ids, 4) };
+    // The clip ids, the plays, the layers, the priorities and the actions follow the entity
+    // block, `count` each.
+    // SAFETY: pass 1 proved the payload holds `count` ids and `5 * count` more.
+    let rest: &[u64] = unsafe { following(ids, 5) };
 
     for (i, &packed) in ids.iter().enumerate() {
         let Some(entity) = Entity::try_from_bits(packed) else {
@@ -997,7 +998,7 @@ unsafe fn apply_play_clip(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u3
         };
         let (layer, priority) = (rest[2 * count + i], rest[3 * count + i] as i32);
         let fade = f32::from_bits(play as u32);
-        world.play_action(packed, clip, fade, looped, layer, priority)?;
+        world.play_action_as(packed, rest[4 * count + i], clip, fade, looped, layer, priority)?;
         done += 1;
     }
 

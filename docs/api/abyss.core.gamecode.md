@@ -223,7 +223,7 @@ Waits for an action to end: true once it has played to its end, false once it wa
 
 **Parameters**
 
-- `action`: The action, as [`World.Play`](abyss.core.world.md#play) gave it.
+- `action`: The action, as [`World.Play`](abyss.core.world.md#play) or [`CommandBuffer.Play`](abyss.core.commandbuffer.md#play) gave it.
 
 ### Rebind
 

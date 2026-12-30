@@ -142,7 +142,7 @@ public abstract partial class GameCode
     /// Waits for an action to end: true once it has played to its end, false once it was stopped,
     /// replaced or refused, or its animator is gone.
     /// </summary>
-    /// <param name="action">The action, as <see cref="World.Play"/> gave it.</param>
+    /// <param name="action">The action, as <see cref="World.Play"/> or <see cref="CommandBuffer.Play"/> gave it.</param>
     public ValueTask<bool> Ended(AnimationAction action) => WaitFor(s_actionEnded, number: action.Id, other: action.Animator);
 
     /// <summary>A wait of this code's session that ends with nothing, over once <paramref name="over"/> says so.</summary>

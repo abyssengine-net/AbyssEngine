@@ -120,7 +120,9 @@ AnimationAction swing = world.Play(hero, attack, fade: 0.1f, layer: "Upper", pri
 ActionState now = world.StateOf(swing);   // Playing, Played, Stopped, Replaced, Refused
 ```
 
-In a flow, `await flow.Play(...)` returns `true` once the clip played to the end, or `false` if it was stopped, replaced or refused. `flow.Ended(action)` waits for an action played with `world.Play`.
+`context.Commands.Play` returns the action too. Its state is `Unknown` until the system's commands apply, after the system runs.
+
+In a flow, `await flow.Play(...)` returns `true` once the clip played to the end, or `false` if it was stopped, replaced or refused. `flow.Ended(action)` waits for an action played with `world.Play` or `context.Commands.Play`.
 
 ### Layer weights from code
 

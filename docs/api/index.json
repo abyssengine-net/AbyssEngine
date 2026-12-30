@@ -463,7 +463,7 @@
           "page": "abyss.core.animationaction",
           "title": "AnimationAction",
           "kind": "Record struct",
-          "summary": "A clip played from code on an animator, as World.Play gives it: what World.StateOf says how it is getting on by, and GameCode.Ended waits for the end of."
+          "summary": "A clip played from code on an animator, as World.Play or a system's CommandBuffer.Play gives it: what World.StateOf says how it is getting on by, and GameCode.Ended waits for the end of."
         },
         {
           "page": "abyss.core.animationclipdocument",

@@ -1289,8 +1289,8 @@ fn what_an_animator_is_given_is_computed() {
     let _ = door;
 }
 
-/// The commands that play and stop: a clip faded and looped as each says, an animator that has gone
-/// skipped, and every clip stopped.
+/// The commands that play and stop: a clip faded and looped as each says, as the action whose id each
+/// gave, an animator that has gone skipped, and every clip stopped.
 #[test]
 fn the_commands_play_and_stop() {
     use crate::command::{CommandHeader, CommandKind, apply};
@@ -1301,6 +1301,8 @@ fn the_commands_play_and_stop() {
     let gone = world.bevy_world_mut().spawn(Animator::default()).id();
     world.bevy_world_mut().despawn(gone);
 
+    // As a command buffer gives them, apart from the world's own, which count up from 1.
+    const OPENED: u64 = 1 << 63;
     let play = |fade: f32, looped: u64| u64::from(fade.to_bits()) | (looped << 32);
     let data: Vec<u64> = vec![
         door.root.to_bits(),
@@ -1313,6 +1315,8 @@ fn the_commands_play_and_stop() {
         0,
         0,
         0,
+        OPENED,
+        OPENED + 1,
     ];
     let bytes: Vec<u8> = data.iter().flat_map(|value| value.to_le_bytes()).collect();
     let headers = [CommandHeader {
@@ -1326,10 +1330,14 @@ fn the_commands_play_and_stop() {
     assert_eq!(outcome.added, 1, "the one that has gone skipped");
     frame(&mut world);
     assert!(state(&world, door.root)[0].flags & ClipState::LOOPS != 0);
+    assert_eq!(
+        world.action_state(door.root.to_bits(), OPENED).unwrap(),
+        super::ActionState::Playing
+    );
 
     // Close, faded in over a second: a frame in, both are drawn, Close coming in.
     let close = clip(&mut world, "models/door.gltf#Close");
-    let data: Vec<u64> = vec![door.root.to_bits(), close, play(1.0, 2), 0, 0];
+    let data: Vec<u64> = vec![door.root.to_bits(), close, play(1.0, 2), 0, 0, OPENED + 2];
     let bytes: Vec<u8> = data.iter().flat_map(|value| value.to_le_bytes()).collect();
     let headers = [CommandHeader { count: 1, ..headers[0] }];
     // SAFETY: as above.
@@ -1338,6 +1346,9 @@ fn the_commands_play_and_stop() {
     let states = state(&world, door.root);
     assert_eq!(states.iter().map(|state| state.clip).collect::<Vec<_>>(), [close, open]);
     assert!(states[0].weight > 0.0 && states[0].weight < 1.0, "{}", states[0].weight);
+    let closing = world.action_state(door.root.to_bits(), OPENED + 2).unwrap();
+    let opened = world.action_state(door.root.to_bits(), OPENED).unwrap();
+    assert_eq!((closing, opened), (super::ActionState::Playing, super::ActionState::Replaced));
 
     let bytes: Vec<u8> = [door.root.to_bits(), 0].iter().flat_map(|v| v.to_le_bytes()).collect();
     let headers = [CommandHeader {
