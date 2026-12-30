@@ -109,8 +109,8 @@ public sealed class ComponentLayoutTests
         }
 
         using var reread = query.Resolve();
-        var storedScale = reread[0].GetFieldView<double>(0, layout["scale"]);
-        var storedFlag = reread[0].GetFieldView<byte>(0, layout["flag"]);
+        var storedScale = reread[0].GetReadOnlyFieldView<double>(0, layout["scale"]);
+        var storedFlag = reread[0].GetReadOnlyFieldView<byte>(0, layout["flag"]);
 
         for (int row = 0; row < storedScale.Length; row++)
         {
@@ -150,7 +150,7 @@ public sealed class ComponentLayoutTests
         }
 
         using var reread = query.Resolve();
-        var stored = reread[0].GetFieldView<uint>(0, layout["channels"]);
+        var stored = reread[0].GetReadOnlyFieldView<uint>(0, layout["channels"]);
 
         for (int row = 0; row < stored.Length; row++)
         {
@@ -246,7 +246,7 @@ public sealed class ComponentLayoutTests
         InvalidOperationException? caught = null;
         try
         {
-            chunks[0].GetFieldView<float>(0, layout["scale"]);
+            chunks[0].GetReadOnlyFieldView<float>(0, layout["scale"]);
         }
         catch (InvalidOperationException error)
         {
@@ -287,24 +287,31 @@ public sealed class ComponentLayoutTests
         Assert.Contains("does not belong to this column", caught.Message);
     }
 
+    /// <summary>
+    /// A column asked for to read has no view to write through: the one it has gives its values
+    /// <c>ref readonly</c>, so a write does not compile.
+    /// </summary>
     [Fact]
-    public void WritingThroughAReadOnlyColumnIsRejected()
+    public void AReadColumnIsViewedOnlyToRead()
     {
         using var world = World.Create();
         var transform = world.Transform();
         ComponentLayout layout = world.LayoutOf("Transform");
         world.Spawn(2, transform.Id);
 
-        using var query = world.CreateQuery(transform.Read());
-        using var chunks = query.Resolve();
-        var translation = chunks[0].GetFieldView<float>(0, layout["translation.x"]);
+        using (var written = world.CreateQuery(transform.Write()))
+        {
+            using var chunks = written.Resolve();
+            chunks[0].GetFieldView<float>(0, layout["translation.x"])[1] = 4f;
+        }
 
-        Assert.False(translation.IsWritable);
+        using var query = world.CreateQuery(transform.Read());
+        using var read = query.Resolve();
 
         InvalidOperationException? caught = null;
         try
         {
-            translation.CopyRowFrom(0, [1f]);
+            read[0].GetFieldView<float>(0, layout["translation.x"]);
         }
         catch (InvalidOperationException error)
         {
@@ -312,5 +319,10 @@ public sealed class ComponentLayoutTests
         }
 
         Assert.NotNull(caught);
+        Assert.Contains("GetReadOnlyFieldView", caught.Message);
+
+        ReadOnlyFieldView<float> translation = read[0].GetReadOnlyFieldView<float>(0, layout["translation.x"]);
+        Assert.Equal(0f, translation[0]);
+        Assert.Equal(4f, translation[1]);
     }
 }

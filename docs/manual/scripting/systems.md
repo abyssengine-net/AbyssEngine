@@ -49,7 +49,7 @@ Writing a component with a Rust type, such as `Transform`, tells Bevy it changed
 
 ### Chunks, rows and columns
 
-`context.Chunks` has one chunk per table of entities with the same components. A chunk has `Count` rows, one per entity, and their `Entities`. `GetSpan<T>(column)` gives a written column, `GetReadOnlySpan<T>(column)` a read one, and `GetFieldView<T>(column, field)` one field of a component with a Rust type (see [Components from Rust and Bevy](rust-components.md)).
+`context.Chunks` has one chunk per table of entities with the same components. A chunk has `Count` rows, one per entity, and their `Entities`. `GetSpan<T>(column)` gives a written column, `GetReadOnlySpan<T>(column)` a read one, and `GetFieldView<T>(column, field)` and `GetReadOnlyFieldView<T>(column, field)` one field of a component with a Rust type (see [Components from Rust and Bevy](rust-components.md)).
 
 Columns are numbered from 0 in term order. Filters have no column. `GetSpan` on a read column throws, and so does a `T` that isn't the component's own size. A `Chunk` is valid only while the system runs.
 

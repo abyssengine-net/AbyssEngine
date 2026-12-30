@@ -1405,7 +1405,7 @@
           "page": "abyss.core.fieldview-1",
           "title": "FieldView<T>",
           "kind": "Struct",
-          "summary": "One field of every row in a chunk, reached at the offset the engine reported."
+          "summary": "One field of every row in a chunk, reached at the offset the engine reported, to read and write."
         },
         {
           "page": "abyss.core.fields",
@@ -3242,6 +3242,12 @@
           "title": "ReadOnlyDynamicList<T>",
           "kind": "Struct",
           "summary": "One entity's list, to read: a view, as DynamicList<T> is."
+        },
+        {
+          "page": "abyss.core.readonlyfieldview-1",
+          "title": "ReadOnlyFieldView<T>",
+          "kind": "Struct",
+          "summary": "One field of every row in a chunk, reached at the offset the engine reported, to read."
         },
         {
           "page": "abyss.core.readonlylistcolumn-1",

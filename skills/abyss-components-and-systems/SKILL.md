@@ -223,7 +223,7 @@ schedule.Add("Remove the dead", [health.Read()], static context =>
 
 ## Rust components (only when needed)
 
-A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; needs `cargo`), whose plugins are named with `abyss_ffi::plugin!(MyPlugin)`. C# reads its components by name with `world.LayoutOf("Orbit")` and `chunk.GetFieldView<float>(column, layout["radius"])`. Rust cannot see C# components, so declare shared data in Rust. Rust loads only when the editor starts, and Rust statics survive between Plays. Read the Rust page before writing any.
+A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; needs `cargo`), whose plugins are named with `abyss_ffi::plugin!(MyPlugin)`. C# reads its components by name with `world.LayoutOf("Orbit")` and `chunk.GetReadOnlyFieldView<float>(column, layout["radius"])`, and writes them with `GetFieldView` on a `Write()` column. Rust cannot see C# components, so declare shared data in Rust. Rust loads only when the editor starts, and Rust statics survive between Plays. Read the Rust page before writing any.
 
 ## Manual
 
@@ -254,7 +254,7 @@ A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; n
 - [Layers](https://abyssengine.net/docs/manual/scripting/layers): naming layers, `Layers` constants, `LayerMask`, physics matrices.
 - [Noise and random numbers](https://abyssengine.net/docs/manual/scripting/random): `Noise` settings, `GameRandom` members, hashes.
 - [Performance](https://abyssengine.net/docs/manual/scripting/performance): measured costs of system forms, parallel slices, archetypes, spawning.
-- [Components from Rust and Bevy](https://abyssengine.net/docs/manual/scripting/rust-components): layouts, `FieldView<T>`, enums, adding Bevy components.
+- [Components from Rust and Bevy](https://abyssengine.net/docs/manual/scripting/rust-components): layouts, `FieldView<T>` and `ReadOnlyFieldView<T>`, enums, adding Bevy components.
 - [Rust in a game](https://abyssengine.net/docs/manual/concepts/rust): the crate, plugins, Rust components, limits.
 - [Your first project](https://abyssengine.net/docs/manual/getting-started/first-project): the project folder and editing code with the editor open.
 - [AI agents](https://abyssengine.net/docs/manual/editor/ai-agents): the editor's tools for agents, and connecting to them.

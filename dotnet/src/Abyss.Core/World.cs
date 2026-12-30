@@ -840,9 +840,10 @@ public sealed unsafe partial class World : IDisposable
     /// <summary>
     /// Finds a component by name and reads where its fields sit, as the Rust compiler laid them out: any
     /// component, the engine's, one declared from C#, or any Bevy's type registry knows
-    /// (<c>#[reflect(Component)]</c>). Read and write the values with <see cref="Chunk.GetFieldView{T}"/>;
-    /// a mirror (<see cref="EngineComponent{T}"/>) is faster where there is one. A component with nothing
-    /// describable in it, such as a Rust enum, has no fields.
+    /// (<c>#[reflect(Component)]</c>). Read the values with <see cref="Chunk.GetReadOnlyFieldView{T}"/> and
+    /// write them with <see cref="Chunk.GetFieldView{T}"/>; a mirror (<see cref="EngineComponent{T}"/>) is
+    /// faster where there is one. A component with nothing describable in it, such as a Rust enum, has no
+    /// fields.
     /// </summary>
     /// <param name="name">
     /// The component's name: the engine's, a declared one, Bevy's short name, or the full Rust type

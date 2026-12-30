@@ -110,9 +110,9 @@ public sealed class ReflectedLayoutTests
         }
 
         using var reread = query.Resolve();
-        var storedWeight = reread[0].GetFieldView<double>(0, layout["weight"]);
-        var storedX = reread[0].GetFieldView<float>(0, layout["offset.x"]);
-        var storedChannels = reread[0].GetFieldView<uint>(0, layout["channels"]);
+        var storedWeight = reread[0].GetReadOnlyFieldView<double>(0, layout["weight"]);
+        var storedX = reread[0].GetReadOnlyFieldView<float>(0, layout["offset.x"]);
+        var storedChannels = reread[0].GetReadOnlyFieldView<uint>(0, layout["channels"]);
 
         for (int row = 0; row < storedWeight.Length; row++)
         {
@@ -178,7 +178,7 @@ public sealed class ReflectedLayoutTests
         InvalidOperationException? wrongType = null;
         try
         {
-            chunks[0].GetFieldView<float>(0, reflected["weight"]);
+            chunks[0].GetReadOnlyFieldView<float>(0, reflected["weight"]);
         }
         catch (InvalidOperationException error)
         {
@@ -192,7 +192,7 @@ public sealed class ReflectedLayoutTests
         InvalidOperationException? wrongComponent = null;
         try
         {
-            chunks[0].GetFieldView<double>(0, declared["scale"]);
+            chunks[0].GetReadOnlyFieldView<double>(0, declared["scale"]);
         }
         catch (InvalidOperationException error)
         {

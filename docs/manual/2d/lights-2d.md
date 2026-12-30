@@ -64,7 +64,7 @@ To make a light flicker, write the `intensity` field of its `PointLight2D` compo
 ## In the Scripting API
 
 - [WorldLights2D](../../api/abyss.core.worldlights2d.md) and [World.Lights2D](../../api/abyss.core.world.md#lights2d): how lit a point is.
-- [ComponentLayout](../../api/abyss.core.componentlayout.md) and [FieldView\<T\>](../../api/abyss.core.fieldview-1.md): a light's properties from C#.
+- [ComponentLayout](../../api/abyss.core.componentlayout.md), [FieldView\<T\>](../../api/abyss.core.fieldview-1.md) and [ReadOnlyFieldView\<T\>](../../api/abyss.core.readonlyfieldview-1.md): a light's properties from C#.
 
 ## See also
 

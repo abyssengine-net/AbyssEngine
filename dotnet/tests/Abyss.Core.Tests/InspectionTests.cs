@@ -369,8 +369,8 @@ public sealed class InspectionTests
 
     /// <summary>
     /// A system reads each entity's parent from <c>ChildOf</c>, a row at a time, as the number C#
-    /// knows the parent by, through a view of the field that cannot be written whatever the column
-    /// was asked for, or as the column's eight bytes; an entity with no parent is not among them.
+    /// knows the parent by, through a read view of the field, a view to write it refused whatever the
+    /// column was asked for, or as the column's eight bytes; an entity with no parent is not among them.
     /// </summary>
     [Fact]
     public void ASystemReadsEachEntitysParent()
@@ -391,15 +391,13 @@ public sealed class InspectionTests
         ComponentField parentOf = childOf["0"];
         var viewed = new Dictionary<ulong, ulong>();
         var spanned = new Dictionary<ulong, ulong>();
-        bool writable = true;
         using var schedule = new Schedule(world);
         schedule.Add("Parents", [childOf.Read()], context =>
         {
             foreach (Chunk chunk in context.Chunks)
             {
-                FieldView<ulong> parents = chunk.GetFieldView<ulong>(0, parentOf);
+                ReadOnlyFieldView<ulong> parents = chunk.GetReadOnlyFieldView<ulong>(0, parentOf);
                 ReadOnlySpan<ulong> bits = chunk.GetReadOnlySpan<ulong>(0);
-                writable &= parents.IsWritable;
                 for (int row = 0; row < chunk.Entities.Length; row++)
                 {
                     viewed[chunk.Entities[row]] = parents[row];
@@ -412,15 +410,25 @@ public sealed class InspectionTests
         var expected = new Dictionary<ulong, ulong> { [child] = root, [grandchild] = child };
         Assert.Equal(expected, viewed);
         Assert.Equal(expected, spanned);
-        Assert.False(writable);
 
         // Asked for to write past Write(), which refuses, a parent is still only read.
         using var held = world.CreateQuery(new QueryTerm(childOf.Id, ComponentAccess.Write, sizeof(ulong)));
         int rows = 0;
         foreach (Chunk chunk in held.Resolve())
         {
-            Assert.False(chunk.GetFieldView<ulong>(0, parentOf).IsWritable);
-            rows += chunk.Entities.Length;
+            InvalidOperationException? refused = null;
+            try
+            {
+                chunk.GetFieldView<ulong>(0, parentOf);
+            }
+            catch (InvalidOperationException error)
+            {
+                refused = error;
+            }
+
+            Assert.NotNull(refused);
+            Assert.Contains("names an entity", refused.Message);
+            rows += chunk.GetReadOnlyFieldView<ulong>(0, parentOf).Length;
         }
 
         Assert.Equal(2, rows);

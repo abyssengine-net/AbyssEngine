@@ -288,17 +288,64 @@ public readonly unsafe ref struct Chunk
         => new(ColumnPointer<T>(column), Count);
 
     /// <summary>
-    /// Gets a view over one <i>field</i> of a column, at the offset the engine reported.
+    /// Gets a view over one <i>field</i> of a written column, at the offset the engine reported, to
+    /// read and write.
     /// </summary>
     /// <remarks>
     /// For components C# cannot mirror safely: anything Bevy or a plugin declares, <c>#[repr(Rust)]</c>, the
     /// offset from <see cref="ComponentLayout"/>. Prefer <see cref="GetSpan{T}"/> where the layout is known:
-    /// this strides a whole component per value.
+    /// this strides a whole component per value. A column only read is viewed with
+    /// <see cref="GetReadOnlyFieldView{T}"/>.
     /// </remarks>
     /// <typeparam name="T">Must match the field's <see cref="ComponentField.Kind"/>.</typeparam>
     /// <param name="column">Index of the column the field belongs to.</param>
     /// <param name="field">The field, from the component's layout.</param>
+    /// <exception cref="InvalidOperationException">
+    /// The column was declared read-only, the field names an entity (<see cref="FieldKind.Entity"/>), which
+    /// a system reads and never writes, <typeparamref name="T"/> is not what the field holds, the field is
+    /// another component's, or the chunk's pointers have gone stale.
+    /// </exception>
     public FieldView<T> GetFieldView<T>(int column, ComponentField field)
+        where T : unmanaged
+    {
+        byte* origin = FieldOrigin<T>(column, field);
+
+        if (_query.AccessOf(column) != ComponentAccess.Write)
+        {
+            throw new InvalidOperationException(
+                $"Column {column} was declared with {ComponentAccess.Read} access. Build the term " +
+                $"with Write() to write its fields, or use {nameof(GetReadOnlyFieldView)}.");
+        }
+
+        // A parent is changed through commands, which keep the hierarchy whole, whatever the column
+        // was asked for (`FieldKind.Entity`).
+        if (!field.Kind.Writable())
+        {
+            throw new InvalidOperationException(
+                $"Field '{field.Name}' names an entity, which a system reads and never writes; read it " +
+                $"with {nameof(GetReadOnlyFieldView)}, and change a parent through commands.");
+        }
+
+        return new FieldView<T>(origin, Count, _query.ElementSizeOf(column), field.Count);
+    }
+
+    /// <summary>
+    /// Gets a view over one <i>field</i> of a column, read or written, at the offset the engine reported,
+    /// to read.
+    /// </summary>
+    /// <typeparam name="T">Must match the field's <see cref="ComponentField.Kind"/>.</typeparam>
+    /// <param name="column">Index of the column the field belongs to.</param>
+    /// <param name="field">The field, from the component's layout.</param>
+    /// <exception cref="InvalidOperationException">
+    /// <typeparamref name="T"/> is not what the field holds, the field is another component's, or the
+    /// chunk's pointers have gone stale.
+    /// </exception>
+    public ReadOnlyFieldView<T> GetReadOnlyFieldView<T>(int column, ComponentField field)
+        where T : unmanaged
+        => new(FieldOrigin<T>(column, field), Count, _query.ElementSizeOf(column), field.Count);
+
+    /// <summary>Where one field's first value is in a column, checked to be the column's and of <typeparamref name="T"/>.</summary>
+    private byte* FieldOrigin<T>(int column, ComponentField field)
         where T : unmanaged
     {
         ValidateColumn(column);
@@ -333,10 +380,7 @@ public readonly unsafe ref struct Chunk
         }
 
         ThrowIfStale();
-
-        // An entity is read, never written, whatever the column was asked for (`FieldKind.Entity`).
-        bool writable = _query.AccessOf(column) == ComponentAccess.Write && field.Kind.Writable();
-        return new FieldView<T>((byte*)_chunk->Columns[column] + field.Offset, Count, stride, field.Count, writable);
+        return (byte*)_chunk->Columns[column] + field.Offset;
     }
 
     private void ValidateColumn(int column)

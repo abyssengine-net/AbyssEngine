@@ -89,7 +89,7 @@ schedule.Add("Pulse fields", [field.Write()], context =>
 
 ## In the Scripting API
 
-- [ComponentLayout](../../api/abyss.core.componentlayout.md) and [FieldView\<T\>](../../api/abyss.core.fieldview-1.md)
+- [ComponentLayout](../../api/abyss.core.componentlayout.md), [FieldView\<T\>](../../api/abyss.core.fieldview-1.md) and [ReadOnlyFieldView\<T\>](../../api/abyss.core.readonlyfieldview-1.md)
 
 ## See also
 

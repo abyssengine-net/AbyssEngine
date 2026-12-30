@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-One field of every row in a chunk, reached at the offset the engine reported.
+One field of every row in a chunk, reached at the offset the engine reported, to read and write.
 
 ```csharp
 public readonly ref struct FieldView<T> where T : unmanaged
@@ -10,7 +10,7 @@ public readonly ref struct FieldView<T> where T : unmanaged
 
 ## Remarks
 
-A `ref struct`, as [`Chunk`](abyss.core.chunk.md) is: its pointer is valid only until the next resolve or structural change.
+A `ref struct`, as [`Chunk`](abyss.core.chunk.md) is: its pointer is valid only until the next resolve or structural change. [`Chunk.GetFieldView`](abyss.core.chunk.md#getfieldviewt) gives one only for a column asked for with `Write()`; a column read is viewed through [`ReadOnlyFieldView<T>`](abyss.core.readonlyfieldview-1.md).
 
 **Strided:** a column holds whole components back to back, so one field's values are `Stride` bytes apart and cannot be a `Span<T>`. For components C\# declares, [`Chunk.GetSpan`](abyss.core.chunk.md#getspant) is the right call.
 
@@ -45,14 +45,6 @@ public int Stride { get; }
 ```
 
 Bytes between one row's value and the next. One whole component.
-
-### IsWritable
-
-```csharp
-public bool IsWritable { get; }
-```
-
-Whether writes are permitted, following the column's declared access.
 
 ## Indexers
 
@@ -110,7 +102,3 @@ Copies `source` into one row's values.
 
 - `row`
 - `source`
-
-**Exceptions**
-
-- `InvalidOperationException`: The column was declared read-only.

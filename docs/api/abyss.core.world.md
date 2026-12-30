@@ -8029,7 +8029,7 @@ Binds a component the engine declares in Rust, checking this side's mirror has i
 public ComponentLayout LayoutOf(string name)
 ```
 
-Finds a component by name and reads where its fields sit, as the Rust compiler laid them out: any component, the engine's, one declared from C\#, or any Bevy's type registry knows (`#[reflect(Component)]`). Read and write the values with [`Chunk.GetFieldView`](abyss.core.chunk.md#getfieldviewt); a mirror ([`World.EngineComponent`](abyss.core.world.md#enginecomponentt)) is faster where there is one. A component with nothing describable in it, such as a Rust enum, has no fields.
+Finds a component by name and reads where its fields sit, as the Rust compiler laid them out: any component, the engine's, one declared from C\#, or any Bevy's type registry knows (`#[reflect(Component)]`). Read the values with [`Chunk.GetReadOnlyFieldView`](abyss.core.chunk.md#getreadonlyfieldviewt) and write them with [`Chunk.GetFieldView`](abyss.core.chunk.md#getfieldviewt); a mirror ([`World.EngineComponent`](abyss.core.world.md#enginecomponentt)) is faster where there is one. A component with nothing describable in it, such as a Rust enum, has no fields.
 
 **Parameters**
 

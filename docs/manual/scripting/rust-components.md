@@ -30,7 +30,7 @@ A struct inside the component is flattened into dotted names, such as `offset.x`
 
 ## Reading and writing fields in a system
 
-Query the component with its layout's terms, and read each field through a `FieldView<T>`. `T` must match the field's kind:
+Query the component with its layout's terms, and reach each field through a view. `T` must match the field's kind:
 
 ```csharp
 schedule.Add("Dim lights", [light.Write()], context =>
@@ -46,7 +46,7 @@ schedule.Add("Dim lights", [light.Write()], context =>
 });
 ```
 
-`view[row]` is a `ref` to the field's value in that row. For an array field, `view[row, element]` reaches one value. A view of a `Read()` column refuses writes.
+`GetFieldView` gives a `FieldView<T>` of a `Write()` column, and `view[row]` is a `ref` to the field's value in that row. To only read, use `GetReadOnlyFieldView`, which takes any column and gives a `ReadOnlyFieldView<T>` whose values can't be written. `GetFieldView` refuses a `Read()` column and an `Entity` field. For an array field, `view[row, element]` reaches one value.
 
 `GetSpan` refuses these components, because bytes you write may not be a valid handle, enum or string. `GetReadOnlySpan` reads the bytes of any component. A field view is slower than a span, so for data you control, declare the component in C#.
 
@@ -99,7 +99,7 @@ world.AddComponent(lamp, pointLight);   // its own default value, with what it r
 ## In the Scripting API
 
 - [ComponentLayout](../../api/abyss.core.componentlayout.md) and [ComponentField](../../api/abyss.core.componentfield.md): where a component's fields are.
-- [FieldView\<T\>](../../api/abyss.core.fieldview-1.md): one field of every row in a chunk.
+- [FieldView\<T\>](../../api/abyss.core.fieldview-1.md) and [ReadOnlyFieldView\<T\>](../../api/abyss.core.readonlyfieldview-1.md): one field of every row in a chunk, to write or to read.
 - [FieldKind](../../api/abyss.core.fieldkind.md): the kinds of field a layout describes.
 - [ComponentChoice](../../api/abyss.core.componentchoice.md) and [ChoiceVariant](../../api/abyss.core.choicevariant.md): an enum and its variants.
 - [ComponentTraits](../../api/abyss.core.componenttraits.md): what kind of component an id names.

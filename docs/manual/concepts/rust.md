@@ -126,7 +126,7 @@ The layout lists the fields that are plain numbers or booleans. A nested struct'
 
 ## In the Scripting API
 
-- [ComponentLayout](../../api/abyss.core.componentlayout.md) and [FieldView\<T\>](../../api/abyss.core.fieldview-1.md): a Rust component read from C#, a field at a time.
+- [ComponentLayout](../../api/abyss.core.componentlayout.md) and [FieldView\<T\>](../../api/abyss.core.fieldview-1.md) and [ReadOnlyFieldView\<T\>](../../api/abyss.core.readonlyfieldview-1.md): a Rust component read and written from C#, a field at a time.
 
 ## See also
 

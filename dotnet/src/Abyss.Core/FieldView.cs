@@ -1,12 +1,13 @@
 namespace Abyss.Core;
 
 /// <summary>
-/// One field of every row in a chunk, reached at the offset the engine reported.
+/// One field of every row in a chunk, reached at the offset the engine reported, to read and write.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A <c>ref struct</c>, as <see cref="Chunk"/> is: its pointer is valid only until the next resolve or
-/// structural change.
+/// structural change. <see cref="Chunk.GetFieldView{T}"/> gives one only for a column asked for with
+/// <c>Write()</c>; a column read is viewed through <see cref="ReadOnlyFieldView{T}"/>.
 /// </para>
 /// <para>
 /// <b>Strided:</b> a column holds whole components back to back, so one field's values are
@@ -26,15 +27,13 @@ public readonly unsafe ref struct FieldView<T>
     private readonly int _rows;
     private readonly int _stride;
     private readonly int _elements;
-    private readonly bool _writable;
 
-    internal FieldView(byte* origin, int rows, int stride, int elements, bool writable)
+    internal FieldView(byte* origin, int rows, int stride, int elements)
     {
         _base = origin;
         _rows = rows;
         _stride = stride;
         _elements = elements;
-        _writable = writable;
     }
 
     /// <summary>Number of rows, matching the chunk's entity count.</summary>
@@ -46,37 +45,11 @@ public readonly unsafe ref struct FieldView<T>
     /// <summary>Bytes between one row's value and the next. One whole component.</summary>
     public int Stride => _stride;
 
-    /// <summary>Whether writes are permitted, following the column's declared access.</summary>
-    public bool IsWritable => _writable;
-
     /// <summary>The field's value in one row, for a scalar field.</summary>
-    public ref T this[int row]
-    {
-        get
-        {
-            if (_elements != 1)
-            {
-                throw new InvalidOperationException(
-                    $"This field holds {_elements} values per row; index it as [row, element].");
-            }
-
-            return ref this[row, 0];
-        }
-    }
+    public ref T this[int row] => ref *FieldRows.Scalar<T>(_base, row, _rows, _stride, _elements);
 
     /// <summary>One element of the field's value in one row.</summary>
-    public ref T this[int row, int element]
-    {
-        get
-        {
-            ArgumentOutOfRangeException.ThrowIfNegative(row);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)row, (uint)_rows);
-            ArgumentOutOfRangeException.ThrowIfNegative(element);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)element, (uint)_elements);
-
-            return ref *(T*)(_base + ((nint)row * _stride) + (element * sizeof(T)));
-        }
-    }
+    public ref T this[int row, int element] => ref *FieldRows.Element<T>(_base, row, element, _rows, _stride, _elements);
 
     /// <summary>
     /// Copies one row's values into <paramref name="destination"/>.
@@ -88,32 +61,97 @@ public readonly unsafe ref struct FieldView<T>
     public void CopyRowTo(int row, Span<T> destination)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, _elements);
-        new ReadOnlySpan<T>(RowPointer(row), _elements).CopyTo(destination);
+        new ReadOnlySpan<T>(FieldRows.Row<T>(_base, row, _rows, _stride), _elements).CopyTo(destination);
     }
 
     /// <summary>Copies <paramref name="source"/> into one row's values.</summary>
-    /// <exception cref="InvalidOperationException">The column was declared read-only.</exception>
     public void CopyRowFrom(int row, ReadOnlySpan<T> source)
     {
-        RequireWritable();
         ArgumentOutOfRangeException.ThrowIfLessThan(source.Length, _elements);
-        source[.._elements].CopyTo(new Span<T>(RowPointer(row), _elements));
+        source[.._elements].CopyTo(new Span<T>(FieldRows.Row<T>(_base, row, _rows, _stride), _elements));
+    }
+}
+
+/// <summary>
+/// One field of every row in a chunk, reached at the offset the engine reported, to read.
+/// </summary>
+/// <remarks>
+/// What <see cref="Chunk.GetReadOnlyFieldView{T}"/> gives for any column, read or written: as
+/// <see cref="FieldView{T}"/>, but its values are <c>ref readonly</c>, so the compiler refuses a
+/// write through it.
+/// </remarks>
+/// <typeparam name="T">The field's element type.</typeparam>
+public readonly unsafe ref struct ReadOnlyFieldView<T>
+    where T : unmanaged
+{
+    private readonly byte* _base;
+    private readonly int _rows;
+    private readonly int _stride;
+    private readonly int _elements;
+
+    internal ReadOnlyFieldView(byte* origin, int rows, int stride, int elements)
+    {
+        _base = origin;
+        _rows = rows;
+        _stride = stride;
+        _elements = elements;
+    }
+
+    /// <summary>Number of rows, matching the chunk's entity count.</summary>
+    public int Length => _rows;
+
+    /// <summary>Values per row: 1 for a scalar field, N for an array field.</summary>
+    public int Elements => _elements;
+
+    /// <summary>Bytes between one row's value and the next. One whole component.</summary>
+    public int Stride => _stride;
+
+    /// <summary>The field's value in one row, for a scalar field.</summary>
+    public ref readonly T this[int row] => ref *FieldRows.Scalar<T>(_base, row, _rows, _stride, _elements);
+
+    /// <summary>One element of the field's value in one row.</summary>
+    public ref readonly T this[int row, int element] => ref *FieldRows.Element<T>(_base, row, element, _rows, _stride, _elements);
+
+    /// <summary>Copies one row's values into <paramref name="destination"/>, a whole array field in one copy.</summary>
+    public void CopyRowTo(int row, Span<T> destination)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, _elements);
+        new ReadOnlySpan<T>(FieldRows.Row<T>(_base, row, _rows, _stride), _elements).CopyTo(destination);
+    }
+}
+
+/// <summary>Where a field's values are in a column, checked against its rows: what both field views index by.</summary>
+internal static unsafe class FieldRows
+{
+    /// <summary>A scalar field's value in one row.</summary>
+    /// <exception cref="InvalidOperationException">The field holds more than one value per row.</exception>
+    public static T* Scalar<T>(byte* origin, int row, int rows, int stride, int elements)
+        where T : unmanaged
+    {
+        if (elements != 1)
+        {
+            throw new InvalidOperationException(
+                $"This field holds {elements} values per row; index it as [row, element].");
+        }
+
+        return Element<T>(origin, row, 0, rows, stride, elements);
+    }
+
+    /// <summary>One element of the field's value in one row.</summary>
+    public static T* Element<T>(byte* origin, int row, int element, int rows, int stride, int elements)
+        where T : unmanaged
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(element);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)element, (uint)elements);
+        return Row<T>(origin, row, rows, stride) + element;
     }
 
     /// <summary>The address of a row's first element.</summary>
-    private T* RowPointer(int row)
+    public static T* Row<T>(byte* origin, int row, int rows, int stride)
+        where T : unmanaged
     {
         ArgumentOutOfRangeException.ThrowIfNegative(row);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)row, (uint)_rows);
-        return (T*)(_base + ((nint)row * _stride));
-    }
-
-    private void RequireWritable()
-    {
-        if (!_writable)
-        {
-            throw new InvalidOperationException(
-                "This column was declared read-only. Build the term with Write() to modify it.");
-        }
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)row, (uint)rows);
+        return (T*)(origin + ((nint)row * stride));
     }
 }

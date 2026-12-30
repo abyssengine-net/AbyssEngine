@@ -148,7 +148,7 @@ Gets a read-only span over one component column.
 public FieldView<T> GetFieldView<T>(int column, ComponentField field) where T : unmanaged
 ```
 
-Gets a view over one *field* of a column, at the offset the engine reported.
+Gets a view over one *field* of a written column, at the offset the engine reported, to read and write.
 
 **Type parameters**
 
@@ -159,4 +159,29 @@ Gets a view over one *field* of a column, at the offset the engine reported.
 - `column`: Index of the column the field belongs to.
 - `field`: The field, from the component's layout.
 
-For components C\# cannot mirror safely: anything Bevy or a plugin declares, `#[repr(Rust)]`, the offset from [`ComponentLayout`](abyss.core.componentlayout.md). Prefer [`Chunk.GetSpan`](abyss.core.chunk.md#getspant) where the layout is known: this strides a whole component per value.
+**Exceptions**
+
+- `InvalidOperationException`: The column was declared read-only, the field names an entity ([`FieldKind.Entity`](abyss.core.fieldkind.md)), which a system reads and never writes, `T` is not what the field holds, the field is another component's, or the chunk's pointers have gone stale.
+
+For components C\# cannot mirror safely: anything Bevy or a plugin declares, `#[repr(Rust)]`, the offset from [`ComponentLayout`](abyss.core.componentlayout.md). Prefer [`Chunk.GetSpan`](abyss.core.chunk.md#getspant) where the layout is known: this strides a whole component per value. A column only read is viewed with [`Chunk.GetReadOnlyFieldView`](abyss.core.chunk.md#getreadonlyfieldviewt).
+
+### GetReadOnlyFieldView\<T\>
+
+```csharp
+public ReadOnlyFieldView<T> GetReadOnlyFieldView<T>(int column, ComponentField field) where T : unmanaged
+```
+
+Gets a view over one *field* of a column, read or written, at the offset the engine reported, to read.
+
+**Type parameters**
+
+- `T`: Must match the field's [`ComponentField.Kind`](abyss.core.componentfield.md#kind).
+
+**Parameters**
+
+- `column`: Index of the column the field belongs to.
+- `field`: The field, from the component's layout.
+
+**Exceptions**
+
+- `InvalidOperationException`: `T` is not what the field holds, the field is another component's, or the chunk's pointers have gone stale.
