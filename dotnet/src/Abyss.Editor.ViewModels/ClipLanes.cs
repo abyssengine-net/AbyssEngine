@@ -66,6 +66,17 @@ public sealed class ClipLanes
     /// <summary>The game's animation events: what the Events lane offers to place.</summary>
     public Func<IReadOnlyList<AnimationEventType>> EventTypes => _eventTypes;
 
+    /// <summary>
+    /// How an event's type, by the name clips keep it by, is shown: its own name, or its full name
+    /// where another of the game's events has the same own name, a package's beside the game's.
+    /// </summary>
+    public string EventLabel(string type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        string own = InspectorViewModel.OwnName(type);
+        return _eventTypes().Any(known => known.Name != type && InspectorViewModel.OwnName(known.Name) == own) ? type : own;
+    }
+
     /// <summary>The fields a curve can write: <c>Component.Field</c>.</summary>
     public Func<IReadOnlyList<string>> CurveFields => _curveFields;
 

@@ -12,7 +12,7 @@
       "Run": [
         {
           "time": 0.2,
-          "type": "Footstep",
+          "type": "Abyss.Orbit.Footstep",
           "fields": {
             "Foot": 0,
             "Volume": 1
@@ -20,7 +20,7 @@
         },
         {
           "time": 0.78,
-          "type": "Footstep",
+          "type": "Abyss.Orbit.Footstep",
           "fields": {
             "Foot": 1,
             "Volume": 1
@@ -30,7 +30,7 @@
       "Walk": [
         {
           "time": 0.14488636,
-          "type": "Footstep",
+          "type": "Abyss.Orbit.Footstep",
           "fields": {
             "Foot": 0,
             "Volume": 0.6
@@ -38,7 +38,7 @@
         },
         {
           "time": 0.39326298,
-          "type": "Footstep",
+          "type": "Abyss.Orbit.Footstep",
           "fields": {
             "Foot": 1,
             "Volume": 0.6

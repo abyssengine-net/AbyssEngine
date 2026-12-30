@@ -6,7 +6,7 @@
       "Close": [
         {
           "time": 0.58,
-          "type": "Slam",
+          "type": "Abyss.Orbit.Slam",
           "fields": {
             "Strength": 1
           }

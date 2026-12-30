@@ -136,12 +136,12 @@ public sealed class ComponentGenerator : IIncrementalGenerator
                 predicate: static (node, _) => node is StructDeclarationSyntax,
                 transform: static (ctx, _) => Interpret(ctx, DescribedKind.ImportSettings));
 
-        // A game's components, and a package's, are named by their full names, which keep each from
-        // another's of the same name; the engine's, and events, by their own.
+        // A game's components, events and lists, and a package's, are named by their full names, which
+        // keep each from another's of the same name; the engine's by their own.
         IncrementalValueProvider<bool> inFull = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
             Projects.KindOf(options.GlobalOptions) != ProjectKind.Other);
 
-        context.RegisterSourceOutput(events, static (spc, result) => Output(spc, result));
+        context.RegisterSourceOutput(events.Combine(inFull), static (spc, pair) => Output(spc, pair.Left, pair.Right));
         context.RegisterSourceOutput(settings, static (spc, result) => Output(spc, result));
         context.RegisterSourceOutput(kinds, static (spc, result) => Output(spc, result));
         context.RegisterSourceOutput(states, static (spc, result) => Output(spc, result));
@@ -170,7 +170,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
     // Interpretation
     // -----------------------------------------------------------------------------------------
 
-    /// <summary>A component's or a list's, named in full in a game or a package.</summary>
+    /// <summary>A component's, an event's or a list's, named in full in a game or a package.</summary>
     private static void Output(SourceProductionContext spc, ComponentResult result, bool full)
     {
         foreach (Diagnostic diagnostic in result.Diagnostics)
@@ -966,7 +966,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             writer.Line($"public static global::Abyss.Core.ComponentType<{model.TypeName}> Register(global::Abyss.Core.World world, string? name = null) =>");
             writer.Indent();
             writer.Line(model.IsEvent
-                ? $"world.RegisterAnimationEvent<{model.TypeName}>(AbyssFields, AbyssHints, name ?? {Quote(model.ComponentName)});"
+                ? $"world.RegisterAnimationEvent<{model.TypeName}>(AbyssFields, AbyssHints, name ?? {Quote(full ? model.GameName : model.ComponentName)});"
                 : $"world.RegisterComponent<{model.TypeName}>(AbyssFields, AbyssHints, name ?? {Quote(full ? model.GameName : model.ComponentName)}, new {model.TypeName}());");
             writer.Outdent();
             writer.Blank();

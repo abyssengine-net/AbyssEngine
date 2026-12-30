@@ -1617,7 +1617,7 @@ internal sealed partial class Panels
                 string slice = frame.Slice is ulong id && _editor.Project.SheetOf(window.ImageOf(frame)).Slice(id) is { } named ? $": {named.Name}" : string.Empty;
                 return $"{System.IO.Path.GetFileNameWithoutExtension(frame.Image)}{slice} at {when}";
             case SheetRowKind.Events when document is not null && item.Index < document.Events.Count:
-                return $"{document.Events[item.Index].Type} at {when}";
+                return $"{window.Lanes.EventLabel(document.Events[item.Index].Type)} at {when}";
             case SheetRowKind.Sync when document is not null && item.Index < document.Markers.Count:
                 return $"{document.Markers[item.Index].Name} at {when}";
         }

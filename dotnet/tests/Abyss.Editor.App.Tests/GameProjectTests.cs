@@ -583,8 +583,8 @@ public sealed class GameProjectTests
             ["Abyss.Orbit.Falling", "Abyss.Orbit.Fox", "Abyss.Orbit.Glow", "Abyss.Orbit.Hopper", "Abyss.Orbit.Pilot", "Abyss.Orbit.Ripple", "Abyss.Orbit.Shimmer", "Abyss.Orbit.Spinner", "Abyss.Orbit.SwarmSpawner", "Abyss.Orbit.Swing", "Abyss.Orbit.Swirl", "Abyss.Orbit.Tweened", "Abyss.Orbit.Wobble"],
             GameAssembly.Register(game, world, notes).Select(found => found.Name).Order(StringComparer.Ordinal));
         Assert.Empty(notes);
-        Assert.Equal(["Footstep", "Slam"], world.AnimationEvents.Order(StringComparer.Ordinal));
-        Assert.DoesNotContain(world.AddableComponents(), addable => addable.Name is "Footstep" or "Slam");
+        Assert.Equal(["Abyss.Orbit.Footstep", "Abyss.Orbit.Slam"], world.AnimationEvents.Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(world.AddableComponents(), addable => addable.Name is "Abyss.Orbit.Footstep" or "Abyss.Orbit.Slam");
 
         ComponentLayout wobble = world.LayoutOf("Abyss.Orbit.Wobble");
         Assert.Equal(FieldKind.F32, wobble["Height"].Kind);

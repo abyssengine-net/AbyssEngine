@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Abyss.SourceGenerators.Tests;
 
@@ -68,6 +70,34 @@ public sealed class ComponentGeneratorTests
         Assert.Contains("world.RegisterAnimationEvent<Landing>(AbyssFields, AbyssHints, name ?? \"Thud\");", source, StringComparison.Ordinal);
         Assert.DoesNotContain("RegisterComponent", source, StringComparison.Ordinal);
         Assert.Empty(Errors(Footstep));
+    }
+
+    /// <summary>
+    /// In a game or a package, an event is registered by its full name, as a component is, which
+    /// keeps it from a package's of the same name; one its attribute names keeps that name.
+    /// </summary>
+    [Theory]
+    [InlineData("build_property.AbyssGame")]
+    [InlineData("build_property.AbyssPackage")]
+    public void AGameOrAPackagesEventIsRegisteredByItsFullName(string kind)
+    {
+        const string Events = """
+            using Abyss.Core;
+            namespace Acme.Fox;
+            public static partial class Steps
+            {
+                [AnimationEvent]
+                public partial struct Footstep { public int Foot; }
+            }
+
+            [AnimationEvent(Name = "Thud")]
+            public partial struct Landing { public float Height; }
+            """;
+        (ImmutableArray<Diagnostic> diagnostics, string source) = Run(Events, new Dictionary<string, string> { [kind] = "true" });
+
+        Assert.Empty(diagnostics);
+        Assert.Contains("world.RegisterAnimationEvent<Footstep>(AbyssFields, AbyssHints, name ?? \"Acme.Fox.Steps.Footstep\");", source, StringComparison.Ordinal);
+        Assert.Contains("world.RegisterAnimationEvent<Landing>(AbyssFields, AbyssHints, name ?? \"Thud\");", source, StringComparison.Ordinal);
     }
 
     /// <summary>Every offset is measured, and none of them is a literal.</summary>
@@ -819,7 +849,10 @@ public sealed class ComponentGeneratorTests
         return found;
     }
 
-    private static (ImmutableArray<Diagnostic> Diagnostics, string Source) Run(string source)
+    private static (ImmutableArray<Diagnostic> Diagnostics, string Source) Run(string source) => Run(source, []);
+
+    /// <summary>What the generator writes and says for <paramref name="source"/>, built with the properties <paramref name="global"/> gives.</summary>
+    private static (ImmutableArray<Diagnostic> Diagnostics, string Source) Run(string source, Dictionary<string, string> global)
     {
         CSharpCompilation compilation = CSharpCompilation.Create(
             assemblyName: "ComponentGeneratorTests",
@@ -828,7 +861,7 @@ public sealed class ComponentGeneratorTests
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
 
         GeneratorDriver driver = CSharpGeneratorDriver
-            .Create(new ComponentGenerator())
+            .Create([new ComponentGenerator().AsSourceGenerator()], optionsProvider: new Options(global))
             .RunGeneratorsAndUpdateCompilation(compilation, out _, out ImmutableArray<Diagnostic> diagnostics);
 
         GeneratorDriverRunResult result = driver.GetRunResult();
@@ -865,5 +898,19 @@ public sealed class ComponentGeneratorTests
             .GetAssemblies()
             .Where(assembly => !assembly.IsDynamic && assembly.Location.Length > 0)
             .Select(assembly => MetadataReference.CreateFromFile(assembly.Location))];
+    }
+
+    private sealed class Options(Dictionary<string, string> global) : AnalyzerConfigOptionsProvider
+    {
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Values(global);
+
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => new Values([]);
+
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => new Values([]);
+    }
+
+    private sealed class Values(Dictionary<string, string> values) : AnalyzerConfigOptions
+    {
+        public override bool TryGetValue(string key, [NotNullWhen(true)] out string? value) => values.TryGetValue(key, out value);
     }
 }

@@ -1713,7 +1713,7 @@ internal sealed partial class Panels
         {
             Said(Icons.Lightning, EventColor);
             ImGui.SameLine();
-            if (Buttons.Selectable(type.Name))
+            if (Buttons.Selectable($"{lanes.EventLabel(type.Name)}##{type.Name}"))
             {
                 lanes.AddEvent(type.Name);
             }
@@ -2261,7 +2261,7 @@ internal sealed partial class Panels
                 lanes.MoveEvent(i, time);
             }
 
-            Tooltips.ForItem(FormattableString.Invariant($"{placed.Type} at {time:0.00} s"));
+            Tooltips.ForItem(FormattableString.Invariant($"{lanes.EventLabel(placed.Type)} at {time:0.00} s"));
 
             float x = axis.X(corner.X, width, time);
             Vector2 min = new(x - (mark / 2f), corner.Y + 3f);
@@ -2295,7 +2295,7 @@ internal sealed partial class Panels
         ImGui.PushID("picked-event");
         Said(Icons.Lightning, EventColor);
         ImGui.SameLine();
-        ImGui.TextUnformatted(picked.Known ? $"{picked.Event.Type} (Script)" : picked.Event.Type);
+        ImGui.TextUnformatted(picked.Known ? $"{lanes.EventLabel(picked.Event.Type)} (Script)" : picked.Event.Type);
         Placed(places, "event-head");
         ImGui.SameLine();
         Said("at");

@@ -163,6 +163,26 @@ public sealed class ClipEventEditingTests : IDisposable
         Assert.Equal(["Creak", "Knock"], editor.Project.EventTypes.Select(type => type.Name));
     }
 
+    /// <summary>
+    /// An event is shown by its own name, the last of the full one clips keep it by, or by its full
+    /// name where another of the game's events has the same own name, a package's beside the game's.
+    /// </summary>
+    [Fact]
+    public void AnEventIsShownByItsOwnNameUnlessAnotherHasIt()
+    {
+        (World world, EditorViewModel editor, ImportViewModel import) = Door();
+        foreach (string name in (string[])["Abyss.Orbit.Knock", "Acme.Doors.Knock", "Abyss.Orbit.Slam"])
+        {
+            world.RegisterAnimationEvent<Creak>([new ComponentFieldSpec("Loudness", 0, FieldKind.F32, 1)], [], name);
+        }
+
+        editor.RequestCapture();
+        editor.Show();
+        Assert.Equal(
+            ["Creak", "Abyss.Orbit.Knock", "Acme.Doors.Knock", "Slam", "Ghost"],
+            ((string[])["Creak", "Abyss.Orbit.Knock", "Acme.Doors.Knock", "Abyss.Orbit.Slam", "Game.Ghost"]).Select(import.Lanes.EventLabel));
+    }
+
     /// <summary>An event of a type no script declares is shown with no fields, its own kept as they were written.</summary>
     [Fact]
     public void AnEventNoScriptDeclaresHasNoFields()

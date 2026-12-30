@@ -13,8 +13,10 @@ namespace Abyss.Core;
 /// </para>
 /// <para>
 /// It is stored by name: a clip's events are written into its model's import settings by the type's
-/// name, and fields by theirs, as a scene stores a component, so renaming the struct strands the
-/// events on clips naming the old one. The struct must be <c>partial</c>.
+/// full name in a game or a package, its namespace, the types it is in and its own joined by dots
+/// (<c>Abyss.Orbit.Footstep</c>), which keeps it from a package's of the same name, and fields by
+/// theirs, as a scene stores a component; so renaming the struct, or moving it to another namespace,
+/// strands the events on clips naming the old one. The struct must be <c>partial</c>.
 /// </para>
 /// <example>
 /// <code>
@@ -36,6 +38,6 @@ namespace Abyss.Core;
 [AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class AnimationEventAttribute : Attribute
 {
-    /// <summary>The name a clip's events name it by; defaults to the type name.</summary>
+    /// <summary>The name a clip's events name it by; defaults to the type's full name in a game or a package.</summary>
     public string? Name { get; set; }
 }

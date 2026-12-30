@@ -12,7 +12,7 @@ public sealed class AnimationEventAttribute : Attribute
 
 It is described like a component, by the same generator: fields measured rather than written out, flattened with dotted names, and shown as `[Range]`, `[Tooltip]` and `[HideInInspector]` say. It is registered as a component nothing has, so the Inspector edits its fields with a component's widgets; Add Component never lists it.
 
-It is stored by name: a clip's events are written into its model's import settings by the type's name, and fields by theirs, as a scene stores a component, so renaming the struct strands the events on clips naming the old one. The struct must be `partial`.
+It is stored by name: a clip's events are written into its model's import settings by the type's full name in a game or a package, its namespace, the types it is in and its own joined by dots (`Abyss.Orbit.Footstep`), which keeps it from a package's of the same name, and fields by theirs, as a scene stores a component; so renaming the struct, or moving it to another namespace, strands the events on clips naming the old one. The struct must be `partial`.
 
 ```csharp
 [AnimationEvent]
@@ -37,4 +37,4 @@ foreach (Fired<Footstep> step in context.Events<Footstep>())
 public string? Name { get; set; }
 ```
 
-The name a clip's events name it by; defaults to the type name.
+The name a clip's events name it by; defaults to the type's full name in a game or a package.

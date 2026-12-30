@@ -138,6 +138,8 @@ An event is a moment in a clip that your code hears, such as a foot landing. It'
 
 An event fires each time the clip passes it, on every loop. During a fade, only the clip with the most weight fires events, so a footstep plays once.
 
+A clip keeps each event by its struct's full name, such as `MyGame.Footstep`, so a package's `Footstep` is never taken for yours. If you rename the struct or move it to another namespace, its events on clips show no fields until you place them again.
+
 ## Curves
 
 A curve writes a field of a component on the Animator's entity as the clip plays, such as `Footing.Plant`, the `Plant` field of a `Footing` component. In the Animation window, add one with **Add Property** (see [Animating entities](#animating-entities)). In a model's import settings:
