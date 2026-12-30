@@ -1,11 +1,11 @@
-# ClientMessages\<T\>.Enumerator
+# NetClientMessages\<T\>.Enumerator
 
-Struct in `Abyss.Core`, inside [ClientMessages\<T\>](abyss.core.clientmessages-1.md), from `Abyss.Core`.
+Struct in `Abyss.Core`, inside [NetClientMessages\<T\>](abyss.core.netclientmessages-1.md), from `Abyss.Core`.
 
 Walks the messages.
 
 ```csharp
-public ref struct ClientMessages<T>.Enumerator
+public ref struct NetClientMessages<T>.Enumerator
 ```
 
 ## Properties

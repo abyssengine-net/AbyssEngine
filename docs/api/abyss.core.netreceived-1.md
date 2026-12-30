@@ -1,11 +1,11 @@
-# Received\<T\>
+# NetReceived\<T\>
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
 A message a server received, and the player who sent it.
 
 ```csharp
-public readonly record struct Received<T> where T : unmanaged, INetMessage
+public readonly record struct NetReceived<T> where T : unmanaged, INetMessage
 ```
 
 ## Type parameters
@@ -14,10 +14,10 @@ public readonly record struct Received<T> where T : unmanaged, INetMessage
 
 ## Constructors
 
-### Received
+### NetReceived
 
 ```csharp
-public Received(NetPlayer From, T Message)
+public NetReceived(NetPlayer From, T Message)
 ```
 
 A message a server received, and the player who sent it.

@@ -2,7 +2,7 @@
 
 Enum in `Abyss.Core`, from `Abyss.Core`.
 
-What the relay a server hosts through is doing for it ([`NetServer.Relay`](abyss.core.netserver.md#relay)).
+What the relay a server hosts through is doing for it ([`NetServer.RelayStatus`](abyss.core.netserver.md#relaystatus)).
 
 ```csharp
 public enum NetRelayStatus : byte

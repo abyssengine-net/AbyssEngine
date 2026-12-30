@@ -224,16 +224,13 @@ public sealed class Dots : IPlugin
             _said = "Looking for a lobby...";
             try
             {
-                NetLobby? lobby = await network.Lobbies.QuickJoinAsync(cancellationToken: flow.Stopping);
-                _said = lobby is null ? "No lobby has room: R hosts one" : $"Joining {lobby.Name}, {lobby.Code}";
-            }
-            catch (HttpRequestException failed)
-            {
-                _said = $"The lobbies could not be reached: {failed.Message}";
-            }
-            catch (InvalidOperationException failed)
-            {
-                _said = failed.Message;
+                NetLobbyResult found = await network.Lobbies.QuickJoin(cancellationToken: flow.Stopping);
+                _said = found switch
+                {
+                    { Failure: { } failure } => $"No lobby was found: {failure.Message}",
+                    { Lobby: { } lobby } => $"Joining {lobby.Name}, {lobby.Code}",
+                    _ => "No lobby has room: R hosts one",
+                };
             }
             catch (OperationCanceledException)
             {
@@ -301,7 +298,7 @@ public sealed class Dots : IPlugin
         // Started and stopped from the keyboard. A game hosted through the relay is listed as a lobby by this name.
         if (!network.IsActive && (input.WasPressed(Key.H) || input.WasPressed(Key.R)))
         {
-            network.Lobbies.Name = "Dots";
+            network.Server.Lobby.Name = "Dots";
             network.Host(relay: input.WasPressed(Key.R));
         }
         else if (!network.IsActive && input.WasPressed(Key.J))
@@ -383,11 +380,11 @@ public sealed class Dots : IPlugin
 
         if (network.IsServer && network.Server.JoinCode is { } code)
         {
-            status.Line.SetText($"Hosting {network.Server.Players.Count} players, code {code}{(network.Lobbies.IsOpen ? ", listed" : string.Empty)}");
+            status.Line.SetText($"Hosting {network.Server.Players.Count} players, code {code}{(network.Server.Lobby.IsOpen ? ", listed" : string.Empty)}");
         }
-        else if (network.IsServer && network.Server.Relay != NetRelayStatus.None)
+        else if (network.IsServer && network.Server.RelayStatus != NetRelayStatus.None)
         {
-            status.Line.SetText($"Hosting, the relay: {network.Server.Relay}");
+            status.Line.SetText($"Hosting, the relay: {network.Server.RelayStatus}");
         }
         else if (network.IsServer)
         {

@@ -75,3 +75,37 @@ public bool HasRoom { get; }
 ```
 
 Whether it has room for another player.
+
+## Constants
+
+### NameLength
+
+```csharp
+public const int NameLength = 64
+```
+
+The longest name a lobby has, in characters.
+
+### MostProperties
+
+```csharp
+public const int MostProperties = 16
+```
+
+The most properties a lobby has.
+
+### KeyLength
+
+```csharp
+public const int KeyLength = 32
+```
+
+The longest key of a property, in characters: letters, digits, `_`, `-` and `.`.
+
+### ValueLength
+
+```csharp
+public const int ValueLength = 128
+```
+
+The longest value of a property, in characters.

@@ -82,7 +82,7 @@ public partial struct Buy
 network.Client.Send(new Buy { Item = item });
 
 // The server, which gives the item to a player who can pay for it.
-foreach (Received<Buy> bought in network.Server.Received<Buy>())
+foreach (NetReceived<Buy> bought in network.Server.Received<Buy>())
 {
     Sell(bought.From, bought.Message.Item);
 }

@@ -24,15 +24,23 @@ The players on the server now, a host's own among them, in the order they joined
 public string? JoinCode { get; }
 ```
 
-The code players join this server's game by through its relay ([`GameNetwork.JoinByCode`](abyss.core.gamenetwork.md#joinbycode)): six letters and digits, such as `K7Q2MX`, for the game to show. Null until the relay gives one, a moment after [`GameNetwork.Host`](abyss.core.gamenetwork.md#host) with `relay: true`, for a server that hosts through no relay, and once the relay no longer has the game ([`NetServer.Relay`](abyss.core.netserver.md#relay)).
+The code players join this server's game by through its relay ([`GameNetwork.JoinByCode`](abyss.core.gamenetwork.md#joinbycode)): six letters and digits, such as `K7Q2MX`, for the game to show. Null until the relay gives one, a moment after [`GameNetwork.Host`](abyss.core.gamenetwork.md#host) with `relay: true`, for a server that hosts through no relay, and once the relay no longer has the game ([`NetServer.RelayStatus`](abyss.core.netserver.md#relaystatus)).
 
-### Relay
+### RelayStatus
 
 ```csharp
-public NetRelayStatus Relay { get; }
+public NetRelayStatus RelayStatus { get; }
 ```
 
 What the relay this server hosts through is doing for it: whether its players can join by [`NetServer.JoinCode`](abyss.core.netserver.md#joincode) yet, and if not, why.
+
+### Lobby
+
+```csharp
+public NetHostedLobby Lobby { get; }
+```
+
+The lobby this server lists its game as, once it hosts through the engine's relay: it has one while it has a [`NetHostedLobby.Name`](abyss.core.nethostedlobby.md#name), set before hosting or after.
 
 ### Joined
 
@@ -94,10 +102,10 @@ Where `player`'s screen showed the server's entities as they set their inputs fo
 
 A player's screen shows every copy a tenth of a second behind the server, and the server's word took a while to reach it; their inputs for a step reach the server in time for that step. So each step's inputs say which moment of the server the player's screen showed, and the server keeps where its entities were after each of its steps, no longer than [`GameNetwork.LongestRewind`](abyss.core.gamenetwork.md#longestrewind). A player's controls cross as a component marked [`NetInputAttribute`](abyss.core.netinputattribute.md): a game with none has no moment to answer by.
 
-### Stats
+### StatsOf
 
 ```csharp
-public NetStats Stats(NetPlayer player)
+public NetStats StatsOf(NetPlayer player)
 ```
 
 How the connection to `player` is doing; all zero for a host's own player, one the server does not have, or where the game does not serve.
@@ -171,7 +179,7 @@ Sends `message` to every player but `except`, at the frame's end.
 ### Received\<T\>
 
 ```csharp
-public ServerMessages<T> Received<T>() where T : unmanaged, INetMessage
+public NetServerMessages<T> Received<T>() where T : unmanaged, INetMessage
 ```
 
 The messages of one kind players sent that arrived this frame, each with who sent it; in a fixed step, since the step before; none where the game does not serve.
@@ -202,11 +210,11 @@ Lets `player` go, telling them so.
 public void SetOwner(ulong entity, NetPlayer player)
 ```
 
-Gives `entity`, an instance of a prefab with [`Networked`](abyss.core.networked.md), to `player`, as its [`Networked.Owner`](abyss.core.networked.md#owner) says on every side: as the frame ends, or once the instance is built.
+Gives `entity`, an entity with [`Networked`](abyss.core.networked.md), to `player`, as its [`Networked.Owner`](abyss.core.networked.md#owner) says on every side: as the frame ends, or once the instance it is in is built.
 
 **Parameters**
 
-- `entity`: The instance's top entity, such as [`CommandBuffer.Instantiate`](abyss.core.commandbuffer.md#instantiate) returns.
+- `entity`: An instance's top entity, such as [`CommandBuffer.Instantiate`](abyss.core.commandbuffer.md#instantiate) returns, a networked part of one, or a networked entity placed in a scene.
 - `player`: Whose it is; [`NetPlayer.None`](abyss.core.netplayer.md#none) for nobody's.
 
 **Exceptions**

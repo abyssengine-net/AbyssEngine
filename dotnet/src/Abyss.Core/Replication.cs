@@ -29,12 +29,14 @@ public sealed class ReplicatedAttribute : Attribute
 }
 
 /// <summary>
-/// The engine's mark of an entity a server copies to its players, put on a prefab: every instance of it the server
-/// builds while it plays is built on each player's too, and kept as the server has it - its Transform, this, and each
-/// component marked <see cref="ReplicatedAttribute"/> - until the server despawns it. From <see cref="World.Networked"/>.
+/// The engine's mark of an entity a server copies to its players. On a prefab's top entity, every instance of it the
+/// server builds while it plays is built on each player's too; on an entity placed in a scene, each player's entity at
+/// the same place follows the server's. Each is kept as the server has it - its Transform, this, and each component
+/// marked <see cref="ReplicatedAttribute"/> - until the server despawns it. From <see cref="World.Networked"/>.
 /// </summary>
 /// <remarks>
-/// What is copied is the instance's top entity's; the rest of the instance is the prefab's on every side. A player's
+/// On an entity under a prefab's top, such as a tank's turret, it makes that part copied too, with its own
+/// <see cref="Owner"/> and <see cref="Movement"/>; the rest of the instance is the prefab's on every side. A player's
 /// copies are despawned as its connection ends. Layout must match <c>abyss_core::net::replication::Networked</c>.
 /// </remarks>
 [StructLayout(LayoutKind.Sequential)]

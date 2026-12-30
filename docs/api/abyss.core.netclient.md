@@ -91,7 +91,7 @@ Sends `message` to the server, at the frame's end.
 ### Received\<T\>
 
 ```csharp
-public ClientMessages<T> Received<T>() where T : unmanaged, INetMessage
+public NetClientMessages<T> Received<T>() where T : unmanaged, INetMessage
 ```
 
 The messages of one kind the server sent that arrived this frame; in a fixed step, since the step before; none where the game plays on no server.

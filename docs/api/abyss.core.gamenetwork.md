@@ -68,7 +68,7 @@ A player's side: its connection, and what the server sent. Only while it plays (
 public NetLobbies Lobbies { get; }
 ```
 
-The engine's lobbies: what a host hosting through the engine's relay lists its game as, and what players find a game to join in; see [`NetLobbies`](abyss.core.netlobbies.md).
+The engine's lobbies, which players find a game to join in; a host lists its game as [`NetServer.Lobby`](abyss.core.netserver.md#lobby).
 
 ### IsServer
 

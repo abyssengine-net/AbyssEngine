@@ -80,7 +80,7 @@ internal static partial class OtherPlayers
             return;
         }
 
-        if (Joining(world.Network.Server.Relay, world.Network.Server.JoinCode, waiting.Port) is not { } joining)
+        if (Joining(world.Network.Server.RelayStatus, world.Network.Server.JoinCode, waiting.Port) is not { } joining)
         {
             return;
         }
@@ -88,7 +88,7 @@ internal static partial class OtherPlayers
         s_waiting = null;
         if (joining[0] == "--join")
         {
-            Log.Write(LogSeverity.Warning, Source, $"the relay did not take the game ({world.Network.Server.Relay}), so the other players join on this computer");
+            Log.Write(LogSeverity.Warning, Source, $"the relay did not take the game ({world.Network.Server.RelayStatus}), so the other players join on this computer");
         }
 
         Launch(waiting.Program, waiting.Home, waiting.Others, waiting.Settings, joining, $"joining {joining[1]}", why => Log.Write(LogSeverity.Warning, Source, why));

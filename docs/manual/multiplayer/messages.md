@@ -39,7 +39,7 @@ world.Network.JoinByCode(typedCode);
 | Member | Description |
 | --- | --- |
 | `Server.JoinCode` | The code, for the game to show. Null until the relay gives it, and once the relay no longer has the game. |
-| `Server.Relay` | What the relay is doing for the server: `Opening` for a moment, then `Open`. `Busy`, `Unreachable`, `Lost`, `OtherVersion`, `UnknownProject` or `OverAllowance` say why players cannot join by the code. |
+| `Server.RelayStatus` | What the relay is doing for the server: `Opening` for a moment, then `Open`. `Busy`, `Unreachable`, `Lost`, `OtherVersion`, `UnknownProject` or `OverAllowance` say why players cannot join by the code. |
 | `JoinByCode(code, token)` | Joins the game of a code, typed in any case, with spaces or dashes. A code of no game ends the join at once, with `DisconnectReason` `NoSuchGame`. |
 
 The engine's relay carries the games of [online projects](../editor/online-projects.md), so link the game to one before it hosts this way. A game hosts as the project it is linked to, and a build as the one it was linked to when it was built. A game linked to none, or to a project that was removed, is refused with `UnknownProject`. During the beta the relay is free, with a limit on the traffic each project passes in a month; past it, hosting is refused with `OverAllowance` until the next month.
@@ -50,34 +50,45 @@ A code is not a password: anyone who has it can join, as anyone with an address 
 
 ## Lobbies
 
-A game hosted through the relay is listed for players to find once its lobby has a name. `world.Network.Lobbies` is the host's lobby, and the lists players choose from.
+A game hosted through the relay is listed for players to find once its lobby has a name. `world.Network.Server.Lobby` is the host's lobby, and `world.Network.Lobbies` the lists players choose from.
 
 ```csharp
 // The host's menu.
 world.Network.Host(relay: true);
-world.Network.Lobbies.Name = "Canyon race";
-world.Network.Lobbies["mode"] = "race";
+world.Network.Server.Lobby.Name = "Canyon race";
+world.Network.Server.Lobby["mode"] = "race";
 
 // A player's menu: the race lobbies, the fullest with room first.
-IReadOnlyList<NetLobby> races = await world.Network.Lobbies.ListAsync(new Dictionary<string, string> { ["mode"] = "race" });
+NetLobbyListResult races = await world.Network.Lobbies.List(new Dictionary<string, string> { ["mode"] = "race" });
+if (races.Failure is { } failure)
+{
+    Status.Text = $"No lobbies: {failure.Message}";
+}
 
 // Or straight into the fullest with room.
-NetLobby? joined = await world.Network.Lobbies.QuickJoinAsync();
+NetLobbyResult joined = await world.Network.Lobbies.QuickJoin();
 ```
+
+The host's lobby, `Server.Lobby`:
 
 | Member | Description |
 | --- | --- |
 | `Name` | The name of the host's lobby, 64 characters at most. The game has a lobby while the name isn't empty or blank: it opens once the relay gives the game its code. |
 | `Listed` | Whether the lobby is in the lists. A lobby that isn't is found by its code alone. Listed unless you say otherwise. |
-| `Lobbies[key]` | A property of the lobby, which players filter the lists on: up to 16, each key 32 letters, digits, `_`, `-` or `.`, each value 128 characters. Set to null, it's removed. |
+| `Lobby[key]` | A property of the lobby, which players filter the lists on: up to 16, each key 32 letters, digits, `_`, `-` or `.`, each value 128 characters. Set to null, it's removed. |
 | `IsOpen` | Whether the lobby service has the host's lobby now. |
-| `ListAsync(where)` | The listed lobbies that have each property `where` names: those with room first, the fullest first, 100 at most. |
-| `FindAsync(code)` | The lobby of a code, listed or not; null for none. |
-| `QuickJoinAsync(where)` | Joins the fullest listed lobby with room, as `JoinByCode` does; null, joining nothing, when none has room. |
 
-A `NetLobby` has its `Code`, `Name`, `Players`, `MaxPlayers`, `Properties` and `HasRoom`.
+The lists, `Lobbies`:
 
-Set the lobby's name, listing and properties as often as you like, every frame if you like: the engine sends them once they change, at most once a second, and the number of players as they come and go. The lobby closes as the host stops, or when the relay no longer has its game. Players see the lobbies of their own online project and their own version alone, the games they can join. Listing and finding throw `HttpRequestException` when the lobby service can't be reached, and `InvalidOperationException` in a game linked to no online project.
+| Member | Description |
+| --- | --- |
+| `List(where)` | The listed lobbies that have each property `where` names: those with room first, the fullest first, 100 at most. |
+| `Find(code)` | The lobby of a code, listed or not; no lobby for none. |
+| `QuickJoin(where)` | Joins the fullest listed lobby with room, as `JoinByCode` does; no lobby, joining nothing, when none has room. |
+
+A `NetLobby` has its `Code`, `Name`, `Players`, `MaxPlayers`, `Properties` and `HasRoom`. `List` gives a `NetLobbyListResult` with its `Lobbies`, and `Find` and `QuickJoin` a `NetLobbyResult` with its `Lobby`.
+
+Set the lobby's name, listing and properties as often as you like, every frame if you like: the engine sends them once they change, at most once a second, and the number of players as they come and go. The lobby closes as the host stops, or when the relay no longer has its game. Players see the lobbies of their own online project and their own version alone, the games they can join. When the lobbies can't be listed or found, the result's `Failure` says why, and nothing is thrown: its `Error` is `NoProject` in a game linked to no online project, `NotConnected` when the lobby service can't be reached, and `Refused` when it refused. `CanRetry` says whether asking again later can work, and `Message` what happened, for the log.
 
 ## Players in a browser
 
@@ -151,7 +162,7 @@ schedule.Add("Chat", [], static context =>
         return;
     }
 
-    foreach (Received<ChatLine> line in server.Received<ChatLine>())
+    foreach (NetReceived<ChatLine> line in server.Received<ChatLine>())
     {
         server.SendToAll(line.Message with { From = line.From });
     }
@@ -171,7 +182,7 @@ schedule.Add("Chat", [], static context =>
 | `Send(player, message)` | Sends to one player. |
 | `SendToAll(message)`, `SendToAll(message, except)` | Sends to every player, or every player but one. |
 | `Kick(player)` | Lets a player go, telling them. |
-| `Stats(player)` | How the connection to a player is doing (see [How a connection is doing](#how-a-connection-is-doing)). |
+| `StatsOf(player)` | How the connection to a player is doing (see [How a connection is doing](#how-a-connection-is-doing)). |
 
 ## A player's side
 
@@ -191,7 +202,7 @@ A host has both sides. What its own player and its server send each other never 
 
 ## How a connection is doing
 
-`Stats` is what a connection measures of itself, as a `NetStats`. It is all zero for a host's own player, which has no connection.
+`Client.Stats` and `Server.StatsOf(player)` are what a connection measures of itself, as a `NetStats`. It is all zero for a host's own player, which has no connection.
 
 | Field | Description |
 | --- | --- |
@@ -274,7 +285,8 @@ Mark a number of your own that is valid only while the game runs, such as a hand
 - [NetMessageAttribute](../../api/abyss.core.netmessageattribute.md): a struct sent as a message.
 - [NetStats](../../api/abyss.core.netstats.md): how a connection is doing.
 - [NetRelayStatus](../../api/abyss.core.netrelaystatus.md): what the relay a server hosts through is doing.
-- [NetLobbies](../../api/abyss.core.netlobbies.md) and [NetLobby](../../api/abyss.core.netlobby.md): a host's lobby, and the lobbies players find.
+- [NetHostedLobby](../../api/abyss.core.nethostedlobby.md): a host's lobby.
+- [NetLobbies](../../api/abyss.core.netlobbies.md) and [NetLobby](../../api/abyss.core.netlobby.md): the lobbies players find.
 - [NetKey](../../api/abyss.core.netkey.md) and [NetToken](../../api/abyss.core.nettoken.md): who may join a server.
 - [ProcessLocalAttribute](../../api/abyss.core.processlocalattribute.md): a number of this running copy of the game alone.
 

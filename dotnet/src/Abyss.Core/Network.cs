@@ -107,7 +107,7 @@ public enum NetLeaveReason : byte
     RelayBusy = 10,
 }
 
-/// <summary>What the relay a server hosts through is doing for it (<see cref="NetServer.Relay"/>).</summary>
+/// <summary>What the relay a server hosts through is doing for it (<see cref="NetServer.RelayStatus"/>).</summary>
 public enum NetRelayStatus : byte
 {
     /// <summary>It hosts through no relay.</summary>
@@ -161,7 +161,7 @@ public readonly record struct NetStats(float RoundTripTime, float PacketLoss, fl
 /// <typeparam name="T">The message.</typeparam>
 /// <param name="From">The player who sent it.</param>
 /// <param name="Message">What they sent.</param>
-public readonly record struct Received<T>(NetPlayer From, T Message)
+public readonly record struct NetReceived<T>(NetPlayer From, T Message)
     where T : unmanaged, INetMessage;
 
 /// <summary>
@@ -267,6 +267,7 @@ public sealed unsafe partial class GameNetwork
         Server = new NetServer(this);
         Client = new NetClient(this);
         Lobbies = new NetLobbies(world, this);
+        HostedLobby = new NetHostedLobby(world, this);
     }
 
     /// <summary>The server's side: its players, and what they sent. Only while it serves (<see cref="IsServer"/>).</summary>
@@ -275,8 +276,11 @@ public sealed unsafe partial class GameNetwork
     /// <summary>A player's side: its connection, and what the server sent. Only while it plays (<see cref="IsClient"/>).</summary>
     public NetClient Client { get; }
 
-    /// <summary>The engine's lobbies: what a host hosting through the engine's relay lists its game as, and what players find a game to join in; see <see cref="NetLobbies"/>.</summary>
+    /// <summary>The engine's lobbies, which players find a game to join in; a host lists its game as <see cref="NetServer.Lobby"/>.</summary>
     public NetLobbies Lobbies { get; }
+
+    /// <summary>The lobby a host lists its game as, kept while it hosts again.</summary>
+    internal NetHostedLobby HostedLobby { get; }
 
     /// <summary>How many players it serves at most, its own among them; 0 while it serves none.</summary>
     internal int MaxPlayers { get; private set; }
@@ -392,7 +396,7 @@ public sealed unsafe partial class GameNetwork
     /// </summary>
     internal string? RelayAddress { get; set; }
 
-    /// <summary>What the relay this server hosts through is doing for it; see <see cref="NetServer.Relay"/>.</summary>
+    /// <summary>What the relay this server hosts through is doing for it; see <see cref="NetServer.RelayStatus"/>.</summary>
     internal NetRelayStatus Relay { get; private set; }
 
     /// <summary>The code this server's players join by through its relay; see <see cref="NetServer.JoinCode"/>.</summary>
@@ -492,7 +496,7 @@ public sealed unsafe partial class GameNetwork
         _mode = 0;
         Port = 0;
         MaxPlayers = 0;
-        Lobbies.Forget();
+        HostedLobby.Forget();
         Relay = NetRelayStatus.None;
         JoinCode = null;
         HostKey = null;
@@ -578,7 +582,7 @@ public sealed unsafe partial class GameNetwork
     internal void EndFrame()
     {
         _read = false;
-        Lobbies.Update();
+        HostedLobby.Update();
         if (_mode == 0)
         {
             _outgoingLength = 0;
@@ -966,12 +970,18 @@ public sealed class NetServer
     /// The code players join this server's game by through its relay (<see cref="GameNetwork.JoinByCode"/>): six letters
     /// and digits, such as <c>K7Q2MX</c>, for the game to show. Null until the relay gives one, a moment after
     /// <see cref="GameNetwork.Host"/> with <c>relay: true</c>, for a server that hosts through no relay, and once the relay
-    /// no longer has the game (<see cref="Relay"/>).
+    /// no longer has the game (<see cref="RelayStatus"/>).
     /// </summary>
     public string? JoinCode => _network.JoinCode;
 
     /// <summary>What the relay this server hosts through is doing for it: whether its players can join by <see cref="JoinCode"/> yet, and if not, why.</summary>
-    public NetRelayStatus Relay => _network.Relay;
+    public NetRelayStatus RelayStatus => _network.Relay;
+
+    /// <summary>
+    /// The lobby this server lists its game as, once it hosts through the engine's relay: it has one while it has a
+    /// <see cref="NetHostedLobby.Name"/>, set before hosting or after.
+    /// </summary>
+    public NetHostedLobby Lobby => _network.HostedLobby;
 
     /// <summary>The players who joined this frame; in a fixed step, since the step before.</summary>
     public ReadOnlySpan<NetPlayer> Joined => _network.JoinedNow;
@@ -1014,7 +1024,7 @@ public sealed class NetServer
 
     /// <summary>How the connection to <paramref name="player"/> is doing; all zero for a host's own player, one the server does not have, or where the game does not serve.</summary>
     /// <param name="player">Who.</param>
-    public NetStats Stats(NetPlayer player) => _network.IsServer && !player.IsNone ? _network.StatsOf(player.Id) : default;
+    public NetStats StatsOf(NetPlayer player) => _network.IsServer && !player.IsNone ? _network.StatsOf(player.Id) : default;
 
     /// <summary>Sends <paramref name="message"/> to <paramref name="player"/>, at the frame's end.</summary>
     /// <typeparam name="T">A struct marked <see cref="NetMessageAttribute"/>.</typeparam>
@@ -1049,7 +1059,7 @@ public sealed class NetServer
 
     /// <summary>The messages of one kind players sent that arrived this frame, each with who sent it; in a fixed step, since the step before; none where the game does not serve.</summary>
     /// <typeparam name="T">A struct marked <see cref="NetMessageAttribute"/>.</typeparam>
-    public ServerMessages<T> Received<T>()
+    public NetServerMessages<T> Received<T>()
         where T : unmanaged, INetMessage => new(_network);
 
     /// <summary>Lets <paramref name="player"/> go, telling them so.</summary>
@@ -1062,10 +1072,13 @@ public sealed class NetServer
     }
 
     /// <summary>
-    /// Gives <paramref name="entity"/>, an instance of a prefab with <see cref="Networked"/>, to <paramref name="player"/>,
-    /// as its <see cref="Networked.Owner"/> says on every side: as the frame ends, or once the instance is built.
+    /// Gives <paramref name="entity"/>, an entity with <see cref="Networked"/>, to <paramref name="player"/>, as its
+    /// <see cref="Networked.Owner"/> says on every side: as the frame ends, or once the instance it is in is built.
     /// </summary>
-    /// <param name="entity">The instance's top entity, such as <see cref="CommandBuffer.Instantiate"/> returns.</param>
+    /// <param name="entity">
+    /// An instance's top entity, such as <see cref="CommandBuffer.Instantiate"/> returns, a networked part of one, or a
+    /// networked entity placed in a scene.
+    /// </param>
     /// <param name="player">Whose it is; <see cref="NetPlayer.None"/> for nobody's.</param>
     /// <exception cref="InvalidOperationException">The game does not serve.</exception>
     public void SetOwner(ulong entity, NetPlayer player)
@@ -1116,7 +1129,7 @@ public sealed class NetClient
 
     /// <summary>The messages of one kind the server sent that arrived this frame; in a fixed step, since the step before; none where the game plays on no server.</summary>
     /// <typeparam name="T">A struct marked <see cref="NetMessageAttribute"/>.</typeparam>
-    public ClientMessages<T> Received<T>()
+    public NetClientMessages<T> Received<T>()
         where T : unmanaged, INetMessage => new(_network);
 
     internal void Connected(NetPlayer player)
@@ -1141,12 +1154,12 @@ public sealed class NetClient
 
 /// <summary>The messages of one kind a server received this frame, each with its sender: what <c>foreach</c> walks, allocating nothing.</summary>
 /// <typeparam name="T">The message.</typeparam>
-public readonly struct ServerMessages<T>
+public readonly struct NetServerMessages<T>
     where T : unmanaged, INetMessage
 {
     private readonly GameNetwork _network;
 
-    internal ServerMessages(GameNetwork network) => _network = network;
+    internal NetServerMessages(GameNetwork network) => _network = network;
 
     /// <summary>Walks them, in the order they arrived.</summary>
     public Enumerator GetEnumerator() => new(_network);
@@ -1165,7 +1178,7 @@ public readonly struct ServerMessages<T>
         }
 
         /// <summary>The message it is at.</summary>
-        public Received<T> Current { get; private set; }
+        public NetReceived<T> Current { get; private set; }
 
         /// <summary>Moves to the next message of this kind; false past the last.</summary>
         public bool MoveNext()
@@ -1182,7 +1195,7 @@ public readonly struct ServerMessages<T>
                 ReadOnlySpan<byte> message = _batch[(at + 13).._at];
                 if (Message.Read(message, out T read))
                 {
-                    Current = new Received<T>(new NetPlayer(BinaryPrimitives.ReadUInt64LittleEndian(_batch[(at + 1)..])), read);
+                    Current = new NetReceived<T>(new NetPlayer(BinaryPrimitives.ReadUInt64LittleEndian(_batch[(at + 1)..])), read);
                     return true;
                 }
             }
@@ -1194,12 +1207,12 @@ public readonly struct ServerMessages<T>
 
 /// <summary>The messages of one kind a player received this frame: what <c>foreach</c> walks, allocating nothing.</summary>
 /// <typeparam name="T">The message.</typeparam>
-public readonly struct ClientMessages<T>
+public readonly struct NetClientMessages<T>
     where T : unmanaged, INetMessage
 {
     private readonly GameNetwork _network;
 
-    internal ClientMessages(GameNetwork network) => _network = network;
+    internal NetClientMessages(GameNetwork network) => _network = network;
 
     /// <summary>Walks them, in the order they arrived.</summary>
     public Enumerator GetEnumerator() => new(_network);

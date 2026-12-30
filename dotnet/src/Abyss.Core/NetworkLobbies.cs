@@ -16,29 +16,6 @@ namespace Abyss.Core;
 /// <param name="Properties">What its host said of it, by key: a mode, a map, a region.</param>
 public sealed record NetLobby(string Code, string Name, int Players, int MaxPlayers, IReadOnlyDictionary<string, string> Properties)
 {
-    /// <summary>Whether it has room for another player.</summary>
-    public bool HasRoom => Players < MaxPlayers;
-}
-
-/// <summary>
-/// The engine's lobbies (<see cref="GameNetwork.Lobbies"/>): what a host hosting through the engine's relay lists its game
-/// as, and what players find a game to join in. A host's game has a lobby while it has a <see cref="Name"/>; players list
-/// the lobbies (<see cref="ListAsync"/>), find one by its code (<see cref="FindAsync"/>), or join one with room
-/// (<see cref="QuickJoinAsync"/>).
-/// </summary>
-/// <remarks>
-/// <para>
-/// A game's lobbies are its online project's (Project Settings &gt; Services), and its players see those of their own
-/// version alone (<see cref="GameNetwork.Protocol"/>), whose games they can join. A lobby lives as long as its host's game
-/// on the relay: it is gone as the host stops, or the relay no longer has the game.
-/// </para>
-/// <para>
-/// What the host says of its lobby - its name, whether it is listed, its properties - may be set every frame: it is sent
-/// once it changes, at most once a second, and the players in it as they come and go.
-/// </para>
-/// </remarks>
-public sealed class NetLobbies
-{
     /// <summary>The longest name a lobby has, in characters.</summary>
     public const int NameLength = 64;
 
@@ -51,6 +28,275 @@ public sealed class NetLobbies
     /// <summary>The longest value of a property, in characters.</summary>
     public const int ValueLength = 128;
 
+    /// <summary>Whether it has room for another player.</summary>
+    public bool HasRoom => Players < MaxPlayers;
+
+    internal static void ThrowIfNoKey(string key)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(key);
+        if (key.Length > KeyLength || !key.All(symbol => char.IsAsciiLetterOrDigit(symbol) || symbol is '_' or '-' or '.'))
+        {
+            throw new ArgumentException($"'{key}' is no lobby property's key: letters, digits, _, - and . alone, {KeyLength} at most", nameof(key));
+        }
+    }
+}
+
+/// <summary>What kind of thing kept the lobbies from being listed or found.</summary>
+public enum NetLobbyError
+{
+    /// <summary>The game is linked to no online project (Project Settings &gt; Services), whose lobbies they are.</summary>
+    NoProject,
+
+    /// <summary>The lobby service could not be reached: no network, or no answer in time. Trying again later can work.</summary>
+    NotConnected,
+
+    /// <summary>The lobby service refused, or answered with something that is no lobby: the message says what it answered.</summary>
+    Refused,
+}
+
+/// <summary>Why the lobbies could not be listed or found.</summary>
+/// <param name="Error">What kind of failure it was.</param>
+/// <param name="Message">What happened, for the log rather than the player: in English.</param>
+public sealed record NetLobbyFailure(NetLobbyError Error, string Message)
+{
+    /// <summary>Whether asking again later can work: where the service could not be reached, was busy, or was asked too often.</summary>
+    public bool CanRetry { get; init; } = Error is NetLobbyError.NotConnected;
+
+    /// <summary>The kind and what happened.</summary>
+    public override string ToString() => $"{Error}: {Message}";
+}
+
+/// <summary>What <see cref="NetLobbies.List"/> found: the lobbies, or why there are none.</summary>
+/// <param name="Lobbies">The lobbies, those with room first, the fullest first; none where listing failed.</param>
+/// <param name="Failure">Why they could not be listed; null where they were.</param>
+public sealed record NetLobbyListResult(IReadOnlyList<NetLobby> Lobbies, NetLobbyFailure? Failure = null);
+
+/// <summary>What <see cref="NetLobbies.Find"/> or <see cref="NetLobbies.QuickJoin"/> found: the lobby, or why there is none.</summary>
+/// <param name="Lobby">The lobby; null where the service has none, or could not be asked.</param>
+/// <param name="Failure">Why the service could not be asked; null where it answered, with a lobby or with none.</param>
+public sealed record NetLobbyResult(NetLobby? Lobby, NetLobbyFailure? Failure = null);
+
+/// <summary>
+/// The engine's lobbies (<see cref="GameNetwork.Lobbies"/>), which players find a game to join in: they list the lobbies
+/// (<see cref="List"/>), find one by its code (<see cref="Find"/>), or join one with room (<see cref="QuickJoin"/>). A host
+/// lists its game as <see cref="NetServer.Lobby"/>.
+/// </summary>
+/// <remarks>
+/// A game's lobbies are its online project's (Project Settings &gt; Services), and its players see those of their own
+/// version alone (<see cref="GameNetwork.Protocol"/>), whose games they can join. Each call answers with what it found, or
+/// with why it found nothing (<see cref="NetLobbyFailure"/>), rather than throwing.
+/// </remarks>
+public sealed class NetLobbies
+{
+    private static readonly NetLobbyFailure s_noProject = new(
+        NetLobbyError.NoProject,
+        "the game is linked to no online project, whose lobbies these are: link it in Project Settings > Services");
+
+    private static HttpClient? s_http;
+
+    private readonly World _world;
+    private readonly GameNetwork _network;
+
+    internal NetLobbies(World world, GameNetwork network)
+    {
+        _world = world;
+        _network = network;
+    }
+
+    /// <summary>The engine's lobby service, which the engine's tests name another of.</summary>
+    internal static Uri Service { get; set; } = new("https://abyssengine.net/");
+
+    /// <summary>The client lobby calls are made with, which the engine's tests answer themselves.</summary>
+    internal static HttpClient Http
+    {
+        get => s_http ??= Made();
+        set => s_http = value;
+    }
+
+    /// <summary>
+    /// The lobbies listed for this game, of its version: those with room first, the fullest first; 100 at most. Where
+    /// <paramref name="where"/> names properties, those with each of them alone.
+    /// </summary>
+    /// <param name="where">The properties a lobby has, each with the value given; none for every lobby.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <exception cref="ArgumentException">A key that is no property's (<see cref="NetLobby.KeyLength"/>).</exception>
+    public async Task<NetLobbyListResult> List(IReadOnlyDictionary<string, string>? where = null, CancellationToken cancellationToken = default)
+    {
+        var query = new StringBuilder();
+        foreach ((string key, string value) in where ?? new Dictionary<string, string>())
+        {
+            NetLobby.ThrowIfNoKey(key);
+            query.Append("&property=").Append(Uri.EscapeDataString($"{key}:{value}"));
+        }
+
+        if (_world.Application.OnlineProject is not { } project)
+        {
+            return new([], s_noProject);
+        }
+
+        var address = new Uri(Service, $"api/v1/lobbies?project={project:D}&protocol={_network.Protocol:x16}{query}");
+        (byte[]? json, NetLobbyFailure? failure) = await Ask(address, lobbyOrNone: false, cancellationToken).ConfigureAwait(false);
+        if (failure is not null || json is null)
+        {
+            return new([], failure);
+        }
+
+        try
+        {
+            using JsonDocument read = JsonDocument.Parse(json);
+            return new([.. read.RootElement.EnumerateArray().Select(LobbyOf)]);
+        }
+        catch (Exception unread) when (IsUnread(unread))
+        {
+            return new([], Unread(unread));
+        }
+    }
+
+    /// <summary>The lobby of the game of <paramref name="code"/>, listed or not; no lobby where there is none.</summary>
+    /// <param name="code">The game's code, as <see cref="GameNetwork.JoinByCode"/> takes it.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <exception cref="ArgumentException">No code.</exception>
+    public async Task<NetLobbyResult> Find(string code, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        if (_world.Application.OnlineProject is not { } project)
+        {
+            return new(null, s_noProject);
+        }
+
+        string written = new([.. code.Where(symbol => symbol is not (' ' or '-')).Select(char.ToUpperInvariant)]);
+        var address = new Uri(Service, $"api/v1/lobbies/{Uri.EscapeDataString(written)}?project={project:D}");
+        (byte[]? json, NetLobbyFailure? failure) = await Ask(address, lobbyOrNone: true, cancellationToken).ConfigureAwait(false);
+        if (failure is not null || json is null)
+        {
+            return new(null, failure);
+        }
+
+        try
+        {
+            using JsonDocument read = JsonDocument.Parse(json);
+            return new(LobbyOf(read.RootElement));
+        }
+        catch (Exception unread) when (IsUnread(unread))
+        {
+            return new(null, Unread(unread));
+        }
+    }
+
+    /// <summary>
+    /// Joins the listed lobby with room that has the most players (<see cref="List"/>), as
+    /// <see cref="GameNetwork.JoinByCode"/> does; no lobby, joining nothing, where none has room. Awaited from the game's
+    /// code, which comes back to the engine thread to join.
+    /// </summary>
+    /// <param name="where">The properties the lobby has, each with the value given; none for any lobby.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <exception cref="ArgumentException">A key that is no property's (<see cref="NetLobby.KeyLength"/>).</exception>
+    public async Task<NetLobbyResult> QuickJoin(IReadOnlyDictionary<string, string>? where = null, CancellationToken cancellationToken = default)
+    {
+        // Comes back where the game awaited, its engine thread, as joining must.
+        NetLobbyListResult listed = await List(where, cancellationToken);
+        if (listed.Failure is not null)
+        {
+            return new(null, listed.Failure);
+        }
+
+        NetLobby? lobby = listed.Lobbies.FirstOrDefault(found => found.HasRoom);
+        if (lobby is not null)
+        {
+            _network.JoinByCode(lobby.Code);
+        }
+
+        return new(lobby);
+    }
+
+    /// <summary>Asks the lobby service for <paramref name="address"/>: what it answered, none where it has no such lobby, or why it could not be asked.</summary>
+    /// <param name="address">What to ask for.</param>
+    /// <param name="lobbyOrNone">Whether it is one lobby, which the service answers 404 for where it has none; a list it always has.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    private static async Task<(byte[]? Json, NetLobbyFailure? Failure)> Ask(Uri address, bool lobbyOrNone, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using HttpResponseMessage answer = await Http.GetAsync(address, cancellationToken).ConfigureAwait(false);
+            if (lobbyOrNone && answer.StatusCode == HttpStatusCode.NotFound)
+            {
+                return (null, null);
+            }
+
+            if (!answer.IsSuccessStatusCode)
+            {
+                int status = (int)answer.StatusCode;
+                return (null, new NetLobbyFailure(NetLobbyError.Refused, $"the lobby service answered {status}")
+                {
+                    CanRetry = status is 429 or >= 500,
+                });
+            }
+
+            return (await answer.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false), null);
+        }
+        catch (HttpRequestException failed)
+        {
+            return (null, new NetLobbyFailure(NetLobbyError.NotConnected, $"the lobby service could not be reached: {failed.Message}"));
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The client's own timeout; the caller's cancellation is thrown, as it asked.
+            return (null, new NetLobbyFailure(NetLobbyError.NotConnected, "the lobby service did not answer in time"));
+        }
+    }
+
+    /// <summary>Whether <paramref name="unread"/> is what reading an answer that is no lobby throws, such as a network's sign-in page.</summary>
+    private static bool IsUnread(Exception unread) =>
+        unread is JsonException or KeyNotFoundException or InvalidOperationException or FormatException;
+
+    private static NetLobbyFailure Unread(Exception unread) =>
+        new(NetLobbyError.Refused, $"the lobby service answered with no lobby: {unread.Message}");
+
+    private static NetLobby LobbyOf(JsonElement lobby)
+    {
+        var properties = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (lobby.TryGetProperty("properties", out JsonElement said) && said.ValueKind == JsonValueKind.Object)
+        {
+            foreach (JsonProperty property in said.EnumerateObject())
+            {
+                properties[property.Name] = property.Value.GetString() ?? string.Empty;
+            }
+        }
+
+        return new NetLobby(
+            lobby.GetProperty("code").GetString() ?? string.Empty,
+            lobby.GetProperty("name").GetString() ?? string.Empty,
+            lobby.GetProperty("players").GetInt32(),
+            lobby.GetProperty("maxPlayers").GetInt32(),
+            properties);
+    }
+
+    private static HttpClient Made()
+    {
+        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("AbyssEngine", EngineVersion.Current));
+        return http;
+    }
+}
+
+/// <summary>
+/// The lobby a server hosting through the engine's relay lists its game as, for players to find with
+/// <see cref="NetLobbies"/> (<see cref="NetServer.Lobby"/>): the game has it while it has a <see cref="Name"/>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The lobby is the game's online project's (Project Settings &gt; Services), and players of the game's own version
+/// alone see it (<see cref="GameNetwork.Protocol"/>). It lives as long as the host's game on the relay: it is gone as
+/// the host stops, or the relay no longer has the game.
+/// </para>
+/// <para>
+/// What the host says of its lobby - its name, whether it is listed, its properties - may be set every frame, before
+/// hosting or after: it is sent once it changes, at most once a second, and the players in it as they come and go. It
+/// is kept while the game hosts again.
+/// </para>
+/// </remarks>
+public sealed class NetHostedLobby
+{
     private const string Source = "lobbies";
 
     /// <summary>How often a host's lobby is said again while nothing changes: so the lobby service, started again, has it back soon.</summary>
@@ -58,8 +304,6 @@ public sealed class NetLobbies
 
     /// <summary>How long a host waits between two sayings of its lobby, however often it changes.</summary>
     private static readonly TimeSpan s_between = TimeSpan.FromSeconds(1);
-
-    private static HttpClient? s_http;
 
     private readonly World _world;
     private readonly GameNetwork _network;
@@ -83,20 +327,10 @@ public sealed class NetLobbies
     /// <summary>How many sayings in a row failed: the second is said in the log, once.</summary>
     private int _failures;
 
-    internal NetLobbies(World world, GameNetwork network)
+    internal NetHostedLobby(World world, GameNetwork network)
     {
         _world = world;
         _network = network;
-    }
-
-    /// <summary>The engine's lobby service, which the engine's tests name another of.</summary>
-    internal static Uri Service { get; set; } = new("https://abyssengine.net/");
-
-    /// <summary>The client lobby calls are made with, which the engine's tests answer themselves.</summary>
-    internal static HttpClient Http
-    {
-        get => s_http ??= Made();
-        set => s_http = value;
     }
 
     /// <summary>
@@ -106,19 +340,19 @@ public sealed class NetLobbies
     internal static TimeSpan RetryAfter { get; set; } = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// The name of the host's lobby, which players see in a list: a lobby while it has one, none while it is empty or
-    /// blank. Kept while the game hosts again.
+    /// The lobby's name, which players see in a list: the game has a lobby while it has one, none while it is empty or
+    /// blank.
     /// </summary>
-    /// <exception cref="ArgumentException">A name longer than <see cref="NameLength"/>.</exception>
+    /// <exception cref="ArgumentException">A name longer than <see cref="NetLobby.NameLength"/>.</exception>
     public string Name
     {
         get => _name;
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            if (value.Length > NameLength)
+            if (value.Length > NetLobby.NameLength)
             {
-                throw new ArgumentException($"a lobby's name is {NameLength} characters at most, not {value.Length}", nameof(value));
+                throw new ArgumentException($"a lobby's name is {NetLobby.NameLength} characters at most, not {value.Length}", nameof(value));
             }
 
             if (value != _name)
@@ -129,7 +363,7 @@ public sealed class NetLobbies
         }
     }
 
-    /// <summary>Whether the host's lobby is in the lists players see (<see cref="ListAsync"/>); not, it is found by its code alone. Listed unless it says.</summary>
+    /// <summary>Whether the lobby is in the lists players see (<see cref="NetLobbies.List"/>); not, it is found by its code alone. Listed unless it says.</summary>
     public bool Listed
     {
         get => _listed;
@@ -143,18 +377,18 @@ public sealed class NetLobbies
         }
     }
 
-    /// <summary>What the host's lobby says of the game, by key, which players filter the lists on.</summary>
+    /// <summary>What the lobby says of the game, by key, which players filter the lists on.</summary>
     public IReadOnlyDictionary<string, string> Properties => _properties;
 
-    /// <summary>A property of the host's lobby: null where it has none; set to null, it is taken away.</summary>
-    /// <param name="key">Its key: letters, digits, <c>_</c>, <c>-</c> and <c>.</c>, <see cref="KeyLength"/> at most.</param>
-    /// <exception cref="ArgumentException">Such a key, or a value longer than <see cref="ValueLength"/>, or one more than <see cref="MostProperties"/>.</exception>
+    /// <summary>A property of the lobby: null where it has none; set to null, it is taken away.</summary>
+    /// <param name="key">Its key: letters, digits, <c>_</c>, <c>-</c> and <c>.</c>, <see cref="NetLobby.KeyLength"/> at most.</param>
+    /// <exception cref="ArgumentException">Such a key, or a value longer than <see cref="NetLobby.ValueLength"/>, or one more than <see cref="NetLobby.MostProperties"/>.</exception>
     public string? this[string key]
     {
         get => _properties.GetValueOrDefault(key);
         set
         {
-            ThrowIfNoKey(key);
+            NetLobby.ThrowIfNoKey(key);
             if (value is null)
             {
                 if (_properties.Remove(key))
@@ -165,9 +399,9 @@ public sealed class NetLobbies
                 return;
             }
 
-            if (value.Length > ValueLength)
+            if (value.Length > NetLobby.ValueLength)
             {
-                throw new ArgumentException($"a lobby's property is {ValueLength} characters at most, not {value.Length}", nameof(value));
+                throw new ArgumentException($"a lobby's property is {NetLobby.ValueLength} characters at most, not {value.Length}", nameof(value));
             }
 
             if (_properties.TryGetValue(key, out string? held))
@@ -177,9 +411,9 @@ public sealed class NetLobbies
                     return;
                 }
             }
-            else if (_properties.Count == MostProperties)
+            else if (_properties.Count == NetLobby.MostProperties)
             {
-                throw new ArgumentException($"a lobby has {MostProperties} properties at most", nameof(key));
+                throw new ArgumentException($"a lobby has {NetLobby.MostProperties} properties at most", nameof(key));
             }
 
             _properties[key] = value;
@@ -187,77 +421,8 @@ public sealed class NetLobbies
         }
     }
 
-    /// <summary>Whether the lobby service has the host's lobby now, as it last answered.</summary>
+    /// <summary>Whether the lobby service has the lobby now, as it last answered.</summary>
     public bool IsOpen { get; private set; }
-
-    /// <summary>
-    /// The lobbies listed for this game, of its version: those with room first, the fullest first; 100 at most. Where
-    /// <paramref name="where"/> names properties, those with each of them alone.
-    /// </summary>
-    /// <param name="where">The properties a lobby has, each with the value given; none for every lobby.</param>
-    /// <param name="cancellationToken">Ends the wait.</param>
-    /// <exception cref="InvalidOperationException">The game is linked to no online project.</exception>
-    /// <exception cref="HttpRequestException">The lobby service could not be reached, or refused.</exception>
-    public async Task<IReadOnlyList<NetLobby>> ListAsync(IReadOnlyDictionary<string, string>? where = null, CancellationToken cancellationToken = default)
-    {
-        var query = new StringBuilder($"api/v1/lobbies?project={Project():D}&protocol={_network.Protocol:x16}");
-        foreach ((string key, string value) in where ?? new Dictionary<string, string>())
-        {
-            ThrowIfNoKey(key);
-            query.Append("&property=").Append(Uri.EscapeDataString($"{key}:{value}"));
-        }
-
-        using HttpResponseMessage answer = await Http.GetAsync(new Uri(Service, query.ToString()), cancellationToken).ConfigureAwait(false);
-        answer.EnsureSuccessStatusCode();
-        byte[] json = await answer.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-        using JsonDocument read = JsonDocument.Parse(json);
-        return [.. read.RootElement.EnumerateArray().Select(LobbyOf)];
-    }
-
-    /// <summary>The lobby of the game of <paramref name="code"/>, listed or not; null where there is none.</summary>
-    /// <param name="code">The game's code, as <see cref="GameNetwork.JoinByCode"/> takes it.</param>
-    /// <param name="cancellationToken">Ends the wait.</param>
-    /// <exception cref="ArgumentException">No code.</exception>
-    /// <exception cref="InvalidOperationException">The game is linked to no online project.</exception>
-    /// <exception cref="HttpRequestException">The lobby service could not be reached, or refused.</exception>
-    public async Task<NetLobby?> FindAsync(string code, CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(code);
-        string written = new([.. code.Where(symbol => symbol is not (' ' or '-')).Select(char.ToUpperInvariant)]);
-        var address = new Uri(Service, $"api/v1/lobbies/{Uri.EscapeDataString(written)}?project={Project():D}");
-        using HttpResponseMessage answer = await Http.GetAsync(address, cancellationToken).ConfigureAwait(false);
-        if (answer.StatusCode == HttpStatusCode.NotFound)
-        {
-            return null;
-        }
-
-        answer.EnsureSuccessStatusCode();
-        byte[] json = await answer.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-        using JsonDocument read = JsonDocument.Parse(json);
-        return LobbyOf(read.RootElement);
-    }
-
-    /// <summary>
-    /// Joins the listed lobby with room that has the most players (<see cref="ListAsync"/>), as
-    /// <see cref="GameNetwork.JoinByCode"/> does; null, joining nothing, where none has room. Awaited from the game's code,
-    /// which comes back to the engine thread to join.
-    /// </summary>
-    /// <param name="where">The properties the lobby has, each with the value given; none for any lobby.</param>
-    /// <param name="cancellationToken">Ends the wait.</param>
-    /// <exception cref="InvalidOperationException">The game is linked to no online project.</exception>
-    /// <exception cref="HttpRequestException">The lobby service could not be reached, or refused.</exception>
-    public async Task<NetLobby?> QuickJoinAsync(IReadOnlyDictionary<string, string>? where = null, CancellationToken cancellationToken = default)
-    {
-        // Comes back where the game awaited, its engine thread, as joining must.
-        IReadOnlyList<NetLobby> lobbies = await ListAsync(where, cancellationToken);
-        NetLobby? lobby = lobbies.FirstOrDefault(listed => listed.HasRoom);
-        if (lobby is not null)
-        {
-            _network.JoinByCode(lobby.Code);
-        }
-
-        return lobby;
-    }
 
     /// <summary>
     /// Once a frame: says the host's lobby where it changed, or was said long enough ago - once its relay gave it a code,
@@ -388,7 +553,7 @@ public sealed class NetLobbies
     {
         try
         {
-            using var request = new HttpRequestMessage(method, new Uri(Service, $"api/v1/lobbies/{code}"));
+            using var request = new HttpRequestMessage(method, new Uri(NetLobbies.Service, $"api/v1/lobbies/{code}"));
             request.Headers.Add("Abyss-Host-Key", key);
             if (body is not null)
             {
@@ -396,7 +561,7 @@ public sealed class NetLobbies
                 request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
             }
 
-            using HttpResponseMessage answer = await Http.SendAsync(request).ConfigureAwait(false);
+            using HttpResponseMessage answer = await NetLobbies.Http.SendAsync(request).ConfigureAwait(false);
             return (int)answer.StatusCode;
         }
         catch (HttpRequestException)
@@ -407,43 +572,5 @@ public sealed class NetLobbies
         {
             return 0;
         }
-    }
-
-    private Guid Project() => _world.Application.OnlineProject
-        ?? throw new InvalidOperationException("the game is linked to no online project, whose lobbies these are: link it in Project Settings > Services");
-
-    private static void ThrowIfNoKey(string key)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(key);
-        if (key.Length > KeyLength || !key.All(symbol => char.IsAsciiLetterOrDigit(symbol) || symbol is '_' or '-' or '.'))
-        {
-            throw new ArgumentException($"'{key}' is no lobby property's key: letters, digits, _, - and . alone, {KeyLength} at most", nameof(key));
-        }
-    }
-
-    private static NetLobby LobbyOf(JsonElement lobby)
-    {
-        var properties = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (lobby.TryGetProperty("properties", out JsonElement said) && said.ValueKind == JsonValueKind.Object)
-        {
-            foreach (JsonProperty property in said.EnumerateObject())
-            {
-                properties[property.Name] = property.Value.GetString() ?? string.Empty;
-            }
-        }
-
-        return new NetLobby(
-            lobby.GetProperty("code").GetString() ?? string.Empty,
-            lobby.GetProperty("name").GetString() ?? string.Empty,
-            lobby.GetProperty("players").GetInt32(),
-            lobby.GetProperty("maxPlayers").GetInt32(),
-            properties);
-    }
-
-    private static HttpClient Made()
-    {
-        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("AbyssEngine", EngineVersion.Current));
-        return http;
     }
 }

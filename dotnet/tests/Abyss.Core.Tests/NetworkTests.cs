@@ -103,10 +103,10 @@ public sealed class NetworkTests
         Assert.Equal([me], server.Network.Server.Players);
 
         player.Network.Client.Send(new TestChat { Text = "hello", Number = 7 });
-        var heard = new List<Received<TestChat>>();
+        var heard = new List<NetReceived<TestChat>>();
         Frames([server, player], () => heard.Count == 1, () =>
         {
-            foreach (Received<TestChat> line in server.Network.Server.Received<TestChat>())
+            foreach (NetReceived<TestChat> line in server.Network.Server.Received<TestChat>())
             {
                 heard.Add(line);
             }
@@ -131,11 +131,11 @@ public sealed class NetworkTests
         Assert.Equal(3f, where[0].X);
 
         // Each side measures its round trip once what it sent is answered; the server has no connection to a player it lacks.
-        Frames([server, player], () => server.Network.Server.Stats(me).RoundTripTime > 0f && player.Network.Client.Stats.RoundTripTime > 0f);
+        Frames([server, player], () => server.Network.Server.StatsOf(me).RoundTripTime > 0f && player.Network.Client.Stats.RoundTripTime > 0f);
         Assert.True(player.Network.Client.Stats.BytesSentPerSecond > 0f);
-        Assert.Equal(default, server.Network.Server.Stats(new NetPlayer(99)));
+        Assert.Equal(default, server.Network.Server.StatsOf(new NetPlayer(99)));
         Assert.Equal(default, server.Network.Client.Stats);
-        Assert.Equal(default, player.Network.Server.Stats(me));
+        Assert.Equal(default, player.Network.Server.StatsOf(me));
     }
 
     /// <summary>
@@ -158,11 +158,11 @@ public sealed class NetworkTests
         host.Network.EndFrame();
 
         host.Network.BeginFrame();
-        Received<TestChat> heard = Assert.Single(Read(host.Network.Server.Received<TestChat>()));
+        NetReceived<TestChat> heard = Assert.Single(Read(host.Network.Server.Received<TestChat>()));
         Assert.Equal((own, "from the host"), (heard.From, heard.Message.Text.ToString()));
         Assert.Equal("to the host", Assert.Single(Read(host.Network.Client.Received<TestChat>())).Text.ToString());
         Assert.Equal(default, host.Network.Client.Stats);
-        Assert.Equal(default, host.Network.Server.Stats(own));
+        Assert.Equal(default, host.Network.Server.StatsOf(own));
         host.Network.EndFrame();
 
         using World player = Game();
@@ -297,7 +297,7 @@ public sealed class NetworkTests
         int connectedInSteps = 0;
         schedule.Fixed.Add("Read in steps", [host.Transform().Read()], context =>
         {
-            foreach (Received<TestChat> line in context.Network.Server.Received<TestChat>())
+            foreach (NetReceived<TestChat> line in context.Network.Server.Received<TestChat>())
             {
                 stepped.Add(line.Message.Number);
             }
@@ -307,7 +307,7 @@ public sealed class NetworkTests
         });
         schedule.Add("Read in frames", [host.Transform().Read()], context =>
         {
-            foreach (Received<TestChat> line in context.Network.Server.Received<TestChat>())
+            foreach (NetReceived<TestChat> line in context.Network.Server.Received<TestChat>())
             {
                 framed.Add(line.Message.Number);
             }
@@ -383,13 +383,13 @@ public sealed class NetworkTests
         host.Network.EndFrame();
         host.Network.BeginFrame();
         int sum = 0;
-        foreach (Received<TestChat> warm in host.Network.Server.Received<TestChat>())
+        foreach (NetReceived<TestChat> warm in host.Network.Server.Received<TestChat>())
         {
             sum += warm.Message.Number;
         }
 
         long before = GC.GetAllocatedBytesForCurrentThread();
-        foreach (Received<TestChat> line in host.Network.Server.Received<TestChat>())
+        foreach (NetReceived<TestChat> line in host.Network.Server.Received<TestChat>())
         {
             sum += line.Message.Number;
         }
@@ -426,27 +426,27 @@ public sealed class NetworkTests
         using World host = Game(onlineProject: Project);
         host.Network.RelayAddress = relay.Client.LocalEndPoint!.ToString();
         host.Network.Host(port: 0, relay: true);
-        Assert.Equal((NetRelayStatus.Opening, null), (host.Network.Server.Relay, host.Network.Server.JoinCode));
+        Assert.Equal((NetRelayStatus.Opening, null), (host.Network.Server.RelayStatus, host.Network.Server.JoinCode));
 
         Frames([host], () => relay.Available > 0);
         var from = new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0);
         byte[] open = relay.Receive(ref from);
         Assert.Equal((1, 96), (open[0], open.Length));
         Assert.Equal(Project.ToByteArray(bigEndian: true), open[6..22]);
-        Assert.Equal(NetRelayStatus.Opening, host.Network.Server.Relay);
+        Assert.Equal(NetRelayStatus.Opening, host.Network.Server.RelayStatus);
 
         relay.Send([7, .. "K7Q2MX"u8, .. HostKey], from);
         Frames([host], () => host.Network.Server.JoinCode is not null);
-        Assert.Equal(("K7Q2MX", NetRelayStatus.Open), (host.Network.Server.JoinCode, host.Network.Server.Relay));
+        Assert.Equal(("K7Q2MX", NetRelayStatus.Open), (host.Network.Server.JoinCode, host.Network.Server.RelayStatus));
         Assert.Equal(Convert.ToHexStringLower(HostKey), host.Network.HostKey);
 
         relay.Send([11], from);
-        Frames([host], () => host.Network.Server.Relay == NetRelayStatus.Lost);
+        Frames([host], () => host.Network.Server.RelayStatus == NetRelayStatus.Lost);
         Assert.Null(host.Network.Server.JoinCode);
         Assert.Null(host.Network.HostKey);
 
         host.Network.Stop();
-        Assert.Equal(NetRelayStatus.None, host.Network.Server.Relay);
+        Assert.Equal(NetRelayStatus.None, host.Network.Server.RelayStatus);
     }
 
     /// <summary>
@@ -461,8 +461,8 @@ public sealed class NetworkTests
         NetLobbies.Http = new HttpClient(service);
         using var relay = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
         using World host = Game(onlineProject: Project);
-        host.Network.Lobbies.Name = "Alice's game";
-        host.Network.Lobbies["mode"] = "coop";
+        host.Network.Server.Lobby.Name = "Alice's game";
+        host.Network.Server.Lobby["mode"] = "coop";
         host.Network.RelayAddress = relay.Client.LocalEndPoint!.ToString();
         host.Network.Host(port: 0, maxPlayers: 4, relay: true);
         Frames([host], () => relay.Available > 0);
@@ -471,7 +471,7 @@ public sealed class NetworkTests
         Assert.Empty(service.Asked);
 
         relay.Send([7, .. "K7Q2MX"u8, .. HostKey], from);
-        Frames([host], () => host.Network.Lobbies.IsOpen);
+        Frames([host], () => host.Network.Server.Lobby.IsOpen);
         Asked said = Assert.Single(service.Asked);
         Assert.Equal(("PUT", "/api/v1/lobbies/K7Q2MX", Convert.ToHexStringLower(HostKey)), (said.Method, said.Path, said.Key));
         using (var body = System.Text.Json.JsonDocument.Parse(said.Body!))
@@ -490,13 +490,13 @@ public sealed class NetworkTests
         int frames = 0;
         Frames([host], () => ++frames == 20, () =>
         {
-            host.Network.Lobbies.Name = "Alice's game";
-            host.Network.Lobbies["mode"] = "coop";
+            host.Network.Server.Lobby.Name = "Alice's game";
+            host.Network.Server.Lobby["mode"] = "coop";
         });
         Assert.Single(service.Asked);
 
-        host.Network.Lobbies.Name = "  ";
-        Frames([host], () => !host.Network.Lobbies.IsOpen);
+        host.Network.Server.Lobby.Name = "  ";
+        Frames([host], () => !host.Network.Server.Lobby.IsOpen);
         Assert.Equal(("DELETE", "/api/v1/lobbies/K7Q2MX"), (service.Asked[^1].Method, service.Asked[^1].Path));
     }
 
@@ -515,14 +515,14 @@ public sealed class NetworkTests
             Answer = _ => Interlocked.Increment(ref calls) == 3 ? (HttpStatusCode.NoContent, string.Empty) : (HttpStatusCode.NotFound, "{}"),
         };
         NetLobbies.Http = new HttpClient(service);
-        TimeSpan retry = NetLobbies.RetryAfter;
-        NetLobbies.RetryAfter = TimeSpan.FromMilliseconds(50);
+        TimeSpan retry = NetHostedLobby.RetryAfter;
+        NetHostedLobby.RetryAfter = TimeSpan.FromMilliseconds(50);
         try
         {
             LogReader reader = LogReader.FromNow();
             using var relay = new System.Net.Sockets.UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
             using World host = Game(onlineProject: Project);
-            host.Network.Lobbies.Name = "Alice's game";
+            host.Network.Server.Lobby.Name = "Alice's game";
             host.Network.RelayAddress = relay.Client.LocalEndPoint!.ToString();
             host.Network.Host(port: 0, maxPlayers: 4, relay: true);
             Frames([host], () => relay.Available > 0);
@@ -530,21 +530,21 @@ public sealed class NetworkTests
             relay.Receive(ref from);
             relay.Send([7, .. "K7Q2MX"u8, .. HostKey], from);
 
-            Frames([host], () => host.Network.Lobbies.IsOpen);
+            Frames([host], () => host.Network.Server.Lobby.IsOpen);
             Assert.Equal(["PUT", "PUT", "PUT"], service.Asked.Select(asked => asked.Method));
             List<LogEntry> said = [];
             reader.Read(said);
             Assert.Single(said, entry => entry.Severity == LogSeverity.Warning && entry.Source == "lobbies");
 
-            host.Network.Lobbies.Name = string.Empty;
-            Frames([host], () => !host.Network.Lobbies.IsOpen);
+            host.Network.Server.Lobby.Name = string.Empty;
+            Frames([host], () => !host.Network.Server.Lobby.IsOpen);
             int frames = 0;
             Frames([host], () => ++frames == 20, () => Thread.Sleep(5));
             Assert.Equal(["PUT", "PUT", "PUT", "DELETE"], service.Asked.Select(asked => asked.Method));
         }
         finally
         {
-            NetLobbies.RetryAfter = retry;
+            NetHostedLobby.RetryAfter = retry;
         }
     }
 
@@ -556,13 +556,13 @@ public sealed class NetworkTests
     public void ALobbyRefusesWhatTheServiceWouldNotKeep()
     {
         using World host = Game(onlineProject: Project);
-        NetLobbies lobby = host.Network.Lobbies;
-        lobby.Name = new string('n', NetLobbies.NameLength);
-        Assert.Throws<ArgumentException>(() => lobby.Name = new string('n', NetLobbies.NameLength + 1));
+        NetHostedLobby lobby = host.Network.Server.Lobby;
+        lobby.Name = new string('n', NetLobby.NameLength);
+        Assert.Throws<ArgumentException>(() => lobby.Name = new string('n', NetLobby.NameLength + 1));
         Assert.Throws<ArgumentException>(() => lobby["a b"] = "x");
-        Assert.Throws<ArgumentException>(() => lobby[new string('k', NetLobbies.KeyLength + 1)] = "x");
-        Assert.Throws<ArgumentException>(() => lobby["mode"] = new string('v', NetLobbies.ValueLength + 1));
-        for (int number = 0; number < NetLobbies.MostProperties; number++)
+        Assert.Throws<ArgumentException>(() => lobby[new string('k', NetLobby.KeyLength + 1)] = "x");
+        Assert.Throws<ArgumentException>(() => lobby["mode"] = new string('v', NetLobby.ValueLength + 1));
+        for (int number = 0; number < NetLobby.MostProperties; number++)
         {
             lobby[$"key{number}"] = "x";
         }
@@ -570,7 +570,7 @@ public sealed class NetworkTests
         Assert.Throws<ArgumentException>(() => lobby["one.more"] = "x");
         lobby["key0"] = null;
         lobby["one.more"] = "x";
-        Assert.Equal(NetLobbies.MostProperties, lobby.Properties.Count);
+        Assert.Equal(NetLobby.MostProperties, lobby.Properties.Count);
     }
 
     /// <summary>
@@ -594,26 +594,74 @@ public sealed class NetworkTests
         NetLobbies.Http = new HttpClient(service);
         using World player = Game(onlineProject: Project);
 
-        IReadOnlyList<NetLobby> listed = await player.Network.Lobbies.ListAsync(new Dictionary<string, string> { ["mode"] = "co op" });
+        NetLobbyListResult result = await player.Network.Lobbies.List(new Dictionary<string, string> { ["mode"] = "co op" });
+        Assert.Null(result.Failure);
+        IReadOnlyList<NetLobby> listed = result.Lobbies;
         Assert.Equal(["FULL22", "K7Q2MX"], listed.Select(lobby => lobby.Code));
         Assert.Equal(
             $"/api/v1/lobbies?project={Project:D}&protocol={player.Network.Protocol:x16}&property=mode%3Aco%20op",
             service.Asked[0].Path);
         Assert.Equal((false, true, "coop"), (listed[0].HasRoom, listed[1].HasRoom, listed[1].Properties["mode"]));
 
-        NetLobby? found = await player.Network.Lobbies.FindAsync("k7q-2mx");
+        NetLobby? found = (await player.Network.Lobbies.Find("k7q-2mx")).Lobby;
         Assert.Equal(("Alice's game", 2, 4), (found!.Name, found.Players, found.MaxPlayers));
-        Assert.Null(await player.Network.Lobbies.FindAsync("ZZZZZZ"));
+        Assert.Equal(new NetLobbyResult(null), await player.Network.Lobbies.Find("ZZZZZZ"));
 
         using var relay = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
         player.Network.RelayAddress = relay.Client.LocalEndPoint!.ToString();
-        NetLobby? joined = await player.Network.Lobbies.QuickJoinAsync();
+        NetLobby? joined = (await player.Network.Lobbies.QuickJoin()).Lobby;
         Assert.Equal("K7Q2MX", joined!.Code);
         Assert.True(player.Network.Client.IsConnecting);
         player.Network.Stop();
+    }
+
+    /// <summary>
+    /// A list, a find or a quick join the lobbies cannot answer says why, rather than throwing: a game linked to no online
+    /// project, a service that could not be reached, one that refused - busy, or asked too often, can be asked again - and
+    /// an answer that is no lobby, such as a network's sign-in page. A quick join that failed joins nothing.
+    /// </summary>
+    [Fact]
+    public async Task ListsAndFindsTheLobbiesCannotAnswerSayWhy()
+    {
+        var answers = new Queue<Func<(HttpStatusCode, string)>>();
+        var service = new LobbyService { Answer = _ => answers.Dequeue()() };
+        NetLobbies.Http = new HttpClient(service);
+        using World player = Game(onlineProject: Project);
+
+        answers.Enqueue(() => throw new HttpRequestException("no network"));
+        NetLobbyListResult unreached = await player.Network.Lobbies.List();
+        Assert.Equal((NetLobbyError.NotConnected, true), (unreached.Failure!.Error, unreached.Failure.CanRetry));
+        Assert.Empty(unreached.Lobbies);
+
+        answers.Enqueue(() => (HttpStatusCode.TooManyRequests, "{}"));
+        NetLobbyFailure? busy = (await player.Network.Lobbies.Find("K7Q2MX")).Failure;
+        Assert.Equal((NetLobbyError.Refused, true, "the lobby service answered 429"), (busy!.Error, busy.CanRetry, busy.Message));
+
+        answers.Enqueue(() => (HttpStatusCode.BadRequest, "{}"));
+        NetLobbyFailure? refused = (await player.Network.Lobbies.List()).Failure;
+        Assert.Equal((NetLobbyError.Refused, false), (refused!.Error, refused.CanRetry));
+
+        // A list the service has no such page of is no list.
+        answers.Enqueue(() => (HttpStatusCode.NotFound, "{}"));
+        Assert.Equal(NetLobbyError.Refused, (await player.Network.Lobbies.List()).Failure?.Error);
+
+        answers.Enqueue(() => (HttpStatusCode.OK, "<html>Sign in to the hotel's network</html>"));
+        Assert.Equal(NetLobbyError.Refused, (await player.Network.Lobbies.List()).Failure?.Error);
+        answers.Enqueue(() => (HttpStatusCode.OK, """{"code":"K7Q2MX"}"""));
+        Assert.Equal(NetLobbyError.Refused, (await player.Network.Lobbies.Find("K7Q2MX")).Failure?.Error);
+
+        answers.Enqueue(() => throw new HttpRequestException("no network"));
+        NetLobbyResult quick = await player.Network.Lobbies.QuickJoin();
+        Assert.Equal((null, NetLobbyError.NotConnected), (quick.Lobby, quick.Failure?.Error));
+        Assert.False(player.Network.IsActive);
+        Assert.Empty(answers);
 
         using World unlinked = Game();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => unlinked.Network.Lobbies.ListAsync());
+        int asked = service.Asked.Count;
+        Assert.Equal(NetLobbyError.NoProject, (await unlinked.Network.Lobbies.List()).Failure?.Error);
+        Assert.Equal(NetLobbyError.NoProject, (await unlinked.Network.Lobbies.Find("K7Q2MX")).Failure?.Error);
+        Assert.Equal(NetLobbyError.NoProject, (await unlinked.Network.Lobbies.QuickJoin()).Failure?.Error);
+        Assert.Equal(asked, service.Asked.Count);
     }
 
     /// <summary>
@@ -657,11 +705,11 @@ public sealed class NetworkTests
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeNetStats>(nameof(NativeNetStats.Corrections)));
     }
 
-    private static List<Received<T>> Read<T>(ServerMessages<T> messages)
+    private static List<NetReceived<T>> Read<T>(NetServerMessages<T> messages)
         where T : unmanaged, INetMessage
     {
-        var read = new List<Received<T>>();
-        foreach (Received<T> message in messages)
+        var read = new List<NetReceived<T>>();
+        foreach (NetReceived<T> message in messages)
         {
             read.Add(message);
         }
@@ -669,7 +717,7 @@ public sealed class NetworkTests
         return read;
     }
 
-    private static List<T> Read<T>(ClientMessages<T> messages)
+    private static List<T> Read<T>(NetClientMessages<T> messages)
         where T : unmanaged, INetMessage
     {
         var read = new List<T>();
