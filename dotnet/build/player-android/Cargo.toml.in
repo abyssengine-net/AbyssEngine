@@ -18,9 +18,12 @@ crate-type = ["cdylib"]
 abyss-player = { path = '@ABYSS_PLAYER@', default-features = false, features = [@ABYSS_MODULES@] }
 
 # wgpu-hal with wgpu's fix of the Vulkan descriptor pools Mali's and Adreno's drivers refuse, at which
-# wgpu 30.0.2 ends the game as it draws; until a release of wgpu carries it (see rust/patches/README.md).
+# wgpu 30.0.2 ends the game as it draws; until a release of wgpu carries it. bevy_render finishing its
+# command encoders one after another on a Mali GPU, whose driver otherwise sometimes draws whole tiles
+# black for a frame. See rust/patches/README.md.
 [patch.crates-io]
 wgpu-hal = { path = '@ABYSS_PLAYER@/../../patches/wgpu-hal' }
+bevy_render = { path = '@ABYSS_PLAYER@/../../patches/bevy_render' }
 
 # As the engine is built for release, or for size where the game's Player says (opt-level "s"). A
 # panic ends the game, as on the web: the .NET runtime linked in brings its own copy of libunwind,

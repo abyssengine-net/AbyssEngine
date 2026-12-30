@@ -1212,8 +1212,10 @@ public sealed class PlayerBuildTests : IDisposable
     /// <summary>
     /// Each crate patched until its next release (rust/patches) is the version the engine's lock
     /// names, so a game's player builds with it, where cargo would pass a patch of another version
-    /// over with a warning and build the published one; and an iPhone's app patches winit with its
-    /// folder there, which an iOS 27 SDK's app launches only with.
+    /// over with a warning and build the published one; an iPhone's app patches winit with its
+    /// folder there, which an iOS 27 SDK's app launches only with; and an Android game patches
+    /// wgpu-hal, without which Mali's and Adreno's drivers end it as it draws, and bevy_render,
+    /// without which a Mali GPU sometimes draws whole tiles black for a frame.
     /// </summary>
     [Fact]
     public void EachPatchedCrateIsTheVersionTheEngineLocks()
@@ -1231,6 +1233,13 @@ public sealed class PlayerBuildTests : IDisposable
 
         string ios = File.ReadAllText(Path.Combine(Repository(), "dotnet", "build", "player", "ios-patch.toml"));
         Assert.Contains("[patch.crates-io]\nwinit = { path = '@ABYSS_RUST@patches/winit' }", ios.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+
+        Assert.Contains(patched, folder => Path.GetFileName(folder) == "bevy_render");
+        string android = File.ReadAllText(Path.Combine(Repository(), "dotnet", "build", "player-android", "Cargo.toml.in"));
+        Assert.Contains(
+            "[patch.crates-io]\nwgpu-hal = { path = '@ABYSS_PLAYER@/../../patches/wgpu-hal' }\nbevy_render = { path = '@ABYSS_PLAYER@/../../patches/bevy_render' }\n",
+            android.ReplaceLineEndings("\n"),
+            StringComparison.Ordinal);
     }
 
     private static string Repository()

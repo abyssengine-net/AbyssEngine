@@ -1,8 +1,33 @@
 # Crates patched until their next release
 
-Each folder here is a crate of crates.io as it was published, with one fix its upstream has made and
-not yet released, used in place of the published one where that fix is needed. Each is taken out
-once a release of its own carries the fix.
+Each folder here is a crate of crates.io as it was published, with a fix applied, used in place of
+the published one where that fix is needed: one its upstream has made and not yet released, or the
+engine's own where upstream has none, as each section below says. Each is taken out once a release of
+its own carries the fix, or no longer needs it.
+
+## bevy_render 0.20.1
+
+bevy_render as Bevy 0.20.1 has it, with one change of the engine's own, in
+`src/renderer/render_context.rs`: on a Mali GPU (Arm's vendor id, 0x13B5) `PendingCommandBuffers`
+finishes the frame's command encoders one after another on the render thread, where Bevy finishes
+them in parallel on the compute task pool, and so it is made from the world (`FromWorld`, which
+reads the adapter's vendor) in place of `Default`. Nothing else of it is changed.
+
+wgpu 30 records a pass's Vulkan commands when its encoder finishes, so Bevy records each pass's
+command buffer on a thread of its own, at once. Where a camera samples the main texture for a window
+before another camera's passes load it, as two cameras on one window do, Arm's drivers r38p1
+(Mali-G68, a Galaxy A16) and r54p3 (Mali-G715, a Pixel 8a) then sometimes show whole tiles of a pass
+black for one frame, the interface's most often. Synchronization validation finds no hazard, and the
+same passes recorded on one thread never show it:
+[abyssengine-net/MaliGpuBug](https://github.com/abyssengine-net/MaliGpuBug), and the engine's
+[issue #1](https://github.com/abyssengine-net/AbyssEngine/issues/1). Measured on the Galaxy A16 with a
+two-camera 2D game, one build, the change switched off and on in turns, three 30 s screen recordings
+each: in parallel 28 frames with black tiles in 5143, in order none in 5136, at the same frame rate.
+
+Only a game built for Android uses it, as its player's crate names it
+(`dotnet/build/player-android/Cargo.toml.in`). When Bevy is updated, make the same change to that
+version's crate, until a Bevy release finishes them in order on Mali itself or Arm's drivers no
+longer need it; then take out the folder and its line in that template.
 
 ## wgpu-hal 30.0.2
 
