@@ -1242,6 +1242,23 @@ public sealed class PlayerBuildTests : IDisposable
             StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Each crate patched in rust/patches is in CREDITS.md at its version and said there to be changed:
+    /// Apache-2.0, section 4(b), asks a work that changes another's files to say it changed them.
+    /// </summary>
+    [Fact]
+    public void EachPatchedCrateIsInTheCreditsAsChanged()
+    {
+        string credits = File.ReadAllText(Path.Combine(Repository(), "CREDITS.md")).ReplaceLineEndings("\n");
+        foreach (string folder in Directory.GetDirectories(Path.Combine(Repository(), "rust", "patches")))
+        {
+            string name = Path.GetFileName(folder);
+            string version = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(folder, "Cargo.toml")), "^version = \"([^\"]+)\"", System.Text.RegularExpressions.RegexOptions.Multiline).Groups[1].Value;
+            Assert.Contains($"| `rust/patches/{name}` | {version} |", credits, StringComparison.Ordinal);
+            Assert.Contains($"\n- **{name} is changed**: ", credits, StringComparison.Ordinal);
+        }
+    }
+
     private static string Repository()
     {
         for (DirectoryInfo? folder = new(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)

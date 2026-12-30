@@ -16,16 +16,26 @@ Each is unchanged unless said otherwise, with its license file beside it.
 | [Jolt Physics](https://github.com/jrouwe/JoltPhysics), copyright 2021 Jorrit Rouwe | `rust/crates/abyss-jolt/jolt` | v5.6.0 (`e77f175`) | MIT |
 | [Recast & Detour](https://github.com/recastnavigation/recastnavigation), copyright 2009 Mikko Mononen | `rust/crates/abyss-recast/recast` | v1.6.0 (`6dc1667`) | zlib |
 | [ASTC encoder](https://github.com/ARM-software/astc-encoder), copyright 2011-2026 Arm Limited | `rust/crates/abyss-astcenc/astcenc` | 5.7.1 (`0affb51`) | Apache-2.0 |
-| [Dear ImGui](https://github.com/ocornut/imgui), copyright 2014-2024 Omar Cornut | `rust/crates/abyss-imgui/cimgui/imgui` | 1.91.6, docking (`947aa9c`) | MIT |
-| [cimgui](https://github.com/cimgui/cimgui), copyright 2015 Stephan Dilly | `rust/crates/abyss-imgui/cimgui` | 1.91.6dock (`970c614`) | MIT |
+| [Dear ImGui](https://github.com/ocornut/imgui), copyright 2014-2026 Omar Cornut | `rust/crates/abyss-imgui/cimgui/imgui` | v1.93.1-docking (`144727f`) | MIT |
+| [cimgui](https://github.com/cimgui/cimgui), copyright 2015 Stephan Dilly | `rust/crates/abyss-imgui/cimgui` | written by its generator at 1.93.1WIPdock | MIT |
+| [bevy_render](https://github.com/bevyengine/bevy), copyright the Bevy contributors | `rust/patches/bevy_render` | 0.20.1 | MIT OR Apache-2.0 |
 | [wgpu-hal](https://github.com/gfx-rs/wgpu), copyright the wgpu developers | `rust/patches/wgpu-hal` | 30.0.2 | MIT OR Apache-2.0 |
+| [winit](https://github.com/rust-windowing/winit), copyright the winit contributors | `rust/patches/winit` | 0.30.13 | Apache-2.0 |
 | [renet](https://github.com/lucaspoffo/renet), copyright 2021 Lucas Poffo | `rust/crates/abyss-net/src` (`channel`, `connection.rs`, `error.rs`, `packet.rs`, `stats.rs`) | 2.0.1 | MIT OR Apache-2.0, under MIT: `rust/crates/abyss-net/LICENSE-renet` |
 
 - **renet is changed**: its connection is `Connection`, its errors say why a connection ended as the engine's
   own connection layer (`link.rs`) needs, and two nested conditions are joined as clippy asks. Its server and
   its `renetcode` transport are not used.
+- **bevy_render is changed**: `src/renderer/render_context.rs` finishes a frame's command encoders one after
+  another on a Mali GPU, whose driver otherwise sometimes draws whole tiles black for a frame. Only a game built
+  for Android uses this copy.
 - **wgpu-hal is changed**: `src/vulkan/descriptor.rs` carries the fix of
   [gfx-rs/wgpu#10264](https://github.com/gfx-rs/wgpu/pull/10264). Only a game built for Android uses this copy.
+- **winit is changed**: a window on iOS is attached to the scene UIKit connects, from
+  [rust-windowing/winit#4723](https://github.com/rust-windowing/winit/pull/4723)'s backport, and the engine adds
+  the on-screen keyboard's kinds and height, whether the game's view is shown, the redraws of a view out of its
+  window, and the application's delegate; `rust/patches/README.md` lists each file. Only a game built for iOS
+  uses this copy.
 - **Recast & Detour is changed**: a tile's tree of polygons is not asked of a box that misses the tile
   (`dtNavMesh::queryPolygonsInTile` and `dtNavMeshQuery::queryPolygonsInTile`), which it would clamp into the
   tile and find the polygons along its edge: a box high over a floor would find the floor.
