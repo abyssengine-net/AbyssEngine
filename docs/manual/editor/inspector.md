@@ -45,7 +45,7 @@ Each row has the field's name on the left and its value on the right. Names are 
 | Number | A box. Drag left or right to change it, or click to type. A drag that reaches the edge of the screen goes on from the other edge, so it never runs out of room. A typed number takes effect when you press Enter or Tab, or click away. |
 | Number with `[Range(min, max)]` | A slider with a number box. |
 | Rotation | Three angles in degrees. |
-| Enum | A list of its values. A `[Flags]` enum is a list of checkboxes. An enum is saved as its value's number. |
+| Enum | A list of its values. A `[Flags]` enum is a list of checkboxes. An enum is saved by its value's name, so reordering or renumbering its values keeps saved values. |
 | `LayerMask` | A list of layers to tick. |
 | `FixedText32` to `FixedText256`, [`SharedText`](../scripting/texts.md) | A text box. |
 | [`LocalizedString`](../localization/strings.md#strings-in-components) | A slot that names a string. Click it to pick or create one. |

@@ -252,7 +252,7 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
 
         if (type.TypeKind == TypeKind.Enum)
         {
-            return new Value(ValueKind.Enum, spelled, false);
+            return new Value(ValueKind.Enum, spelled, false) { Renamed = RenamesOf(type) };
         }
 
         // A key left out where its type says it may be, a key struct's T? or a key class's ?, is kept as null.
@@ -464,6 +464,7 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
 
         string call = value.Kind switch
         {
+            ValueKind.Enum when value.Renamed is { } renamed => $"{Fields}.TryReadEnum<{value.Type}>({source}, out {value.Type} {into}, {Literal(renamed)})",
             ValueKind.Enum => $"{Fields}.TryReadEnum<{value.Type}>({source}, out {value.Type} {into})",
             ValueKind.Nested => $"{Fields}.TryReadNested<{value.Type}>({source}, {current ?? "null"}, out {value.Type}? {into})",
             ValueKind.Text => $"{Fields}.TryRead({source}, out string? {into})",
@@ -474,6 +475,32 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
     }
 
     internal static string Literal(string text) => SymbolDisplay.FormatLiteral(text, quote: true);
+
+    /// <summary>
+    /// The names an enum's members had, <c>[FormerlySerializedAs]</c> on each, as the reader takes them: each
+    /// old name, a colon and the name now, between commas, <c>Heavy:Bold,Light:Thin</c>, which no member's
+    /// name can hold; null for none.
+    /// </summary>
+    internal static string? RenamesOf(ITypeSymbol enumeration)
+    {
+        var renames = new List<string>();
+        foreach (IFieldSymbol member in enumeration.GetMembers().OfType<IFieldSymbol>().Where(static member => member.HasConstantValue))
+        {
+            foreach (AttributeData attribute in member.GetAttributes())
+            {
+                if (attribute.AttributeClass?.ToDisplayString() == FormerlyAttributeName
+                    && attribute.ConstructorArguments.Length == 1
+                    && attribute.ConstructorArguments[0].Value is string { Length: > 0 } old
+                    && old != member.Name
+                    && old.IndexOfAny([':', ',']) < 0)
+                {
+                    renames.Add(old + ":" + member.Name);
+                }
+            }
+        }
+
+        return renames.Count == 0 ? null : string.Join(",", renames);
+    }
 
     internal enum ValueKind
     {
@@ -498,6 +525,9 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
     {
         /// <summary>For a key, how its name is read of it: the member that holds it, which its constructor takes, after <c>?.</c> for a class.</summary>
         public string? KeyText { get; init; }
+
+        /// <summary>For an enum, the names its members had, as <see cref="RenamesOf"/> writes them; null for none, and for any other value.</summary>
+        public string? Renamed { get; init; }
     }
 
     /// <summary>A member's value, or its array or list of them, and whether it may be null.</summary>

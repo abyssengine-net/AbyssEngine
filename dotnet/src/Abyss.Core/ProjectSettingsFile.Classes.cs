@@ -211,7 +211,7 @@ public static partial class ProjectSettingsFile
             SettingsValueKind.Vector2 => Numbers(element, 2),
             SettingsValueKind.Vector3 => Numbers(element, 3),
             SettingsValueKind.Vector4 or SettingsValueKind.Quaternion => Numbers(element, 4),
-            SettingsValueKind.Enum => element.ValueKind == JsonValueKind.String && element.GetString() is { } name && member.Choices.Contains(name) ? JsonValue.Create(name) : null,
+            SettingsValueKind.Enum => EnumValue(member, element),
             SettingsValueKind.Object => element.ValueKind == JsonValueKind.Object && member.Object is { } shape ? Object(shape, StartOf(shape), element, where, problems) : null,
             _ => null,
         };
@@ -225,6 +225,43 @@ public static partial class ProjectSettingsFile
         }
 
         return (true, value);
+    }
+
+    /// <summary>
+    /// An enum's value as a file holds it, as the game reads it (<see cref="PreferencesFields.TryReadEnum{T}"/>):
+    /// one of <see cref="SettingsMember.Choices"/>, or a name a member had, kept as its name now; for a flags enum
+    /// several between commas; or a number, which a value no name covers is written as. Null for anything else.
+    /// </summary>
+    private static JsonValue? EnumValue(SettingsMember member, JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Number)
+        {
+            return element.TryGetInt64(out long number) ? JsonValue.Create(number)
+                : element.TryGetUInt64(out ulong large) ? JsonValue.Create(large)
+                : null;
+        }
+
+        if (element.ValueKind != JsonValueKind.String || element.GetString() is not { Length: > 0 } said)
+        {
+            return null;
+        }
+
+        var names = new List<string>();
+        foreach (string part in member.Flags ? said.Split(',') : [said])
+        {
+            string name = part.Trim();
+            string? now = member.Choices.Contains(name) ? name
+                : member.FormerChoices.TryGetValue(name, out string? renamed) && member.Choices.Contains(renamed) ? renamed
+                : null;
+            if (now is null)
+            {
+                return null;
+            }
+
+            names.Add(now);
+        }
+
+        return JsonValue.Create(string.Join(", ", names));
     }
 
     private static JsonValue? Whole(JsonElement element, long least, long most) =>

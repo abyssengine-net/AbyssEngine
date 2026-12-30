@@ -297,7 +297,7 @@ public static partial class SceneFile
 
             if (under is [(SceneComponent only, false)])
             {
-                merged.Add((id, Texted(world, id, only)));
+                merged.Add((id, Worded(world, id, only)));
                 continue;
             }
 
@@ -315,31 +315,46 @@ public static partial class SceneFile
             }
 
             string name = under.Find(entry => !entry.Old).Component?.Name ?? world.NameOf(id);
-            merged.Add((id, Texted(world, id, new SceneComponent { Name = name, Fields = fields })));
+            merged.Add((id, Worded(world, id, new SceneComponent { Name = name, Fields = fields })));
         }
 
         return merged;
     }
 
     /// <summary>
-    /// <paramref name="component"/> as a load reads it, each string the file gives a field that is a text here
-    /// made that text: <c>"Caption": "Mind the gap"</c>.
+    /// <paramref name="component"/> as a load reads it, each string the file gives a field made what that field
+    /// is here: the text of a text, <c>"Caption": "Mind the gap"</c>, and the number of the member of an enum
+    /// declared in C#, <c>"Body": "Kinematic"</c>, or of each member of a flags enum, <c>"Style": "Bold, Italic"</c>.
     /// </summary>
     /// <remarks>
     /// A file is read before its components are known, and <see cref="SceneJson"/> keeps a plain string as an
     /// enum's value (<c>"Hidden"</c>) and <c>"NaN"</c>, <c>"Infinity"</c> and <c>"-Infinity"</c> as numbers; the
-    /// component's field by that name, or its old one, says which: a fixed or shared text takes the string.
+    /// component's field by that name, or its old one, says which: a fixed or shared text takes the string, an
+    /// enum of C#'s the number its member has now, found by the name it has or one it had
+    /// (<see cref="FieldChoice.FormerNames"/>). A word no member answers to is left as it was read, which a load
+    /// says it could not set; a number is read as the number it is, as a file written before names were holds it.
     /// </remarks>
-    internal static SceneComponent Texted(World world, ComponentId id, SceneComponent component)
+    internal static SceneComponent Worded(World world, ComponentId id, SceneComponent component)
     {
         List<SceneField>? fields = null;
         for (int at = 0; at < component.Fields.Count; at++)
         {
             SceneField field = component.Fields[at];
-            if (Said(field) is string text && IsText(world, id, component, field))
+            if (Said(field) is not string text || Target(world, id, component, field) is not (ComponentField target, IReadOnlyList<FieldHint> hints))
+            {
+                continue;
+            }
+
+            SceneField? read = target.Kind == FieldKind.Text || (target.Kind == FieldKind.U8 && hints.Any(hint => hint.Field == target.Name && hint.Text))
+                ? SceneField.Texted(field.Name, text)
+                : target.Count == 1 && EnumNames.EnumOf(hints, target.Name) is { } members && EnumNames.TryValue(members, target.Kind, text, out FieldValue value)
+                    ? new SceneField(field.Name, [value]) { EnumName = EnumNames.Of(members, target.Kind, value) }
+                    : null;
+
+            if (read is not null)
             {
                 fields ??= [.. component.Fields];
-                fields[at] = SceneField.Texted(field.Name, text);
+                fields[at] = read;
             }
         }
 
@@ -370,7 +385,7 @@ public static partial class SceneFile
             return new SceneWrites(numbers, choices, refused);
         }
 
-        SceneComponent texted = Texted(world, id, component);
+        SceneComponent texted = Worded(world, id, component);
         ComponentLayout? layout = world.LayoutOf(id);
         HashSet<string> naming = [.. world.HintsOf(id).Where(static hint => hint.Entity).Select(static hint => hint.Field)];
         foreach (SceneField field in texted.Fields)
@@ -382,6 +397,12 @@ public static partial class SceneFile
             }
 
             string where = field.Name.Length == 0 ? component.Name : $"{component.Name}.{field.Name}";
+            if (NoMember(world, id, texted, field) is string unknown)
+            {
+                refused.Add(unknown);
+                continue;
+            }
+
             if (field.Choice is string chosen)
             {
                 if (current is null)
@@ -482,10 +503,22 @@ public static partial class SceneFile
     }
 
     /// <summary>
-    /// Whether the field a file names is a text in this world's component: a fixed text's room or a
-    /// shared text, by its name now or the one it had, a list's item's as well.
+    /// What a load says of a word a file gives an enum declared in C# that none of its members answers to,
+    /// now or by a name it had - one taken out of the enum, or mistyped - which <see cref="Worded"/> left as it
+    /// was read; null for any other field.
     /// </summary>
-    private static bool IsText(World world, ComponentId id, SceneComponent component, SceneField field)
+    internal static string? NoMember(World world, ComponentId id, SceneComponent component, SceneField field) =>
+        Said(field) is string word
+        && Target(world, id, component, field) is (ComponentField target, IReadOnlyList<FieldHint> hints)
+        && EnumNames.EnumOf(hints, target.Name) is { } members
+            ? $"'{component.Name}.{field.Name}' has no member called '{word}' (it has {string.Join(", ", members.Choices.Select(static choice => choice.Name))}), so it is what it starts as"
+            : null;
+
+    /// <summary>
+    /// The field of this world's component a file names, by its name now or the one it had, a list's item's
+    /// as well, with the hints about the component's fields; null for one it does not have.
+    /// </summary>
+    private static (ComponentField Field, IReadOnlyList<FieldHint> Hints)? Target(World world, ComponentId id, SceneComponent component, SceneField field)
     {
         IReadOnlyList<FieldHint> hints = world.HintsOf(id);
         ComponentField? target = world.IsList(id)
@@ -496,8 +529,7 @@ public static partial class SceneFile
                 ? layout[name]
                 : null;
 
-        return target is { } found
-            && (found.Kind == FieldKind.Text || (found.Kind == FieldKind.U8 && hints.Any(hint => hint.Field == found.Name && hint.Text)));
+        return target is { } found ? (found, hints) : null;
     }
 
     /// <summary>

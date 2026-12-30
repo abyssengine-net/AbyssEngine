@@ -650,7 +650,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         List<Diagnostic> diagnostics,
         Location location,
         string? asset = null,
-        ImmutableArray<(string Name, long Value)> choices = default,
+        ImmutableArray<(string Name, long Value, ImmutableArray<string> Was)> choices = default,
         bool flags = false,
         int list = 0,
         string? dataType = null,
@@ -808,11 +808,26 @@ public sealed class ComponentGenerator : IIncrementalGenerator
 
     /// <summary>An enum's members, by name and number, in the order it declares them.</summary>
     /// <remarks>An unsigned enum's number past <see cref="long.MaxValue"/> is kept as its bits, which is what the field holds.</remarks>
-    private static ImmutableArray<(string Name, long Value)> MembersOf(INamedTypeSymbol enumeration) =>
+    private static ImmutableArray<(string Name, long Value, ImmutableArray<string> Was)> MembersOf(INamedTypeSymbol enumeration) =>
         enumeration.GetMembers()
             .OfType<IFieldSymbol>()
             .Where(member => member.HasConstantValue)
-            .Select(member => (member.Name, member.ConstantValue is ulong large ? unchecked((long)large) : Convert.ToInt64(member.ConstantValue, CultureInfo.InvariantCulture)))
+            .Select(member => (
+                member.Name,
+                member.ConstantValue is ulong large ? unchecked((long)large) : Convert.ToInt64(member.ConstantValue, CultureInfo.InvariantCulture),
+                FormerNamesOf(member)))
+            .ToImmutableArray();
+
+    /// <summary>
+    /// The names an enum's member had, which a file written before it was renamed holds it by:
+    /// <c>[FormerlySerializedAs]</c> on the member, as on a field.
+    /// </summary>
+    private static ImmutableArray<string> FormerNamesOf(IFieldSymbol member) =>
+        member.GetAttributes()
+            .Where(attribute => attribute.AttributeClass?.ToDisplayString() == FormerlyAttributeName && attribute.ConstructorArguments.Length == 1)
+            .Select(attribute => attribute.ConstructorArguments[0].Value as string)
+            .Where(old => old is { Length: > 0 } && old != member.Name)
+            .Select(old => old!)
             .ToImmutableArray();
 
     /// <summary>Whether an enum says <c>[Flags]</c>: its values are bits to be held together.</summary>
@@ -1059,7 +1074,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
 
             if (hint.Choices.Length > 0)
             {
-                said.Add($"Choices = new global::Abyss.Core.FieldChoice[] {{ {string.Join(", ", hint.Choices.Select(choice => $"new global::Abyss.Core.FieldChoice({Quote(choice.Name)}, {choice.Value.ToString(CultureInfo.InvariantCulture)}L)"))} }}");
+                said.Add($"Choices = new global::Abyss.Core.FieldChoice[] {{ {string.Join(", ", hint.Choices.Select(Choice))} }}");
             }
 
             if (hint.Flags)
@@ -1131,6 +1146,15 @@ public sealed class ComponentGenerator : IIncrementalGenerator
 
     /// <summary>A string as a C# literal, whatever is in it: a tooltip can hold a quote or a line break.</summary>
     private static string Quote(string value) => SymbolDisplay.FormatLiteral(value, quote: true);
+
+    /// <summary>One member of an enum a field holds, as the hint names it: its name, its number and the names it had.</summary>
+    private static string Choice((string Name, long Value, ImmutableArray<string> Was) choice)
+    {
+        string made = $"new global::Abyss.Core.FieldChoice({Quote(choice.Name)}, {choice.Value.ToString(CultureInfo.InvariantCulture)}L)";
+        return choice.Was.IsDefaultOrEmpty
+            ? made
+            : $"{made} {{ FormerNames = new string[] {{ {string.Join(", ", choice.Was.Select(Quote))} }} }}";
+    }
 
     /// <summary>What interpreting one struct produced: a model, some complaints, or both.</summary>
     internal readonly struct ComponentResult

@@ -1163,7 +1163,8 @@ public static partial class SceneFile
                         continue;
                     }
 
-                    fields.Add(new SceneField(field.Name, values));
+                    // An enum declared in C# as the name of its member, which a renumbering leaves as it is.
+                    fields.Add(SceneField.Numbered(field.Name, field.Kind, values, EnumNames.EnumOf(hints, field.Name)));
                 }
             }
 

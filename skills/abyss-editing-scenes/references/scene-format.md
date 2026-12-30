@@ -206,7 +206,7 @@ A component that is an enum itself keeps its value under the empty name:
 | Infinity, NaN | The strings `"Infinity"`, `"-Infinity"`, `"NaN"` | |
 | A field of several numbers | An array, on one line | `"size": [14.115552, 1.4375145]` |
 | An optional number (`Option` in Rust) | The number or array alone; `null` for none | |
-| A C# enum | Its number | `"Interpolate": 1` |
+| A C# enum | Its value's name; a `[Flags]` enum's names together; a value with no name, its number. A number, or a name in `[FormerlySerializedAs]`, reads too | `"Kind": "Kinematic"`, `"Style": "Bold, Italic"` |
 | A Bevy enum | Its variant's name, or `{ "Variant": { fields } }` | `"Hidden"`, `{ "LinearRgba": { "red": 1.0, "green": 0.55797195, "blue": 0.55797195, "alpha": 1.0 } }` |
 | A text (`FixedText32` to `FixedText256`, `SharedText`) | A string | |
 | A reference | An object, below | |

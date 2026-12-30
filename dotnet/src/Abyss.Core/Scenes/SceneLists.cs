@@ -145,7 +145,7 @@ public static partial class SceneFile
                     continue;
                 }
 
-                fields.Add(new SceneField(named, values));
+                fields.Add(SceneField.Numbered(named, field.Kind, values, EnumNames.EnumOf(hints, field.Name)));
             }
         }
 

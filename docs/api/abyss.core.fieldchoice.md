@@ -40,3 +40,31 @@ public long Value { get; init; }
 ```
 
 Its number, as the field holds it; an unsigned enum's past `long.MaxValue` as its bits.
+
+### FormerNames
+
+```csharp
+public IReadOnlyList<string> FormerNames { get; init; }
+```
+
+The names the member had ([`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md) on it), which a file written before it was renamed holds it by; empty for none.
+
+## Methods
+
+### Equals
+
+```csharp
+public bool Equals(FieldChoice other)
+```
+
+Whether both are the same member: the same name, number and former names, in order.
+
+**Parameters**
+
+- `other`: The other member.
+
+### GetHashCode
+
+```csharp
+public override int GetHashCode()
+```

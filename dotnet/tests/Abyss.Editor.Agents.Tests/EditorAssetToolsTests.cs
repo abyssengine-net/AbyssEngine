@@ -73,6 +73,7 @@ public sealed class EditorAssetToolsTests : IDisposable
         public PrefabRef Model;
         public FixedText32 Name;
         public int Cut;
+        public int Facets;
     }
 
     public void Dispose()
@@ -501,7 +502,7 @@ public sealed class EditorAssetToolsTests : IDisposable
     /// <summary>
     /// A data asset's fields are read as its file says them, over what its kind starts as, with what each is: a
     /// slider's ends, the kind of file it names, a fixed text's room, an enum's names. Set - a file by its path, an
-    /// enum's value by its name - they are written to its file, one step of the editor's undo, which puts it back.
+    /// enum's value by its name, a flags enum's by its members' - they are written to its file, one step of the editor's undo, which puts it back.
     /// </summary>
     [Fact]
     public async Task ADataAssetsFieldsAreSetAndUndone()
@@ -519,6 +520,7 @@ public sealed class EditorAssetToolsTests : IDisposable
         Assert.Equal("Ruby", (string?)fields["Name"]);
         Assert.Null(fields["Model"]);
         Assert.Equal("Round", (string?)fields["Cut"]);
+        Assert.Empty(fields["Facets"]!.AsArray());
         JsonNode about = ruby["about"]!;
         Assert.Equal(1, (double)about["Shine"]!["max"]!);
         Assert.Equal("i32", (string?)about["Price"]!["kind"]);
@@ -528,15 +530,17 @@ public sealed class EditorAssetToolsTests : IDisposable
 
         JsonNode set = Parse(await tools.SetAsset(
             "assets/gems/Ruby.asset",
-            fields: Json("""{ "Shine": 0.5, "Price": 300, "Name": "Star Ruby", "Model": "assets/props/crate.prefab", "Cut": "emerald" }""")));
+            fields: Json("""{ "Shine": 0.5, "Price": 300, "Name": "Star Ruby", "Model": "assets/props/crate.prefab", "Cut": "emerald", "Facets": ["Table", "Pavilion"] }""")));
         fields = set["fields"]!;
         Assert.Equal(0.5, (double)fields["Shine"]!);
         Assert.Equal(300, (int)fields["Price"]!);
         Assert.Equal("Star Ruby", (string?)fields["Name"]);
         Assert.Equal("assets/props/crate.prefab", (string?)fields["Model"]);
         Assert.Equal("Emerald", (string?)fields["Cut"]);
+        Assert.Equal(["Table", "Pavilion"], Words(fields["Facets"]!));
         string written = File.ReadAllText(Ruby);
-        Assert.Contains("\"Cut\": 2", written, StringComparison.Ordinal);
+        Assert.Contains("\"Cut\": \"Emerald\"", written, StringComparison.Ordinal);
+        Assert.Contains("\"Facets\": \"Table, Pavilion\"", written, StringComparison.Ordinal);
         Assert.Contains("\"path\": \"props/crate.prefab\"", written, StringComparison.Ordinal);
         Assert.Equal("Undo Agent: set Ruby.asset", editor.History.UndoName);
 
@@ -557,7 +561,7 @@ public sealed class EditorAssetToolsTests : IDisposable
         string before = File.ReadAllText(Ruby);
         const string Path = "assets/gems/Ruby.asset";
 
-        await Refused("a Gem has no field Weight: its fields are Shine, Price, Model, Name, Cut", tools.SetAsset(Path, fields: Json("""{ "Weight": 3 }""")));
+        await Refused("a Gem has no field Weight: its fields are Shine, Price, Model, Name, Cut, Facets", tools.SetAsset(Path, fields: Json("""{ "Weight": 3 }""")));
         await Refused("Shine is between 0 and 1, not 2", tools.SetAsset(Path, fields: Json("""{ "Shine": 2 }""")));
         await Refused("Price is a whole number from -2147483648 to 2147483647, not 1.5", tools.SetAsset(Path, fields: Json("""{ "Price": 1.5 }""")));
         await Refused(
@@ -593,12 +597,13 @@ public sealed class EditorAssetToolsTests : IDisposable
         World world = World.Create(new WorldSetup { Assets = new AssetSetup(Assets) });
         _worlds.Add(world);
         world.RegisterDataAsset(
-            [new ComponentFieldSpec("Shine", 0, FieldKind.F32, 1), new ComponentFieldSpec("Price", 4, FieldKind.I32, 1), new ComponentFieldSpec("Model", 8, FieldKind.U64, 2), new ComponentFieldSpec("Name", 24, FieldKind.U8, 32), new ComponentFieldSpec("Cut", 56, FieldKind.I32, 1)],
+            [new ComponentFieldSpec("Shine", 0, FieldKind.F32, 1), new ComponentFieldSpec("Price", 4, FieldKind.I32, 1), new ComponentFieldSpec("Model", 8, FieldKind.U64, 2), new ComponentFieldSpec("Name", 24, FieldKind.U8, 32), new ComponentFieldSpec("Cut", 56, FieldKind.I32, 1), new ComponentFieldSpec("Facets", 60, FieldKind.I32, 1)],
             [
                 new FieldHint("Shine") { Range = new FieldRange(0, 1) },
                 new FieldHint("Model") { Asset = FieldAsset.Prefab },
                 new FieldHint("Name") { Text = true },
                 new FieldHint("Cut") { Choices = [new FieldChoice("Round", 0), new FieldChoice("Princess", 1), new FieldChoice("Emerald", 2)] },
+                new FieldHint("Facets") { Flags = true, Choices = [new FieldChoice("Table", 1), new FieldChoice("Crown", 2), new FieldChoice("Pavilion", 4)] },
             ],
             "Tests.Gem",
             "Gem",

@@ -96,7 +96,7 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
         bool hidden,
         ImmutableArray<string> formerNames,
         string? asset = null,
-        ImmutableArray<(string Name, long Value)> choices = default,
+        ImmutableArray<(string Name, long Value, ImmutableArray<string> Was)> choices = default,
         bool flags = false,
         int list = 0,
         string? dataType = null,
@@ -117,7 +117,7 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
         Hidden = hidden;
         FormerNames = formerNames;
         Asset = asset;
-        Choices = choices.IsDefault ? ImmutableArray<(string Name, long Value)>.Empty : choices;
+        Choices = choices.IsDefault ? ImmutableArray<(string Name, long Value, ImmutableArray<string> Was)>.Empty : choices;
         Flags = flags;
     }
 
@@ -133,8 +133,11 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
 
     internal string? Asset { get; }
 
-    /// <summary>For a field holding an enum, its members by name and number, in the order it declares them; empty for any other.</summary>
-    internal ImmutableArray<(string Name, long Value)> Choices { get; }
+    /// <summary>
+    /// For a field holding an enum, its members by name and number, in the order it declares them, each with the
+    /// names it had (<c>[FormerlySerializedAs]</c>); empty for any other.
+    /// </summary>
+    internal ImmutableArray<(string Name, long Value, ImmutableArray<string> Was)> Choices { get; }
 
     /// <summary>Whether that enum is <c>[Flags]</c>.</summary>
     internal bool Flags { get; }
@@ -178,11 +181,16 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
     public bool Equals(DescribedHint other) =>
         Name == other.Name && Range == other.Range && Tooltip == other.Tooltip && Hidden == other.Hidden
         && FormerNames.SequenceEqual(other.FormerNames) && Asset == other.Asset
-        && Choices.SequenceEqual(other.Choices) && Flags == other.Flags && List == other.List
+        && SameChoices(Choices, other.Choices) && Flags == other.Flags && List == other.List
         && Shown == other.Shown && DataType == other.DataType && FileKind == other.FileKind && Color == other.Color
         && ProcessLocal == other.ProcessLocal;
 
     public override bool Equals(object? obj) => obj is DescribedHint other && Equals(other);
+
+    /// <summary>Whether two enums' members are the same, the names each had too, which an <see cref="ImmutableArray{T}"/> in a tuple compares by reference.</summary>
+    private static bool SameChoices(ImmutableArray<(string Name, long Value, ImmutableArray<string> Was)> one, ImmutableArray<(string Name, long Value, ImmutableArray<string> Was)> other) =>
+        one.Length == other.Length
+        && one.Zip(other, (first, second) => first.Name == second.Name && first.Value == second.Value && first.Was.SequenceEqual(second.Was)).All(same => same);
 
     public override int GetHashCode()
     {

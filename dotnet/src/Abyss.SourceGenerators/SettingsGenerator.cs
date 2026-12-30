@@ -347,7 +347,11 @@ public sealed class SettingsGenerator : IIncrementalGenerator
                     pattern,
                     keyed,
                     keyName,
-                    keyOf));
+                    keyOf)
+                {
+                    Flags = element.TypeKind == TypeKind.Enum && element.GetAttributes().Any(static attribute => attribute.AttributeClass?.ToDisplayString() == "System.FlagsAttribute"),
+                    Renamed = element.TypeKind == TypeKind.Enum ? PreferencesGenerator.RenamesOf(element) : null,
+                });
             }
         }
 
@@ -750,6 +754,17 @@ public sealed class SettingsGenerator : IIncrementalGenerator
             init.Add($"Choices = new string[] {{ {string.Join(", ", member.Choices.Select(Literal))} }}");
         }
 
+        if (member.Flags)
+        {
+            init.Add("Flags = true");
+        }
+
+        if (member.Renamed is { } renamed)
+        {
+            IEnumerable<string> pairs = renamed.Split(',').Select(pair => pair.Split(':')).Select(pair => $"[{Literal(pair[0])}] = {Literal(pair[1])}");
+            init.Add($"FormerChoices = new global::System.Collections.Generic.Dictionary<string, string> {{ {string.Join(", ", pairs)} }}");
+        }
+
         if (member.Object is not null)
         {
             init.Add($"Object = {member.Object}.AbyssShape");
@@ -831,7 +846,14 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         string? Pattern,
         KeyedList? Keyed,
         bool KeyName,
-        string? KeyOf);
+        string? KeyOf)
+    {
+        /// <summary>Whether its enum is <c>[Flags]</c>.</summary>
+        public bool Flags { get; init; }
+
+        /// <summary>The names its enum's members had, as <see cref="PreferencesGenerator.RenamesOf"/> writes them; null for none.</summary>
+        public string? Renamed { get; init; }
+    }
 
     /// <summary>A list that makes keys: the class of keys, what each is as code spells it, and the member of its items that names it.</summary>
     private sealed record KeyedList(string Name, string Key, string NamedBy);

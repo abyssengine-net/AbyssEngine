@@ -146,6 +146,13 @@ public sealed unsafe partial class World
     /// wins.
     /// </para>
     /// <para>
+    /// An enum declared in C# moves by the name of its member, as a file keeps it: a member renumbered, or
+    /// put above the others, still holds itself, and so does one renamed with its old name in
+    /// <see cref="FieldChoice.FormerNames"/>. A name a scene gave it while no code declared the component,
+    /// kept as a text (<see cref="KeepMissing(string, IReadOnlyList{MissingField})"/>), becomes the member of
+    /// that name. A name no member answers to keeps the number.
+    /// </para>
+    /// <para>
     /// It covers every entity with the component, disabled or not. Structural: chunks resolved before it
     /// are stale.
     /// </para>
@@ -167,9 +174,22 @@ public sealed unsafe partial class World
                 AbyssFfi.abyss_component_mapping(_handle, from.Value, to.Value, renamed, output, capacity, written),
             nameof(AbyssFfi.abyss_component_mapping));
 
+        List<(ulong Entity, ComponentField Field, FieldHint Members, string Said)> named = EnumsByName(from, to);
+
         uint moved;
         AbyssFfi.ThrowIfFailed(
             AbyssFfi.abyss_component_move(_handle, from.Value, to.Value, renamed, &moved));
+
+        Span<byte> number = stackalloc byte[sizeof(ulong)];
+        foreach ((ulong entity, ComponentField field, FieldHint members, string said) in named)
+        {
+            if (EnumNames.TryValue(members, field.Kind, said, out FieldValue value))
+            {
+                Span<byte> bytes = number[..field.Kind.SizeOf()];
+                field.Kind.Encode(value, bytes);
+                WriteComponent(entity, to, field.Offset, bytes);
+            }
+        }
 
         // What was kept for it is on what it moved onto now.
         _missing.Remove(from);
@@ -199,6 +219,85 @@ public sealed unsafe partial class World
             items);
 
         static string[] Names(JsonElement names) => [.. names.EnumerateArray().Select(name => name.GetString() ?? string.Empty)];
+    }
+
+    /// <summary>
+    /// Every entity's value of each enum declared in C# that <paramref name="to"/> holds, by the name of the
+    /// member <paramref name="from"/> holds, where its number would not say the same of <paramref name="to"/>'s
+    /// enum: its members numbered otherwise, or a text a scene gave it while no code declared the component.
+    /// Read before the move, which takes <paramref name="from"/> away; empty for a list, whose items keep their
+    /// numbers.
+    /// </summary>
+    private List<(ulong Entity, ComponentField Field, FieldHint Members, string Said)> EnumsByName(ComponentId from, ComponentId to)
+    {
+        var named = new List<(ulong Entity, ComponentField Field, FieldHint Members, string Said)>();
+        if (IsList(from) || LayoutOf(from) is not { } was || LayoutOf(to) is not { } now)
+        {
+            return named;
+        }
+
+        IReadOnlyList<FieldHint> wasHints = HintsOf(from);
+        IReadOnlyList<FieldHint> nowHints = HintsOf(to);
+        var pairs = new List<(ComponentField From, ComponentField To, FieldHint? Was, FieldHint Members)>();
+        foreach (ComponentField field in was.Fields)
+        {
+            // Where the engine moves it: its own name, else the one it has now, a name still present winning.
+            string? into = now.Has(field.Name) ? field.Name
+                : FieldHint.Renamed(nowHints, field.Name) is string renamed && now.Has(renamed) && !was.Has(renamed) ? renamed
+                : null;
+            if (into is null || now[into] is not { Count: 1 } target || field.Count != 1 || EnumNames.EnumOf(nowHints, target.Name) is not { } members)
+            {
+                continue;
+            }
+
+            FieldHint? had = EnumNames.EnumOf(wasHints, field.Name);
+            if (field.Kind == FieldKind.Text || (had is not null && !had.Choices.SequenceEqual(members.Choices)))
+            {
+                pairs.Add((field, target, had, members));
+            }
+        }
+
+        if (pairs.Count == 0)
+        {
+            return named;
+        }
+
+        var bytes = new byte[was.Size];
+        foreach (ulong entity in EveryEntityWith(from, was.Size))
+        {
+            ReadComponent(entity, from, bytes);
+            foreach ((ComponentField field, ComponentField target, FieldHint? had, FieldHint members) in pairs)
+            {
+                FieldValue value = field.Kind.Decode(bytes.AsSpan(field.Offset, field.Kind.SizeOf()));
+                string? said = field.Kind == FieldKind.Text
+                    ? TryTextOf(new SharedText(value.ToUInt64()))
+                    : had is null ? null : EnumNames.Of(had, field.Kind, value);
+                if (said is not null)
+                {
+                    named.Add((entity, target, members, said));
+                }
+            }
+        }
+
+        return named;
+    }
+
+    /// <summary>Every entity carrying <paramref name="component"/>, disabled or not, which a query alone skips.</summary>
+    private List<ulong> EveryEntityWith(ComponentId component, int size)
+    {
+        var entities = new List<ulong>();
+        QueryTerm term = new(component, ComponentAccess.Read, size);
+        foreach (QueryFilter[] filters in (QueryFilter[][])[[], [new QueryFilter(Disabled, FilterKind.With)], [new QueryFilter(DisabledByParent, FilterKind.With), new QueryFilter(Disabled, FilterKind.Without)]])
+        {
+            using Query query = CreateQuery([term], filters);
+            using ChunkCollection chunks = query.Resolve();
+            foreach (Chunk chunk in chunks)
+            {
+                entities.AddRange(chunk.Entities);
+            }
+        }
+
+        return entities;
     }
 
     /// <summary>

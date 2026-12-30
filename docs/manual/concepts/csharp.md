@@ -48,7 +48,7 @@ A field can hold numbers, `bool`, vectors, enums, and structs of these. It can a
 | `[HideInInspector]` | Hides the field. It's still saved. |
 | `[ColorUsage]` | Shows a `Vector3` or `Vector4` as a color. `[ColorUsage(false)]` hides alpha, `[ColorUsage(true, true)]` allows HDR. |
 | `[FileKind(".abynav")]` | Makes a `FileRef` slot take only files with that extension. |
-| `[FormerlySerializedAs("Old")]` | Keeps saved values when you rename a field or the struct. |
+| `[FormerlySerializedAs("Old")]` | Keeps saved values when you rename a field, the struct or an enum's value. |
 | `[SerializeAllFields]` | On the struct, makes scenes save every field. |
 
 When a scene has a component your code no longer declares, for example while the code doesn't build, its entities keep what it holds, references and strings included, and saving the scene writes it back unchanged. Once a component of that name is declared again, it gets those values by field name.

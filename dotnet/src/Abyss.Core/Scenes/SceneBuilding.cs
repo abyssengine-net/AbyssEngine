@@ -977,6 +977,12 @@ public static partial class SceneFile
                 continue;
             }
 
+            if (SceneFile.NoMember(world, id, component, field) is string unknown)
+            {
+                notes.Add(unknown);
+                continue;
+            }
+
             int width = found.Kind.SizeOf();
             int at = (index * layout.ItemSize) + found.Offset;
             int values = Math.Min(found.Count, field.Values.Length);
@@ -1062,6 +1068,12 @@ public static partial class SceneFile
                 string? current = Current(world, id, component, field, out bool passedOver);
                 if (passedOver)
                 {
+                    continue;
+                }
+
+                if (NoMember(world, id, component, field) is string unknown)
+                {
+                    notes.Add(unknown);
                     continue;
                 }
 

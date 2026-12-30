@@ -50,7 +50,7 @@ Public fields, and public properties with a getter and a setter, are kept when t
 
 The name is a path under the player's folder, such as `profiles/main`. On every platform, each part must be a valid Windows file name, and can't be `.` or `..`. The engine uses `input-bindings` itself.
 
-A file from an older version of the class still loads. Members it lacks keep the class's starting values, members the class lacks are ignored, and `[FormerlySerializedAs("Old")]` finds a renamed member.
+A file from an older version of the class still loads. Members it lacks keep the class's starting values, members the class lacks are ignored, and `[FormerlySerializedAs("Old")]` finds a renamed member or enum value. An enum is kept by its value's name, and a value with no name by its number.
 
 ## Private settings
 

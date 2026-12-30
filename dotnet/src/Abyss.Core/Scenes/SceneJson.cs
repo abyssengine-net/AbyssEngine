@@ -502,6 +502,13 @@ public static class SceneJson
             return;
         }
 
+        // An enum declared in C# as the name of its member, not its number: "Body": "Kinematic".
+        if (field.EnumName is { } member)
+        {
+            writer.WriteStringValue(member);
+            return;
+        }
+
         if (field.Choice is string chosen)
         {
             // Written out through the reader rather than as raw text, so the value is laid out
@@ -1105,10 +1112,12 @@ public static class SceneJson
     /// An enum's value is a string or an object (<c>"Hidden"</c>, <c>{"Srgba":{"red":1.0,...}}</c>), as Bevy's
     /// reflection writes it; numbers are a number, a list of numbers, or a boolean. The value is kept as
     /// text for the engine to read against the enum's type; see <see cref="ComponentChoice"/>. Text is a
-    /// string too (<c>"Caption": "Mind the gap"</c>), which cannot be told apart before the components are
-    /// known, so it is kept like an enum value and given to a text field as its text on load (see
-    /// <see cref="SceneFile.Texted"/>). The overlap is <c>"NaN"</c>, <c>"Infinity"</c> and <c>"-Infinity"</c>,
-    /// which stay numbers, so an enum variant with those names could not be stored.
+    /// string too (<c>"Caption": "Mind the gap"</c>), and so is the member of an enum declared in C#
+    /// (<c>"Body": "Kinematic"</c>), which cannot be told apart before the components are known, so each is
+    /// kept like an enum value and given to a text field as its text, or to a C# enum as its member's number,
+    /// on load (see <see cref="SceneFile.Worded"/>). The overlap is <c>"NaN"</c>, <c>"Infinity"</c> and
+    /// <c>"-Infinity"</c>, which stay numbers, so an enum variant with those names could not be stored, and a
+    /// C# enum's member of those names is written as its number.
     /// </para>
     /// <para>
     /// A list of objects is kept whole, like a document's stylesheets

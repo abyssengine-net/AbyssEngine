@@ -22,7 +22,7 @@ One field of one component, with as many values as the field holds.
 
 - `Name`: The field's name as the engine describes it, dotted for a flattened vector: `translation.x`.
 - `Values`: One value for a scalar, N for an array: integers exactly, all 64 bits, and fractions as doubles; see [`FieldValue`](abyss.core.fieldvalue.md). Empty for an enum.
-- `Choice`: For an enum in the component, its value as JSON in Bevy's reflection format (`"Hidden"`, or `{"Srgba":{"red":1.0,...}}`), with [`SceneField.Name`](abyss.core.scenes.scenefield.md#name) its path, empty for a component that is itself an enum. Null for numbers. A scene may omit variant fields a load gives anyway (`{"Perspective":{"fov":0.5}}`); see [`World.SetChoice`](abyss.core.world.md#setchoice) and [`ComponentChoice`](abyss.core.componentchoice.md).
+- `Choice`: For an enum in the component, its value as JSON in Bevy's reflection format (`"Hidden"`, or `{"Srgba":{"red":1.0,...}}`), with [`SceneField.Name`](abyss.core.scenes.scenefield.md#name) its path, empty for a component that is itself an enum. Null for numbers. A scene may omit variant fields a load gives anyway (`{"Perspective":{"fov":0.5}}`); see [`World.SetChoice`](abyss.core.world.md#setchoice) and [`ComponentChoice`](abyss.core.componentchoice.md). A file read keeps a text's string and a C\# enum's member name here as well ([`SceneField.Text`](abyss.core.scenes.scenefield.md#text), [`SceneField.EnumName`](abyss.core.scenes.scenefield.md#enumname)).
 
 ## Properties
 
@@ -48,7 +48,7 @@ One value for a scalar, N for an array: integers exactly, all 64 bits, and fract
 public string? Choice { get; init; }
 ```
 
-For an enum in the component, its value as JSON in Bevy's reflection format (`"Hidden"`, or `{"Srgba":{"red":1.0,...}}`), with [`SceneField.Name`](abyss.core.scenes.scenefield.md#name) its path, empty for a component that is itself an enum. Null for numbers. A scene may omit variant fields a load gives anyway (`{"Perspective":{"fov":0.5}}`); see [`World.SetChoice`](abyss.core.world.md#setchoice) and [`ComponentChoice`](abyss.core.componentchoice.md).
+For an enum in the component, its value as JSON in Bevy's reflection format (`"Hidden"`, or `{"Srgba":{"red":1.0,...}}`), with [`SceneField.Name`](abyss.core.scenes.scenefield.md#name) its path, empty for a component that is itself an enum. Null for numbers. A scene may omit variant fields a load gives anyway (`{"Perspective":{"fov":0.5}}`); see [`World.SetChoice`](abyss.core.world.md#setchoice) and [`ComponentChoice`](abyss.core.componentchoice.md). A file read keeps a text's string and a C\# enum's member name here as well ([`SceneField.Text`](abyss.core.scenes.scenefield.md#text), [`SceneField.EnumName`](abyss.core.scenes.scenefield.md#enumname)).
 
 ### Reference
 
@@ -65,6 +65,14 @@ public string? Text { get; init; }
 ```
 
 For a field that is a text, a [`FixedText64`](abyss.core.fixedtext64.md) or a [`SharedText`](abyss.core.sharedtext.md), the text it holds, written as its string, `"Sword"`; null for any other field. A fixed text's values are its bytes, the rest of its room zero. A file read keeps the string as [`SceneField.Choice`](abyss.core.scenes.scenefield.md#choice), which a load makes the text of a field that is one.
+
+### EnumName
+
+```csharp
+public string? EnumName { get; init; }
+```
+
+For a field holding an enum declared in C\#, the name of the member it holds, written as its string, `"Kinematic"`, or of each a flags enum holds, `"Bold, Italic"`; null for any other field, and for a value no name covers, which is written as its number. [`SceneField.Values`](abyss.core.scenes.scenefield.md#values) are still the number, so what works on numbers is unchanged. A file read keeps the string as [`SceneField.Choice`](abyss.core.scenes.scenefield.md#choice), which a load makes the number of the member of that name, or the one that had it.
 
 ### Entity
 

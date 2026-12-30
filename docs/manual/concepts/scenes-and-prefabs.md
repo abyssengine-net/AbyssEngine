@@ -14,7 +14,9 @@ A scene leaves out fields at their default value, so a field that was left out f
 <AbyssForceSerializeAllFields>true</AbyssForceSerializeAllFields>
 ```
 
-When you rename a field or a component, put `[FormerlySerializedAs("OldName")]` on it, so older files keep their values.
+An enum is saved by its value's name, `"Kinematic"`, or a `[Flags]` enum's names together, `"Bold, Italic"`. A value with no name is saved as its number, and numbers still load.
+
+When you rename a field, a component or an enum's value, put `[FormerlySerializedAs("OldName")]` on it, so older files keep their values.
 
 A scene doesn't save entities in no scene, which the Hierarchy lists under **Outside Scenes**, or changes made while the game plays.
 

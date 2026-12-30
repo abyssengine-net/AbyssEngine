@@ -5,9 +5,9 @@ namespace Abyss.Core;
 
 /// <summary>
 /// A struct's fields as a file of settings or a data asset keeps them: an object of each field by its
-/// dotted name - a number, a list of numbers for one of several, the text a fixed text holds, and
-/// <c>{"guid": ..., "path": ...}</c> for a reference to an asset - read over what the struct starts
-/// as and written whole.
+/// dotted name - a number, a list of numbers for one of several, the text a fixed text holds, the name
+/// of an enum's member (<see cref="EnumNames"/>), and <c>{"guid": ..., "path": ...}</c> for a reference
+/// to an asset - read over what the struct starts as and written whole.
 /// </summary>
 internal static class StructFields
 {
@@ -77,7 +77,15 @@ internal static class StructFields
 
             if (field.Count == 1)
             {
-                SceneJson.WriteNumber(writer, field.Kind.Decode(bytes.Slice(field.Offset, width)));
+                // An enum declared in C# as the name of its member, which a renumbering leaves as it is.
+                FieldValue value = field.Kind.Decode(bytes.Slice(field.Offset, width));
+                if (EnumNames.EnumOf(hints, field.Name) is { } members && EnumNames.Of(members, field.Kind, value) is string member)
+                {
+                    writer.WriteStringValue(member);
+                    continue;
+                }
+
+                SceneJson.WriteNumber(writer, value);
                 continue;
             }
 
@@ -187,6 +195,22 @@ internal static class StructFields
                 var held = new PrefabRef(id);
                 field.Kind.Encode(FieldValue.Whole(held.Low), bytes.Slice(field.Offset, width));
                 field.Kind.Encode(FieldValue.Whole(held.High), bytes.Slice(field.Offset + width, width));
+                continue;
+            }
+
+            // An enum's member by its name now or one it had, and a number as the number it is.
+            if (field.Count == 1
+                && said.Value.ValueKind == JsonValueKind.String
+                && said.Value.GetString() is string word and not ("NaN" or "Infinity" or "-Infinity")
+                && EnumNames.EnumOf(hints, field.Name) is { } members)
+            {
+                if (!EnumNames.TryValue(members, field.Kind, word, out FieldValue member))
+                {
+                    problems.Add($"{where}: {said.Name} has no member called '{word}', so it is what it starts as");
+                    continue;
+                }
+
+                field.Kind.Encode(member, bytes.Slice(field.Offset, width));
                 continue;
             }
 

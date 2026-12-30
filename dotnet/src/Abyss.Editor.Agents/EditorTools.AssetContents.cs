@@ -365,6 +365,12 @@ public sealed partial class EditorTools
             return written is JsonObject held && held["path"] is JsonValue path && path.TryGetValue(out string? named) ? _editor.Project.ItemPathOf(named) : written?.DeepClone();
         }
 
+        // A file writes a flags enum's members as one string, "Bold, Italic", which an agent is given as their list.
+        if (field.Count == 1 && hint is { Flags: true, Choices.Count: > 0 } && written is JsonValue word && word.TryGetValue(out string? names))
+        {
+            return new JsonArray([.. names.Split(',').Select(name => (JsonNode?)name.Trim())]);
+        }
+
         if (field.Count == 1 && written is JsonValue one && one.TryGetValue(out double number))
         {
             if (field.Kind == FieldKind.Bool)

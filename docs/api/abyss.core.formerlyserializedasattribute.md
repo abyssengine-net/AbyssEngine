@@ -18,6 +18,8 @@ It can be repeated, for a field renamed more than once. On a field holding a str
 
 On a component's struct it gives the component's former name, since scenes name components by name. It is read in the same two places: a rebuild moves the values of the component with the old name onto this one, and a scene or prefab naming the old one reads it into this one, but only once nothing has that name and only if no other component also claims it. The name is the component's as a scene stored it: its type name, or the [`AbyssComponentAttribute.Name`](abyss.core.abysscomponentattribute.md#name) it had.
 
+On an enum's member it gives the member's former name, since files keep an enum by its member's name: a scene, a prefab, a data asset, settings or a player's preferences written before the rename load the member by the old name, and a rebuild moves it across. A name a member has now wins.
+
 ```csharp
 [AbyssComponent]
 [FormerlySerializedAs("Hitpoints")]
@@ -49,6 +51,8 @@ A name still in use wins: a field the component still has keeps its own value, a
 It can be repeated, for a field renamed more than once. On a field holding a struct it renames everything inside (`Velocity.X` is found as `Linear.X`). The name is the field's own, not a path: on a field inside a struct, it is that field's former name there.
 
 On a component's struct it gives the component's former name, since scenes name components by name. It is read in the same two places: a rebuild moves the values of the component with the old name onto this one, and a scene or prefab naming the old one reads it into this one, but only once nothing has that name and only if no other component also claims it. The name is the component's as a scene stored it: its type name, or the [`AbyssComponentAttribute.Name`](abyss.core.abysscomponentattribute.md#name) it had.
+
+On an enum's member it gives the member's former name, since files keep an enum by its member's name: a scene, a prefab, a data asset, settings or a player's preferences written before the rename load the member by the old name, and a rebuild moves it across. A name a member has now wins.
 
 ```csharp
 [AbyssComponent]

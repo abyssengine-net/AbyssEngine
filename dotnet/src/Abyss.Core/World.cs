@@ -50,7 +50,7 @@ public sealed unsafe partial class World : IDisposable
     /// assembly loaded after the game is rebuilt.
     /// </summary>
     private static FieldHint Kept(FieldHint hint) =>
-        hint with { Choices = hint.Choices.ToArray(), FormerNames = hint.FormerNames.ToArray() };
+        hint with { Choices = hint.Choices.Select(static choice => choice with { FormerNames = choice.FormerNames.ToArray() }).ToArray(), FormerNames = hint.FormerNames.ToArray() };
 
     /// <summary>What the rest say about their fields, asked of the engine once; see <see cref="HintsOf"/>.</summary>
     private readonly Dictionary<uint, FieldHint[]> _engineHints = [];

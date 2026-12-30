@@ -29,6 +29,11 @@ namespace Abyss.Core;
 /// nothing has that name and only if no other component also claims it. The name is the component's
 /// as a scene stored it: its type name, or the <see cref="AbyssComponentAttribute.Name"/> it had.
 /// </para>
+/// <para>
+/// On an enum's member it gives the member's former name, since files keep an enum by its member's
+/// name: a scene, a prefab, a data asset, settings or a player's preferences written before the rename
+/// load the member by the old name, and a rebuild moves it across. A name a member has now wins.
+/// </para>
 /// <example>
 /// <code>
 /// [AbyssComponent]

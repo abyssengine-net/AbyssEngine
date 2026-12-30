@@ -692,7 +692,7 @@ public sealed class ComponentGeneratorTests
 
     /// <summary>
     /// An enum is its underlying number with its members named, a [Flags] one said so, whatever
-    /// whole number it is stored as.
+    /// whole number it is stored as; a member renamed says the names it had.
     /// </summary>
     [Fact]
     public void AnEnumIsItsNumberWithItsMembersNamed()
@@ -703,7 +703,7 @@ public sealed class ComponentGeneratorTests
 
             namespace Game;
 
-            public enum BodyKind { Static, Kinematic, Dynamic = 4 }
+            public enum BodyKind { Static, [FormerlySerializedAs("Moving"), FormerlySerializedAs("Driven")] Kinematic, Dynamic = 4 }
 
             [Flags]
             public enum Contact : byte { None = 0, Ground = 1, Wall = 2 }
@@ -733,6 +733,8 @@ public sealed class ComponentGeneratorTests
         Assert.Contains("global::Abyss.Core.FieldKind.I8", source);
         Assert.Contains("global::Abyss.Core.FieldKind.U16", source);
         Assert.Contains("new global::Abyss.Core.FieldChoice(\"Dynamic\", 4L)", source);
+        Assert.Contains("new global::Abyss.Core.FieldChoice(\"Kinematic\", 1L) { FormerNames = new string[] { \"Moving\", \"Driven\" } }", source);
+        Assert.Equal(1, Count(source, "FormerNames"));
         Assert.Contains("new global::Abyss.Core.FieldChoice(\"Below\", -2L)", source);
         Assert.Contains("new global::Abyss.Core.FieldChoice(\"Back\", -1L)", source);
         Assert.Contains("new global::Abyss.Core.FieldChoice(\"High\", 60000L)", source);

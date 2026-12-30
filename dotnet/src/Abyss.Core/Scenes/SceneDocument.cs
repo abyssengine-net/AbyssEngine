@@ -420,7 +420,8 @@ public sealed class SceneComponent
 /// <c>{"Srgba":{"red":1.0,...}}</c>), with <see cref="Name"/> its path, empty for a component that is
 /// itself an enum. Null for numbers. A scene may omit variant fields a load gives anyway
 /// (<c>{"Perspective":{"fov":0.5}}</c>); see <see cref="World.SetChoice"/> and
-/// <see cref="ComponentChoice"/>.
+/// <see cref="ComponentChoice"/>. A file read keeps a text's string and a C# enum's member name here as well
+/// (<see cref="Text"/>, <see cref="EnumName"/>).
 /// </param>
 public sealed record SceneField(string Name, FieldValue[] Values, string? Choice = null)
 {
@@ -463,6 +464,28 @@ public sealed record SceneField(string Name, FieldValue[] Values, string? Choice
     /// the text of a field that is one.
     /// </summary>
     public string? Text { get; init; }
+
+    /// <summary>
+    /// For a field holding an enum declared in C#, the name of the member it holds, written as its string,
+    /// <c>"Kinematic"</c>, or of each a flags enum holds, <c>"Bold, Italic"</c>; null for any other field, and
+    /// for a value no name covers, which is written as its number. <see cref="Values"/> are still the number,
+    /// so what works on numbers is unchanged. A file read keeps the string as <see cref="Choice"/>, which a load
+    /// makes the number of the member of that name, or the one that had it.
+    /// </summary>
+    public string? EnumName { get; init; }
+
+    /// <summary>
+    /// A field holding <paramref name="values"/>, written by the name of the member they are where
+    /// <paramref name="hint"/> names an enum with one (<see cref="EnumName"/>), else as its numbers.
+    /// </summary>
+    /// <param name="name">The field's name.</param>
+    /// <param name="kind">What the field holds its numbers as.</param>
+    /// <param name="values">Its values, one for an enum.</param>
+    /// <param name="hint">The hint naming the enum's members, or null for a field holding none.</param>
+    internal static SceneField Numbered(string name, FieldKind kind, FieldValue[] values, FieldHint? hint) =>
+        hint is not null && values is [var one] && EnumNames.Of(hint, kind, one) is string member
+            ? new SceneField(name, values) { EnumName = member }
+            : new SceneField(name, values);
 
     /// <summary>
     /// For a field that names an entity, an <see cref="EntityRef"/>, true: written as <c>{"entity": 4128}</c>,

@@ -277,7 +277,10 @@ internal sealed partial class Panels
 
             case SettingsValueKind.Enum:
             {
-                string current = node is JsonValue held && held.TryGetValue(out string? named) ? named ?? string.Empty : string.Empty;
+                // A value no member's name covers is kept as its number.
+                string current = node is not JsonValue held ? string.Empty
+                    : held.TryGetValue(out string? named) ? named ?? string.Empty
+                    : held.ToJsonString();
                 ImGui.SetNextItemWidth(width);
                 if (ImGui.BeginCombo("##value", Words.Of(current)))
                 {

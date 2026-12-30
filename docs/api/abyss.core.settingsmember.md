@@ -67,6 +67,22 @@ public IReadOnlyList<string> Choices { get; init; }
 
 An enum's names, in the order it declares them; empty for any other kind.
 
+### Flags
+
+```csharp
+public bool Flags { get; init; }
+```
+
+Whether its enum is `[Flags]`: a value is any of [`SettingsMember.Choices`](abyss.core.settingsmember.md#choices) together, kept as their names between commas.
+
+### FormerChoices
+
+```csharp
+public IReadOnlyDictionary<string, string> FormerChoices { get; init; }
+```
+
+The names its enum's members had ([`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md) on each), each to the name it has now, which a file written before the rename holds; empty for none.
+
 ### Object
 
 ```csharp

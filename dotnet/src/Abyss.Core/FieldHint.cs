@@ -280,7 +280,28 @@ public sealed record FieldHint(string Field)
 /// <summary>One value of an enum a field holds: its name as the enum declares it, and its number.</summary>
 /// <param name="Name">The member's name: <c>Kinematic</c>.</param>
 /// <param name="Value">Its number, as the field holds it; an unsigned enum's past <see cref="long.MaxValue"/> as its bits.</param>
-public readonly record struct FieldChoice(string Name, long Value);
+public readonly record struct FieldChoice(string Name, long Value)
+{
+    private readonly IReadOnlyList<string>? _formerNames;
+
+    /// <summary>
+    /// The names the member had (<see cref="FormerlySerializedAsAttribute"/> on it), which a file written
+    /// before it was renamed holds it by; empty for none.
+    /// </summary>
+    public IReadOnlyList<string> FormerNames
+    {
+        get => _formerNames ?? [];
+        init => _formerNames = value;
+    }
+
+    /// <summary>Whether both are the same member: the same name, number and former names, in order.</summary>
+    /// <param name="other">The other member.</param>
+    public bool Equals(FieldChoice other) =>
+        string.Equals(Name, other.Name, StringComparison.Ordinal) && Value == other.Value && FormerNames.SequenceEqual(other.FormerNames, StringComparer.Ordinal);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(Name, Value);
+}
 
 /// <summary>The two ends of a slider.</summary>
 /// <param name="Min">The smallest value it reaches.</param>

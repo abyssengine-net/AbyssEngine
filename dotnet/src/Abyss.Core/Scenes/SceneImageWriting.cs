@@ -325,9 +325,15 @@ public static partial class SceneFile
                     continue;
                 }
 
+                if (NoMember(_world, id, component, field) is string unknown)
+                {
+                    _notes.Add(unknown);
+                    continue;
+                }
+
                 // An enum's bytes are not among the fields a layout describes: it goes in the
                 // component's value record, set once the column has spawned it; see `Records`.
-                if (Chosen(id, field, current) is not null)
+                if (Chosen(id, component, field, current) is not null)
                 {
                     continue;
                 }
@@ -391,10 +397,11 @@ public static partial class SceneFile
 
         /// <summary>
         /// The enum a file's field sets, by where it is in the component, as a load sets it: a choice, or
-        /// an optional number, which a file holds bare; null for a field that is neither.
+        /// an optional number, which a file holds bare; null for a field that is neither, and for a word
+        /// no member of an enum declared in C# answers to, which <see cref="Lay"/> says.
         /// </summary>
-        private (string Path, string Choice)? Chosen(ComponentId id, SceneField field, string? current) =>
-            field.Choice is string chosen ? (current ?? field.Name, chosen)
+        private (string Path, string Choice)? Chosen(ComponentId id, SceneComponent component, SceneField field, string? current) =>
+            field.Choice is string chosen ? (NoMember(_world, id, component, field) is null ? (current ?? field.Name, chosen) : null)
             : current is null && Optional(_world, id, field) is { } optional ? (optional.Path, optional.Value)
             : null;
 
@@ -414,7 +421,7 @@ public static partial class SceneFile
                     foreach (SceneField field in plan.Valued[column].Fields)
                     {
                         string? current = Current(_world, id, plan.Valued[column], field, out bool passedOver);
-                        if (!passedOver && Chosen(id, field, current) is { } choice)
+                        if (!passedOver && Chosen(id, plan.Valued[column], field, current) is { } choice)
                         {
                             choices.Add(choice);
                         }
@@ -454,7 +461,7 @@ public static partial class SceneFile
                             continue;
                         }
 
-                        if (Chosen(id, field, current) is { } choice)
+                        if (Chosen(id, component, field, current) is { } choice)
                         {
                             choices.Add(choice);
                             continue;

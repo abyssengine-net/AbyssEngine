@@ -74,6 +74,15 @@ public sealed record SettingsMember(string Name, SettingsValueKind Kind, bool Is
     /// <summary>An enum's names, in the order it declares them; empty for any other kind.</summary>
     public IReadOnlyList<string> Choices { get; init; } = [];
 
+    /// <summary>Whether its enum is <c>[Flags]</c>: a value is any of <see cref="Choices"/> together, kept as their names between commas.</summary>
+    public bool Flags { get; init; }
+
+    /// <summary>
+    /// The names its enum's members had (<see cref="FormerlySerializedAsAttribute"/> on each), each to the name it
+    /// has now, which a file written before the rename holds; empty for none.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> FormerChoices { get; init; } = new Dictionary<string, string>();
+
     /// <summary>The members of the class it holds, for <see cref="SettingsValueKind.Object"/>; null for any other kind.</summary>
     public SettingsShape? Object { get; init; }
 

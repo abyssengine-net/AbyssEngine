@@ -504,8 +504,27 @@ public static class PreferencesFields
     public static void WriteValue(Utf8JsonWriter writer, Vector4 value) => Numbers(writer, [value.X, value.Y, value.Z, value.W]);
     public static void WriteValue(Utf8JsonWriter writer, Quaternion value) => Numbers(writer, [value.X, value.Y, value.Z, value.W]);
 
+    /// <summary>
+    /// An enum as the name of its member, or of each member of a flags enum, <c>"Bold, Italic"</c>, which a
+    /// renumbering leaves as it is; a value no name covers as its number, which .NET would write as digits.
+    /// </summary>
     public static void WriteEnum<T>(Utf8JsonWriter writer, T value)
-        where T : struct, Enum => writer.WriteStringValue(value.ToString());
+        where T : struct, Enum
+    {
+        string named = value.ToString();
+        if (!IsNumber(named))
+        {
+            writer.WriteStringValue(named);
+        }
+        else if (Type.GetTypeCode(typeof(T)) == TypeCode.UInt64)
+        {
+            writer.WriteNumberValue(Convert.ToUInt64(value, System.Globalization.CultureInfo.InvariantCulture));
+        }
+        else
+        {
+            writer.WriteNumberValue(Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
 
     public static void WriteNested(Utf8JsonWriter writer, IPreferencesData? value)
     {
@@ -654,14 +673,74 @@ public static class PreferencesFields
         return read;
     }
 
-    public static bool TryReadEnum<T>(JsonElement element, out T value)
+    /// <summary>
+    /// An enum read as its member's name now, <paramref name="renamed"/>'s for one it had, or for a flags enum
+    /// several between commas; or as the number it is, which a value no name covers is written as.
+    /// </summary>
+    /// <param name="element">What the file holds.</param>
+    /// <param name="value">The value read; its default for none.</param>
+    /// <param name="renamed">The names the enum's members had, each old name, a colon and the name now, between commas; null for none.</param>
+    public static bool TryReadEnum<T>(JsonElement element, out T value, string? renamed = null)
         where T : struct, Enum
     {
         value = default;
-        return element.ValueKind == JsonValueKind.String
-            && Enum.TryParse(element.GetString(), ignoreCase: false, out value)
-            && Enum.IsDefined(value);
+        if (element.ValueKind == JsonValueKind.Number)
+        {
+            if (element.TryGetInt64(out long number))
+            {
+                value = (T)Enum.ToObject(typeof(T), number);
+                return true;
+            }
+
+            if (element.TryGetUInt64(out ulong large))
+            {
+                value = (T)Enum.ToObject(typeof(T), large);
+                return true;
+            }
+
+            return false;
+        }
+
+        // Names only: Enum.TryParse takes digits as well, which a file writes as a number.
+        if (element.ValueKind != JsonValueKind.String || element.GetString() is not { Length: > 0 } said || IsNumber(said.TrimStart()))
+        {
+            return false;
+        }
+
+        // Enum.TryParse joins names between commas whatever the enum, and two members of a plain one can make a third.
+        if (said.Contains(',', StringComparison.Ordinal) && !typeof(T).IsDefined(typeof(FlagsAttribute), inherit: false))
+        {
+            return false;
+        }
+
+        // A name still in use wins over one a member had.
+        if (renamed is not null)
+        {
+            string[] names = Enum.GetNames<T>();
+            said = string.Join(", ", said.Split(',').Select(static part => part.Trim()).Select(part => names.Contains(part, StringComparer.Ordinal) ? part : NowCalled(part, renamed)));
+        }
+
+        // A value names only what it is: a combination of a plain enum's members is not one of them.
+        return Enum.TryParse(said, ignoreCase: false, out value) && !IsNumber(value.ToString());
     }
+
+    /// <summary>What a member once called <paramref name="name"/> is called now, by <see cref="TryReadEnum{T}"/>'s pairs; the name itself for one never renamed.</summary>
+    private static string NowCalled(string name, string renamed)
+    {
+        foreach (string pair in renamed.Split(','))
+        {
+            int colon = pair.IndexOf(':', StringComparison.Ordinal);
+            if (colon > 0 && pair.AsSpan(0, colon).SequenceEqual(name))
+            {
+                return pair[(colon + 1)..];
+            }
+        }
+
+        return name;
+    }
+
+    /// <summary>Whether an enum's text is a number, as .NET writes a value no name covers, or reads one.</summary>
+    private static bool IsNumber(string text) => text.Length > 0 && (char.IsAsciiDigit(text[0]) || text[0] is '-' or '+');
 
     /// <summary>A class kept inside another's, read into <paramref name="into"/>, made where it is null; null where the file says null.</summary>
     public static bool TryReadNested<T>(JsonElement element, T? into, out T? value)

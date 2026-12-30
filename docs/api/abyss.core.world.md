@@ -5401,6 +5401,8 @@ What happens to a game's component when its C\# is rebuilt with the editor open.
 
 A field's former name is used when its own is gone: `to`'s [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md) names are passed to the engine, and a value under an old name goes to the field that has it now ([`ComponentMove.Renamed`](abyss.core.componentmove.md#renamed)); a name still present wins.
 
+An enum declared in C\# moves by the name of its member, as a file keeps it: a member renumbered, or put above the others, still holds itself, and so does one renamed with its old name in [`FieldChoice.FormerNames`](abyss.core.fieldchoice.md#formernames). A name a scene gave it while no code declared the component, kept as a text ([`KeepMissing`](abyss.core.world.md#keepmissing-1)), becomes the member of that name. A name no member answers to keeps the number.
+
 It covers every entity with the component, disabled or not. Structural: chunks resolved before it are stale.
 
 ### StripComponent
