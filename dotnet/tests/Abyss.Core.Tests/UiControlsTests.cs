@@ -284,9 +284,10 @@ public sealed class UiControlsTests : IDisposable
     }
 
     /// <summary>
-    /// A document's elements that can have focus are listed with how focus moves between them; one
-    /// is ticked to have focus first, every other let go of, and a direction picked and left to the
-    /// guess again, the document otherwise as it was.
+    /// A document's elements that can have focus are listed by their ids with how focus moves between
+    /// them; one is ticked to have focus first, every other let go of, and a direction picked, kept as
+    /// the element's id as a document names an entity, and left to the guess again, the document
+    /// otherwise as it was.
     /// </summary>
     [Fact]
     public void ADocumentsNavigationIsReadAndWritten()
@@ -294,8 +295,9 @@ public sealed class UiControlsTests : IDisposable
         IReadOnlyList<UiElementNavigation> listed = UiDocumentFiles.NavigationIn(Settings);
         Assert.Equal(["Resume", "Music", "Volume", "Name"], listed.Select(element => element.Name));
         Assert.Equal([1, 2, 3, 4], listed.Select(element => element.Index));
+        Assert.Equal([2UL, 3UL, 4UL, 5UL], listed.Select(element => element.Id));
         Assert.All(listed, element => Assert.False(element.First));
-        Assert.All(listed, element => Assert.Equal(string.Empty, element.Toward(UiDirection.Down)));
+        Assert.All(listed, element => Assert.Equal(0UL, element.Toward(UiDirection.Down)));
 
         string volumeFirst = UiDocumentFiles.WithFocusFirst(Settings, 3, true)!;
         string resumeFirst = UiDocumentFiles.WithFocusFirst(volumeFirst, 1, true)!;
@@ -305,15 +307,15 @@ public sealed class UiControlsTests : IDisposable
         string none = UiDocumentFiles.WithFocusFirst(resumeFirst, 1, false)!;
         Assert.DoesNotContain("UiFocusFirst", none, StringComparison.Ordinal);
 
-        string down = UiDocumentFiles.WithDirection(Settings, 1, UiDirection.Down, "Name")!;
+        string down = UiDocumentFiles.WithDirection(Settings, 1, UiDirection.Down, 5)!;
         Assert.Equal(
-            """{"down":"Name"}""",
+            """{"down":{"entity":5}}""",
             System.Text.Json.Nodes.JsonNode.Parse(down)!["entities"]![1]!["components"]!["UiNavigation"]!.ToJsonString());
-        string both = UiDocumentFiles.WithDirection(down, 1, UiDirection.Left, "Music")!;
+        string both = UiDocumentFiles.WithDirection(down, 1, UiDirection.Left, 3)!;
         UiElementNavigation resume = UiDocumentFiles.NavigationIn(both)[0];
-        Assert.Equal(("Name", "Music", "", ""), (resume.Down, resume.Left, resume.Up, resume.Right));
-        Assert.Null(UiDocumentFiles.WithDirection(both, 1, UiDirection.Down, "Name"));
-        string guessed = UiDocumentFiles.WithDirection(UiDocumentFiles.WithDirection(both, 1, UiDirection.Down, string.Empty)!, 1, UiDirection.Left, string.Empty)!;
+        Assert.Equal((5UL, 3UL, 0UL, 0UL), (resume.Down, resume.Left, resume.Up, resume.Right));
+        Assert.Null(UiDocumentFiles.WithDirection(both, 1, UiDirection.Down, 5));
+        string guessed = UiDocumentFiles.WithDirection(UiDocumentFiles.WithDirection(both, 1, UiDirection.Down, 0)!, 1, UiDirection.Left, 0)!;
         Assert.DoesNotContain("UiNavigation", guessed, StringComparison.Ordinal);
         Assert.Equal(
             System.Text.Json.Nodes.JsonNode.Parse(Settings)!.ToJsonString(),
@@ -347,8 +349,8 @@ public sealed class UiControlsTests : IDisposable
 
         string edited = UiDocumentFiles.WithSheets(classed, [new UiSheetReference("ui/menu.css", AssetGuid.None)])!;
         edited = UiDocumentFiles.WithFocusFirst(edited, 0, true)!;
-        edited = UiDocumentFiles.WithDirection(edited, 0, UiDirection.Right, "Quit")!;
-        edited = UiDocumentFiles.WithDirection(edited, 0, UiDirection.Up, "Title")!;
+        edited = UiDocumentFiles.WithDirection(edited, 0, UiDirection.Right, 3)!;
+        edited = UiDocumentFiles.WithDirection(edited, 0, UiDirection.Up, 2)!;
         edited = UiDocumentFiles.WithClasses(edited, 0, "wide")!;
         System.Text.Json.Nodes.JsonNode components = System.Text.Json.Nodes.JsonNode.Parse(edited)!["entities"]![0]!["components"]!;
         Assert.Equal(["Button", "Node", "UiClasses", "UiFocusFirst", "UiNavigation", "UiStyleSheets"], Keys(components));
@@ -364,17 +366,28 @@ public sealed class UiControlsTests : IDisposable
 
     /// <summary>
     /// What the Inspector writes of a document's navigation is what the engine reads: the element
-    /// ticked first has focus as a modal document is shown, and the document with a direction picked
-    /// is made.
+    /// ticked first has focus as a modal document is shown, and a direction picked goes to the element
+    /// made of the one it names, renamed since or not.
     /// </summary>
     [Fact]
     public void ADocumentsNavigationAsWrittenIsTheEnginesOwn()
     {
-        string written = UiDocumentFiles.WithDirection(UiDocumentFiles.WithFocusFirst(Settings, 2, true)!, 2, UiDirection.Up, "Name")!;
-        World world = Game();
-        View view = Shown(world, modal: true, written);
-        Assert.True(view.Music.Focused, "the one ticked first");
-        Assert.True(view.Name.Exists, "made, its direction read");
+        string written = UiDocumentFiles.WithDirection(UiDocumentFiles.WithFocusFirst(Settings, 2, true)!, 2, UiDirection.Up, 5)!;
+        string renamed = written.Replace("\"name\": \"Name\"", "\"name\": \"Player\"", StringComparison.Ordinal);
+        Assert.NotEqual(written, renamed);
+        foreach (string document in (string[])[written, renamed])
+        {
+            World world = Game();
+            View view = Shown(world, modal: true, document);
+            Assert.True(view.Music.Focused, "the one ticked first");
+
+            ComponentId navigation = world.ComponentByName("UiNavigation")!.Value;
+            ComponentLayout layout = world.LayoutOf(navigation)!;
+            var bytes = new byte[layout.Size];
+            world.ReadComponent(view.Music.Entity, navigation, bytes);
+            Assert.Equal(view.Name.Entity, BitConverter.ToUInt64(bytes, layout["up"].Offset));
+            Assert.Equal(0UL, BitConverter.ToUInt64(bytes, layout["down"].Offset));
+        }
     }
 
     /// <summary>A modal document gives its first element focus as it is shown; one that is not, none.</summary>

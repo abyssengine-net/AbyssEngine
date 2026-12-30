@@ -60,7 +60,7 @@ use bevy_ui_widgets::{
 use super::document::{DocumentPart, UiEvent, UiEvents, ui_event_kind};
 use super::entry::{self as entry};
 pub use super::entry::{UiNumberContent, UiTextContent};
-use crate::hint::Tooltip;
+use crate::hint::{EntitySlot, Tooltip};
 use crate::localization::system::SystemNumbers;
 use crate::{AbyssError, AbyssResult};
 
@@ -114,19 +114,28 @@ pub struct UiNumberField {
 #[reflect(Component, Default, Clone)]
 pub struct UiFocusFirst;
 
-/// Where an arrow or a stick goes from an element, by the names of elements of its document, where
-/// the guess from where they are drawn is wrong; empty for the guess.
-#[derive(Component, Reflect, Clone, Debug, Default, PartialEq, Eq)]
+/// Where an arrow or a stick goes from an element, to another element of its document, where the
+/// guess from where they are drawn is wrong.
+///
+/// Each names its element by the entity's bits, 0 for the guess, as an entity slot does: a document's
+/// file keeps the element's id there, which a load gives the element built for it, so two elements
+/// of one name are two, and one renamed is still the one named. A direction to an element of another
+/// document, or to none, is the guess.
+#[derive(Component, Reflect, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[reflect(Component, Default, Clone)]
 pub struct UiNavigation {
-    /// Where Up goes: an element's name.
-    pub up: String,
+    /// Where Up goes: an element, by its bits; 0 for the guess.
+    #[reflect(@EntitySlot)]
+    pub up: u64,
     /// Where Down goes.
-    pub down: String,
+    #[reflect(@EntitySlot)]
+    pub down: u64,
     /// Where Left goes.
-    pub left: String,
+    #[reflect(@EntitySlot)]
+    pub left: u64,
     /// Where Right goes.
-    pub right: String,
+    #[reflect(@EntitySlot)]
+    pub right: u64,
 }
 
 /// The text a text field said the last time it was heard, so a caret moved is no change.

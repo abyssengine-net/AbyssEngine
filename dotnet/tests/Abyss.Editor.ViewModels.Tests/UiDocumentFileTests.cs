@@ -111,7 +111,8 @@ public sealed class UiDocumentFileTests : IDisposable
 
     /// <summary>
     /// A document picked lists its elements that can have focus; one ticked to have it first, which
-    /// lets go of any other, and a direction picked, each written into the document as it is changed.
+    /// lets go of any other, and a direction picked by its element's id, each written into the document
+    /// as it is changed; two elements of one name are told apart by their place among those of it.
     /// </summary>
     [Fact]
     public void ADocumentPickedEditsItsNavigation()
@@ -124,7 +125,9 @@ public sealed class UiDocumentFileTests : IDisposable
                 { "id": 1, "name": "Screen", "components": { "Node": {} } },
                 { "id": 2, "name": "Title", "parent": 0, "components": { "Text": { "0": "Settings" } } },
                 { "id": 3, "name": "Music", "parent": 0, "components": { "Checkbox": {} } },
-                { "id": 4, "name": "Back", "parent": 0, "components": { "Button": {} } }
+                { "id": 4, "name": "Back", "parent": 0, "components": { "Button": {} } },
+                { "id": 5, "name": "Back", "parent": 0, "components": { "Button": {} } },
+                { "id": 6, "parent": 0, "components": { "Button": {} } }
               ]
             }
             """);
@@ -133,15 +136,19 @@ public sealed class UiDocumentFileTests : IDisposable
         project.Picked = project.Contents.Single(item => item.Name == "settings.ui");
         UiDocumentFileViewModel file = Assert.IsType<UiDocumentFileViewModel>(project.Inspected);
         string Text() => File.ReadAllText(In("assets/ui/settings.ui"));
+        List<string> edits = [];
+        project.DocumentEdited += change => edits.Add(change.Name);
 
-        Assert.Equal(["Music", "Back"], file.Navigation.Select(element => element.Name));
+        Assert.Equal(["Music", "Back", "Back", ""], file.Navigation.Select(element => element.Name));
+        Assert.Equal(["Music", "Back", "Back 2", "(no name)", "Missing"], [.. new ulong[] { 3, 4, 5, 6, 9 }.Select(file.LabelOf)]);
         Assert.Null(file.SetFocusFirst(2, true));
         Assert.Null(file.SetFocusFirst(3, true));
-        Assert.Equal([false, true], file.Navigation.Select(element => element.First));
-        Assert.Null(file.SetDirection(3, UiDirection.Up, "Music"));
-        Assert.Equal("Music", file.Navigation[1].Up);
-        Assert.Equal("Music", UiDocumentFiles.NavigationIn(Text())[1].Up);
-        Assert.Equal(["Screen", "Title", "Music", "Back"], file.Elements.Select(element => element.Name));
+        Assert.Equal([false, true, false, false], file.Navigation.Select(element => element.First));
+        Assert.Null(file.SetDirection(3, UiDirection.Up, 5));
+        Assert.Equal(5UL, file.Navigation[1].Up);
+        Assert.Equal(5UL, UiDocumentFiles.NavigationIn(Text())[1].Up);
+        Assert.Equal("Up to Back 2 in settings.ui", edits[^1]);
+        Assert.Equal(["Screen", "Title", "Music", "Back", "Back", ""], file.Elements.Select(element => element.Name));
     }
 
     /// <summary>

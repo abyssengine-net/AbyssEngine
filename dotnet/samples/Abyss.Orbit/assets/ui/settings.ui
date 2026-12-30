@@ -401,8 +401,12 @@
         "UiClasses": "button",
         "UiFocusFirst": {},
         "UiNavigation": {
-          "up": "Player Name",
-          "right": "Quit"
+          "up": {
+            "entity": 140311257730572
+          },
+          "right": {
+            "entity": 140311257730583
+          }
         }
       }
     },
@@ -453,8 +457,12 @@
         "UiClasses": "button",
         "UiInline": {},
         "UiNavigation": {
-          "up": "Player Name",
-          "left": "Resume"
+          "up": {
+            "entity": 140311257730572
+          },
+          "left": {
+            "entity": 140311257730581
+          }
         }
       }
     },

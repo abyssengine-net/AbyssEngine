@@ -171,7 +171,7 @@ public static string? WithClasses(string text, int index, string classes)
 public static IReadOnlyList<UiElementNavigation> NavigationIn(string text)
 ```
 
-The elements of `text`, a document, that can have focus - its buttons, toggles, sliders and text fields - in its order: each with whether it is ticked to have focus first and, for each direction, the name of the element that direction goes to from it, empty where the guess from where elements are drawn decides.
+The elements of `text`, a document, that can have focus - its buttons, toggles, sliders and text fields - in its order: each with its id, whether it is ticked to have focus first and, for each direction, the id of the element that direction goes to from it, 0 where the guess from where elements are drawn decides.
 
 **Parameters**
 
@@ -194,10 +194,10 @@ public static string? WithFocusFirst(string text, int index, bool first)
 ### WithDirection
 
 ```csharp
-public static string? WithDirection(string text, int index, UiDirection direction, string to)
+public static string? WithDirection(string text, int index, UiDirection direction, ulong to)
 ```
 
-`text`, a document, `direction` from its element at `index` going to the element named `to`; empty, to where the guess from where elements are drawn takes it. Null where it goes there already, or is no such element.
+`text`, a document, `direction` from its element at `index` going to the element of id `to`, as the document names an entity, `{"entity": 4128}`; 0, to where the guess from where elements are drawn takes it. Null where it goes there already, or is no such element.
 
 **Parameters**
 

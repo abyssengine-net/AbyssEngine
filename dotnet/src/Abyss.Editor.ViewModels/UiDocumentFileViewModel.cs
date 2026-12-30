@@ -147,12 +147,47 @@ public sealed class UiDocumentFileViewModel : InspectedFileViewModel
     public string? SetFocusFirst(int index, bool first) =>
         Write(text => UiDocumentFiles.WithFocusFirst(text, index, first), first ? "focus first" : "focus first taken away");
 
-    /// <summary>Has <paramref name="direction"/> from its element at <paramref name="index"/> go to the element named <paramref name="to"/>; empty, to where the guess takes it.</summary>
+    /// <summary>Has <paramref name="direction"/> from its element at <paramref name="index"/> go to the element of id <paramref name="to"/>; 0, to where the guess takes it.</summary>
     /// <returns>Why it was not, or null where it was, or went there already.</returns>
-    public string? SetDirection(int index, UiDirection direction, string to)
+    public string? SetDirection(int index, UiDirection direction, ulong to) =>
+        Write(text => UiDocumentFiles.WithDirection(text, index, direction, to), $"{direction} to {(to == 0 ? "Automatic" : LabelOf(to))}");
+
+    /// <summary>
+    /// What a direction to the element of id <paramref name="id"/> is shown as: its name, followed by how
+    /// many of that name there are up to it where an earlier one has it too (<c>Play 2</c>), as two elements
+    /// of one name are two; <c>(no name)</c> for one with none, and <c>Missing</c> for an id no element
+    /// that can have focus has, such as one deleted.
+    /// </summary>
+    public string LabelOf(ulong id)
     {
-        ArgumentNullException.ThrowIfNull(to);
-        return Write(text => UiDocumentFiles.WithDirection(text, index, direction, to), $"{direction} to {(to.Length == 0 ? "Automatic" : to)}");
+        int at = -1;
+        for (int each = 0; each < _navigation.Count; each++)
+        {
+            if (_navigation[each].Id == id)
+            {
+                at = each;
+                break;
+            }
+        }
+
+        if (at < 0)
+        {
+            return "Missing";
+        }
+
+        string name = _navigation[at].Name;
+        if (name.Length == 0)
+        {
+            return "(no name)";
+        }
+
+        int before = 0;
+        for (int each = 0; each < at; each++)
+        {
+            before += _navigation[each].Name == name ? 1 : 0;
+        }
+
+        return before == 0 ? name : $"{name} {before + 1}";
     }
 
     /// <summary>Gives its element at <paramref name="index"/> the classes <paramref name="classes"/>, apart by spaces.</summary>

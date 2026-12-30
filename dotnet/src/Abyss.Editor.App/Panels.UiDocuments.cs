@@ -1182,7 +1182,7 @@ internal sealed partial class Panels
     /// <summary>
     /// How focus moves between a UI document's elements that can have it: a row each, opened to tick
     /// it to have focus first - one a document - and to pick where Up, Down, Left and Right go from
-    /// it, another element by its name or Automatic for the guess from where they are drawn; what a
+    /// it, another element or Automatic for the guess from where they are drawn; what a
     /// row has set is said beside it while it is shut. See <see cref="UiDocumentFileViewModel"/>.
     /// </summary>
     private void DrawUiDocumentNavigation(UiDocumentFileViewModel file)
@@ -1198,18 +1198,17 @@ internal sealed partial class Panels
             return;
         }
 
-        string[] names = [.. elements.Select(element => element.Name).Where(name => name.Length > 0).Distinct(StringComparer.Ordinal)];
         foreach (UiElementNavigation element in elements)
         {
             ImGui.PushID(element.Index);
-            string shown = element.Name.Length > 0 ? element.Name : "(no name)";
+            string shown = file.LabelOf(element.Id);
             bool open = Buttons.TreeNode($"{shown}##navigation", ImGuiTreeNodeFlags.SpanAvailWidth);
             Placed(_inspectorPlaces, $"ui-navigation:{element.Name}");
             if (!open)
             {
                 IEnumerable<string> set = Enum.GetValues<UiDirection>()
-                    .Where(direction => element.Toward(direction).Length > 0)
-                    .Select(direction => $"{direction} to {element.Toward(direction)}");
+                    .Where(direction => element.Toward(direction) != 0)
+                    .Select(direction => $"{direction} to {file.LabelOf(element.Toward(direction))}");
                 string said = string.Join(", ", element.First ? set.Prepend("first") : set);
                 if (said.Length > 0)
                 {
@@ -1233,26 +1232,29 @@ internal sealed partial class Panels
             Placed(_inspectorPlaces, $"ui-first:{element.Name}");
             foreach (UiDirection direction in Enum.GetValues<UiDirection>())
             {
-                string goes = element.Toward(direction);
-                ImGui.SetNextItemWidth(Named(direction.ToString(), $"Where {direction} goes from it: another element, by its name, or {Automatic}, the one in that direction where they are drawn"));
-                bool picking = ImGui.BeginCombo($"##{direction}", goes.Length > 0 ? goes : Automatic);
+                ulong goes = element.Toward(direction);
+                ImGui.SetNextItemWidth(Named(direction.ToString(), $"Where {direction} goes from it: another element, or {Automatic}, the one in that direction where they are drawn"));
+                bool picking = ImGui.BeginCombo($"##{direction}", goes != 0 ? file.LabelOf(goes) : Automatic);
                 Placed(_inspectorPlaces, $"ui-{direction}:{element.Name}");
                 if (picking)
                 {
                     int index = element.Index;
                     UiDirection toward = direction;
-                    if (Buttons.Selectable(Automatic, goes.Length == 0))
+                    if (Buttons.Selectable(Automatic, goes == 0))
                     {
-                        Later(() => file.SetDirection(index, toward, string.Empty));
+                        Later(() => file.SetDirection(index, toward, 0));
                     }
 
-                    foreach (string name in names.Where(name => name != element.Name))
+                    foreach (UiElementNavigation other in elements.Where(other => other.Id != element.Id))
                     {
-                        if (Buttons.Selectable(name, name == goes))
+                        ImGui.PushID(other.Index);
+                        if (Buttons.Selectable(file.LabelOf(other.Id), other.Id == goes))
                         {
-                            string picked = name;
+                            ulong picked = other.Id;
                             Later(() => file.SetDirection(index, toward, picked));
                         }
+
+                        ImGui.PopID();
                     }
 
                     ImGui.EndCombo();

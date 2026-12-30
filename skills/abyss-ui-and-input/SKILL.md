@@ -68,6 +68,7 @@ Rules for the document file:
 - `id` is a positive whole number, unique in the document (two the same give ABYSS033). The class finds each element by its id, so keep ids unchanged when you edit.
 - `ui.class` names the class, which always ends in `View` (error ABYSS056 otherwise): `PauseMenuView`, never `PauseMenu`, so a UI class never takes the name of the settings or data it shows. Without `ui.class`, the file name does: `main-menu.ui` becomes `MainMenuView`. Two documents with one class name is error ABYSS024. A file that is not a document is warning ABYSS023, and no class is written for it.
 - `UiClasses` holds the element's classes, separated by spaces: `"item locked"`.
+- `UiNavigation` sets where keys and a gamepad go from an element, each direction naming an element of the same document by its `id`: `"UiNavigation": { "down": { "entity": 70311257730564 } }`. Leave a direction out to go to the element drawn that way. `"UiFocusFirst": {}` marks the element that gets focus first.
 - Paths in `UiStyleSheets`, in a scene's `UiDocument` and in `settings/ui.json` start at the assets folder, with no leading slash: `ui/pause-menu.css`.
 - A Toggle (`Checkbox`), Slider or Dropdown is several elements working together. Make them with the editor's UI menu, or copy their structure from the documents page.
 

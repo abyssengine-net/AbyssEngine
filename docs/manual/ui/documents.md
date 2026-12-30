@@ -199,7 +199,7 @@ Focus moves in the direction pressed. To set the directions yourself:
 3. Set **Up**, **Down**, **Left** and **Right**.
 4. Tick **Focus First** on the element that gets focus first.
 
-The Inspector stores these as the **UI Navigation** and **UI Focus First** components.
+The Inspector stores these as the **UI Navigation** and **UI Focus First** components. A direction keeps its element when you rename it, and two elements with the same name stay apart.
 
 ## Documents in a scene
 

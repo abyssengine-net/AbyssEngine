@@ -2298,13 +2298,24 @@ mod controls {
     }
 
     fn menu(modal: bool, first: bool) -> (AbyssWorld, Menu) {
-        menu_down(modal, first, "")
+        menu_down(modal, first, Down::Guessed)
+    }
+
+    /// Where Down goes from Play in a menu.
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Down {
+        /// Where it is drawn.
+        Guessed,
+        /// To Name, and Up from Name to Play.
+        ToName,
+        /// To an entity of no document.
+        Away,
     }
 
     /// A world with a window and a camera drawing it, the actions above, and a menu shown - Play,
     /// Music, Volume and Name in a column, Modal as said, Play first where `first`, and Down from
-    /// Play going to the element `down` names and Up from Name to Play, where it names one - laid out.
-    fn menu_down(modal: bool, first: bool, down: &str) -> (AbyssWorld, Menu) {
+    /// Play going as `down` says - laid out.
+    fn menu_down(modal: bool, first: bool, down: Down) -> (AbyssWorld, Menu) {
         let mut abyss = world();
         abyss.app_mut().unwrap().add_plugins(bevy_camera::CameraPlugin);
         let bevy = abyss.bevy_world_mut();
@@ -2336,10 +2347,6 @@ mod controls {
         let play = bevy.spawn((sized(200.0, 40.0), Button, Name::new("Play"), ChildOf(root))).id();
         if first {
             bevy.entity_mut(play).insert(UiFocusFirst);
-        }
-        if !down.is_empty() {
-            bevy.entity_mut(play)
-                .insert(UiNavigation { down: down.to_owned(), ..UiNavigation::default() });
         }
         let music =
             bevy.spawn((sized(40.0, 20.0), Checkbox, Name::new("Music"), ChildOf(root))).id();
@@ -2390,9 +2397,19 @@ mod controls {
                 ChildOf(root),
             ))
             .id();
-        if !down.is_empty() {
-            bevy.entity_mut(name)
-                .insert(UiNavigation { up: "Play".into(), ..UiNavigation::default() });
+        match down {
+            Down::Guessed => {}
+            Down::ToName => {
+                bevy.entity_mut(play)
+                    .insert(UiNavigation { down: name.to_bits(), ..UiNavigation::default() });
+                bevy.entity_mut(name)
+                    .insert(UiNavigation { up: play.to_bits(), ..UiNavigation::default() });
+            }
+            Down::Away => {
+                let away = bevy.spawn((sized(200.0, 40.0), Button)).id();
+                bevy.entity_mut(play)
+                    .insert(UiNavigation { down: away.to_bits(), ..UiNavigation::default() });
+            }
         }
         let owner =
             bevy.spawn(UiDocument { document: [1, 1], modal, ..UiDocument::default() }).id();
@@ -2430,7 +2447,8 @@ mod controls {
 
     /// A modal document gives its first element focus as it is shown, and the UI map's arrows move
     /// it to the element in that direction, by where each is drawn, its ring shown; an element
-    /// naming where Down goes from it goes there.
+    /// naming where Down goes from it goes there, and one naming an element of no document goes
+    /// where it is drawn.
     #[test]
     fn the_arrows_move_focus_by_where_elements_are() {
         let (mut world, menu) = menu(true, false);
@@ -2444,7 +2462,11 @@ mod controls {
         tap(&mut world, Key::ArrowUp);
         assert_eq!(has_focus(&world), Some(menu.music));
 
-        let (mut world, menu) = menu_down(true, false, "Name");
+        let (mut away, far) = menu_down(true, false, Down::Away);
+        tap(&mut away, Key::ArrowDown);
+        assert_eq!(has_focus(&away), Some(far.music), "an element of no document is the guess");
+
+        let (mut world, menu) = menu_down(true, false, Down::ToName);
         tap(&mut world, Key::ArrowDown);
         assert_eq!(has_focus(&world), Some(menu.name), "where Play names, past the rest");
         tap(&mut world, Key::ArrowUp);
@@ -2784,7 +2806,7 @@ mod controls {
             .collect::<Vec<_>>();
         let bottom = button(bevy, "Bottom");
         bevy.entity_mut(bottom)
-            .insert(UiNavigation { up: "Field".into(), ..UiNavigation::default() });
+            .insert(UiNavigation { up: field.to_bits(), ..UiNavigation::default() });
         let owner = bevy.spawn(UiDocument { document: [3, 3], sort_order: 9, modal: true }).id();
         show(bevy, root, owner).unwrap();
         frames(&mut abyss, 3);

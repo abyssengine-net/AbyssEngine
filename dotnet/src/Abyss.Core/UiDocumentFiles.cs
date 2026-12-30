@@ -421,8 +421,8 @@ public static class UiDocumentFiles
 
     /// <summary>
     /// The elements of <paramref name="text"/>, a document, that can have focus - its buttons,
-    /// toggles, sliders and text fields - in its order: each with whether it is ticked to have focus
-    /// first and, for each direction, the name of the element that direction goes to from it, empty
+    /// toggles, sliders and text fields - in its order: each with its id, whether it is ticked to have
+    /// focus first and, for each direction, the id of the element that direction goes to from it, 0
     /// where the guess from where elements are drawn decides.
     /// </summary>
     public static IReadOnlyList<UiElementNavigation> NavigationIn(string text)
@@ -449,10 +449,11 @@ public static class UiDocumentFiles
             }
 
             string name = entity["name"] is JsonValue named && named.TryGetValue(out string? written) ? written : string.Empty;
-            string Toward(UiDirection direction) =>
-                components["UiNavigation"]?[FieldOf(direction)] is JsonValue goes && goes.TryGetValue(out string? to) ? to : string.Empty;
+            ulong id = entity["id"] is JsonValue held && held.TryGetValue(out ulong own) ? own : 0;
+            ulong Toward(UiDirection direction) => Named(components["UiNavigation"]?[FieldOf(direction)]);
             found.Add(new UiElementNavigation(
                 at,
+                id,
                 name,
                 depth,
                 components.ContainsKey("UiFocusFirst"),
@@ -519,14 +520,13 @@ public static class UiDocumentFiles
 
     /// <summary>
     /// <paramref name="text"/>, a document, <paramref name="direction"/> from its element at
-    /// <paramref name="index"/> going to the element named <paramref name="to"/>; empty, to where the
-    /// guess from where elements are drawn takes it. Null where it goes there already, or is no such
-    /// element.
+    /// <paramref name="index"/> going to the element of id <paramref name="to"/>, as the document names an
+    /// entity, <c>{"entity": 4128}</c>; 0, to where the guess from where elements are drawn takes it. Null
+    /// where it goes there already, or is no such element.
     /// </summary>
-    public static string? WithDirection(string text, int index, UiDirection direction, string to)
+    public static string? WithDirection(string text, int index, UiDirection direction, ulong to)
     {
         ArgumentNullException.ThrowIfNull(text);
-        ArgumentNullException.ThrowIfNull(to);
         if (Parsed(text) is not { } document || document["entities"] is not JsonArray entities
             || index < 0 || index >= entities.Count || entities[index] is not JsonObject entity)
         {
@@ -534,8 +534,7 @@ public static class UiDocumentFiles
         }
 
         string field = FieldOf(direction);
-        string held = entity["components"]?["UiNavigation"]?[field] is JsonValue value && value.TryGetValue(out string? said) ? said : string.Empty;
-        if (held == to)
+        if (Named(entity["components"]?["UiNavigation"]?[field]) == to)
         {
             return null;
         }
@@ -552,13 +551,13 @@ public static class UiDocumentFiles
             components["UiNavigation"] = navigation;
         }
 
-        if (to.Length == 0)
+        if (to == 0)
         {
             navigation.Remove(field);
         }
         else
         {
-            navigation[field] = to;
+            navigation[field] = new JsonObject { ["entity"] = to };
         }
 
         if (navigation.Count == 0)
@@ -568,6 +567,10 @@ public static class UiDocumentFiles
 
         return Text(document);
     }
+
+    /// <summary>The id a direction kept as a document names an entity, <c>{"entity": 4128}</c>, goes to; 0 for none, or for the guess.</summary>
+    private static ulong Named(JsonNode? goes) =>
+        goes is JsonObject named && named["entity"] is JsonValue id && id.TryGetValue(out ulong to) ? to : 0;
 
     /// <summary>The field of the engine's <c>UiNavigation</c> that <paramref name="direction"/> is kept in.</summary>
     private static string FieldOf(UiDirection direction) => direction switch
@@ -733,17 +736,18 @@ public enum UiDirection
 
 /// <summary>An element of a document that can have focus, and how focus comes to it and goes from it, as its Inspector lists them.</summary>
 /// <param name="Index">Where it is among the document's elements.</param>
+/// <param name="Id">Its id in the document, which a direction to it names.</param>
 /// <param name="Name">Its name; empty for one with none.</param>
 /// <param name="Depth">How deep it is under the document's top: zero for the top.</param>
 /// <param name="First">Whether it has focus first, as its document is shown.</param>
-/// <param name="Up">The element Up goes to from it, by name; empty where the guess from where elements are drawn decides.</param>
+/// <param name="Up">The element Up goes to from it, by its id; 0 where the guess from where elements are drawn decides.</param>
 /// <param name="Down">The element Down goes to.</param>
 /// <param name="Left">The element Left goes to.</param>
 /// <param name="Right">The element Right goes to.</param>
-public sealed record UiElementNavigation(int Index, string Name, int Depth, bool First, string Up, string Down, string Left, string Right)
+public sealed record UiElementNavigation(int Index, ulong Id, string Name, int Depth, bool First, ulong Up, ulong Down, ulong Left, ulong Right)
 {
-    /// <summary>The element <paramref name="direction"/> goes to from it, by name; empty for the guess.</summary>
-    public string Toward(UiDirection direction) => direction switch
+    /// <summary>The element <paramref name="direction"/> goes to from it, by its id; 0 for the guess.</summary>
+    public ulong Toward(UiDirection direction) => direction switch
     {
         UiDirection.Up => Up,
         UiDirection.Down => Down,

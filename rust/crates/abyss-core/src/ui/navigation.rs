@@ -222,7 +222,7 @@ pub(crate) fn prepare(world: &mut World, root: Entity, owner: Entity, parts: &[E
     }
 }
 
-/// Directions to each of `parts` that can have focus, and between those of them their names say:
+/// Directions to each of `parts` that can have focus, and between those of them they name:
 /// what a document shown is readied with, and a template's instance made in one, which is part of
 /// that document's Tab group and takes no focus of its own (`super::template`).
 pub(crate) fn directions(world: &mut World, parts: &[Entity]) {
@@ -232,28 +232,22 @@ pub(crate) fn directions(world: &mut World, parts: &[Entity]) {
         }
     }
 
-    // The directions an element names, by its document's names.
-    let named = |world: &World, name: &str| {
-        (!name.is_empty())
-            .then(|| {
-                parts.iter().copied().find(|&part| {
-                    world.get::<bevy_ecs::name::Name>(part).is_some_and(|its| its.as_str() == name)
-                })
-            })
-            .flatten()
+    // The directions an element names, to elements of its own document only.
+    let named = |bits: u64| {
+        (bits != 0).then(|| Entity::try_from_bits(bits)).flatten().filter(|to| parts.contains(to))
     };
     let mut edges = Vec::new();
     for &part in parts {
-        let Some(navigation) = world.get::<UiNavigation>(part) else {
+        let Some(&navigation) = world.get::<UiNavigation>(part) else {
             continue;
         };
-        for (toward, name) in [
-            (CompassOctant::North, &navigation.up),
-            (CompassOctant::South, &navigation.down),
-            (CompassOctant::West, &navigation.left),
-            (CompassOctant::East, &navigation.right),
+        for (toward, bits) in [
+            (CompassOctant::North, navigation.up),
+            (CompassOctant::South, navigation.down),
+            (CompassOctant::West, navigation.left),
+            (CompassOctant::East, navigation.right),
         ] {
-            if let Some(to) = named(world, name) {
+            if let Some(to) = named(bits) {
                 edges.push((part, to, toward));
             }
         }

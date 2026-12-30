@@ -18,7 +18,7 @@ public sealed class UiDocumentDraftTests : IDisposable
           "entities": [
             { "id": 1, "name": "Screen", "components": { "Node": { "width": { "Percent": 100.0 }, "height": { "Percent": 100.0 }, "flex_direction": "Column" }, "UiStyleSheets": { "sheets": [ { "css": "ui/menu.css" } ] } } },
             { "id": 2, "name": "Title", "parent": 0, "components": { "Text": "Settings", "TextFont": { "font_size": { "Px": 48.0 } } } },
-            { "id": 3, "name": "Resume", "parent": 0, "components": { "Node": { "width": { "Px": 120.0 }, "height": { "Px": 30.0 } }, "Button": {}, "UiClasses": "button", "UiFocusFirst": {}, "UiNavigation": { "down": "Music" } } },
+            { "id": 3, "name": "Resume", "parent": 0, "components": { "Node": { "width": { "Px": 120.0 }, "height": { "Px": 30.0 } }, "Button": {}, "UiClasses": "button", "UiFocusFirst": {}, "UiNavigation": { "down": { "entity": 5 } } } },
             { "id": 4, "name": "Label", "parent": 2, "components": { "Text": "Resume" } },
             { "id": 5, "name": "Music", "parent": 0, "components": { "Node": { "width": { "Px": 40.0 }, "height": { "Px": 20.0 } }, "Checkbox": {} } },
             { "id": 6, "name": "Volume", "parent": 0, "components": { "Node": { "width": { "Px": 200.0 }, "height": { "Px": 20.0 } }, "Slider": {}, "SliderValue": 0.5, "SliderStep": 0.1 } },
