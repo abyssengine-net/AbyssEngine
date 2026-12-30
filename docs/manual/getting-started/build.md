@@ -31,7 +31,7 @@ Under the list, grayed, are the other scenes the build packs: each scene a `Scen
 
 If a build fails, the **Logs** panel says why.
 
-While a build runs, the editor's icon shows how far it is, so you can minimize the editor and still see it: its taskbar button on Windows, its Dock icon on macOS, and on Linux its icon in docks that show progress, such as KDE Plasma's and Ubuntu's. A build that fails while you're away turns the taskbar button red on Windows, puts a badge on the Dock icon on macOS, or asks for attention on Linux, until you come back to the editor.
+While a build runs, the editor's icon shows how far it is, so you can minimize the editor and still see it: its taskbar button on Windows, its Dock icon on macOS, and on Linux its icon in docks that show progress, such as KDE Plasma's and Ubuntu's. On macOS, a build that can't yet say how far it is shows a striped bar. A build that fails while you're away turns the taskbar button red on Windows, puts a badge on the Dock icon on macOS, or asks for attention on Linux, until you come back to the editor.
 
 ### Build Profiles
 
