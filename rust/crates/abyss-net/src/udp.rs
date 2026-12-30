@@ -186,6 +186,18 @@ fn seed() -> u64 {
         .map_or(0x9E37_79B9_7F4A_7C15, |since| since.as_nanos() as u64)
 }
 
+/// A port number drawn from the dynamic ports, 49152 to 65535 (RFC 6335), which Windows and macOS
+/// pick from too and any system lets a program bind. A fresh `RandomState`'s keys are std's draw
+/// from the system's randomness, moved on by each one made, where the clock would give two draws in
+/// one of its ticks the same number; it need not be a number nobody can guess.
+#[cfg(not(target_arch = "wasm32"))]
+fn dynamic_port() -> u16 {
+    use std::hash::BuildHasher;
+    const FIRST: u16 = 49152;
+    let drawn = std::collections::hash_map::RandomState::new().hash_one(());
+    FIRST + (drawn % u64::from(u16::MAX - FIRST + 1)) as u16
+}
+
 /// A server on a UDP socket, and on WebSockets where it listens for them too
 /// ([`listen_websockets`](Self::listen_websockets)), and through a relay where it hosts through one
 /// ([`host_through`](Self::host_through)): its players over any of them.
@@ -268,29 +280,36 @@ impl UdpServer {
     }
 
     /// Listens for WebSockets too, on the TCP port of the UDP socket's number: where a browser's
-    /// players join, a page having no UDP. A port the system picked is picked again until the TCP
-    /// port of its number is free too, so a browser's players find the game where its other players
-    /// do; a port named whose TCP port is taken, or one no pick freed, listens on a TCP port the
-    /// system picks. Where it listens.
+    /// players join, a page having no UDP. A port the system picked whose TCP port is taken moves to
+    /// a number drawn from the dynamic ports where both are free, so a browser's players find the
+    /// game where its other players do; a port named whose TCP port is taken, or one no draw freed,
+    /// listens on a TCP port the system picks. Where it listens.
     ///
     /// # Errors
     ///
-    /// The system's, where it gives no TCP port at all, or no UDP socket for another pick.
+    /// The system's, where it gives no TCP port at all, or will not make a socket nonblocking.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn listen_websockets(&mut self) -> io::Result<SocketAddr> {
-        // Enough that ports taken by chance, as by other programs' connections, never outlast them.
-        const PICKS: usize = 16;
+        // Enough that ports taken, by other programs or in the blocks a system keeps, never outlast them.
+        const DRAWS: usize = 16;
         let mut address = self.outlets.socket.local_addr()?;
         let mut websockets = WebSockets::bind(address);
-        for _ in 1..PICKS {
+        // Drawn rather than picked again by the system: Windows picks ports in order, and keeps
+        // blocks of a hundred TCP ports, and of UDP ports, for Hyper-V and WSL that its picks of
+        // the other kind do not avoid, so the picks after one in such a block are in it too.
+        for _ in 1..DRAWS {
             if websockets.is_ok() || !self.fresh {
                 break;
             }
-            let socket = UdpSocket::bind(SocketAddr::new(address.ip(), 0))?;
-            socket.set_nonblocking(true)?;
-            address = socket.local_addr()?;
-            self.outlets.socket = socket;
-            websockets = WebSockets::bind(address);
+            let drawn = SocketAddr::new(address.ip(), dynamic_port());
+            let Ok(socket) = UdpSocket::bind(drawn) else {
+                continue;
+            };
+            websockets = WebSockets::bind(drawn);
+            if websockets.is_ok() {
+                socket.set_nonblocking(true)?;
+                self.outlets.socket = socket;
+            }
         }
         let websockets = websockets.or_else(|_| {
             address.set_port(0);
@@ -672,7 +691,7 @@ mod tests {
         assert_eq!(server.server().client_count(), 0);
     }
 
-    /// A port the system picked whose TCP port of the same number is taken is picked again, so its
+    /// A port the system picked whose TCP port of the same number is taken is drawn again, so its
     /// WebSockets listen on its number; a port named, or one datagrams have crossed, keeps its
     /// number, its WebSockets listening on another.
     #[test]
@@ -701,5 +720,22 @@ mod tests {
         assert_ne!(used.listen_websockets().unwrap().port(), kept.port());
         assert_eq!(used.local_addr().unwrap(), kept);
         drop(taken);
+    }
+
+    /// Windows picks UDP ports in order, and keeps blocks of a hundred TCP ports for Hyper-V and
+    /// WSL (`netsh interface ipv4 show excludedportrange protocol=tcp`) that its UDP picks do not
+    /// avoid: a port picked in such a block, picked again in order, finds the next numbers in it
+    /// too. Here the numbers after the one picked are taken, as such a block's are.
+    #[test]
+    fn websockets_listen_on_the_number_of_a_picked_port_past_a_block_of_taken_ones() {
+        let server = Server::new(LinkSetup::default(), 4, None, &[1; 32], Duration::ZERO);
+        let mut picked = UdpServer::bind((Ipv4Addr::LOCALHOST, 0).into(), server).unwrap();
+        let first = picked.local_addr().unwrap().port();
+        let _taken: Vec<_> = (first..=first.saturating_add(100))
+            .filter_map(|port| std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, port)).ok())
+            .collect();
+
+        let listening = picked.listen_websockets().unwrap();
+        assert_eq!(listening.port(), picked.local_addr().unwrap().port());
     }
 }
