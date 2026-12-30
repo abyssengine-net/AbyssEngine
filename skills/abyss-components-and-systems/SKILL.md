@@ -13,6 +13,7 @@ A game's state is entities carrying components (plain structs). Behavior is syst
 - `<Name>.csproj` is one line, `<Project Sdk="AbyssEngine.Sdk/<version>" />`. Do not add references to the engine or its generators: the SDK brings them, with .NET 10, nullable, unsafe code and implicit usings. `Abyss.Core` is not an implicit using; write `using Abyss.Core;`.
 - C# goes in `scripts/`. Leave `scripts/Program.cs` as the template wrote it: its `Main` must stay `[STAThread]` (`ABYSS028`).
 - Every type must be in the project's root namespace (by default the project's name) or one inside it. A type in the global or another namespace is an error (`ABYSS027`).
+- The build writes `Addresses`, `Labels`, `Shaders`, `Actions`, `Strings`, `Layers`, `Fields` and `AbyssGame` into the root namespace: never name a class of your own after one of them there, or the build fails.
 - Check your work with `dotnet build` in the game's folder: the ABYSS diagnostics appear there. It works once an editor has run on the computer.
 - The editor rebuilds and reloads the scripts when its window regains focus after a save, or on **File ▸ Refresh** (Ctrl+R). The scene stays as it was and components keep their values by field name. To rename a field without losing saved values, add `[FormerlySerializedAs("OldName")]`.
 - Every Play loads the C# afresh: statics are back at their initializers and plugin fields start empty. Never carry state between Plays in statics.

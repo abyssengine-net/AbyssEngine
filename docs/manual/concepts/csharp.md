@@ -12,6 +12,8 @@ Your game's code is C#. You declare components, write systems that run on them, 
 
 Put every type in your game's namespace, the project's name by default, or one inside it. A type outside it is build error `ABYSS027`. The examples in this manual leave out the `namespace` line and most `using` lines.
 
+The build writes these classes into your game's namespace, so don't give a class of your own one of their names: `Addresses`, `Labels`, `Shaders`, `Actions`, `Strings`, `Layers`, `Fields` and `AbyssGame`. A class of yours with one of them stops the build.
+
 ## Declaring a component
 
 A component is a `partial struct` marked `[AbyssComponent]`. **C# Script** in the Project panel makes one in `scripts`, with a system and a plugin that use it (see [New scripts](../editor/project-panel.md#new-scripts)). A component on its own looks like this:
