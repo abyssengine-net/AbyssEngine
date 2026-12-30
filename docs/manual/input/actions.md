@@ -138,6 +138,6 @@ The game reads the keyboard and mouse only while the Game panel has focus. Click
 
 ## See also
 
-- [Keyboard, mouse and gamepads](devices.md)
+- [Keyboard, mouse, touch and gamepads](devices.md)
 - [Player preferences](../scripting/preferences.md)
 - [The Game view](../editor/game-view.md)

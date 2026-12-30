@@ -1,6 +1,6 @@
-# Keyboard, mouse and gamepads
+# Keyboard, mouse, touch and gamepads
 
-Most games read [input actions](actions.md), which work the same on every device. This page covers reading the keyboard, mouse and gamepads directly, and simulating them in tests.
+Most games read [input actions](actions.md), which work the same on every device. This page covers reading the keyboard, mouse, touch screen and gamepads directly, shaking gamepads, and simulating them in tests.
 
 ## Read keys and the mouse directly
 
@@ -83,11 +83,40 @@ Read gamepads through actions, bound on the [Input page](actions.md#the-input-pa
 | `LeftTrigger`, `RightTrigger` | LT, RT | L2, R2 | ZL, ZR |
 | `Select`, `Start` | View, Menu | Create, Options | −, + |
 
-There are also `LeftStickPress`, `RightStickPress` and `DPadUp` to `DPadRight`. Triggers are buttons from 0 to 1. `GamepadAxis` values, such as `LeftStickX`, read −1 to 1 with up and right positive, and a `GamepadStick` is `Left`, `Right` or `DPad`. `input.LastDevice.Gamepad` tells you the maker, and [`input.Prompt`](actions.md#prompts) names buttons as they're printed. Rumble and touch aren't supported.
+There are also `LeftStickPress`, `RightStickPress` and `DPadUp` to `DPadRight`. Triggers are buttons from 0 to 1. `GamepadAxis` values, such as `LeftStickX`, read −1 to 1 with up and right positive, and a `GamepadStick` is `Left`, `Right` or `DPad`. `input.LastDevice.Gamepad` tells you the maker, and [`input.Prompt`](actions.md#prompts) names buttons as they're printed.
+
+### Rumble
+
+`input.Rumble(strong, weak, seconds)` shakes the gamepads, the strong motor's low rumble and the weak motor's quick buzz each from 0 to 1, for that many seconds of real time. It replaces whatever was shaking. Call it once for a hit, or every frame for as long as it lasts, such as while a car drives over gravel: the same strengths again only make it last longer. `input.StopRumble()` stops it.
+
+```csharp
+if (hit)
+{
+    context.Input.Rumble(0.8f, 0.3f, 0.25f);
+}
+```
+
+Gamepads shake on Windows and Linux. On Linux the gamepad's device file must be writable, as it is for most desktop users. On macOS and the web nothing shakes, and phones read no gamepads. The rumble stops when the game ends, and in the editor when Play stops.
+
+## Touch
+
+On a touch screen, `input.Touches` lists each finger on the game's picture this frame, in the order they came down, including those that lifted this frame. Each `Touch` has its `Id`, the same from when it comes down until it lifts, its `Position` and `Start` in the same pixels as `input.Pointer`, its `Delta` this frame, and whether it was `Pressed` or `Released` this frame. `Canceled` means the system took it, as a phone does for a call.
+
+```csharp
+foreach (Touch touch in context.Input.Touches)
+{
+    if (touch.Pressed)
+    {
+        Spark(touch.Position);
+    }
+}
+```
+
+The first finger is also the mouse: it moves the pointer and holds the left mouse button. So the game's interface is tapped and dragged as it's clicked, with no touch code. A finger stays the game's until it lifts, even when dragged past the picture's edge. In a fixed step, `Touches` reads what the fingers did since the step before, as actions do. On the web, the page gives the game every finger on its canvas, so the browser doesn't zoom or scroll the page with them.
 
 ## In the editor
 
-`ReadInput`, `ReadKeys` and `ReadText` read the keyboard whatever panel has focus, while actions read it only while the Game panel has focus (see [In the editor](actions.md#in-the-editor)).
+`ReadInput`, `ReadKeys` and `ReadText` read the keyboard whatever panel has focus, while actions read it only while the Game panel has focus (see [In the editor](actions.md#in-the-editor)). `Touches` reads a finger that came down on the Game panel's picture while the panel has focus.
 
 ## Testing input
 
@@ -98,6 +127,8 @@ world.SimulateKey(Key.Space, down: true);
 world.SimulateMouseButton(MouseButtons.Left, down: true);
 world.SimulateMouseMotion(12f, -4f);   // pixels, positive down
 world.SimulateScroll(0f, 1f);          // lines
+
+world.SimulateTouch(1, TouchPhase.Started, new Vector2(40f, 30f));
 
 SimulatedGamepad pad = world.SimulateGamepad(vendor: 0x054C);   // a Sony pad
 pad.Press(GamepadButton.South);
@@ -112,6 +143,8 @@ To press a UI element, see [Test a game's interface](../ui/binding.md#test-a-gam
 - [World](../../api/abyss.core.world.md): `ReadInput`, `ReadKeys`, `ReadText`, `Cursor` and the `Simulate` methods.
 - [InputState](../../api/abyss.core.inputstate.md), [Key](../../api/abyss.core.key.md) and [KeyEvent](../../api/abyss.core.keyevent.md): the keyboard and mouse this frame, and keys in order.
 - [GameCursor](../../api/abyss.core.gamecursor.md): the locked and hidden cursor.
+- [Touch](../../api/abyss.core.touch.md) and [TouchPhase](../../api/abyss.core.touchphase.md): a finger on a touch screen, and what a simulated one does.
+- [PlayerInput](../../api/abyss.core.playerinput.md): `Touches`, `Rumble` and `StopRumble`.
 - [GamepadButton](../../api/abyss.core.gamepadbutton.md) and [GamepadAxis](../../api/abyss.core.gamepadaxis.md): a gamepad's buttons and sticks.
 - [SimulatedGamepad](../../api/abyss.core.simulatedgamepad.md): a simulated gamepad for tests.
 

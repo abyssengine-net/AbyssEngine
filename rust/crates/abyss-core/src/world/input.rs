@@ -142,6 +142,74 @@ impl AbyssWorld {
         Ok(())
     }
 
+    /// The fingers on the game's picture, and those that lifted, this frame: in a fixed step
+    /// (`in_step`), as it reads them; see [`crate::input::touch`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AppIsDriving`] or [`AbyssError::AppExited`] where the Bevy world cannot be reached.
+    pub fn touches(&mut self, in_step: bool) -> AbyssResult<&[crate::input::touch::TouchReading]> {
+        let touches = self.try_bevy_world_mut()?.resource::<crate::input::touch::GameTouches>();
+        Ok(if in_step { touches.step() } else { touches.frame() })
+    }
+
+    /// Writes a finger, `finger` its number while it is down, coming down at `x` and `y` in the
+    /// primary window's logical pixels (`phase` 0), moving there (1), lifting there (2) or taken
+    /// by the system (3), as a touch screen would. For a test of a game's input.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidInputActions`] for a phase that is none of those.
+    pub fn inject_touch(&mut self, finger: u64, phase: u32, x: f32, y: f32) -> AbyssResult<()> {
+        use bevy_input::touch::TouchPhase;
+        let phase = match phase {
+            0 => TouchPhase::Started,
+            1 => TouchPhase::Moved,
+            2 => TouchPhase::Ended,
+            3 => TouchPhase::Canceled,
+            other => {
+                return Err(AbyssError::InvalidInputActions(format!(
+                    "there is no touch phase numbered {other}"
+                )));
+            }
+        };
+        let position = bevy_math::Vec2::new(x, y);
+        crate::input::actions::inject_touch(self.try_bevy_world_mut()?, finger, phase, position);
+        Ok(())
+    }
+
+    /// Shakes `player`'s gamepads' motors at `strong` and `weak`, zero to one, for `seconds` of
+    /// real time, in place of what they did; see [`crate::input::rumble`]. Player zero has every
+    /// gamepad, and a player after it none.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AppIsDriving`] or [`AbyssError::AppExited`] where the Bevy world cannot be reached.
+    pub fn rumble(&mut self, player: u32, strong: f32, weak: f32, seconds: f32) -> AbyssResult<()> {
+        let world = self.try_bevy_world_mut()?;
+        if player != 0 {
+            return Ok(());
+        }
+        let now = world
+            .get_resource::<bevy_time::Time<bevy_time::Real>>()
+            .map_or(core::time::Duration::ZERO, |time| time.elapsed());
+        world.resource_mut::<crate::input::rumble::GameRumble>().rumble(strong, weak, seconds, now);
+        Ok(())
+    }
+
+    /// Stops `player`'s gamepads' motors.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AppIsDriving`] or [`AbyssError::AppExited`] where the Bevy world cannot be reached.
+    pub fn stop_rumble(&mut self, player: u32) -> AbyssResult<()> {
+        let world = self.try_bevy_world_mut()?;
+        if player == 0 {
+            world.resource_mut::<crate::input::rumble::GameRumble>().stop();
+        }
+        Ok(())
+    }
+
     /// Writes the mouse's wheel turning by `x` and `y` lines.
     pub fn inject_scroll(&mut self, x: f32, y: f32) -> AbyssResult<()> {
         let delta = bevy_math::Vec2::new(x, y);

@@ -8,8 +8,9 @@
 //
 // And the browser's own rules a game meets: its sound starts with the player's first press or click
 // (resumeAudioOnInput), as a browser starts none before; and the mouse stays locked to it while it
-// wants it, Escape that lets it go told to the game as Escape is (keepPointerLock). And which of its
-// modules the browser plays, one for each graphics API the game was built for (graphicsFor).
+// wants it, Escape that lets it go told to the game as Escape is (keepPointerLock); and every finger on
+// its canvas is the game's, which the browser would pan and zoom the page with (keepTouches). And which
+// of its modules the browser plays, one for each graphics API the game was built for (graphicsFor).
 //
 // And a web page the game opens (abyss_core::link), in a new tab: abyssOpenLink, which the engine
 // calls by that name, there as soon as this file is. A browser opens a tab for a page only in answer
@@ -436,6 +437,7 @@ export async function play({ progress = () => {}, status = () => {}, ready, fail
     status("Loading");
     resumeAudioOnInput();
     keepPointerLock();
+    keepTouches();
     const api = await graphicsFor(built.graphics);
     if (!api) {
       throw new Error(`This browser cannot draw ${built.title}, which needs ${built.graphics.map((each) => named[each]).join(" or ")}.`);
@@ -1509,6 +1511,16 @@ export const abyssWebWebSocket = {
     drop(handle);
   },
 };
+
+/**
+ * Gives the game every finger on its canvas, #abyss: a browser otherwise pans and zooms the page with
+ * them, a second finger zooming it, and takes a finger it pans with from the game as it begins (a
+ * pointercancel), so the game reads it lifted.
+ */
+export function keepTouches() {
+  const canvas = document.getElementById("abyss");
+  if (canvas) canvas.style.touchAction = "none";
+}
 
 /**
  * Keeps the mouse locked to the game while the game wants it, as a browser does not: it lets go on

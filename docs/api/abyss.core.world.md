@@ -4912,6 +4912,20 @@ Writes the mouse's wheel turning by `x` and `y` lines.
 - `x`
 - `y`
 
+### SimulateTouch
+
+```csharp
+public void SimulateTouch(ulong finger, TouchPhase phase, Vector2 position)
+```
+
+Writes a finger coming down, moving or lifting, as a touch screen would: read on the next frame. For a test of a game's input.
+
+**Parameters**
+
+- `finger`: Its number, the same from when it comes down until it lifts.
+- `phase`: What it does.
+- `position`: Where, in the window's logical pixels from its top left.
+
 ### SimulateGamepad
 
 ```csharp

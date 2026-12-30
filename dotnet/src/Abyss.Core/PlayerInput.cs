@@ -50,6 +50,58 @@ public readonly struct InputActionState
     public float HeldBefore => _heldBefore;
 }
 
+/// <summary>One finger on a touch screen, as <see cref="PlayerInput.Touches"/> reads it.</summary>
+/// <remarks>Laid out as <c>abyss_core::input::touch::TouchReading</c> is, 40 bytes.</remarks>
+[StructLayout(LayoutKind.Sequential, Size = 40)]
+public readonly struct Touch
+{
+    private readonly ulong _id;
+    private readonly Vector2 _position;
+    private readonly Vector2 _start;
+    private readonly Vector2 _delta;
+    private readonly uint _flags;
+
+    /// <summary>The finger's number, the same from the frame it comes down until it lifts.</summary>
+    public ulong Id => _id;
+
+    /// <summary>
+    /// Where it is over the game's picture, in logical pixels from its top left, as <see cref="PlayerInput.Pointer"/>
+    /// is; beyond the picture's edges where it was dragged off them.
+    /// </summary>
+    public Vector2 Position => _position;
+
+    /// <summary>Where it came down.</summary>
+    public Vector2 Start => _start;
+
+    /// <summary>How far it moved this frame; in a fixed step, since the step before.</summary>
+    public Vector2 Delta => _delta;
+
+    /// <summary>Whether it came down this frame; in a fixed step, since the step before.</summary>
+    public bool Pressed => (_flags & 1) != 0;
+
+    /// <summary>Whether it lifted this frame, its last in the list; in a fixed step, since the step before.</summary>
+    public bool Released => (_flags & 2) != 0;
+
+    /// <summary>Whether the system took it rather than it lifting, as a phone does for a call; <see cref="Released"/> too.</summary>
+    public bool Canceled => (_flags & 4) != 0;
+}
+
+/// <summary>What a finger does, as <see cref="World.SimulateTouch"/> writes it.</summary>
+public enum TouchPhase
+{
+    /// <summary>It comes down.</summary>
+    Started = 0,
+
+    /// <summary>It moves.</summary>
+    Moved = 1,
+
+    /// <summary>It lifts.</summary>
+    Ended = 2,
+
+    /// <summary>The system takes it, as a phone does for a call.</summary>
+    Canceled = 3,
+}
+
 /// <summary>
 /// An input action as code names it: <c>Actions.Player.Jump</c>, which the build writes from
 /// <c>settings/input.json</c>; its path, <c>"Player/Jump"</c> or <c>"Jump"</c> where one map alone
@@ -119,6 +171,14 @@ public sealed partial class PlayerInput
 
     private Vector2? _pointer;
     private bool _pointerFresh;
+
+    /// <summary>This frame's fingers and the step's, as <see cref="Touches"/> read them, and which step the step's are of.</summary>
+    private Touch[] _touches = [];
+    private int _touchCount;
+    private bool _touchesFresh;
+    private Touch[] _stepTouches = [];
+    private int _stepTouchCount;
+    private long _stepTouchesRead = -1;
 
     internal PlayerInput(World world, int player)
     {
@@ -225,6 +285,66 @@ public sealed partial class PlayerInput
         }
     }
 
+    /// <summary>
+    /// The fingers on the game's picture this frame, and those that lifted this frame, in the order they came down; in a
+    /// fixed step, as they did since the step before. In the editor, those that came down on the Game panel's picture while
+    /// it has the mouse. None for a player after the first, who reads no touch screen.
+    /// </summary>
+    /// <remarks>
+    /// The first finger is the mouse too: it moves <see cref="Pointer"/> and holds the left button, so the game's interface
+    /// is tapped and dragged as it is clicked.
+    /// </remarks>
+    public ReadOnlySpan<Touch> Touches
+    {
+        get
+        {
+            if (Player != 0)
+            {
+                return [];
+            }
+
+            lock (_lock)
+            {
+                GameTime time = _world.Time;
+                if (time.InFixedStep)
+                {
+                    if (_stepTouchesRead != time.StepsBegun)
+                    {
+                        _stepTouchCount = _world.ReadTouches(inStep: true, ref _stepTouches);
+                        _stepTouchesRead = time.StepsBegun;
+                    }
+
+                    return _stepTouches.AsSpan(0, _stepTouchCount);
+                }
+
+                if (!_touchesFresh)
+                {
+                    _touchCount = _world.ReadTouches(inStep: false, ref _touches);
+                    _touchesFresh = true;
+                }
+
+                return _touches.AsSpan(0, _touchCount);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Shakes this player's gamepads for <paramref name="seconds"/> of real time, in place of what they did. Asked again
+    /// at the same strengths, as every frame a car drives over gravel, they shake until the later end, and nothing more is
+    /// sent to them.
+    /// </summary>
+    /// <remarks>
+    /// Gamepads shake on Windows and Linux; on macOS and the web nothing does, nor on phones, which read no gamepads. Player
+    /// zero has every gamepad, and a player after it none. They stop as the game ends, and in the editor as Play stops.
+    /// </remarks>
+    /// <param name="strong">The strong motor's strength, zero to one: the low, heavy rumble.</param>
+    /// <param name="weak">The weak motor's strength, zero to one: the light, quick buzz.</param>
+    /// <param name="seconds">How long; zero, or zero for both strengths, stops them.</param>
+    public void Rumble(float strong, float weak, float seconds) => _world.Rumble(Player, strong, weak, seconds);
+
+    /// <summary>Stops this player's gamepads shaking.</summary>
+    public void StopRumble() => _world.StopRumble(Player);
+
     /// <summary>Whether <see cref="LastDevice"/> changed this frame: the frame to show the other device's prompts.</summary>
     public bool DeviceChanged
     {
@@ -246,6 +366,8 @@ public sealed partial class PlayerInput
             _fresh = false;
             _stepRead = -1;
             _pointerFresh = false;
+            _touchesFresh = false;
+            _stepTouchesRead = -1;
         }
     }
 
@@ -612,6 +734,16 @@ public sealed unsafe partial class World
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_scroll(_handle, x, y));
     }
 
+    /// <summary>Writes a finger coming down, moving or lifting, as a touch screen would: read on the next frame. For a test of a game's input.</summary>
+    /// <param name="finger">Its number, the same from when it comes down until it lifts.</param>
+    /// <param name="phase">What it does.</param>
+    /// <param name="position">Where, in the window's logical pixels from its top left.</param>
+    public void SimulateTouch(ulong finger, TouchPhase phase, Vector2 position)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_touch(_handle, finger, (uint)phase, position.X, position.Y));
+    }
+
     /// <summary>
     /// Plays a key going down or up into the game alone, as an editor plays it for an AI agent: read as the next
     /// frame begins by the game's actions and its keyboard state, whatever has the keyboard, and by nothing else
@@ -731,6 +863,40 @@ public sealed unsafe partial class World
         uint on;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_pointer(_handle, (uint)player, at, &on));
         return on != 0 ? new Vector2(at[0], at[1]) : null;
+    }
+
+    /// <summary>Reads the frame's fingers, or the fixed step's, into <paramref name="into"/>, made bigger where they do not fit; how many there are.</summary>
+    internal int ReadTouches(bool inStep, ref Touch[] into)
+    {
+        ThrowIfDisposed();
+        uint count;
+        fixed (Touch* at = into)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_touches(_handle, inStep ? 1u : 0u, at, (uint)into.Length, &count));
+        }
+
+        if (count > (uint)into.Length)
+        {
+            into = new Touch[Math.Max((int)count, into.Length * 2)];
+            fixed (Touch* at = into)
+            {
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_touches(_handle, inStep ? 1u : 0u, at, (uint)into.Length, &count));
+            }
+        }
+
+        return (int)Math.Min(count, (uint)into.Length);
+    }
+
+    internal void Rumble(int player, float strong, float weak, float seconds)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_rumble(_handle, (uint)player, strong, weak, seconds));
+    }
+
+    internal void StopRumble(int player)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_stop_rumble(_handle, (uint)player));
     }
 
     internal void SetInputMapEnabled(int player, MapName map, bool enabled)

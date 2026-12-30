@@ -46,6 +46,16 @@ public Vector2? Pointer { get; }
 
 Where the mouse cursor is over the game's picture this frame, in logical pixels from its top left: the point [`World.ScreenRay`](abyss.core.world.md#screenray) and [`World.ScreenToWorld`](abyss.core.world.md#screentoworld) take; in the editor, in the Game panel's picture. Null while the cursor is off the picture or the mouse is not the game's, and for a player after the first, who reads no mouse.
 
+### Touches
+
+```csharp
+public ReadOnlySpan<Touch> Touches { get; }
+```
+
+The fingers on the game's picture this frame, and those that lifted this frame, in the order they came down; in a fixed step, as they did since the step before. In the editor, those that came down on the Game panel's picture while it has the mouse. None for a player after the first, who reads no touch screen.
+
+The first finger is the mouse too: it moves [`PlayerInput.Pointer`](abyss.core.playerinput.md#pointer) and holds the left button, so the game's interface is tapped and dragged as it is clicked.
+
 ### DeviceChanged
 
 ```csharp
@@ -371,3 +381,27 @@ Whether this player has the map on.
 **Exceptions**
 
 - `ArgumentException`: No map in use is the one named.
+
+### Rumble
+
+```csharp
+public void Rumble(float strong, float weak, float seconds)
+```
+
+Shakes this player's gamepads for `seconds` of real time, in place of what they did. Asked again at the same strengths, as every frame a car drives over gravel, they shake until the later end, and nothing more is sent to them.
+
+**Parameters**
+
+- `strong`: The strong motor's strength, zero to one: the low, heavy rumble.
+- `weak`: The weak motor's strength, zero to one: the light, quick buzz.
+- `seconds`: How long; zero, or zero for both strengths, stops them.
+
+Gamepads shake on Windows and Linux; on macOS and the web nothing does, nor on phones, which read no gamepads. Player zero has every gamepad, and a player after it none. They stop as the game ends, and in the editor as Play stops.
+
+### StopRumble
+
+```csharp
+public void StopRumble()
+```
+
+Stops this player's gamepads shaking.

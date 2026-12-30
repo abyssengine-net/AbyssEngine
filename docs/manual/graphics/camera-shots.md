@@ -179,5 +179,5 @@ To change shots, make them active or inactive with `world.SetActive`, or set the
 
 - [Cameras](cameras.md)
 - [Input actions](../input/actions.md)
-- [Keyboard, mouse and gamepads](../input/devices.md)
+- [Keyboard, mouse, touch and gamepads](../input/devices.md)
 - [2D cameras](../2d/cameras-2d.md)

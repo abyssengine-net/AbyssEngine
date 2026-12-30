@@ -1303,7 +1303,13 @@ impl GamePicture {
     pub fn place(&self, cursor: Vec2) -> Option<Vec2> {
         let at = cursor - self.min;
         (at.x >= 0.0 && at.y >= 0.0 && at.x < self.size.x && at.y < self.size.y)
-            .then(|| at * self.game / self.size)
+            .then(|| self.map(cursor))
+    }
+
+    /// Where `cursor`, in the window's pixels, is in the game the picture shows, beyond its edges
+    /// too: a finger dragged out of the picture.
+    pub fn map(&self, cursor: Vec2) -> Vec2 {
+        (cursor - self.min) * self.game / self.size
     }
 }
 

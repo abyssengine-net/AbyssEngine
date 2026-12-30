@@ -74,6 +74,24 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_input_pointer(nint world, uint player, float* outAt, uint* outOn);
 
+    /// <summary>
+    /// Copies the fingers on the game's picture this frame, and those that lifted, as <c>Touch</c> lays them out, at most
+    /// so many of them, and writes how many there are; in a fixed step, as it reads them.
+    /// </summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_touches(nint world, uint inStep, void* outTouches, uint capacity, uint* outCount);
+
+    /// <summary>Shakes a player's gamepads at two strengths, zero to one, for seconds of real time, in place of what they did.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_rumble(nint world, uint player, float strong, float weak, float seconds);
+
+    /// <summary>Stops a player's gamepads shaking.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_stop_rumble(nint world, uint player);
+
     /// <summary>Puts a player's own bindings in place of the game's from the next frame, as JSON says them.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -103,6 +121,11 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_input_inject_mouse_motion(nint world, float x, float y);
+
+    /// <summary>Writes a finger coming down (0), moving (1), lifting (2) or taken by the system (3), in the primary window's logical pixels.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_inject_touch(nint world, ulong finger, uint phase, float x, float y);
 
     /// <summary>Writes the mouse's wheel turning, in lines.</summary>
     [LibraryImport(Library)]

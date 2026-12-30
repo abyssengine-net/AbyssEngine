@@ -4066,6 +4066,18 @@
           "summary": "What the inspector says about a field when the pointer rests on its name."
         },
         {
+          "page": "abyss.core.touch",
+          "title": "Touch",
+          "kind": "Struct",
+          "summary": "One finger on a touch screen, as PlayerInput.Touches reads it."
+        },
+        {
+          "page": "abyss.core.touchphase",
+          "title": "TouchPhase",
+          "kind": "Enum",
+          "summary": "What a finger does, as World.SimulateTouch writes it."
+        },
+        {
           "page": "abyss.core.transform",
           "title": "Transform",
           "kind": "Struct",

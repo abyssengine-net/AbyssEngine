@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text;
 using Abyss.Native;
 using Abyss.Tooling;
@@ -358,6 +359,73 @@ public sealed class InputActionsTests : IDisposable
         Assert.Equal(new Vector2(0, 2), world.Input.Vector("Scroll"));
 
         Assert.Throws<AbyssException>(() => world.SimulateMouseButton(MouseButtons.Left | MouseButtons.Right, down: true));
+    }
+
+    /// <summary>
+    /// Each finger on the screen is read in the order it came down, with where it is and came down and how far it moved,
+    /// the frame it lifts too; the first is the mouse as well. A player after the first reads none.
+    /// </summary>
+    [Fact]
+    public void EachFingerIsReadAndTheFirstIsTheMouse()
+    {
+        World world = Bare();
+        world.Input.Enable("UI");
+        Frame(world);
+        Assert.True(world.Input.Touches.IsEmpty);
+
+        world.SimulateTouch(3, TouchPhase.Started, new Vector2(40, 30));
+        world.SimulateTouch(4, TouchPhase.Started, new Vector2(90, 10));
+        Frame(world);
+        Touch[] touches = world.Input.Touches.ToArray();
+        Assert.Equal([3ul, 4ul], touches.Select(touch => touch.Id));
+        Assert.True(touches[0].Pressed && !touches[0].Released);
+        Assert.Equal((new Vector2(40, 30), new Vector2(40, 30)), (touches[0].Position, touches[0].Start));
+        Assert.Equal(new Vector2(40, 30), world.Input.Pointer);
+        Assert.True(world.Input.Pressed("Click"), "the first finger is the mouse's left button");
+        Assert.True(world.InputOf(1).Touches.IsEmpty);
+
+        world.SimulateTouch(3, TouchPhase.Moved, new Vector2(50, 35));
+        world.SimulateTouch(4, TouchPhase.Canceled, new Vector2(90, 10));
+        Frame(world);
+        touches = world.Input.Touches.ToArray();
+        Assert.Equal((new Vector2(50, 35), new Vector2(10, 5), false), (touches[0].Position, touches[0].Delta, touches[0].Pressed));
+        Assert.True(touches[1].Released && touches[1].Canceled);
+
+        world.SimulateTouch(3, TouchPhase.Ended, new Vector2(50, 35));
+        Frame(world);
+        Touch lifted = Assert.Single(world.Input.Touches.ToArray());
+        Assert.True(lifted.Released && !lifted.Canceled);
+        Assert.Equal(Vector2.Zero, lifted.Delta);
+        Frame(world);
+        Assert.True(world.Input.Touches.IsEmpty);
+
+        Assert.Throws<AbyssException>(() => world.SimulateTouch(5, (TouchPhase)7, Vector2.Zero));
+    }
+
+    /// <summary>A touch is laid out as the engine lays it out: 40 bytes, its fields where the engine has them.</summary>
+    [Fact]
+    public unsafe void ATouchIsLaidOutAsTheEngineLaysItOut()
+    {
+        Assert.Equal(40, sizeof(Touch));
+        Assert.Equal(40, Marshal.SizeOf<Touch>());
+        Assert.Equal([0, 8, 16, 24, 32], new[] { "_id", "_position", "_start", "_delta", "_flags" }.Select(field => (int)Marshal.OffsetOf<Touch>(field)));
+    }
+
+    /// <summary>A game asks its gamepads to shake, as often as every frame, and to stop; in a world with none, nothing fails.</summary>
+    [Fact]
+    public void AGameAsksItsGamepadsToShake()
+    {
+        World world = Bare();
+        world.SimulateGamepad();
+        Frame(world);
+        world.Input.Rumble(1f, 0.5f, 0.2f);
+        Frame(world);
+        world.Input.Rumble(1f, 0.5f, 0.2f);
+        world.InputOf(1).Rumble(1f, 1f, 1f);
+        Frame(world);
+        world.Input.StopRumble();
+        world.Input.Rumble(float.NaN, 2f, -1f);
+        Frame(world);
     }
 
     /// <summary>A value the mouse moved is an amount to turn by; a stick's is a position, turned by over time.</summary>

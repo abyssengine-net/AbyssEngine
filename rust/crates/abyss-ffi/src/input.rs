@@ -371,6 +371,76 @@ pub unsafe extern "C" fn abyss_input_pointer(
     })
 }
 
+/// Copies the fingers on the game's picture this frame, and those that lifted, into `out_touches`,
+/// `capacity` of them at most, and writes how many there are to `out_count`: in a fixed step
+/// (`in_step` not zero) as it reads them; see `abyss_core::input::touch`. A count above
+/// `capacity` asks again with room for them all.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_touches` must be valid for writing `capacity` touches, or
+/// null for none, and `out_count` a `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_touches(
+    world: *mut AbyssWorldHandle,
+    in_step: u32,
+    out_touches: *mut abyss_core::input::touch::TouchReading,
+    capacity: u32,
+    out_count: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let touches = handle.world.touches(in_step != 0)?;
+        let copied = touches.len().min(capacity as usize);
+        if copied > 0 {
+            if out_touches.is_null() {
+                return Err(AbyssError::NullArgument("out_touches"));
+            }
+            // SAFETY: the caller guarantees `out_touches` holds `capacity` touches, and `copied`
+            // is no more; the world's are not the caller's memory, so the two cannot overlap.
+            unsafe { core::ptr::copy_nonoverlapping(touches.as_ptr(), out_touches, copied) };
+        }
+        // SAFETY: forwarded to the caller's obligation on `out_count`.
+        unsafe { write_out(out_count, touches.len() as u32, "out_count") }
+    })
+}
+
+/// Shakes `player`'s gamepads at `strong` and `weak`, zero to one, for `seconds` of real time;
+/// see `abyss_core::world::AbyssWorld::rumble`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_rumble(
+    world: *mut AbyssWorldHandle,
+    player: u32,
+    strong: f32,
+    weak: f32,
+    seconds: f32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.rumble(player, strong, weak, seconds)
+    })
+}
+
+/// Stops `player`'s gamepads shaking.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_stop_rumble(world: *mut AbyssWorldHandle, player: u32) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.stop_rumble(player)
+    })
+}
+
 /// Writes whether `player` has the map numbered `map`, in the order the maps are written, on.
 ///
 /// # Safety
@@ -585,6 +655,28 @@ pub unsafe extern "C" fn abyss_input_inject_key(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
         handle.world.inject_key(key, down != 0)
+    })
+}
+
+/// Writes a finger, `finger` its number, coming down (`phase` 0), moving (1), lifting (2) or
+/// taken by the system (3) at `x` and `y` in the primary window's logical pixels; see
+/// `abyss_core::world::AbyssWorld::inject_touch`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_inject_touch(
+    world: *mut AbyssWorldHandle,
+    finger: u64,
+    phase: u32,
+    x: f32,
+    y: f32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.inject_touch(finger, phase, x, y)
     })
 }
 

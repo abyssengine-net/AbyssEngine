@@ -17,7 +17,7 @@
 //! the stream what was typed. [`FileDropStream`] reports files dragged onto a window, in order,
 //! each once, which an editor copies into its project. Most of what a game reads is an action
 //! (Jump, Move) bound to keys, buttons and gamepads alike; see [`actions`], the only place
-//! gamepads are read. Touch is not carried: `bevy_input` has it, and nothing needs it yet.
+//! gamepads are read. The fingers on a touch screen are [`touch`]'s, and a gamepad's motors [`rumble`]'s.
 //!
 //! # In a fixed step
 //!
@@ -36,6 +36,8 @@ use bevy_math::Vec2;
 use crate::error::{AbyssError, AbyssResult};
 
 pub mod actions;
+pub mod rumble;
+pub mod touch;
 
 /// Writes [`Key`] and all that names keys with it from one table - each key, its number where a
 /// group of them starts, and Bevy's `KeyCode` for it: the enum, [`Key::ALL`], [`Key::name`],
@@ -683,12 +685,20 @@ pub fn begin_step(world: &mut World) {
     if let Some(mut actions) = world.get_resource_mut::<actions::InputActions>() {
         actions.begin_step();
     }
+    if let Some(mut touches) = world.get_resource_mut::<touch::GameTouches>() {
+        touches.begin_step();
+    }
 }
 
 /// [`begin_step`] as Bevy's fixed clock runs it.
-fn begin_fixed_step(mut steps: ResMut<StepInput>, mut actions: ResMut<actions::InputActions>) {
+fn begin_fixed_step(
+    mut steps: ResMut<StepInput>,
+    mut actions: ResMut<actions::InputActions>,
+    mut touches: ResMut<touch::GameTouches>,
+) {
     steps.begin();
     actions.begin_step();
+    touches.begin_step();
 }
 
 /// Installs Bevy's input and the game's actions ([`actions::install`]), and what fixed steps read of
@@ -699,12 +709,17 @@ pub(crate) fn install(app: &mut bevy_app::App) {
     actions::install(app);
     app.init_resource::<StepInput>();
     app.init_resource::<PlayedInput>();
+    app.init_resource::<touch::GameTouches>();
+    app.init_resource::<rumble::GameRumble>();
     // Before the frame's actions are worked out, and so before all that reads them: it reads what
     // they say of who has the keys, and they say it the same before as after. What was played into
-    // the game since the frame before is the frame's before either reads it.
+    // the game since the frame before is the frame's before either reads it. The gamepads are sent
+    // what the game asked of their motors the frame before, which Bevy plays in this one's PostUpdate
+    // (bevy_gilrs 0.20.1, `src/lib.rs:111`): in PostUpdate itself, the rumble would have to be
+    // ordered against every exclusive system there.
     app.add_systems(
         bevy_app::PreUpdate,
-        (roll_played, gather_for_step)
+        (roll_played, gather_for_step, touch::read_touches, rumble::shake_pads)
             .chain()
             .after(bevy_input::InputSystems)
             .before(actions::InputActionSystems),

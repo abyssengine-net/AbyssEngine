@@ -112,7 +112,7 @@
           "title": "Input",
           "pages": [
             { "path": "input/actions", "title": "Input actions" },
-            { "path": "input/devices", "title": "Keyboard, mouse and gamepads" }
+            { "path": "input/devices", "title": "Keyboard, mouse, touch and gamepads" }
           ]
         },
         {
