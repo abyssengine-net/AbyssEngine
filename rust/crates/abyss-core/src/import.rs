@@ -19,7 +19,7 @@
 //!
 //! What this module adds is a name for each setting that can cross the FFI. Bevy's settings types
 //! are `#[repr(Rust)]`, hold `Option`s and strings, and are built for serde; none of that can be a
-//! struct C# writes. [`ImportSettings`] is twenty-four numbers, explicit discriminants or plain
+//! struct C# writes. [`ImportSettings`] is twenty-five numbers, explicit discriminants or plain
 //! counts, in the same shape and for the same reason as
 //! [`MaterialSpec`](crate::asset::MaterialSpec).
 //!
@@ -335,7 +335,7 @@ pub enum ImportTangents {
     None = 3,
 }
 
-/// How one file should be read, as twenty-four numbers.
+/// How one file should be read, as twenty-five numbers.
 ///
 /// Numbers for the same reason as [`MaterialSpec`](crate::asset::MaterialSpec): this is a value
 /// C# writes and the FFI copies, and Bevy's own settings types are `#[repr(Rust)]` with `Option`s
@@ -357,7 +357,8 @@ pub struct ImportSettings {
     pub color: u32,
     /// An [`ImportFilter`]; images only.
     pub filter: u32,
-    /// An [`ImportWrap`]; images only.
+    /// An [`ImportWrap`] across, past its left and right edges, and through a 3D texture's slices;
+    /// images only.
     pub wrap: u32,
     /// An [`ImportMipmaps`]; images only.
     pub mipmaps: u32,
@@ -409,6 +410,9 @@ pub struct ImportSettings {
     /// How many rows of slices a 3D texture's image holds, from 1 to
     /// [`MOST_SLICES_ACROSS`](Self::MOST_SLICES_ACROSS), or zero for 1; images only.
     pub rows: u32,
+    /// An [`ImportWrap`] down, past its top and bottom edges, or zero for what
+    /// [`wrap`](Self::wrap) says; images only.
+    pub wrap_v: u32,
 }
 
 /// What a model's settings say, with what was not said filled in: how its meshes are imported.
@@ -449,8 +453,11 @@ pub struct ImageImport {
     pub color: ImportColor,
     /// [`ImportFilter::Point`], [`ImportFilter::Bilinear`] or [`ImportFilter::Trilinear`].
     pub filter: ImportFilter,
-    /// [`ImportWrap::Clamp`], [`ImportWrap::Repeat`] or [`ImportWrap::Mirror`].
+    /// [`ImportWrap::Clamp`], [`ImportWrap::Repeat`] or [`ImportWrap::Mirror`]: what it does past
+    /// its left and right edges, and a 3D texture past its first and last slices.
     pub wrap: ImportWrap,
+    /// The same, past its top and bottom edges.
+    pub wrap_v: ImportWrap,
     /// Whether it has a mipmap chain.
     pub mipmaps: bool,
     /// [`ImportMipFilter::Box`] or [`ImportMipFilter::Kaiser`].
@@ -492,16 +499,16 @@ impl ImageImport {
     /// is blended between its mipmaps too, and a point-filtered one takes one sample, its
     /// anisotropy unused.
     pub fn sampler(&self) -> ImageSamplerDescriptor {
-        let address = match self.wrap {
+        let address = |wrap| match wrap {
             ImportWrap::Clamp => ImageAddressMode::ClampToEdge,
             ImportWrap::Mirror => ImageAddressMode::MirrorRepeat,
             ImportWrap::Repeat | ImportWrap::Default => ImageAddressMode::Repeat,
         };
 
         let mut sampler = ImageSamplerDescriptor {
-            address_mode_u: address,
-            address_mode_v: address,
-            address_mode_w: address,
+            address_mode_u: address(self.wrap),
+            address_mode_v: address(self.wrap_v),
+            address_mode_w: address(self.wrap),
             ..ImageSamplerDescriptor::default()
         };
 
@@ -555,6 +562,7 @@ impl ImportSettings {
         shape: 0,
         columns: 0,
         rows: 0,
+        wrap_v: 0,
     };
 
     /// The longest side an image is imported at when nothing was said.
@@ -607,6 +615,13 @@ impl ImportSettings {
             ))),
         };
 
+        let wrap = match self.wrap {
+            0 | 2 => ImportWrap::Repeat,
+            1 => ImportWrap::Clamp,
+            3 => ImportWrap::Mirror,
+            other => return Err(unknown("wrap", other)),
+        };
+
         let image = ImageImport {
             color: match self.color {
                 0 => ImportColor::AsFormat,
@@ -620,11 +635,13 @@ impl ImportSettings {
                 3 => ImportFilter::Trilinear,
                 other => return Err(unknown("filter", other)),
             },
-            wrap: match self.wrap {
-                0 | 2 => ImportWrap::Repeat,
+            wrap,
+            wrap_v: match self.wrap_v {
+                0 => wrap,
                 1 => ImportWrap::Clamp,
+                2 => ImportWrap::Repeat,
                 3 => ImportWrap::Mirror,
-                other => return Err(unknown("wrap", other)),
+                other => return Err(unknown("wrap V", other)),
             },
             mipmaps: match self.mipmaps {
                 0 | 1 => true,
@@ -830,6 +847,7 @@ mod tests {
         assert!(image.srgb(), "a PNG is color unless it says otherwise");
         assert_eq!(image.filter, ImportFilter::Bilinear);
         assert_eq!(image.wrap, ImportWrap::Repeat);
+        assert_eq!(image.wrap_v, ImportWrap::Repeat);
         assert!(image.mipmaps);
         assert_eq!(image.mip_filter, ImportMipFilter::Box);
         assert_eq!(image.max_size, 2048);
@@ -886,7 +904,7 @@ mod tests {
     /// The struct the ABI names is the struct this crate has.
     #[test]
     fn import_settings_are_the_size_the_abi_names() {
-        assert_eq!(core::mem::size_of::<ImportSettings>(), 96);
+        assert_eq!(core::mem::size_of::<ImportSettings>(), 100);
         assert_eq!(core::mem::align_of::<ImportSettings>(), 4);
     }
 
@@ -895,6 +913,7 @@ mod tests {
     fn a_setting_the_build_does_not_name_is_refused() {
         for (settings, field, number) in [
             (ImportSettings { wrap: 9, ..Default::default() }, "wrap", "9"),
+            (ImportSettings { wrap_v: 4, ..Default::default() }, "wrap V", "4"),
             (ImportSettings { filter: 4, ..Default::default() }, "filter", "4"),
             (ImportSettings { mipmaps: 3, ..Default::default() }, "mipmaps", "3"),
             (ImportSettings { mip_filter: 3, ..Default::default() }, "mip filter", "3"),
@@ -964,6 +983,42 @@ mod tests {
         let trilinear = sampler(ImportFilter::Trilinear, ImportWrap::Mirror);
         assert_eq!(trilinear.mipmap_filter, ImageFilterMode::Linear);
         assert_eq!(trilinear.address_mode_w, ImageAddressMode::MirrorRepeat);
+    }
+
+    /// Down wraps as across does where nothing is said of it, and as it says where it does;
+    /// through a 3D texture's slices is across's.
+    #[test]
+    fn each_direction_wraps_as_it_says() {
+        let sampler = |wrap: ImportWrap, wrap_v: ImportWrap| {
+            ImportSettings { wrap: wrap as u32, wrap_v: wrap_v as u32, ..Default::default() }
+                .image()
+                .unwrap()
+                .sampler()
+        };
+        let modes = |sampler: ImageSamplerDescriptor| {
+            (sampler.address_mode_u, sampler.address_mode_v, sampler.address_mode_w)
+        };
+
+        assert_eq!(
+            modes(sampler(ImportWrap::Clamp, ImportWrap::Default)),
+            (
+                ImageAddressMode::ClampToEdge,
+                ImageAddressMode::ClampToEdge,
+                ImageAddressMode::ClampToEdge
+            )
+        );
+        assert_eq!(
+            modes(sampler(ImportWrap::Clamp, ImportWrap::Repeat)),
+            (
+                ImageAddressMode::ClampToEdge,
+                ImageAddressMode::Repeat,
+                ImageAddressMode::ClampToEdge
+            )
+        );
+        assert_eq!(
+            modes(sampler(ImportWrap::Default, ImportWrap::Mirror)),
+            (ImageAddressMode::Repeat, ImageAddressMode::MirrorRepeat, ImageAddressMode::Repeat)
+        );
     }
 
     /// More samples than one blends between mipmaps, which wgpu asks of an anisotropic sampler;

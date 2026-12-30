@@ -2269,7 +2269,8 @@ public sealed class AssetDatabase
             Switched(import, "importCameras", relative, notes),
             Word(import, "shape", ImportShape.Flat, relative, notes),
             Number(import, "columns", count => count is >= 1 and <= ImportSettings.MostSlicesAcross, $"from 1 to {ImportSettings.MostSlicesAcross}", relative, notes),
-            Number(import, "rows", count => count is >= 1 and <= ImportSettings.MostSlicesAcross, $"from 1 to {ImportSettings.MostSlicesAcross}", relative, notes));
+            Number(import, "rows", count => count is >= 1 and <= ImportSettings.MostSlicesAcross, $"from 1 to {ImportSettings.MostSlicesAcross}", relative, notes),
+            Word(import, "wrapV", ImportWrap.Default, relative, notes));
     }
 
     /// <summary>Import Blend Shapes as a sidecar gives it: left out for false, nothing said for true or none, and for one that is neither, said in the notes.</summary>
@@ -2482,6 +2483,7 @@ public sealed class AssetDatabase
                 Say(writer, "color", settings.Color, ImportColor.AsFormat);
                 Say(writer, "filter", settings.Filter, ImportFilter.Default);
                 Say(writer, "wrap", settings.Wrap, ImportWrap.Default);
+                Say(writer, "wrapV", settings.WrapV, ImportWrap.Default);
                 Say(writer, "mipmaps", settings.Mipmaps, ImportMipmaps.Default);
                 Say(writer, "mipFilter", settings.MipFilter, ImportMipFilter.Default);
                 Say(writer, "type", settings.TextureType, ImportTextureType.Default);

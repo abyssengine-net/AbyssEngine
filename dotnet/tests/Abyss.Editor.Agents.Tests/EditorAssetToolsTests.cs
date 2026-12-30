@@ -111,6 +111,7 @@ public sealed class EditorAssetToolsTests : IDisposable
         Assert.Equal("default", (string?)settings["textureType"]);
         Assert.Equal("bilinear", (string?)settings["filterMode"]);
         Assert.Equal("repeat", (string?)settings["wrapMode"]);
+        Assert.Null(settings["wrapV"]);
         Assert.True((bool)settings["generateMipmaps"]!);
         Assert.Equal(2048, (int)settings["maxSize"]!);
         Assert.Equal("normalQuality", (string?)settings["compression"]);
@@ -156,6 +157,29 @@ public sealed class EditorAssetToolsTests : IDisposable
         Assert.Equal(ImportFilter.Point, written.Filter);
         Assert.Equal(ImportWrap.Mirror, written.Wrap);
         Assert.Equal(32f, reopened.SpritesOf("art/rock.png").PixelsPerUnit);
+    }
+
+    /// <summary>
+    /// Per Axis is the wrap each way its own, both starting as the one wrap was: V given with it is set after it, and
+    /// a wrap both ways again says nothing of down.
+    /// </summary>
+    [Fact]
+    public async Task ATexturesWrapIsSetEachWayUnderPerAxis()
+    {
+        (EditorTools tools, _) = Editor();
+
+        JsonNode settings = Parse(await tools.SetAsset("assets/art/rock.png", Json("""{ "wrapV": "clamp", "wrapMode": "perAxis" }""")))["settings"]!;
+        Assert.Equal("perAxis", (string?)settings["wrapMode"]);
+        Assert.Equal("repeat", (string?)settings["wrapU"]);
+        Assert.Equal("clamp", (string?)settings["wrapV"]);
+        ImportSettings written = AssetDatabase.Open(Assets).SettingsOf("art/rock.png");
+        Assert.Equal((ImportWrap.Default, ImportWrap.Clamp), (written.Wrap, written.WrapV));
+
+        settings = Parse(await tools.SetAsset("assets/art/rock.png", Json("""{ "wrapMode": "mirror" }""")))["settings"]!;
+        Assert.Equal("mirror", (string?)settings["wrapMode"]);
+        Assert.Null(settings["wrapV"]);
+        written = AssetDatabase.Open(Assets).SettingsOf("art/rock.png");
+        Assert.Equal((ImportWrap.Mirror, ImportWrap.Default), (written.Wrap, written.WrapV));
     }
 
     /// <summary>

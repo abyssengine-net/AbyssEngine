@@ -141,7 +141,12 @@ pub(super) fn faces(image: &Linear, layout: CubeLayout, size: u32) -> [Linear; 6
             if side == size {
                 cut
             } else {
-                cut.resize(size, size, Filter::Mitchell, resample::Edges::Clamp)
+                cut.resize(
+                    size,
+                    size,
+                    Filter::Mitchell,
+                    resample::Sides::all(resample::Edges::Clamp),
+                )
             }
         }
     })

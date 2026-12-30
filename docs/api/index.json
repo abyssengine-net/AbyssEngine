@@ -2017,7 +2017,7 @@
           "page": "abyss.core.importsettings",
           "title": "ImportSettings",
           "kind": "Record struct",
-          "summary": "How one file should be imported, as twenty-four numbers."
+          "summary": "How one file should be imported, as twenty-five numbers."
         },
         {
           "page": "abyss.core.importsettingsattribute",

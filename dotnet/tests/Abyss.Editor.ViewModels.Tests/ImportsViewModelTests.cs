@@ -54,7 +54,7 @@ public sealed class ImportsViewModelTests : IDisposable
         Assert.Equal(ImportFilter.Bilinear, images.FilterShown);
         Assert.True(images.Differs(TextureSetting.Filter));
         Assert.False(images.Differs(TextureSetting.TextureType));
-        Assert.False(images.Differs(TextureSetting.Wrap));
+        Assert.False(images.Differs(TextureSetting.WrapMode));
         Assert.False(images.Changed);
         Assert.False(new ImportViewModel(database, "sprites/bandit.png", AssetFlavor.Image).Differs(TextureSetting.Filter));
     }

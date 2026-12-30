@@ -81,6 +81,7 @@ fn the_pyramid_is_described_as_bevy_s_loader_spawns_it() {
     assert_eq!((tiles.label.as_str(), tiles.file.as_deref()), ("Texture0", None));
     assert_eq!(tiles.settings.filter, ImportFilter::Trilinear as u32, "LINEAR_MIPMAP_LINEAR");
     assert_eq!(tiles.settings.wrap, ImportWrap::Default as u32, "REPEAT, which is nothing said");
+    assert_eq!(tiles.settings.wrap_v, ImportWrap::Default as u32, "down as across");
     assert_eq!(tiles.settings.color, ImportColor::AsFormat as u32, "color, so sRGB");
 }
 
@@ -278,7 +279,7 @@ fn textures_are_read_as_their_use_and_sampled_as_their_sampler_says() {
         }]);
         document["samplers"] = serde_json::json!([
             { "magFilter": 9728, "wrapS": 33071 },
-            { "magFilter": 9729, "minFilter": 9987, "wrapS": 33648 },
+            { "magFilter": 9729, "minFilter": 9987, "wrapS": 33648, "wrapT": 33648 },
         ]);
         document["textures"] = serde_json::json!([
             { "source": 0, "sampler": 0 },
@@ -301,10 +302,12 @@ fn textures_are_read_as_their_use_and_sampled_as_their_sampler_says() {
     assert_eq!(color.settings.color, ImportColor::AsFormat as u32);
     assert_eq!(color.settings.filter, ImportFilter::Point as u32);
     assert_eq!(color.settings.wrap, ImportWrap::Clamp as u32);
+    assert_eq!(color.settings.wrap_v, ImportWrap::Repeat as u32, "no wrapT is REPEAT");
 
     assert_eq!(normal.settings.texture_type, ImportTextureType::NormalMap as u32);
     assert_eq!(normal.settings.filter, ImportFilter::Trilinear as u32);
     assert_eq!(normal.settings.wrap, ImportWrap::Mirror as u32);
+    assert_eq!(normal.settings.wrap_v, ImportWrap::Default as u32, "mirrored down as across");
 
     assert_eq!(packed.settings.color, ImportColor::Linear as u32);
     assert_eq!(packed.settings.filter, ImportFilter::Default as u32, "no sampler says nothing");

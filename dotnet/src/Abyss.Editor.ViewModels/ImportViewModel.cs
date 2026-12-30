@@ -42,6 +42,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     private ImportColor _color;
     private ImportFilter _filter;
     private ImportWrap _wrap;
+    private ImportWrap _wrapV;
     private ImportMipmaps _mipmaps;
     private ImportMipFilter _mipFilter;
     private uint _maxSize;
@@ -152,6 +153,9 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     /// <summary>Every wrap a list offers.</summary>
     public static IReadOnlyList<ImportWrap> WrapOptions { get; } = [ImportWrap.Repeat, ImportWrap.Clamp, ImportWrap.Mirror];
 
+    /// <summary>Every Wrap Mode a list offers: each wrap, and Per Axis.</summary>
+    public static IReadOnlyList<TextureWrapMode> WrapModeOptions { get; } = Enum.GetValues<TextureWrapMode>();
+
     /// <summary>Every mipmap filter a list offers.</summary>
     public static IReadOnlyList<ImportMipFilter> MipFilterOptions { get; } = [ImportMipFilter.Box, ImportMipFilter.Kaiser];
 
@@ -246,7 +250,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     public bool Importable => IsModel || IsImage;
 
     /// <summary>What the controls currently say, whether or not it has been written down.</summary>
-    public ImportSettings Wanted => new(_axes, _color, _filter, _wrap, _mipmaps, _mipFilter, _maxSize, _aniso, _type, _compression, _scale, _indexFormat, _normals, _smoothing, _tangents, _hierarchy, _blendShapes, _blendShapeNormals, _castShadows, _receiveShadows, _importCameras, _shape, _columns, _rows);
+    public ImportSettings Wanted => new(_axes, _color, _filter, _wrap, _mipmaps, _mipFilter, _maxSize, _aniso, _type, _compression, _scale, _indexFormat, _normals, _smoothing, _tangents, _hierarchy, _blendShapes, _blendShapeNormals, _castShadows, _receiveShadows, _importCameras, _shape, _columns, _rows, _wrapV);
 
     /// <inheritdoc/>
     public bool Present => _database.Located(Path) is (var root, var inside) && File.Exists(System.IO.Path.Combine(root, inside));
@@ -1362,6 +1366,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             bool sprite = value == ImportTextureType.Sprite;
             _mipmaps = sprite ? ImportMipmaps.Off : ImportMipmaps.Default;
             _wrap = sprite ? ImportWrap.Clamp : ImportWrap.Default;
+            _wrapV = ImportWrap.Default;
 
             // A 3D texture's texels are its color or its one channel as the image holds them: any
             // other type's are made from them, which only a flat texture is.
@@ -1485,15 +1490,59 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     /// <summary>How this image is sampled, what nothing said is shown as what it is: Bilinear.</summary>
     public ImportFilter FilterShown => _filter == ImportFilter.Default ? ImportFilter.Bilinear : _filter;
 
-    /// <summary>What this image does past its own edges.</summary>
+    /// <summary>What this image does past its left and right edges, and past its top and bottom ones too unless Wrap Mode is Per Axis.</summary>
     public ImportWrap Wrap
     {
         get => _wrap;
         set => Edit(ref _wrap, value);
     }
 
-    /// <summary>What this image does past its edges, what nothing said is shown as what it is: Repeat.</summary>
+    /// <summary>What this image does past its left and right edges, what nothing said is shown as what it is: Repeat.</summary>
     public ImportWrap WrapShown => _wrap == ImportWrap.Default ? ImportWrap.Repeat : _wrap;
+
+    /// <summary>What this image does past its top and bottom edges, as written: nothing said is what <see cref="Wrap"/> says.</summary>
+    public ImportWrap WrapV
+    {
+        get => _wrapV;
+        set => Edit(ref _wrapV, value);
+    }
+
+    /// <summary>What this image does past its top and bottom edges, what nothing said is shown as what it is.</summary>
+    public ImportWrap WrapVShown => _wrapV == ImportWrap.Default ? WrapShown : _wrapV;
+
+    /// <summary>
+    /// Wrap Mode: one wrap both ways, written as <see cref="Wrap"/> with nothing said of down; or Per
+    /// Axis, down said apart from across, each starting as the one wrap was.
+    /// </summary>
+    public TextureWrapMode WrapMode
+    {
+        get => _wrapV != ImportWrap.Default ? TextureWrapMode.PerAxis : WrapShown switch
+        {
+            ImportWrap.Clamp => TextureWrapMode.Clamp,
+            ImportWrap.Mirror => TextureWrapMode.Mirror,
+            _ => TextureWrapMode.Repeat,
+        };
+        set
+        {
+            if (value == TextureWrapMode.PerAxis)
+            {
+                if (_wrapV == ImportWrap.Default)
+                {
+                    Edit(ref _wrapV, WrapShown);
+                }
+
+                return;
+            }
+
+            Edit(ref _wrapV, ImportWrap.Default);
+            Edit(ref _wrap, value switch
+            {
+                TextureWrapMode.Clamp => ImportWrap.Clamp,
+                TextureWrapMode.Mirror => ImportWrap.Mirror,
+                _ => ImportWrap.Repeat,
+            });
+        }
+    }
 
     /// <summary>Whether this image is imported with its mipmaps.</summary>
     public bool GenerateMipmaps
@@ -1851,7 +1900,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     };
 
     private void Take(ImportSettings settings) =>
-        (_axes, _color, _filter, _wrap, _mipmaps, _mipFilter, _maxSize, _aniso, _type, _compression, _scale, _indexFormat, _normals, _smoothing, _tangents, _hierarchy, _blendShapes, _blendShapeNormals, _castShadows, _receiveShadows, _importCameras, _shape, _columns, _rows) = settings;
+        (_axes, _color, _filter, _wrap, _mipmaps, _mipFilter, _maxSize, _aniso, _type, _compression, _scale, _indexFormat, _normals, _smoothing, _tangents, _hierarchy, _blendShapes, _blendShapeNormals, _castShadows, _receiveShadows, _importCameras, _shape, _columns, _rows, _wrapV) = settings;
 
     private void ShowPreview()
     {

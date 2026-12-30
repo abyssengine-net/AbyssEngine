@@ -46,7 +46,7 @@ Turn **sRGB (Color Texture)** off for an image that holds data, such as a metall
 | --- | --- |
 | **Filter Mode** | **Point (no filter)** for pixel art, **Bilinear** to blend texels, or **Trilinear** to blend mipmaps too. |
 | **Aniso Level** | 1 to 16. Higher keeps surfaces seen at a slant sharp. |
-| **Wrap Mode** | Past the edges, **Repeat** tiles, **Clamp** stretches the edge, and **Mirror** tiles flipped. |
+| **Wrap Mode** | Past the edges, **Repeat** tiles, **Clamp** stretches the edge, and **Mirror** tiles flipped. **Per Axis** sets **U**, left and right, and **V**, top and bottom, apart. A texture a model carries takes both from its file. |
 
 ### Size and Compression
 

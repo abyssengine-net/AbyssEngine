@@ -1144,6 +1144,13 @@ internal sealed partial class Panels
         _ => filter.ToString(),
     };
 
+    /// <summary>A Wrap Mode by the name its list gives it.</summary>
+    private static string WrapModeName(TextureWrapMode mode) => mode switch
+    {
+        TextureWrapMode.PerAxis => "Per Axis",
+        _ => mode.ToString(),
+    };
+
     /// <summary>
     /// Something turning, a quarter of a turn a little under every quarter second: a texture
     /// importing, on its tile, in its inspector and in the status bar.

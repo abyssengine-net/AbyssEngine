@@ -130,9 +130,9 @@ public sealed class PackBuilderTests : IDisposable
         editor.Pack.Finish();
     }
 
-    /// <summary>An image entry's KTX2 file, after the five bytes of settings it starts with: its Vulkan format and its width.</summary>
+    /// <summary>An image entry's KTX2 file, after the six bytes of settings it starts with: its Vulkan format and its width.</summary>
     private static (uint Format, uint Width) Ktx2(byte[] entry) =>
-        (BitConverter.ToUInt32(entry, 5 + 12), BitConverter.ToUInt32(entry, 5 + 20));
+        (BitConverter.ToUInt32(entry, 6 + 12), BitConverter.ToUInt32(entry, 6 + 20));
 
     /// <summary>
     /// A texture's Android tab shown imports it for a phone in the background, once, and says what it

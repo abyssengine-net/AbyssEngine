@@ -385,11 +385,13 @@ pub(crate) fn describe(source: &Path, opened: &Opened) -> AbyssResult<Descriptio
                 settings.color = ImportColor::Linear as u32;
             }
             settings.filter = filter(sampler.mag_filter(), sampler.min_filter()) as u32;
-            settings.wrap = match sampler.wrap_s() {
+            let wrap = |mode| match mode {
                 gltf::texture::WrappingMode::ClampToEdge => ImportWrap::Clamp,
                 gltf::texture::WrappingMode::MirroredRepeat => ImportWrap::Mirror,
-                gltf::texture::WrappingMode::Repeat => ImportWrap::Default,
-            } as u32;
+                gltf::texture::WrappingMode::Repeat => ImportWrap::Repeat,
+            };
+            (settings.wrap, settings.wrap_v) =
+                super::said_wraps(wrap(sampler.wrap_s()), wrap(sampler.wrap_t()));
             Texture {
                 label: GltfAssetLabel::Texture(index).to_string(),
                 file,

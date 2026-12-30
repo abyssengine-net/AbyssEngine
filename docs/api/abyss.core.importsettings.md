@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-How one file should be imported, as twenty-four numbers.
+How one file should be imported, as twenty-five numbers.
 
 ```csharp
 public readonly record struct ImportSettings
@@ -14,24 +14,24 @@ These belong to the file, not to whoever loads it: a glTF is +Z forward, and a P
 
 Zero means "not set" in every field; [`ImportSettings.NothingSaid`](abyss.core.importsettings.md#nothingsaid) is a file nobody configured. For a model that means the file's scale, the index size each mesh needs, its own normals and tangents (generated where missing), and 60 degrees for calculated normals. For an image: box-filtered mipmaps, at most [`ImportSettings.DefaultMaxSize`](abyss.core.importsettings.md#defaultmaxsize), bilinear, tiling, compressed at normal quality. The engine fills these in, so a sidecar holds only what was chosen.
 
-It matches the engine's `ImportSettings`: twenty-four `uint`s in this order, ninety-six bytes, passed by value as a [`MaterialSpec`](abyss.core.materialspec.md) is, since Bevy's loader settings are Rust types of options and strings C\# cannot write.
+It matches the engine's `ImportSettings`: twenty-five `uint`s in this order, a hundred bytes, passed by value as a [`MaterialSpec`](abyss.core.materialspec.md) is, since Bevy's loader settings are Rust types of options and strings C\# cannot write.
 
 ## Constructors
 
 ### ImportSettings
 
 ```csharp
-public ImportSettings(ImportAxes Axes, ImportColor Color, ImportFilter Filter, ImportWrap Wrap, ImportMipmaps Mipmaps = Default, ImportMipFilter MipFilter = Default, uint MaxSize = 0, uint Aniso = 0, ImportTextureType TextureType = Default, ImportCompression Compression = Default, uint Scale = 0, ImportIndexFormat IndexFormat = Auto, ImportNormals Normals = Default, uint SmoothingAngle = 0, ImportTangents Tangents = Default, uint PreserveHierarchy = 0, uint BlendShapes = 0, ImportShapeNormals BlendShapeNormals = Default, uint CastShadows = 0, uint ReceiveShadows = 0, uint ImportCameras = 0, ImportShape Shape = Flat, uint Columns = 0, uint Rows = 0)
+public ImportSettings(ImportAxes Axes, ImportColor Color, ImportFilter Filter, ImportWrap Wrap, ImportMipmaps Mipmaps = Default, ImportMipFilter MipFilter = Default, uint MaxSize = 0, uint Aniso = 0, ImportTextureType TextureType = Default, ImportCompression Compression = Default, uint Scale = 0, ImportIndexFormat IndexFormat = Auto, ImportNormals Normals = Default, uint SmoothingAngle = 0, ImportTangents Tangents = Default, uint PreserveHierarchy = 0, uint BlendShapes = 0, ImportShapeNormals BlendShapeNormals = Default, uint CastShadows = 0, uint ReceiveShadows = 0, uint ImportCameras = 0, ImportShape Shape = Flat, uint Columns = 0, uint Rows = 0, ImportWrap WrapV = Default)
 ```
 
-How one file should be imported, as twenty-four numbers.
+How one file should be imported, as twenty-five numbers.
 
 **Parameters**
 
 - `Axes`: How to handle a model's axes. Models only.
 - `Color`: What an image's values mean. Images only.
 - `Filter`: How an image is sampled. Images only.
-- `Wrap`: What an image does past its edges. Images only.
+- `Wrap`: What an image does past its left and right edges, and a 3D texture past its first and last slices; past its top and bottom too, unless `WrapV` says otherwise. Images only.
 - `Mipmaps`: Whether an imported image has mipmaps. Images only.
 - `MipFilter`: How each mipmap is made. Images only.
 - `MaxSize`: The longest side an imported image may have, a power of two from 32 to 8192, or zero for [`ImportSettings.DefaultMaxSize`](abyss.core.importsettings.md#defaultmaxsize). Images only.
@@ -52,12 +52,13 @@ How one file should be imported, as twenty-four numbers.
 - `Shape`: Whether an image is imported flat or as a 3D texture. Images only.
 - `Columns`: How many slices across a 3D texture's image holds, 1 to [`ImportSettings.MostSlicesAcross`](abyss.core.importsettings.md#mostslicesacross), or zero for one. Images only.
 - `Rows`: How many rows of slices a 3D texture's image holds, 1 to [`ImportSettings.MostSlicesAcross`](abyss.core.importsettings.md#mostslicesacross), or zero for one. Images only.
+- `WrapV`: What an image does past its top and bottom edges, or [`ImportWrap.Default`](abyss.core.importwrap.md) for what `Wrap` says. Images only.
 
 These belong to the file, not to whoever loads it: a glTF is +Z forward, and a PNG may hold a color or a number a shader reads without saying which. Each has one answer for every load, by a game, the editor or a scene years later, so it is stored beside the file.
 
 Zero means "not set" in every field; [`ImportSettings.NothingSaid`](abyss.core.importsettings.md#nothingsaid) is a file nobody configured. For a model that means the file's scale, the index size each mesh needs, its own normals and tangents (generated where missing), and 60 degrees for calculated normals. For an image: box-filtered mipmaps, at most [`ImportSettings.DefaultMaxSize`](abyss.core.importsettings.md#defaultmaxsize), bilinear, tiling, compressed at normal quality. The engine fills these in, so a sidecar holds only what was chosen.
 
-It matches the engine's `ImportSettings`: twenty-four `uint`s in this order, ninety-six bytes, passed by value as a [`MaterialSpec`](abyss.core.materialspec.md) is, since Bevy's loader settings are Rust types of options and strings C\# cannot write.
+It matches the engine's `ImportSettings`: twenty-five `uint`s in this order, a hundred bytes, passed by value as a [`MaterialSpec`](abyss.core.materialspec.md) is, since Bevy's loader settings are Rust types of options and strings C\# cannot write.
 
 ## Properties
 
@@ -91,7 +92,7 @@ How an image is sampled. Images only.
 public ImportWrap Wrap { get; init; }
 ```
 
-What an image does past its edges. Images only.
+What an image does past its left and right edges, and a 3D texture past its first and last slices; past its top and bottom too, unless `WrapV` says otherwise. Images only.
 
 ### Mipmaps
 
@@ -252,6 +253,14 @@ public uint Rows { get; init; }
 ```
 
 How many rows of slices a 3D texture's image holds, 1 to [`ImportSettings.MostSlicesAcross`](abyss.core.importsettings.md#mostslicesacross), or zero for one. Images only.
+
+### WrapV
+
+```csharp
+public ImportWrap WrapV { get; init; }
+```
+
+What an image does past its top and bottom edges, or [`ImportWrap.Default`](abyss.core.importwrap.md) for what `Wrap` says. Images only.
 
 ### ScaleFactor
 
@@ -451,7 +460,7 @@ public ImportSettings PixelSettings()
 
 The settings that change an imported image's pixels, so two that differ only in filtering share one import, drawn two ways.
 
-- The wrap counts while there are mipmaps, since each level is made wrapping at its edges as the texture does, so a tiling texture's smaller levels still tile.
+- The wraps count while there are mipmaps, since each level is made wrapping at its edges as the texture does, so a tiling texture's smaller levels still tile; down is said only where it differs from across.
 - Normal map counts once compressed (two channels, where linear color has three), and compression only where it picks a different format: low quality is currently normal quality, and high quality is BC7 for color only.
 - A cubemap's are its own: always RGB9E5 whatever its compression, and sampled across face edges whatever its wrap.
 - A 3D texture's are its grid, its type and whether it is sRGB: it is never scaled, compressed or given mipmaps.

@@ -114,6 +114,22 @@ pub(super) enum Edges {
     Mirror,
 }
 
+/// What lies past each pair of an image's edges.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Sides {
+    /// Past its left and right edges.
+    pub(super) across: Edges,
+    /// Past its top and bottom edges.
+    pub(super) down: Edges,
+}
+
+impl Sides {
+    /// `edges` past all four.
+    pub(super) const fn all(edges: Edges) -> Self {
+        Self { across: edges, down: edges }
+    }
+}
+
 impl Edges {
     /// Which texel of `count` position `at` stands for.
     fn index(self, at: i64, count: usize) -> usize {
@@ -200,11 +216,11 @@ impl Linear {
     }
 
     /// This image at another size, each texel a sum under `filter`.
-    pub(super) fn resize(&self, width: u32, height: u32, filter: Filter, edges: Edges) -> Self {
+    pub(super) fn resize(&self, width: u32, height: u32, filter: Filter, edges: Sides) -> Self {
         let (source_width, source_height) = (self.width as usize, self.height as usize);
         let (target_width, target_height) = (width as usize, height as usize);
-        let across = taps(source_width, target_width, filter, edges);
-        let down = taps(source_height, target_height, filter, edges);
+        let across = taps(source_width, target_width, filter, edges.across);
+        let down = taps(source_height, target_height, filter, edges.down);
 
         // Across first, into rows as long as the output's and as many as the source's.
         let mut wide = vec![0.0f32; target_width * source_height * 4];
@@ -338,7 +354,7 @@ impl Linear {
         width: u32,
         height: u32,
         filter: Filter,
-        edges: Edges,
+        edges: Sides,
     ) -> Self {
         let mut weighed = self.clone();
         for texel in weighed.data.as_chunks_mut::<4>().0 {

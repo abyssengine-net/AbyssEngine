@@ -340,7 +340,7 @@ public sealed class TextureCache
     {
         JsonElement made = held.GetProperty("made");
         uint[] pixels = [.. held.GetProperty("pixels").EnumerateArray().Select(number => number.GetUInt32())];
-        if (pixels.Length != 13)
+        if (pixels.Length != 14)
         {
             return null;
         }
@@ -363,7 +363,8 @@ public sealed class TextureCache
                 (ImportCompression)pixels[9],
                 Shape: (ImportShape)pixels[10],
                 Columns: pixels[11],
-                Rows: pixels[12]),
+                Rows: pixels[12],
+                WrapV: (ImportWrap)pixels[13]),
             held.GetProperty("importer").GetUInt32(),
             new ImportedTexture(
                 made.GetProperty("width").GetUInt32(),
@@ -406,7 +407,7 @@ public sealed class TextureCache
                     writer.WriteString("hash", entry.Hash);
                     writer.WriteStartArray("pixels");
                     ImportSettings pixels = entry.Pixels;
-                    foreach (uint number in (ReadOnlySpan<uint>)[(uint)pixels.Axes, (uint)pixels.Color, (uint)pixels.Filter, (uint)pixels.Wrap, (uint)pixels.Mipmaps, (uint)pixels.MipFilter, pixels.MaxSize, pixels.Aniso, (uint)pixels.TextureType, (uint)pixels.Compression, (uint)pixels.Shape, pixels.Columns, pixels.Rows])
+                    foreach (uint number in (ReadOnlySpan<uint>)[(uint)pixels.Axes, (uint)pixels.Color, (uint)pixels.Filter, (uint)pixels.Wrap, (uint)pixels.Mipmaps, (uint)pixels.MipFilter, pixels.MaxSize, pixels.Aniso, (uint)pixels.TextureType, (uint)pixels.Compression, (uint)pixels.Shape, pixels.Columns, pixels.Rows, (uint)pixels.WrapV])
                     {
                         writer.WriteNumberValue(number);
                     }

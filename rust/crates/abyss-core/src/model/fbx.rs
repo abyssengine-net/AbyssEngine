@@ -337,10 +337,12 @@ fn describe(
             if linear.contains(&at) {
                 settings.color = ImportColor::Linear as u32;
             }
-            settings.wrap = match texture.wrap_u {
+            let wrap = |mode| match mode {
                 ufbx::WrapMode::Clamp => ImportWrap::Clamp,
-                ufbx::WrapMode::Repeat => ImportWrap::Default,
-            } as u32;
+                ufbx::WrapMode::Repeat => ImportWrap::Repeat,
+            };
+            (settings.wrap, settings.wrap_v) =
+                super::said_wraps(wrap(texture.wrap_u), wrap(texture.wrap_v));
             let label = format!("Texture{at}");
 
             if texture.type_ != ufbx::TextureType::File {
@@ -613,6 +615,7 @@ fn pack_maps(
             let mut settings = ImportSettings::NOTHING_SAID;
             settings.color = ImportColor::Linear as u32;
             settings.wrap = textures[first].settings.wrap;
+            settings.wrap_v = textures[first].settings.wrap_v;
             let at = textures.len();
             let unread = read.rough.is_none() && read.metal.is_none();
             textures.push(Texture {

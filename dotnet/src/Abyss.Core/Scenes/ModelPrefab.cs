@@ -323,6 +323,7 @@ public sealed record ModelDescription(
             Color = (ImportColor)texture.GetProperty("color").GetUInt32(),
             Filter = (ImportFilter)texture.GetProperty("filter").GetUInt32(),
             Wrap = (ImportWrap)texture.GetProperty("wrap").GetUInt32(),
+            WrapV = (ImportWrap)texture.GetProperty("wrapV").GetUInt32(),
             TextureType = (ImportTextureType)texture.GetProperty("textureType").GetUInt32(),
         },
         Text(texture.GetProperty("problem")))

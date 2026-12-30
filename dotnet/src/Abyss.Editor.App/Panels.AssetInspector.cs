@@ -3006,7 +3006,14 @@ internal sealed partial class Panels
 
             if (!cube)
             {
-                Choose("Wrap Mode", ImportViewModel.WrapOptions, import.WrapShown, chosen => import.Wrap = chosen, mixed: import.Differs(TextureSetting.Wrap));
+                Choose("Wrap Mode", ImportViewModel.WrapModeOptions, import.WrapMode, chosen => import.WrapMode = chosen, WrapModeName, import.Differs(TextureSetting.WrapMode));
+                if (import.WrapMode == TextureWrapMode.PerAxis && !import.Differs(TextureSetting.WrapMode))
+                {
+                    ImGui.Indent();
+                    Choose("U", ImportViewModel.WrapOptions, import.WrapShown, chosen => import.Wrap = chosen, mixed: import.Differs(TextureSetting.WrapU));
+                    Choose("V", ImportViewModel.WrapOptions, import.WrapVShown, chosen => import.WrapV = chosen, mixed: import.Differs(TextureSetting.WrapV));
+                    ImGui.Unindent();
+                }
             }
         }
 

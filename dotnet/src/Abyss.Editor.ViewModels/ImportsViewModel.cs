@@ -127,6 +127,23 @@ public sealed class ImportsViewModel : SeveralImports, ITextureImportSettings
     public ImportWrap WrapShown => Files[0].WrapShown;
 
     /// <inheritdoc/>
+    public ImportWrap WrapV
+    {
+        get => Files[0].WrapV;
+        set => Each(file => file.WrapV = value);
+    }
+
+    /// <inheritdoc/>
+    public ImportWrap WrapVShown => Files[0].WrapVShown;
+
+    /// <inheritdoc/>
+    public TextureWrapMode WrapMode
+    {
+        get => Files[0].WrapMode;
+        set => Each(file => file.WrapMode = value);
+    }
+
+    /// <inheritdoc/>
     public uint MaxSize
     {
         get => Files[0].MaxSize;
@@ -189,7 +206,9 @@ public sealed class ImportsViewModel : SeveralImports, ITextureImportSettings
         TextureSetting.MipFilter => Differ(file => file.MipFilter),
         TextureSetting.Filter => Differ(file => file.FilterShown),
         TextureSetting.Aniso => Differ(file => file.Aniso),
-        TextureSetting.Wrap => Differ(file => file.WrapShown),
+        TextureSetting.WrapMode => Differ(file => file.WrapMode),
+        TextureSetting.WrapU => Differ(file => file.WrapShown),
+        TextureSetting.WrapV => Differ(file => file.WrapVShown),
         TextureSetting.MaxSize => Differ(file => file.MaxSize),
         TextureSetting.Compression => Differ(file => file.Compression),
         _ => false,

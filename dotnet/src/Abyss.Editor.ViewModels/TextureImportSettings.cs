@@ -2,6 +2,22 @@ using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
 
+/// <summary>A texture's Wrap Mode: one wrap both ways, or each way its own.</summary>
+public enum TextureWrapMode
+{
+    /// <summary>It tiles both ways.</summary>
+    Repeat,
+
+    /// <summary>Its edge texels go on for ever both ways.</summary>
+    Clamp,
+
+    /// <summary>It tiles both ways, flipped every other time.</summary>
+    Mirror,
+
+    /// <summary>Across as its U says, and down as its V says.</summary>
+    PerAxis,
+}
+
 /// <summary>One of a texture's import settings, as the inspector asks whether files picked together differ in it.</summary>
 public enum TextureSetting
 {
@@ -39,7 +55,13 @@ public enum TextureSetting
     Aniso,
 
     /// <summary>Wrap Mode.</summary>
-    Wrap,
+    WrapMode,
+
+    /// <summary>Wrap Mode's U, under Per Axis.</summary>
+    WrapU,
+
+    /// <summary>Wrap Mode's V, under Per Axis.</summary>
+    WrapV,
 
     /// <summary>Max Size.</summary>
     MaxSize,
@@ -109,11 +131,20 @@ public interface ITextureImportSettings : IImportSettings
     /// <summary>How many samples a slanted surface may take of it, 1 to 16.</summary>
     int Aniso { get; set; }
 
-    /// <summary>What the image does past its own edges, as written.</summary>
+    /// <summary>What the image does past its left and right edges, as written.</summary>
     ImportWrap Wrap { get; set; }
 
-    /// <summary>What the image does past its edges, what nothing said shown as what it is.</summary>
+    /// <summary>What the image does past its left and right edges, what nothing said shown as what it is.</summary>
     ImportWrap WrapShown { get; }
+
+    /// <summary>What the image does past its top and bottom edges, as written: nothing said is what <see cref="Wrap"/> says.</summary>
+    ImportWrap WrapV { get; set; }
+
+    /// <summary>What the image does past its top and bottom edges, what nothing said shown as what it is.</summary>
+    ImportWrap WrapVShown { get; }
+
+    /// <summary>Wrap Mode: one wrap both ways, or Per Axis, each way its own.</summary>
+    TextureWrapMode WrapMode { get; set; }
 
     /// <summary>The longest side it is imported at.</summary>
     uint MaxSize { get; set; }

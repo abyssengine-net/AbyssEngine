@@ -545,6 +545,7 @@ pub fn image_entry(settings: ImportSettings, ktx2: &[u8]) -> AbyssResult<Vec<u8>
         ("filter", settings.filter),
         ("wrap", settings.wrap),
         ("anisotropy", settings.aniso),
+        ("wrap V", settings.wrap_v),
     ] {
         bytes
             .push(u8::try_from(value).map_err(|_| {

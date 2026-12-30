@@ -65,7 +65,7 @@
 //! # What each kind holds
 //!
 //! - An image: the settings it is read with, [`IMAGE_SETTINGS`] bytes, a byte each - its color
-//!   space, its Texture Type, its filter, its wrap and its anisotropy, numbered as
+//!   space, its Texture Type, its filter, its wrap, its anisotropy and its wrap down, numbered as
 //!   [`ImportSettings`] numbers them, which its KTX2 does not say - then its KTX2.
 //! - A model's meshes: its `.abymesh`, named by the model's path; an embedded texture is an image
 //!   of its own, named `models/x.gltf#Texture0`.
@@ -845,9 +845,9 @@ impl Packs {
 }
 
 /// How many bytes an image entry's settings take: a byte each of its color space, its Texture
-/// Type, its filter, its wrap and its anisotropy, what reading its KTX2 needs that the KTX2 does
-/// not say.
-pub const IMAGE_SETTINGS: usize = 5;
+/// Type, its filter, its wrap, its anisotropy and its wrap down, what reading its KTX2 needs that
+/// the KTX2 does not say.
+pub const IMAGE_SETTINGS: usize = 6;
 
 /// An image's entry taken apart: the settings it is read with, and its KTX2.
 ///
@@ -865,6 +865,7 @@ pub fn image_of<'a>(name: &str, bytes: &'a [u8]) -> AbyssResult<(ImportSettings,
         filter: u32::from(bytes[2]),
         wrap: u32::from(bytes[3]),
         aniso: u32::from(bytes[4]),
+        wrap_v: u32::from(bytes[5]),
         // The rest shaped the KTX2 as it was imported - its size, its mipmaps, its format - and is
         // in it now. A 3D texture is known by its KTX2 too, which is more than a slice deep (see
         // `texture::is_volume`), its texels read as a flat texture's are.

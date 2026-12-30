@@ -83,6 +83,34 @@ public sealed class ImportViewModelTests : IDisposable
         Assert.Equal(ImportFilter.Point, database.SettingsOf("textures/checker.png").Filter);
     }
 
+    /// <summary>
+    /// Per Axis starts down as the one wrap was and says it, so down is its own; a wrap both ways
+    /// again says nothing of down, and a type picked starts it as that type does.
+    /// </summary>
+    [Fact]
+    public void PerAxisSaysDownApartFromAcross()
+    {
+        AssetDatabase database = Database();
+        ImportViewModel import = Image(database);
+
+        import.WrapMode = TextureWrapMode.Clamp;
+        Assert.Equal((ImportWrap.Clamp, ImportWrap.Default, ImportWrap.Clamp), (import.Wrap, import.WrapV, import.WrapVShown));
+
+        import.WrapMode = TextureWrapMode.PerAxis;
+        Assert.Equal((TextureWrapMode.PerAxis, ImportWrap.Clamp, ImportWrap.Clamp), (import.WrapMode, import.WrapShown, import.WrapV));
+        import.WrapV = ImportWrap.Repeat;
+        import.Apply.Execute();
+        Assert.Equal((ImportWrap.Clamp, ImportWrap.Repeat), (Database().SettingsOf("textures/checker.png").Wrap, Database().SettingsOf("textures/checker.png").WrapV));
+        Assert.Equal(TextureWrapMode.PerAxis, Image(Database()).WrapMode);
+
+        import.WrapMode = TextureWrapMode.Mirror;
+        Assert.Equal((TextureWrapMode.Mirror, ImportWrap.Mirror, ImportWrap.Default), (import.WrapMode, import.Wrap, import.WrapV));
+
+        import.WrapMode = TextureWrapMode.PerAxis;
+        import.TextureType = ImportTextureType.Sprite;
+        Assert.Equal((TextureWrapMode.Clamp, ImportWrap.Default), (import.WrapMode, import.WrapV));
+    }
+
     /// <summary>Applied settings are on disk, where the next run of the editor will find them.</summary>
     [Fact]
     public void AppliedSettingsOutliveTheDatabaseThatWroteThem()

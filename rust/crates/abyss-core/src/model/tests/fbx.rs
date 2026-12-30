@@ -869,6 +869,7 @@ fn an_fbx_material_is_its_phong_and_its_texture_is_found_beside_it() {
     assert_eq!(texture.label, "Texture0");
     assert_eq!((texture.file.as_deref(), texture.problem.as_deref()), (Some("paint.png"), None));
     assert_eq!(texture.settings.wrap, ImportWrap::Clamp as u32);
+    assert_eq!(texture.settings.wrap_v, ImportWrap::Default as u32, "clamped down as across");
     assert!(read.carried[0].is_none(), "in a file of its own");
 }
 

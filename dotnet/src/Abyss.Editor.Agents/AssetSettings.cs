@@ -111,13 +111,27 @@ internal static class AssetSettings
             (image, level) => image.Aniso = level,
             image => !Volume(image) && image.FilterShown != ImportFilter.Point,
             "not with filterMode point, nor for a 3D texture"),
-        Choice<ImportViewModel, ImportWrap>(
+        Choice<ImportViewModel, TextureWrapMode>(
             "wrapMode",
+            ImportViewModel.WrapModeOptions,
+            image => image.WrapMode,
+            (image, mode) => image.WrapMode = mode,
+            image => !Cube(image),
+            "not for a cubemap"),
+        Choice<ImportViewModel, ImportWrap>(
+            "wrapU",
             ImportViewModel.WrapOptions,
             image => image.WrapShown,
             (image, wrap) => image.Wrap = wrap,
-            image => !Cube(image),
-            "not for a cubemap"),
+            PerAxis,
+            "only while wrapMode is perAxis"),
+        Choice<ImportViewModel, ImportWrap>(
+            "wrapV",
+            ImportViewModel.WrapOptions,
+            image => image.WrapVShown,
+            (image, wrap) => image.WrapV = wrap,
+            PerAxis,
+            "only while wrapMode is perAxis"),
         Size<ImportViewModel>(
             "maxSize",
             ImportSettings.MaxSizes,
@@ -351,6 +365,8 @@ internal static class AssetSettings
     private static bool Volume(ImportViewModel image) => image.ShowsShape && image.Shape == ImportShape.Volume;
 
     private static bool Cube(ImportViewModel image) => image.TextureType == ImportTextureType.Cubemap;
+
+    private static bool PerAxis(ImportViewModel image) => !Cube(image) && image.WrapMode == TextureWrapMode.PerAxis;
 
     /// <summary>Whether a 3D texture is cut from its image's grid: one a noise texture makes is made as deep as it says.</summary>
     private static bool Cut(ImportViewModel image) => Volume(image) && image.Noise is null;

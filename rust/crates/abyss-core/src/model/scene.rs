@@ -386,6 +386,7 @@ impl Description {
                     "color": texture.settings.color,
                     "filter": texture.settings.filter,
                     "wrap": texture.settings.wrap,
+                    "wrapV": texture.settings.wrap_v,
                     "textureType": texture.settings.texture_type,
                     "problem": texture.problem,
                 });
@@ -574,6 +575,7 @@ impl Description {
                 settings.color = number(&texture["color"])?;
                 settings.filter = number(&texture["filter"])?;
                 settings.wrap = number(&texture["wrap"])?;
+                settings.wrap_v = number(&texture["wrapV"])?;
                 settings.texture_type = number(&texture["textureType"])?;
                 Some(Texture {
                     label: text(&texture["label"])?,

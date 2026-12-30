@@ -63,7 +63,7 @@ use crate::error::{AbyssError, AbyssResult};
 #[cfg(feature = "editor")]
 use crate::import::{
     ImportAxes, ImportIndexFormat, ImportNormals, ImportSettings, ImportShapeNormals,
-    ImportTangents, ModelImport,
+    ImportTangents, ImportWrap, ModelImport,
 };
 
 pub use file::{Contents, Format, Row, Stream, StreamRow};
@@ -836,4 +836,13 @@ fn unreadable(artifact: &Path, why: &str) -> AbyssError {
         "`{}` could not be read as an imported model: {why}",
         artifact.display()
     ))
+}
+
+/// A texture's wraps across and down as its settings say them: Repeat across is nothing said, and
+/// down nothing said where it wraps as across does.
+#[cfg(feature = "editor")]
+fn said_wraps(across: ImportWrap, down: ImportWrap) -> (u32, u32) {
+    let wrap = if across == ImportWrap::Repeat { ImportWrap::Default } else { across };
+    let wrap_v = if down == across { ImportWrap::Default } else { down };
+    (wrap as u32, wrap_v as u32)
 }

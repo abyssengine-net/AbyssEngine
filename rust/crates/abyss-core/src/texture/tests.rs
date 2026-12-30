@@ -9,7 +9,7 @@ use bevy_image::{CompressedImageFormats, Image, ImageAddressMode, ImageFilterMod
 use bevy_pbr::StandardMaterial;
 use bevy_render::render_resource::{TextureDimension, TextureFormat, TextureUsages};
 
-use super::resample::{Edges, Filter, Linear};
+use super::resample::{Edges, Filter, Linear, Sides};
 use super::{
     ImportedFormat, PreviewChannel, fit, import, import_bytes, import_for, mip_count, pixels_of,
     preview, read, source,
@@ -386,7 +386,7 @@ fn the_box_filter_averages_each_two_by_two() {
         data: values.iter().flat_map(|&value| [value, value, value, 1.0]).collect(),
     };
 
-    let half = image.resize(2, 2, Filter::Box, Edges::Clamp);
+    let half = image.resize(2, 2, Filter::Box, Sides::all(Edges::Clamp));
     let red: Vec<f32> = half.data.as_chunks::<4>().0.iter().map(|texel| texel[0]).collect();
     let expected = [0.15, 0.55, 0.75, 0.25];
 
@@ -415,7 +415,7 @@ fn the_filters_are_nvidia_texture_tools_own() {
 
     let flat = Linear { width: 16, height: 16, data: [0.25, 0.5, 0.75, 1.0].repeat(256) };
     for filter in [Filter::Box, Filter::Kaiser, Filter::Mitchell] {
-        let smaller = flat.resize(5, 3, filter, Edges::Repeat);
+        let smaller = flat.resize(5, 3, filter, Sides::all(Edges::Repeat));
         assert!(
             smaller.data.as_chunks::<4>().0.iter().all(|texel| texel
                 .iter()
@@ -450,6 +450,47 @@ fn a_tiling_texture_s_mipmaps_wrap_at_its_edges() {
 
     assert!(kaiser(ImportWrap::Repeat, "repeat.ktx2") > 0, "the left edge reached round");
     assert_eq!(kaiser(ImportWrap::Clamp, "clamp.ktx2"), 0, "the right edge's own black");
+}
+
+/// Each direction's mipmaps wrap as it does: a white top row reaches the bottom of a smaller level
+/// only where the texture repeats down, and a white left column its right edge only where it
+/// repeats across.
+#[test]
+fn a_texture_s_mipmaps_wrap_each_way_as_it_does() {
+    let root = folder("wrap-v");
+    let source = root.join("corner.png");
+    png(
+        &source,
+        16,
+        16,
+        |x, y| {
+            if x == 0 || y == 0 { [255, 255, 255, 255] } else { [0, 0, 0, 255] }
+        },
+    );
+
+    // The right-most texel of the middle row, and the bottom-most of the middle column, of the
+    // level of 8 by 8: each far enough from the other white line for a filter not to reach it.
+    let kaiser = |wrap: ImportWrap, wrap_v: ImportWrap, name: &str| {
+        let artifact = root.join(name);
+        let wanted = ImportSettings {
+            color: ImportColor::Linear as u32,
+            wrap: wrap as u32,
+            wrap_v: wrap_v as u32,
+            mip_filter: ImportMipFilter::Kaiser as u32,
+            ..settings()
+        };
+        import(&source, &wanted, &artifact).unwrap();
+        let level = levels(&artifact)[1].clone();
+        (level[(3 * 8 + 7) * 4], level[(7 * 8 + 3) * 4])
+    };
+
+    let (right, bottom) = kaiser(ImportWrap::Clamp, ImportWrap::Repeat, "down.ktx2");
+    assert_eq!(right, 0, "clamped across: the right edge's own black");
+    assert!(bottom > 0, "repeated down: the top row reached round");
+
+    let (right, bottom) = kaiser(ImportWrap::Repeat, ImportWrap::Clamp, "across.ktx2");
+    assert!(right > 0, "repeated across: the left column reached round");
+    assert_eq!(bottom, 0, "clamped down: the bottom edge's own black");
 }
 
 /// What cannot be imported is refused, naming the file and why; settings this build does not name

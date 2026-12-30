@@ -346,7 +346,7 @@ fn a_pack_mounted_over_another_answers_first() {
     assert_eq!(packs.read("textures/sand.png", EntryKind::Image).unwrap(), None);
 }
 
-/// An image entry gives back the five settings it is read with, a byte each, and its KTX2 after
+/// An image entry gives back the six settings it is read with, a byte each, and its KTX2 after
 /// them, and nothing of what shaped the KTX2 as it was imported; a clip its load type in a byte; a
 /// variant its GPU and switches in three bytes and theirs, and its SPIR-V after them. One cut short
 /// is refused, and so is a setting no byte holds.
@@ -363,16 +363,18 @@ fn an_image_keeps_its_settings_and_a_variant_its_switches() {
         aniso: 16,
         texture_type: 4,
         compression: 3,
+        wrap_v: 3,
         ..ImportSettings::NOTHING_SAID
     };
     let image = image_entry(settings, &[0xAB, 0xCD]).unwrap();
-    assert_eq!(image, [2, 4, 3, 1, 16, 0xAB, 0xCD]);
+    assert_eq!(image, [2, 4, 3, 1, 16, 3, 0xAB, 0xCD]);
     let read = ImportSettings {
         color: 2,
         texture_type: 4,
         filter: 3,
         wrap: 1,
         aniso: 16,
+        wrap_v: 3,
         ..ImportSettings::NOTHING_SAID
     };
     assert_eq!(image_of("textures/stone.png", &image).unwrap(), (read, &[0xAB, 0xCD][..]));

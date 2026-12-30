@@ -43,16 +43,16 @@ public sealed class ImportSettingsTests : IDisposable
         File.ReadAllText(
             Path.Combine(_root, (relative + ".abyss").Replace('/', Path.DirectorySeparatorChar)));
 
-    /// <summary>The struct is the sixty bytes the ABI names, in the order it names them.</summary>
+    /// <summary>The struct is the hundred bytes the ABI names, in the order it names them.</summary>
     /// <remarks>
-    /// Read as fifteen <c>uint</c>s rather than asserted field by field, because fifteen numbers in
-    /// an order is exactly what the engine receives - the same check its own test makes from the
-    /// other side.
+    /// Read as twenty-five <c>uint</c>s rather than asserted field by field, because twenty-five
+    /// numbers in an order is exactly what the engine receives - the same check its own test makes
+    /// from the other side.
     /// </remarks>
     [Fact]
     public void ImportSettingsAreTheSizeTheAbiNames()
     {
-        Assert.Equal(96, Marshal.SizeOf<ImportSettings>());
+        Assert.Equal(100, Marshal.SizeOf<ImportSettings>());
 
         ImportSettings settings = new(
             ImportAxes.Convert,
@@ -78,12 +78,13 @@ public sealed class ImportSettingsTests : IDisposable
             ImportCameras: ImportSettings.Off,
             Shape: ImportShape.Volume,
             Columns: 16,
-            Rows: 8);
+            Rows: 8,
+            WrapV: ImportWrap.Clamp);
 
         ReadOnlySpan<uint> words = MemoryMarshal.Cast<ImportSettings, uint>(
             MemoryMarshal.CreateReadOnlySpan(ref settings, 1));
 
-        Assert.Equal<uint[]>([1, 2, 1, 3, 2, 2, 512, 8, 3, 4, BitConverter.SingleToUInt32Bits(0.5f), 2, 2, 31, 3, 1, 2, 2, 2, 1, 2, 1, 16, 8], words.ToArray());
+        Assert.Equal<uint[]>([1, 2, 1, 3, 2, 2, 512, 8, 3, 4, BitConverter.SingleToUInt32Bits(0.5f), 2, 2, 31, 3, 1, 2, 2, 2, 1, 2, 1, 16, 8, 1], words.ToArray());
     }
 
     /// <summary>
@@ -438,6 +439,7 @@ public sealed class ImportSettingsTests : IDisposable
         // And the settings that say nothing are not in the file at all, so a diff shows only what
         // somebody actually chose.
         Assert.DoesNotContain("\"wrap\"", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"wrapV\"", written, StringComparison.Ordinal);
         Assert.DoesNotContain("\"axes\"", written, StringComparison.Ordinal);
     }
 
@@ -572,7 +574,8 @@ public sealed class ImportSettingsTests : IDisposable
             512,
             8,
             ImportTextureType.NormalMap,
-            ImportCompression.Uncompressed);
+            ImportCompression.Uncompressed,
+            WrapV: ImportWrap.Repeat);
         AssetDatabase.Open(_root).Set("textures/checker.png", settings);
 
         using JsonDocument read = JsonDocument.Parse(Sidecar("textures/checker.png"));
@@ -583,6 +586,7 @@ public sealed class ImportSettingsTests : IDisposable
         Assert.Equal("srgb", import.GetProperty("color").GetString());
         Assert.Equal("trilinear", import.GetProperty("filter").GetString());
         Assert.Equal("mirror", import.GetProperty("wrap").GetString());
+        Assert.Equal("repeat", import.GetProperty("wrapV").GetString());
         Assert.Equal("off", import.GetProperty("mipmaps").GetString());
         Assert.Equal("kaiser", import.GetProperty("mipFilter").GetString());
         Assert.Equal(512, import.GetProperty("maxSize").GetInt32());
@@ -608,8 +612,8 @@ public sealed class ImportSettingsTests : IDisposable
 
     /// <summary>
     /// The settings that change an imported image's pixels, and the ones that only change how it is
-    /// drawn: filter and aniso never, the wrap only while there are mipmaps, made wrapping at the
-    /// edges; what nothing said is equals the same said outright.
+    /// drawn: filter and aniso never, the wraps only while there are mipmaps, made wrapping at the
+    /// edges, down only where it is not across's; what nothing said is equals the same said outright.
     /// </summary>
     [Fact]
     public void PixelsAreTheSettingsThatChangeAnImage()
@@ -624,6 +628,14 @@ public sealed class ImportSettingsTests : IDisposable
         Assert.NotEqual(plain.PixelSettings(), Said(wrap: ImportWrap.Clamp).PixelSettings());
         Assert.NotEqual(plain.PixelSettings(), Said(wrap: ImportWrap.Mirror).PixelSettings());
         Assert.Equal(Said(mipmaps: ImportMipmaps.Off).PixelSettings(), Said(wrap: ImportWrap.Clamp, mipmaps: ImportMipmaps.Off).PixelSettings());
+
+        ImportSettings clamped = Said(wrap: ImportWrap.Clamp);
+        Assert.Equal(plain.PixelSettings(), (plain with { WrapV = ImportWrap.Repeat }).PixelSettings());
+        Assert.Equal(clamped.PixelSettings(), (clamped with { WrapV = ImportWrap.Clamp }).PixelSettings());
+        Assert.NotEqual(clamped.PixelSettings(), (clamped with { WrapV = ImportWrap.Repeat }).PixelSettings());
+        Assert.NotEqual((clamped with { WrapV = ImportWrap.Repeat }).PixelSettings(), (plain with { WrapV = ImportWrap.Clamp }).PixelSettings());
+        Assert.NotEqual(plain.PixelSettings(), (plain with { WrapV = ImportWrap.Mirror }).PixelSettings());
+        Assert.Equal(Said(mipmaps: ImportMipmaps.Off).PixelSettings(), (Said(mipmaps: ImportMipmaps.Off) with { WrapV = ImportWrap.Clamp }).PixelSettings());
 
         Assert.NotEqual(plain.PixelSettings(), Said(mipmaps: ImportMipmaps.Off).PixelSettings());
         Assert.NotEqual(plain.PixelSettings(), Said(mipFilter: ImportMipFilter.Kaiser).PixelSettings());

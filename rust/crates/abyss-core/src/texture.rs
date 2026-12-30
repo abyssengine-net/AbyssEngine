@@ -888,7 +888,7 @@ fn made(
     let (source_width, source_height) = (decoded.width(), decoded.height());
     let srgb = wanted.srgb();
     let mut level = Linear::from_rgba32f(source_width, source_height, decoded.into_rgba32f(), srgb);
-    let edges = resample::Edges::of(wanted.wrap);
+    let edges = resample::Sides::of(wanted);
 
     // Color that shows through is a cut-out: its clear texels given the color beside them, and
     // each smaller copy of it weighed by how much of each texel shows. Numbers are left as they
@@ -912,7 +912,13 @@ fn made(
             (whole(width, side, wanted.max_size), whole(height, side, wanted.max_size));
     }
     if (width, height) != (source_width, source_height) {
-        level = resized(&level, width, height, Filter::Mitchell, resample::Edges::Clamp);
+        level = resized(
+            &level,
+            width,
+            height,
+            Filter::Mitchell,
+            resample::Sides::all(resample::Edges::Clamp),
+        );
     }
 
     let count = if wanted.mipmaps { mip_count(width, height) } else { 1 };
@@ -1014,7 +1020,9 @@ fn made_cube(
     for index in 0..count {
         if index > 0 {
             let side = (size >> index).max(1);
-            faces = faces.map(|face| face.resize(side, side, Filter::Box, resample::Edges::Clamp));
+            faces = faces.map(|face| {
+                face.resize(side, side, Filter::Box, resample::Sides::all(resample::Edges::Clamp))
+            });
         }
         levels.push(faces.iter().flat_map(cube::encoded).collect::<Vec<u8>>());
     }
@@ -1727,5 +1735,13 @@ impl resample::Edges {
             ImportWrap::Mirror => Self::Mirror,
             ImportWrap::Repeat | ImportWrap::Default => Self::Repeat,
         }
+    }
+}
+
+/// The edge rules an image's wraps give its mipmaps, across and down.
+#[cfg(feature = "editor")]
+impl resample::Sides {
+    fn of(wanted: &crate::import::ImageImport) -> Self {
+        Self { across: resample::Edges::of(wanted.wrap), down: resample::Edges::of(wanted.wrap_v) }
     }
 }

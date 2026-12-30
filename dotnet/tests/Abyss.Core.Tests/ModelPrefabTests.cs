@@ -192,8 +192,8 @@ public sealed class ModelPrefabTests
              "materials":[{"name":"Wood","label":"Material0","baseColor":[0.5,0.25,0.125,0.75],"baseColorTexture":0,"metallic":1,"roughness":0.5,
                            "metallicRoughnessTexture":null,"normalTexture":1,"occlusionTexture":null,"emissive":[4,2,0],"emissiveTexture":null,
                            "alpha":"mask","alphaCutoff":0.25,"doubleSided":true,"unlit":false}],
-             "textures":[{"label":"Texture0","file":null,"color":0,"filter":1,"wrap":1,"textureType":0,"problem":null},
-                         {"label":"Texture1","file":"bump.png","color":2,"filter":3,"wrap":3,"textureType":1,"problem":"no"}],
+             "textures":[{"label":"Texture0","file":null,"color":0,"filter":1,"wrap":1,"wrapV":2,"textureType":0,"problem":null},
+                         {"label":"Texture1","file":"bump.png","color":2,"filter":3,"wrap":3,"wrapV":0,"textureType":1,"problem":"no"}],
              "clips":[],"takes":[],"skins":[],"morphChannels":0,"paths":[],"rootBone":null}
             """;
 
@@ -213,7 +213,8 @@ public sealed class ModelPrefabTests
         ModelTexture bump = read.Textures[1];
         Assert.Equal(("bump.png", "no"), (bump.File, bump.Problem));
         Assert.Equal((ImportColor.Linear, ImportFilter.Trilinear, ImportWrap.Mirror, ImportTextureType.NormalMap), (bump.Settings.Color, bump.Settings.Filter, bump.Settings.Wrap, bump.Settings.TextureType));
-        Assert.Equal((ImportFilter.Point, ImportWrap.Clamp), (read.Textures[0].Settings.Filter, read.Textures[0].Settings.Wrap));
+        Assert.Equal(ImportWrap.Default, bump.Settings.WrapV);
+        Assert.Equal((ImportFilter.Point, ImportWrap.Clamp, ImportWrap.Repeat), (read.Textures[0].Settings.Filter, read.Textures[0].Settings.Wrap, read.Textures[0].Settings.WrapV));
 
         Assert.Throws<InvalidDataException>(() => ModelDescription.Parse("{\"roots\": 3}"));
     }

@@ -212,7 +212,7 @@ public enum ImportTangents : uint
 }
 
 /// <summary>
-/// How one file should be imported, as twenty-four numbers.
+/// How one file should be imported, as twenty-five numbers.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -228,7 +228,7 @@ public enum ImportTangents : uint
 /// engine fills these in, so a sidecar holds only what was chosen.
 /// </para>
 /// <para>
-/// It matches the engine's <c>ImportSettings</c>: twenty-four <c>uint</c>s in this order, ninety-six
+/// It matches the engine's <c>ImportSettings</c>: twenty-five <c>uint</c>s in this order, a hundred
 /// bytes, passed by value as a <see cref="MaterialSpec"/> is, since Bevy's loader settings are Rust
 /// types of options and strings C# cannot write.
 /// </para>
@@ -236,7 +236,7 @@ public enum ImportTangents : uint
 /// <param name="Axes">How to handle a model's axes. Models only.</param>
 /// <param name="Color">What an image's values mean. Images only.</param>
 /// <param name="Filter">How an image is sampled. Images only.</param>
-/// <param name="Wrap">What an image does past its edges. Images only.</param>
+/// <param name="Wrap">What an image does past its left and right edges, and a 3D texture past its first and last slices; past its top and bottom too, unless <paramref name="WrapV"/> says otherwise. Images only.</param>
 /// <param name="Mipmaps">Whether an imported image has mipmaps. Images only.</param>
 /// <param name="MipFilter">How each mipmap is made. Images only.</param>
 /// <param name="MaxSize">The longest side an imported image may have, a power of two from 32 to 8192, or zero for <see cref="DefaultMaxSize"/>. Images only.</param>
@@ -257,6 +257,7 @@ public enum ImportTangents : uint
 /// <param name="Shape">Whether an image is imported flat or as a 3D texture. Images only.</param>
 /// <param name="Columns">How many slices across a 3D texture's image holds, 1 to <see cref="MostSlicesAcross"/>, or zero for one. Images only.</param>
 /// <param name="Rows">How many rows of slices a 3D texture's image holds, 1 to <see cref="MostSlicesAcross"/>, or zero for one. Images only.</param>
+/// <param name="WrapV">What an image does past its top and bottom edges, or <see cref="ImportWrap.Default"/> for what <paramref name="Wrap"/> says. Images only.</param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct ImportSettings(
     ImportAxes Axes,
@@ -282,7 +283,8 @@ public readonly record struct ImportSettings(
     uint ImportCameras = 0,
     ImportShape Shape = ImportShape.Flat,
     uint Columns = 0,
-    uint Rows = 0)
+    uint Rows = 0,
+    ImportWrap WrapV = ImportWrap.Default)
 {
     /// <summary>What <see cref="CastShadows"/>, <see cref="ReceiveShadows"/> and <see cref="ImportCameras"/> hold when they are off.</summary>
     public const uint Off = 2;
@@ -404,7 +406,7 @@ public readonly record struct ImportSettings(
     /// </summary>
     /// <remarks>
     /// <list type="bullet">
-    /// <item>The wrap counts while there are mipmaps, since each level is made wrapping at its edges as the texture does, so a tiling texture's smaller levels still tile.</item>
+    /// <item>The wraps count while there are mipmaps, since each level is made wrapping at its edges as the texture does, so a tiling texture's smaller levels still tile; down is said only where it differs from across.</item>
     /// <item>Normal map counts once compressed (two channels, where linear color has three), and compression only where it picks a different format: low quality is currently normal quality, and high quality is BC7 for color only.</item>
     /// <item>A cubemap's are its own: always RGB9E5 whatever its compression, and sampled across face edges whatever its wrap.</item>
     /// <item>A 3D texture's are its grid, its type and whether it is sRGB: it is never scaled, compressed or given mipmaps.</item>
@@ -441,17 +443,22 @@ public readonly record struct ImportSettings(
             _ => ImportCompression.Default,
         };
 
+        ImportWrap across = Wrap is ImportWrap.Clamp or ImportWrap.Mirror ? Wrap : ImportWrap.Repeat;
+        ImportWrap down = WrapV is ImportWrap.Clamp or ImportWrap.Repeat or ImportWrap.Mirror ? WrapV : across;
+        bool wraps = !cube && HasMipmaps;
+
         return new(
             ImportAxes.AsFile,
             Srgb ? ImportColor.AsFormat : ImportColor.Linear,
             ImportFilter.Default,
-            !cube && HasMipmaps && Wrap is ImportWrap.Clamp or ImportWrap.Mirror ? Wrap : ImportWrap.Default,
+            wraps && across != ImportWrap.Repeat ? across : ImportWrap.Default,
             HasMipmaps ? ImportMipmaps.Default : ImportMipmaps.Off,
             MipFilter == ImportMipFilter.Kaiser ? ImportMipFilter.Kaiser : ImportMipFilter.Default,
             LongestSide == DefaultMaxSize ? 0 : LongestSide,
             0,
             type,
-            compression);
+            compression,
+            WrapV: wraps && down != across ? down : ImportWrap.Default);
     }
 
     /// <summary>
