@@ -596,6 +596,13 @@ public static class Player
                 if (MacQuit.TakeAsked())
                 {
                     world.Application.AskToQuit();
+
+                    // A game that came to hold its quit since AppKit asked answers it itself, as one that held
+                    // it then does: AppKit stops waiting, and the process goes on.
+                    if (!world.Application.Quitting)
+                    {
+                        MacQuit.Reply(end: false);
+                    }
                 }
             }
 
@@ -611,6 +618,15 @@ public static class Player
                 }
 
                 stopped = true;
+
+                // A Mac's Quit that AppKit waits on ends the process in AppKit once answered, after this frame
+                // and before anything after the loop: the session ended well here.
+                if (OperatingSystem.IsMacOS() && MacQuit.Waiting)
+                {
+                    SessionLog.End();
+                    MacQuit.Reply(end: true);
+                }
+
                 return true;
             }
 

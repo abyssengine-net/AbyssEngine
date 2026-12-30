@@ -64,6 +64,8 @@ if (exitClicked)
 
 After `Quit()` or the close button, each plugin's `Stopping` runs while the world still exists, so you can save there (see [Code that is not a system](../concepts/csharp.md#code-that-is-not-a-system)). Then the window closes. A graphics error the game can't go on after ends it the same way, so what `Stopping` saves is kept (see [Crashes in a built game](../editor/logs-and-crash-reports.md#crashes-in-a-built-game)).
 
+On a Mac, Quit in the game's menu, Cmd+Q, the Dock's **Quit** and logging out end the game the same way, `Stopping` first.
+
 On Windows, Linux and macOS, Ctrl+C in the terminal the game was started from, and the system asking it to stop (`SIGTERM`, which `docker stop` sends), ask the game to quit as the close button does. The log says so. A second Ctrl+C ends the game at once.
 
 ### Asking before the game ends
