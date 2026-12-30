@@ -38,8 +38,11 @@ internal sealed unsafe partial class MacDockTile : ITaskbarPlatform, IDisposable
         }
         else
         {
-            // Nil gives the tile back to the Dock, which draws the application's icon itself.
+            // Nil gives the tile back to the Dock, which then draws the executable's own icon - for an editor with no
+            // bundle, the generic one of a lone program - rather than the one the editor gave the application, until
+            // it is given that again.
             _ = Send(tile, Selector("setContentView:"), 0);
+            _ = Send(Application, Selector("setApplicationIconImage:"), Send(Application, Selector("applicationIconImage")));
         }
 
         _ = Send(tile, Selector("setBadgeLabel:"), progress.State is TaskbarState.Failed ? Text(FailedBadge) : 0);
