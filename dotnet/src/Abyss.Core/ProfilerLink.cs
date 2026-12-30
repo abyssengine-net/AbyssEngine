@@ -126,7 +126,7 @@ internal sealed class ProfilerLink : IDisposable
         // tenth frame, as each walks what it counts. A page has no count of its memory.
         if (_frames++ % 10 == 0)
         {
-            _processBytes = Browser.IsHost ? 0 : Environment.WorkingSet;
+            _processBytes = ProcessMemory.Bytes;
             _entities = _world.EntityCount;
             _drawn = (int)_world.VisibleCount();
         }
