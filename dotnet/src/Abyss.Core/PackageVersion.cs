@@ -26,7 +26,7 @@ public enum PackageBump
 /// <param name="PreRelease">What it is before its release, <c>beta.1</c>; null for a release.</param>
 public readonly record struct PackageVersion(int Major, int Minor, int Patch, string? PreRelease = null) : IComparable<PackageVersion>
 {
-    /// <summary>A version as its manifest writes it, build metadata left out; null where it is none.</summary>
+    /// <summary>A version as its manifest writes it; null where it is none.</summary>
     public static PackageVersion? Parse(string? text)
     {
         if (!PackageManifest.IsVersion(text))
@@ -34,11 +34,9 @@ public readonly record struct PackageVersion(int Major, int Minor, int Patch, st
             return null;
         }
 
-        string[] parts = text!.Split('+', 2)[0].Split('-', 2);
-        string[] numbers = parts[0].Split('.');
-        return int.TryParse(numbers[0], out int major) && int.TryParse(numbers[1], out int minor) && int.TryParse(numbers[2], out int patch)
-            ? new PackageVersion(major, minor, patch, parts.Length == 2 ? parts[1] : null)
-            : null;
+        string[] parts = text!.Split('-', 2);
+        int[] numbers = [.. parts[0].Split('.').Select(number => int.Parse(number, NumberStyles.None, CultureInfo.InvariantCulture))];
+        return new PackageVersion(numbers[0], numbers[1], numbers[2], parts.Length == 2 ? parts[1] : null);
     }
 
     /// <summary>The version after this one, raised as <paramref name="bump"/> says, the parts after it zero.</summary>
@@ -64,12 +62,13 @@ public readonly record struct PackageVersion(int Major, int Minor, int Patch, st
             return (PreRelease is null ? 1 : 0) - (other.PreRelease is null ? 1 : 0);
         }
 
+        // A number is digits alone, so -1 is a word, as semantic versions and the registry read it.
         string[] mine = PreRelease.Split('.');
         string[] theirs = other.PreRelease.Split('.');
         for (int at = 0; at < Math.Min(mine.Length, theirs.Length); at++)
         {
-            bool number = int.TryParse(mine[at], out int a);
-            bool other_ = int.TryParse(theirs[at], out int b);
+            bool number = int.TryParse(mine[at], NumberStyles.None, CultureInfo.InvariantCulture, out int a);
+            bool other_ = int.TryParse(theirs[at], NumberStyles.None, CultureInfo.InvariantCulture, out int b);
             int word = number && other_ ? a.CompareTo(b) : number ? -1 : other_ ? 1 : string.CompareOrdinal(mine[at], theirs[at]);
             if (word != 0)
             {
@@ -126,6 +125,13 @@ public readonly record struct PackageVersion(int Major, int Minor, int Patch, st
     {
         internal static Range? Parse(string text)
         {
+            // As the registry reads one (the backend's VersionRange.TryParse), which resolves it to what
+            // this would have chosen.
+            if (text.Length > 64)
+            {
+                return null;
+            }
+
             string range = text.Trim();
             char kind = range.Length > 0 && range[0] is '^' or '~' ? range[0] : '=';
             string rest = kind == '=' ? range : range[1..];
@@ -141,9 +147,17 @@ public readonly record struct PackageVersion(int Major, int Minor, int Patch, st
                 return null;
             }
 
-            int major = int.Parse(numbers[0], System.Globalization.CultureInfo.InvariantCulture);
-            int minor = numbers.Length > 1 ? int.Parse(numbers[1], System.Globalization.CultureInfo.InvariantCulture) : 0;
-            int patch = numbers.Length > 2 ? int.Parse(numbers[2], System.Globalization.CultureInfo.InvariantCulture) : 0;
+            int[] values = new int[3];
+            for (int at = 0; at < numbers.Length; at++)
+            {
+                // The next major, minor or patch fits too.
+                if (!int.TryParse(numbers[at], NumberStyles.None, CultureInfo.InvariantCulture, out values[at]) || values[at] == int.MaxValue)
+                {
+                    return null;
+                }
+            }
+
+            (int major, int minor, int patch) = (values[0], values[1], values[2]);
             var low = new PackageVersion(major, minor, patch, parts.Length == 2 ? parts[1] : null);
             PackageVersion? high = kind switch
             {

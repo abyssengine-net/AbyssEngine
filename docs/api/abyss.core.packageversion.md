@@ -67,7 +67,7 @@ What it is before its release, `beta.1`; null for a release.
 public static PackageVersion? Parse(string? text)
 ```
 
-A version as its manifest writes it, build metadata left out; null where it is none.
+A version as its manifest writes it; null where it is none.
 
 **Parameters**
 

@@ -223,7 +223,7 @@ Whether `label` can be an [`PackageManifest.Exclusive`](abyss.core.packagemanife
 public static bool IsVersion(string? version)
 ```
 
-Whether `version` is one: three numbers, `major.minor.patch`, with no leading zero, and a pre-release after `-` or a build after `+` if it has one.
+Whether `version` is one the registry takes: three numbers, `major.minor.patch`, and a pre-release after `-` if it has one, its words letters, digits and hyphens; no number with a leading zero, no build after `+`, 64 characters at most.
 
 **Parameters**
 

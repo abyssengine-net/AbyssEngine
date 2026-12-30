@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Abyss.Native;
 
@@ -441,29 +442,38 @@ public sealed class PackageManifest
         label is { Length: > 0 } && label[0] is >= 'a' and <= 'z' && label.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
 
     /// <summary>
-    /// Whether <paramref name="version"/> is one: three numbers, <c>major.minor.patch</c>, with no
-    /// leading zero, and a pre-release after <c>-</c> or a build after <c>+</c> if it has one.
+    /// Whether <paramref name="version"/> is one the registry takes: three numbers,
+    /// <c>major.minor.patch</c>, and a pre-release after <c>-</c> if it has one, its words letters,
+    /// digits and hyphens; no number with a leading zero, no build after <c>+</c>, 64 characters at most.
     /// </summary>
     public static bool IsVersion(string? version)
     {
-        if (string.IsNullOrEmpty(version))
+        // The registry's own limit and form (the backend's SemanticVersion.MaxLength and TryParse): it
+        // keys versions by their text, in URLs, where a build's + has no place.
+        if (string.IsNullOrEmpty(version) || version.Length > 64)
         {
             return false;
         }
 
-        string core = version.Split('+', 2)[0];
-        string[] parts = core.Split('-', 2);
-        if (parts.Length == 2 && (parts[1].Length == 0 || parts[1].Split('.').Any(word => word.Length == 0 || !word.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))))
+        string[] parts = version.Split('-', 2);
+        if (parts.Length == 2 && (parts[1].Length == 0 || !parts[1].Split('.').All(IsPreReleaseWord)))
         {
             return false;
         }
 
         string[] numbers = parts[0].Split('.');
-        return numbers.Length == 3 && numbers.All(number =>
-            number.Length > 0
-            && number.All(char.IsAsciiDigit)
-            && (number.Length == 1 || number[0] != '0'));
+        return numbers.Length == 3 && numbers.All(number => IsVersionNumber(number) && int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out _));
     }
+
+    /// <summary>Whether <paramref name="word"/> is one of a pre-release's: letters, digits and hyphens, a number with no leading zero.</summary>
+    private static bool IsPreReleaseWord(string word) =>
+        word.Length > 0
+        && word.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')
+        && (!word.All(char.IsAsciiDigit) || IsVersionNumber(word));
+
+    /// <summary>Whether <paramref name="text"/> is a number as a version writes one: digits, with no leading zero.</summary>
+    private static bool IsVersionNumber(string text) =>
+        text.Length > 0 && text.All(char.IsAsciiDigit) && (text.Length == 1 || text[0] != '0');
 
     /// <summary>
     /// Whether <paramref name="id"/> is a NuGet package's id: letters, digits, underscores, dots and

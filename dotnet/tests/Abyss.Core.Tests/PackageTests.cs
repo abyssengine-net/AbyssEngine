@@ -153,14 +153,24 @@ public sealed class PackageTests : IDisposable
         Assert.Contains(why, error.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>A version is three numbers with no leading zero, and a pre-release or a build after it if it has one.</summary>
+    /// <summary>
+    /// A version is what the registry takes: three numbers, and a pre-release after them if it has
+    /// one; no number with a leading zero or past an int, no build after +, 64 characters at most.
+    /// </summary>
     [Theory]
     [InlineData("1.2.0", true)]
     [InlineData("0.0.0", true)]
     [InlineData("10.20.30", true)]
+    [InlineData("2147483647.0.0", true)]
     [InlineData("1.2.0-beta.1", true)]
-    [InlineData("1.2.0-rc-2+build.7", true)]
-    [InlineData("1.2.0+20261015", true)]
+    [InlineData("1.2.0-rc-2", true)]
+    [InlineData("1.0.0-beta.0", true)]
+    [InlineData("1.0.0-01a", true)]
+    [InlineData("1.0.0--1", true)]
+    [InlineData("1.2.0-rc-2+build.7", false)]
+    [InlineData("1.2.0+20261015", false)]
+    [InlineData("1.0.0-beta.01", false)]
+    [InlineData("2147483648.0.0", false)]
     [InlineData("1.2", false)]
     [InlineData("1.2.0.4", false)]
     [InlineData("01.2.0", false)]
@@ -172,6 +182,11 @@ public sealed class PackageTests : IDisposable
     [InlineData(null, false)]
     public void AVersionIsThreeNumbersAndMaybeAPreRelease(string? version, bool one) =>
         Assert.Equal(one, PackageManifest.IsVersion(version));
+
+    /// <summary>A version is 64 characters at most, the registry's longest.</summary>
+    [Fact]
+    public void AVersionIsSixtyFourCharactersAtMost() =>
+        Assert.Equal((true, false), (PackageManifest.IsVersion("1.0.0-" + new string('a', 58)), PackageManifest.IsVersion("1.0.0-" + new string('a', 59))));
 
     /// <summary>
     /// A NuGet package's version is one exact version as NuGet writes it - two to four numbers, a

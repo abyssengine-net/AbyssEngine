@@ -44,14 +44,17 @@ public sealed class PackageRegistryTests : IDisposable
         return Path.Combine(_root, at);
     }
 
-    /// <summary>Versions are compared as semantic versions are: by their numbers, a pre-release before its release, its words numbers first.</summary>
+    /// <summary>
+    /// Versions are compared as semantic versions are: by their numbers, a pre-release before its
+    /// release, its words numbers first, a number digits alone.
+    /// </summary>
     [Fact]
     public void VersionsAreComparedAsSemanticVersionsAre()
     {
-        string[] ordered = ["0.9.0", "1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta.2", "1.0.0-beta.11", "1.0.0", "1.0.1", "1.10.0", "2.0.0"];
+        string[] ordered = ["0.9.0", "1.0.0-2", "1.0.0--1", "1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta.2", "1.0.0-beta.11", "1.0.0", "1.0.1", "1.10.0", "2.0.0"];
         PackageVersion[] parsed = [.. ordered.Select(text => PackageVersion.Parse(text)!.Value)];
         Assert.Equal(ordered, parsed.Reverse().OrderBy(version => version).Select(version => version.ToString()));
-        Assert.Equal(new PackageVersion(1, 2, 0), PackageVersion.Parse("1.2.0+build.7"));
+        Assert.Null(PackageVersion.Parse("1.2.0+build.7"));
         Assert.Null(PackageVersion.Parse("1.2"));
 
         var version = new PackageVersion(1, 2, 3);
@@ -101,6 +104,9 @@ public sealed class PackageRegistryTests : IDisposable
     [InlineData("^1.2.0-")]
     [InlineData("")]
     [InlineData("*")]
+    [InlineData("^99999999999.0")]
+    [InlineData("~1.2147483647")]
+    [InlineData("^1.0.0-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
     public void WhatIsNoRangeIsNone(string range)
     {
         Assert.False(PackageVersion.IsRange(range));
