@@ -698,10 +698,7 @@ mod tests {
     fn websockets_listen_on_the_number_of_a_picked_port() {
         let server = || Server::new(LinkSetup::default(), 4, None, &[1; 32], Duration::ZERO);
 
-        let mut picked = UdpServer::bind((Ipv4Addr::LOCALHOST, 0).into(), server()).unwrap();
-        let first = picked.local_addr().unwrap();
-        // Taken here, or already by another socket of this machine's, as happens by chance.
-        let taken = std::net::TcpListener::bind(first).ok();
+        let (mut picked, first, taken) = picked_with_its_tcp_port_held(server);
         let listening = picked.listen_websockets().unwrap();
         let now = picked.local_addr().unwrap();
         assert_ne!(now, first, "picked again");
@@ -713,13 +710,27 @@ mod tests {
         assert_eq!(named.local_addr().unwrap(), first);
         assert_ne!(elsewhere.port(), first.port());
 
-        let mut used = UdpServer::bind((Ipv4Addr::LOCALHOST, 0).into(), server()).unwrap();
+        let (mut used, kept, _also_taken) = picked_with_its_tcp_port_held(server);
         used.pump(Duration::ZERO).unwrap();
-        let kept = used.local_addr().unwrap();
-        let _also_taken = std::net::TcpListener::bind(kept).ok();
         assert_ne!(used.listen_websockets().unwrap().port(), kept.port());
         assert_eq!(used.local_addr().unwrap(), kept);
         drop(taken);
+    }
+
+    /// A server on a port the system picked, its address, and the TCP port of the same number,
+    /// held here: one another socket of this machine's holds by chance may be let go while a
+    /// test still counts on it being taken, as tests running beside it bind and close ports.
+    fn picked_with_its_tcp_port_held(
+        server: impl Fn() -> Server,
+    ) -> (UdpServer, SocketAddr, std::net::TcpListener) {
+        for _ in 0..100 {
+            let picked = UdpServer::bind((Ipv4Addr::LOCALHOST, 0).into(), server()).unwrap();
+            let address = picked.local_addr().unwrap();
+            if let Ok(held) = std::net::TcpListener::bind(address) {
+                return (picked, address, held);
+            }
+        }
+        panic!("no port picked had its TCP port free");
     }
 
     /// Windows picks UDP ports in order, and keeps blocks of a hundred TCP ports for Hyper-V and
