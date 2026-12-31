@@ -18,6 +18,8 @@ The mesh an entity is drawn as.
 
 To set the mesh, drop a model from the Project panel onto **Mesh** to use its first mesh, or unfold the model and drop one of its meshes.
 
+A mesh flipped by a negative scale, on its own Transform or a parent's, still shows its outside, as a mirror would.
+
 ## Mesh Material 3D
 
 The material an entity is drawn with, in its **Material** slot. To give an entity a material file, drop the file onto the slot, onto the entity's row in the Hierarchy, or onto the entity in the Scene panel.

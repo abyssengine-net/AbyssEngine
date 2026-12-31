@@ -85,6 +85,7 @@ fn key(shader: &Handle<Shader>, kind: ShaderKind, alpha: AlphaKind) -> ShaderKey
         particle: false,
         alpha,
         double_sided: false,
+        mirrored: false,
         default_prepass: None,
     }
 }

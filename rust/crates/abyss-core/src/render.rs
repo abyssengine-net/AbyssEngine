@@ -374,6 +374,10 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // `crate::shading`.
     #[cfg(feature = "3d")]
     app.add_plugins(bevy_pbr::MaterialPlugin::<crate::shading::ShaderMaterial>::default());
+    // A mesh its transform mirrors drawn from the side it shows, with a copy of its material that
+    // culls the other face; see `crate::mirror`.
+    #[cfg(feature = "3d")]
+    crate::mirror::install_rendering(app);
     // What draws sprites, through a 2D camera; see `crate::sprite`.
     crate::sprite::install_rendering(app);
     // What draws particles, in 3D facing the camera or flat among sprites; see `crate::particles`.

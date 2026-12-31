@@ -164,6 +164,9 @@ pub struct ShaderMaterial {
     /// Whether its back faces are drawn too, in every pass, where a material drawn from one side
     /// has them culled: false until a file or a script says otherwise.
     pub double_sided: bool,
+    /// Whether it is the renderer's copy for a mesh whose transform mirrors it, which culls the
+    /// other face; see [`crate::mirror`]. False for every material in the world.
+    pub mirrored: bool,
     /// Bevy's own prepass shader, which every prepass but a cut-out material's draws with: the
     /// world's [`DefaultPrepass`], none with no renderer.
     pub default_prepass: Option<Handle<Shader>>,
@@ -186,6 +189,7 @@ pub struct ShaderKey {
     particle: bool,
     alpha: AlphaKind,
     double_sided: bool,
+    mirrored: bool,
     default_prepass: Option<Handle<Shader>>,
 }
 
@@ -200,6 +204,7 @@ impl From<&ShaderMaterial> for ShaderKey {
             particle: material.particle,
             alpha: material.alpha,
             double_sided: material.double_sided,
+            mirrored: material.mirrored,
             default_prepass: material.default_prepass.clone(),
         }
     }
@@ -393,11 +398,14 @@ pub(crate) fn run_vertex(descriptor: &mut RenderPipelineDescriptor, key: &Shader
 }
 
 /// Draws a double-sided material's back faces too, in each of its pipelines - main pass, prepass
-/// and shadows - as Bevy's own surface does (bevy_pbr 0.20.1, `src/pbr_material.rs:1604`), and
-/// leaves every other's culled as Bevy made it.
+/// and shadows - as Bevy's own surface does (bevy_pbr 0.20.1, `src/pbr_material.rs:1604`); culls
+/// the other face of a mirrored mesh's, the face its outside shows once mirrored (see
+/// [`crate::mirror`]); and leaves every other's culled as Bevy made it.
 pub(crate) fn cull(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
     if key.double_sided {
         descriptor.primitive.cull_mode = None;
+    } else if key.mirrored {
+        descriptor.primitive.cull_mode = crate::mirror::turned(descriptor.primitive.cull_mode);
     }
 }
 
@@ -479,6 +487,7 @@ impl ShaderMaterial {
             particle: false,
             alpha: AlphaKind::Opaque,
             double_sided: false,
+            mirrored: false,
             default_prepass: None,
             params: layout.params.clone().into(),
         };

@@ -324,8 +324,9 @@ fn what_is_not_drawn_is_not_outlined() {
 }
 
 /// A side its material does not draw is not outlined: the back of a one-sided quad, or the front of
-/// one culling its front; a mirroring transform shows the other side, and that is what is outlined;
-/// a double-sided one is outlined from either side.
+/// one culling its front; a mirroring transform turns its winding over, and the renderer draws the
+/// side it drew all the same, which is what is outlined; a double-sided one is outlined from either
+/// side.
 #[test]
 fn only_a_side_that_is_drawn_is_outlined() {
     let front = lens(at(0.0, 0.0, 5.0));
@@ -336,7 +337,8 @@ fn only_a_side_that_is_drawn_is_outlined() {
     for (cull, transform, from_front, from_behind) in [
         (Some(Face::Back), Transform::IDENTITY, true, false),
         (Some(Face::Front), Transform::IDENTITY, false, true),
-        (Some(Face::Back), mirror, false, true),
+        (Some(Face::Back), mirror, true, false),
+        (Some(Face::Front), mirror, false, true),
         (None, Transform::IDENTITY, true, true),
     ] {
         let mut world = world();

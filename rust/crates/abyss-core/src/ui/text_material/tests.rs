@@ -100,6 +100,7 @@ fn material(kind: ShaderKind) -> ShaderMaterial {
         particle: false,
         alpha: AlphaKind::Opaque,
         double_sided: false,
+        mirrored: false,
         default_prepass: None,
         params: Default::default(),
     }

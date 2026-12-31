@@ -197,6 +197,7 @@ fn the_shader_runs_where_the_placeholder_is_and_only_there() {
         particle: false,
         alpha: AlphaKind::Opaque,
         double_sided: false,
+        mirrored: false,
         default_prepass: None,
     };
 
@@ -255,6 +256,7 @@ fn the_placeholder_is_given_the_variant_its_switches_ask_for() {
             particle: false,
             alpha: AlphaKind::Opaque,
             double_sided: false,
+            mirrored: false,
             default_prepass: None,
         }
     );
@@ -304,6 +306,7 @@ fn a_cut_out_material_s_shadow_runs_its_own_shader() {
         particle,
         alpha,
         double_sided: false,
+        mirrored: false,
         default_prepass: Some(bevy.clone()),
     };
     let cut_out = key(AlphaKind::Mask, ShaderKind::Mesh, false);
@@ -371,6 +374,7 @@ fn a_cut_out_material_s_shadow_is_drawn_from_compiled_variants_too() {
         particle: false,
         alpha: AlphaKind::Mask,
         double_sided: false,
+        mirrored: false,
         default_prepass: Some(bevy.clone()),
     };
 
@@ -417,6 +421,7 @@ fn a_double_sided_material_culls_nothing() {
         particle: false,
         alpha: AlphaKind::Opaque,
         double_sided,
+        mirrored: false,
         default_prepass: None,
     };
     let culled = || {
@@ -437,6 +442,32 @@ fn a_double_sided_material_culls_nothing() {
     assert!(!ShaderKey::from(&material).double_sided, "as it starts");
     material.double_sided = true;
     assert!(ShaderKey::from(&material).double_sided);
+}
+
+/// The renderer's copy for a mirrored mesh culls the other face in each pass, and a double-sided
+/// one's culls neither; see `crate::mirror`.
+#[test]
+fn a_mirrored_materials_pipelines_cull_the_other_face() {
+    use bevy_render::render_resource::Face;
+
+    let material = ShaderMaterial::new(Default::default(), &layout::read(GLOW).unwrap());
+    let copy = ShaderMaterial { mirrored: true, ..material.clone() };
+    assert_ne!(
+        ShaderKey::from(&copy),
+        ShaderKey::from(&material),
+        "drawn with pipelines of its own"
+    );
+
+    for (culled, double_sided, made) in [
+        (Some(Face::Back), false, Some(Face::Front)),
+        (Some(Face::Front), false, Some(Face::Back)),
+        (Some(Face::Back), true, None),
+    ] {
+        let mut descriptor = RenderPipelineDescriptor::default();
+        descriptor.primitive.cull_mode = culled;
+        cull(&mut descriptor, &ShaderKey::from(&ShaderMaterial { double_sided, ..copy.clone() }));
+        assert_eq!(descriptor.primitive.cull_mode, made, "{culled:?} {double_sided}");
+    }
 }
 
 /// The vertex shader a pipeline runs for a material key: its own in place of Bevy's where its
@@ -466,6 +497,7 @@ fn a_shader_with_a_vertex_stage_places_the_mesh_s_corners() {
         particle,
         alpha: AlphaKind::Opaque,
         double_sided: false,
+        mirrored: false,
         default_prepass: None,
     };
 
@@ -512,6 +544,7 @@ fn a_vertex_stage_is_drawn_from_compiled_variants_too() {
         particle: false,
         alpha: AlphaKind::Opaque,
         double_sided: false,
+        mirrored: false,
         default_prepass: None,
     };
 
@@ -651,6 +684,7 @@ fn a_ui_material_runs_its_shader_in_the_ui_s_pipeline_alone() {
         particle: false,
         alpha: AlphaKind::Opaque,
         double_sided: false,
+        mirrored: false,
         default_prepass: None,
     };
     let group = bevy_shader::ShaderDefVal::UInt("MATERIAL_BIND_GROUP".into(), 1);
@@ -695,6 +729,7 @@ fn a_ui_material_runs_its_shader_in_the_ui_s_pipeline_alone() {
             particle: false,
             alpha: AlphaKind::Opaque,
             double_sided: false,
+            mirrored: false,
             default_prepass: None,
         },
     );
@@ -711,6 +746,7 @@ fn a_ui_material_runs_its_shader_in_the_ui_s_pipeline_alone() {
             particle: false,
             alpha: AlphaKind::Opaque,
             double_sided: false,
+            mirrored: false,
             default_prepass: None,
         },
     );

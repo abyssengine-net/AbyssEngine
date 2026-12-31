@@ -104,7 +104,9 @@ pub fn seen_in(world: &mut World, lens: &Lens, from: Vec2, to: Vec2) -> Vec<u64>
             Some(_) => Sides::Front,
             None => material
                 .and_then(|material| materials?.get(&material.0))
-                .map_or(Sides::Both, |material| Sides::drawn(material.cull_mode)),
+                .map_or(Sides::Both, |material| {
+                    Sides::drawn_through(material.cull_mode, transform)
+                }),
         };
 
         let owner = entities.len() as u32;

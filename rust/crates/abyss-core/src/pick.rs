@@ -50,10 +50,10 @@
 //! Only what is drawn can be hit. A face its material does not draw is passed through: the back of
 //! a surface, since Bevy's [`StandardMaterial`] draws only the front by default (bevy_pbr 0.20.1,
 //! `src/pbr_material.rs:671` and `:933`), unless double-sided. The front is the winding the screen
-//! sees, counter-clockwise, wgpu's default, which no Bevy 0.20.1 pipeline overrides; a mirroring
-//! transform turns a mesh inside out on screen, since its determinant's sign reaches only the
-//! shader (bevy_pbr 0.20.1, `src/render/mesh.rs:757-759` and `:788-789`), so its other side is hit.
-//! A mesh drawn with another material type is hit from either side. A mesh whose vertices were
+//! sees, counter-clockwise, wgpu's default, which no Bevy 0.20.1 pipeline overrides. A mirroring
+//! transform turns that winding over, and the renderer culls the other face of a mesh it mirrors
+//! (see [`crate::mirror`]), so such a mesh's outside is hit, as it is drawn. A mesh drawn with
+//! another material type is hit from either side. A mesh whose vertices were
 //! released on the CPU side, or that is not made of triangles, is skipped.
 //!
 //! The triangle test is Möller and Trumbore's (T. Möller and B. Trumbore, "Fast, Minimum Storage
@@ -104,12 +104,20 @@ pub(crate) enum Sides {
 
 impl Sides {
     /// The sides a material with this `cull_mode` draws.
-    pub(crate) fn drawn(cull: Option<Face>) -> Self {
+    fn drawn(cull: Option<Face>) -> Self {
         match cull {
             Some(Face::Back) => Self::Front,
             Some(Face::Front) => Self::Back,
             None => Self::Both,
         }
+    }
+
+    /// The sides a material with this `cull_mode` draws of a mesh drawn with `transform`, by
+    /// their winding in the world: the other ones where the transform mirrors the mesh, which the
+    /// renderer draws with a copy of the material culling the other face (see [`crate::mirror`]).
+    pub(crate) fn drawn_through(cull: Option<Face>, transform: &GlobalTransform) -> Self {
+        let drawn = Self::drawn(cull);
+        if crate::mirror::mirrors(transform) { drawn.mirrored() } else { drawn }
     }
 
     /// The same sides seen through a mirror.
@@ -204,7 +212,9 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
             Some(_) => Sides::Front,
             None => material
                 .and_then(|material| materials?.get(&material.0))
-                .map_or(Sides::Both, |material| Sides::drawn(material.cull_mode)),
+                .map_or(Sides::Both, |material| {
+                    Sides::drawn_through(material.cull_mode, transform)
+                }),
         };
         let hit = match skinned(world, entity, mesh) {
             Some(posed) => hit_posed(mesh, posed, origin, direction, sides),
@@ -331,8 +341,9 @@ fn hit_mesh(
     direction: Dir3,
     sides: Sides,
 ) -> Option<(f32, Vec3)> {
+    // The sides in the mesh's own space, which a mirroring transform turns over again.
+    let sides = if crate::mirror::mirrors(transform) { sides.mirrored() } else { sides };
     let affine = transform.affine();
-    let sides = if affine.matrix3.determinant() < 0.0 { sides.mirrored() } else { sides };
 
     // In the mesh's own space, where its vertices are. The ray's direction keeps the length the
     // transform gives it there, so how far along the ray a point is, in lengths of the direction,
@@ -726,15 +737,26 @@ mod tests {
         assert_eq!(hit(&mut world, from_behind.0, from_behind.1).len(), 1);
     }
 
-    /// A mirroring transform shows a one-sided surface's other side, and that side is what is hit.
+    /// A mirroring transform turns a one-sided surface's winding over, and the renderer draws the
+    /// side it drew all the same: that side is what is hit, and the other is passed through. Two
+    /// mirrors, one in the other, mirror nothing.
     #[test]
     fn a_mirrored_surface_is_hit_on_the_side_it_shows() {
-        let mut world = world();
-        let mirror = Transform::from_scale(Vec3::new(-1.0, 1.0, 1.0));
-        put_drawn(&mut world, Primitive::Quad, mirror, Some(Face::Back));
+        let from_front = (Vec3::new(0.0, 0.0, 5.0), Vec3::NEG_Z);
+        let from_behind = (Vec3::new(0.0, 0.0, -5.0), Vec3::Z);
+        for scale in [Vec3::new(-1.0, 1.0, 1.0), Vec3::NEG_ONE, Vec3::new(-1.0, -1.0, 1.0)] {
+            let mut world = world();
+            put_drawn(&mut world, Primitive::Quad, Transform::from_scale(scale), Some(Face::Back));
 
-        assert!(hit(&mut world, Vec3::new(0.0, 0.0, 5.0), Vec3::NEG_Z).is_empty());
-        assert_eq!(hit(&mut world, Vec3::new(0.0, 0.0, -5.0), Vec3::Z).len(), 1);
+            // Turned to face away by the scale on Z alone.
+            let faces_front = scale.z > 0.0;
+            assert_eq!(hit(&mut world, from_front.0, from_front.1).len(), usize::from(faces_front));
+            assert_eq!(
+                hit(&mut world, from_behind.0, from_behind.1).len(),
+                usize::from(!faces_front),
+                "{scale}"
+            );
+        }
     }
 
     /// Nothing is hit that is not drawn: hidden, itself or by an ancestor it inherits from,

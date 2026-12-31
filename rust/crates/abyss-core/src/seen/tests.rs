@@ -196,6 +196,28 @@ fn a_side_that_is_not_drawn_hides_nothing() {
     assert_eq!(seen(&mut world, (95.0, 95.0), (105.0, 105.0)), [cube]);
 }
 
+/// A mirroring transform turns a one-sided quad's winding over, and the renderer draws the side it
+/// drew all the same: a mirrored quad facing the lens is seen and hides the cube behind it, and one
+/// turned away hides nothing.
+#[test]
+fn a_mirrored_surface_is_seen_from_the_side_it_shows() {
+    let mirrored = |turn| {
+        Transform::from_xyz(0.0, 0.0, -2.0)
+            .with_rotation(Quat::from_rotation_y(turn))
+            .with_scale(Vec3::new(-1.0, 1.0, 1.0))
+    };
+
+    let mut facing = world();
+    put(&mut facing, Primitive::Cube, at(0.0, 0.0, -5.0));
+    let quad = put(&mut facing, Primitive::Quad, mirrored(0.0));
+    assert_eq!(seen(&mut facing, (95.0, 95.0), (105.0, 105.0)), [quad]);
+
+    let mut away = world();
+    let cube = put(&mut away, Primitive::Cube, at(0.0, 0.0, -5.0));
+    put(&mut away, Primitive::Quad, mirrored(core::f32::consts::PI));
+    assert_eq!(seen(&mut away, (95.0, 95.0), (105.0, 105.0)), [cube]);
+}
+
 /// What is hidden, switched off or on a layer the engine's camera does not see is neither seen nor
 /// in the way of what is behind it.
 #[test]

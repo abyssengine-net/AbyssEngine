@@ -40,7 +40,8 @@
 //! it, since each finds the other there; an edge between a drawn face and an undrawn one (a
 //! mesh's edge against the background) is. The result is the exact edge, which the editor draws
 //! as a line on its outer side. Faces are culled as the renderer culls them: only the side its
-//! material draws, by screen winding, which a mirroring transform flips (see [`crate::pick`]).
+//! material draws, by screen winding, the other face for a mesh its transform mirrors (see
+//! [`crate::mirror`]).
 //!
 //! Geometry clipped by the camera's near plane is clipped here too, and the cut is not a mesh
 //! edge, so it is not outlined.
@@ -714,7 +715,9 @@ pub fn outline(world: &World, picked: &[Entity], lens: &Lens) -> Vec<OutlineEdge
             let sides = world
                 .get::<MeshMaterial3d<StandardMaterial>>(entity)
                 .and_then(|material| materials?.get(&material.0))
-                .map_or(Sides::Both, |material| Sides::drawn(material.cull_mode));
+                .map_or(Sides::Both, |material| {
+                    Sides::drawn_through(material.cull_mode, transform)
+                });
 
             let Some(triangles) = crate::pick::world_triangles(world, entity, mesh, transform)
             else {

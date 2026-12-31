@@ -108,6 +108,7 @@ pub mod logcat;
 pub mod material_values;
 #[cfg(all(windows, any(feature = "editor", feature = "video")))]
 mod media_foundation;
+pub mod mirror;
 pub mod model;
 pub mod moon;
 pub mod native;
