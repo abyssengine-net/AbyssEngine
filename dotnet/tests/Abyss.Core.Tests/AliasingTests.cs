@@ -248,45 +248,6 @@ public sealed class AliasingTests
     // Resource borrows
     // -----------------------------------------------------------------------------------------
 
-    [Fact]
-    public void TwoAdHocResourceBorrowsConflict()
-    {
-        using var world = World.Create();
-        world.BorrowChecking = true;
-
-        var gravity = world.RegisterResource<Gravity>();
-        world.InsertResource(gravity);
-
-        using var held = world.BorrowResource(gravity);
-        held.Value.Strength = 9.81f;
-
-        var error = Assert.Throws<AbyssException>(() => world.BorrowResource(gravity));
-        Assert.Equal(AbyssStatus.ConflictingResourceBorrow, error.Status);
-    }
-
-    /// <summary>
-    /// The resource counterpart of <see cref="DisposingTheChunkViewReleasesTheBorrow"/>: the
-    /// <c>using</c> pattern is what bounds the borrow, so it has to actually end it.
-    /// </summary>
-    [Fact]
-    public void DisposingAResourceBorrowReleasesIt()
-    {
-        using var world = World.Create();
-        world.BorrowChecking = true;
-
-        var gravity = world.RegisterResource<Gravity>();
-        world.InsertResource(gravity);
-
-        using (var first = world.BorrowResource(gravity))
-        {
-            first.Value.Strength = 3f;
-            Assert.Throws<AbyssException>(() => world.BorrowResource(gravity));
-        }
-
-        using var second = world.BorrowResource(gravity);
-        Assert.Equal(3f, second.Value.Strength);
-    }
-
     /// <summary>
     /// The gap this closes. A system declaring <c>ResMut</c> holds the resource for its whole run,
     /// so ad-hoc code reaching for the same value while it runs is refused - where before it was
@@ -324,8 +285,7 @@ public sealed class AliasingTests
     /// It takes the borrow and gives it straight back, because the <c>ref</c> it returns can
     /// outlive any scope the world could impose. So two calls in a row both succeed even though
     /// the first reference is still usable. That is the documented limit, pinned here as
-    /// behavior rather than left as prose - <see cref="World.BorrowResource{T}"/> is the API for
-    /// when the borrow must last as long as the reference.
+    /// behavior rather than left as prose.
     /// </remarks>
     [Fact]
     public void ResourceValueChecksAtTheMomentOfTheCallAndNoLonger()

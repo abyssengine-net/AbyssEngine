@@ -3352,12 +3352,6 @@
           "summary": "One way the screen can be shown, as a settings screen offers it: GameDisplay.Resolutions."
         },
         {
-          "page": "abyss.core.resourceborrow-1",
-          "title": "ResourceBorrow<T>",
-          "kind": "Struct",
-          "summary": "An exclusive borrow of a resource, held for as long as the borrow is alive."
-        },
-        {
           "page": "abyss.core.resourceid",
           "title": "ResourceId",
           "kind": "Record struct",

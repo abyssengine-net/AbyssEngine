@@ -56,41 +56,6 @@ public readonly struct ResourceTerm
     };
 }
 
-/// <summary>
-/// An exclusive borrow of a resource, held for as long as the borrow is alive.
-/// </summary>
-/// <remarks>
-/// <para>
-/// As <see cref="ChunkCollection"/>: a <c>ref struct</c> whose <see cref="Dispose"/> gives the borrow back,
-/// used with <c>using</c>, which the compiler keeps out of fields and closures.
-/// </para>
-/// <para>
-/// Always exclusive, as this path hands out a writable <c>ref</c>; a shared borrow is a system's
-/// <see cref="Res{T}"/>, scoped by the schedule.
-/// </para>
-/// </remarks>
-/// <typeparam name="T">The resource's struct type.</typeparam>
-public readonly unsafe ref struct ResourceBorrow<T>
-    where T : unmanaged
-{
-    private readonly World _world;
-    private readonly ResourceId _resource;
-    private readonly T* _value;
-
-    internal ResourceBorrow(World world, ResourceId resource, byte* value)
-    {
-        _world = world;
-        _resource = resource;
-        _value = (T*)value;
-    }
-
-    /// <summary>The resource's value. Writing to it writes to the world.</summary>
-    public ref T Value => ref *_value;
-
-    /// <summary>Gives the borrow back.</summary>
-    public void Dispose() => _world.ReleaseResource(_resource);
-}
-
 /// <summary>Read-only access to a resource's value, pointing at the native storage.</summary>
 /// <remarks>
 /// A <c>ref struct</c> for the same reason chunks are: the pointer is valid only for the system
@@ -228,12 +193,13 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Reads and writes a resource outside a system, in place in native memory, valid until the world changes
-    /// shape. A system declares its resources and takes <see cref="Res{T}"/>/<see cref="ResMut{T}"/> instead.
+    /// Reads and writes a resource outside a system, in place in native memory. A system declares its
+    /// resources and takes <see cref="Res{T}"/>/<see cref="ResMut{T}"/> instead.
     /// </summary>
     /// <remarks>
-    /// With <see cref="BorrowChecking"/> on, the borrow is checked at the call only, as a <c>ref T</c> outlives
-    /// any scope: use <see cref="BorrowResource{T}"/> where the borrow must last as long as the reference.
+    /// The reference stays valid until the resource is removed: each resource sits on its own entity, so
+    /// inserting or removing others leaves it where it is. With <see cref="BorrowChecking"/> on, the borrow
+    /// is checked at the call only, as the world can't see how long a <c>ref T</c> is kept.
     /// </remarks>
     /// <exception cref="AbyssException">
     /// Borrow checking is on and something else holds the resource.
@@ -245,18 +211,6 @@ public sealed unsafe partial class World
         ReleaseResource(resource.Id);
         return ref *(T*)pointer;
     }
-
-    /// <summary>
-    /// Takes an exclusive borrow of a resource and holds it until the borrow is disposed, the counterpart of
-    /// <c>using var chunks = query.Resolve();</c>. Prefer it to <see cref="ResourceValue{T}"/> where the
-    /// reference is kept for more than one statement.
-    /// </summary>
-    /// <exception cref="AbyssException">
-    /// Borrow checking is on and something else holds the resource.
-    /// </exception>
-    public ResourceBorrow<T> BorrowResource<T>(ResourceType<T> resource)
-        where T : unmanaged
-        => new(this, resource.Id, FetchResource(resource.Id));
 
     /// <summary>Fetches one resource exclusively, taking the borrow that implies.</summary>
     private byte* FetchResource(ResourceId resource)

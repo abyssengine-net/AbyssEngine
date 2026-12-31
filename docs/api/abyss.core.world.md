@@ -5633,7 +5633,7 @@ Whether the resource currently holds a value.
 public ref T ResourceValue<T>(ResourceType<T> resource) where T : unmanaged
 ```
 
-Reads and writes a resource outside a system, in place in native memory, valid until the world changes shape. A system declares its resources and takes [`Res<T>`](abyss.core.res-1.md)/[`ResMut<T>`](abyss.core.resmut-1.md) instead.
+Reads and writes a resource outside a system, in place in native memory. A system declares its resources and takes [`Res<T>`](abyss.core.res-1.md)/[`ResMut<T>`](abyss.core.resmut-1.md) instead.
 
 **Type parameters**
 
@@ -5647,27 +5647,7 @@ Reads and writes a resource outside a system, in place in native memory, valid u
 
 - `AbyssException`: Borrow checking is on and something else holds the resource.
 
-With [`World.BorrowChecking`](abyss.core.world.md#borrowchecking) on, the borrow is checked at the call only, as a `ref T` outlives any scope: use [`World.BorrowResource`](abyss.core.world.md#borrowresourcet) where the borrow must last as long as the reference.
-
-### BorrowResource\<T\>
-
-```csharp
-public ResourceBorrow<T> BorrowResource<T>(ResourceType<T> resource) where T : unmanaged
-```
-
-Takes an exclusive borrow of a resource and holds it until the borrow is disposed, the counterpart of `using var chunks = query.Resolve();`. Prefer it to [`World.ResourceValue`](abyss.core.world.md#resourcevaluet) where the reference is kept for more than one statement.
-
-**Type parameters**
-
-- `T`
-
-**Parameters**
-
-- `resource`
-
-**Exceptions**
-
-- `AbyssException`: Borrow checking is on and something else holds the resource.
+The reference stays valid until the resource is removed: each resource sits on its own entity, so inserting or removing others leaves it where it is. With [`World.BorrowChecking`](abyss.core.world.md#borrowchecking) on, the borrow is checked at the call only, as the world can't see how long a `ref T` is kept.
 
 ### SetSceneDraw
 
