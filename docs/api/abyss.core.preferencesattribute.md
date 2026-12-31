@@ -10,7 +10,7 @@ public sealed class PreferencesAttribute : Attribute
 
 ## Remarks
 
-The source generator writes its serializer, so nothing relies on reflection, which an ahead-of-time compiled game lacks. Public fields, and properties with a getter and a setter, are kept if they are numbers, `bool`, `string`, enums, `Vector2` to `Vector4`, `Quaternion`, arrays and lists of those, or other classes marked [`PreferencesAttribute`](abyss.core.preferencesattribute.md); anything else is not kept, and the build warns where it is declared (`ABYSS020`).
+The source generator writes its serializer, so nothing relies on reflection, which an ahead-of-time compiled game lacks. Public fields, and properties with a getter and a setter, are kept if they are numbers, `bool`, `string`, enums, `Vector2` to `Vector4`, `Quaternion`, `Color`, arrays and lists of those, or other classes marked [`PreferencesAttribute`](abyss.core.preferencesattribute.md); anything else is not kept, and the build warns where it is declared (`ABYSS020`).
 
 A file written before the class changed still reads: a member the file lacks keeps its initial value, and one the class no longer has is skipped. A renamed member keeps its value if it names its old name with [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).
 

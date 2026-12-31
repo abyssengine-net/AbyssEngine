@@ -17,11 +17,8 @@ public sealed class MaterialViewModelTests
 {
     private static readonly MaterialSpec Stone = new()
     {
-        Red = 0.8f,
-        Green = 0.75f,
-        Blue = 0.7f,
-        Alpha = 1f,
-        EmissiveAlpha = 1f,
+        BaseColor = new Color(0.8f, 0.75f, 0.7f),
+        Emissive = Color.Black,
         Metallic = 0.25f,
         PerceptualRoughness = 0.9f,
         Reflectance = 0.5f,
@@ -112,7 +109,7 @@ public sealed class MaterialViewModelTests
         Assert.Equal(1f, edit.Spec.Metallic);
 
         // Everything else is what the world said it was.
-        Assert.Equal(Stone.Red, edit.Spec.Red);
+        Assert.Equal(Stone.BaseColor.R, edit.Spec.BaseColor.R);
         Assert.Equal(Stone.PerceptualRoughness, edit.Spec.PerceptualRoughness);
         Assert.Equal(Stone.DoubleSided, edit.Spec.DoubleSided);
         Assert.Equal(Stone.AlphaMode, edit.Spec.AlphaMode);

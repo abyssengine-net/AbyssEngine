@@ -100,12 +100,12 @@ world.SetSkybox(camera, new CameraSkybox(day, Brightness: 1000f, Turn: 30f, Ligh
 
 Under a [Sky](#sky) whose sun sets through the air, the fog's color darkens as the Sky's horizon does (see [Sunset and night](sun.md#sunset-and-night)).
 
-Without HDR, a fog of the clear color looks darker than the background, so use a [Sky](#sky) of that color. To set the clear color, call `world.SetClearColor(r, g, b)`.
+Without HDR, a fog of the clear color looks darker than the background, so use a [Sky](#sky) of that color. To set the clear color, call `world.SetClearColor(color)`.
 
 From code, use `World.SetFog` and `FogOf`. Null clears the fog. Colors are sRGB.
 
 ```csharp
-world.SetFog(camera, CameraFog.Linear(new Vector4(0.68f, 0.81f, 0.95f, 1f), start: 75f, end: 124f));
+world.SetFog(camera, CameraFog.Linear(new Color(0.68f, 0.81f, 0.95f), start: 75f, end: 124f));
 ```
 
 ## Volumetric Fog

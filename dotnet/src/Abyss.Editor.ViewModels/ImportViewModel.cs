@@ -1117,10 +1117,11 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             }
         }
 
-        static float Shown(float linear) => (float)ColorSpace.ToSrgb(Math.Clamp(linear, 0d, 1d));
+        static float Shown(float part) => Math.Clamp(part, 0f, 1f);
+        Abyss.Core.Color color = surface.BaseColor;
         return new ModelMaterialFacts(
             Abyss.Core.Scenes.ModelPrefab.NameOf(material),
-            new System.Numerics.Vector4(Shown(surface.Red), Shown(surface.Green), Shown(surface.Blue), surface.Alpha),
+            new System.Numerics.Vector4(Shown(color.R), Shown(color.G), Shown(color.B), color.A),
             surface.Metallic,
             surface.Roughness,
             surface.Transparency,

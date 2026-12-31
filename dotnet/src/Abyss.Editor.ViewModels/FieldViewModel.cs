@@ -440,7 +440,7 @@ public sealed class FieldViewModel : ICopyable
     /// <summary>Whether the enum the row holds is <c>[Flags]</c>: its values are bits, any of them together.</summary>
     public bool IsFlags { get; }
 
-    /// <summary>How a <c>[ColorUsage]</c> row's color is shown - a C# component's Vector3 or Vector4 - or null for any other row.</summary>
+    /// <summary>How a C# component's <c>Color</c> row is shown, as its <c>[ColorUsage]</c> says; null for any other row.</summary>
     public FieldColor? ColorUsage { get; }
 
     /// <summary>Whether the row is a turn: a C# component's <c>Quaternion</c>, shown as <see cref="Angles"/>.</summary>
@@ -470,7 +470,7 @@ public sealed class FieldViewModel : ICopyable
     }
 
     /// <summary>
-    /// For a <c>[ColorUsage]</c> row of three or four numbers, the color they hold as one swatch and
+    /// For a C# component's <c>Color</c> row, the color its four numbers hold as one swatch and
     /// its picker, the numbers as a screen shows them - red, green, blue, then alpha - written back
     /// together as one change; null for any other row. It follows the numbers as they are read, but
     /// for while its picker is open.
@@ -479,12 +479,12 @@ public sealed class FieldViewModel : ICopyable
     {
         get
         {
-            if (ColorUsage is not { } usage || _values.Count is not (3 or 4) || _values.Any(value => value.Kind != FieldKind.F32))
+            if (ColorUsage is not { } usage || _values.Count != 4 || _values.Any(value => value.Kind != FieldKind.F32))
             {
                 return null;
             }
 
-            _color ??= new ColorViewModel(Name, HeldColor(), UseColor, usage.ShowAlpha && _values.Count == 4, usage.Hdr, Computed, Tooltip, editing =>
+            _color ??= new ColorViewModel(Name, HeldColor(), UseColor, usage.ShowAlpha, usage.Hdr, Computed, Tooltip, editing =>
             {
                 foreach (FieldValueViewModel value in _values)
                 {
@@ -496,12 +496,12 @@ public sealed class FieldViewModel : ICopyable
         }
     }
 
-    /// <summary>The color a <c>[ColorUsage]</c> row's numbers hold, as light adds up.</summary>
+    /// <summary>The color a <c>Color</c> row's numbers hold, as light adds up.</summary>
     private LinearColor HeldColor() => new(
         ColorSpace.ToLinear(_values[0].Value),
         ColorSpace.ToLinear(_values[1].Value),
         ColorSpace.ToLinear(_values[2].Value),
-        _values.Count == 4 ? _values[3].Value : 1);
+        _values[3].Value);
 
     /// <summary>Has the row's swatch show what its numbers hold now, but while its picker is open.</summary>
     private void Recolor()
@@ -1056,7 +1056,7 @@ public sealed class FieldViewModel : ICopyable
         return true;
     }
 
-    /// <summary>Puts a color picked on a <c>[ColorUsage]</c> row, on every entity picked, as one change named for the row.</summary>
+    /// <summary>Puts a color picked on a <c>Color</c> row, on every entity picked, as one change named for the row.</summary>
     private void UseColor(LinearColor color)
     {
         if (ReadOnly)
@@ -1068,10 +1068,7 @@ public sealed class FieldViewModel : ICopyable
         _values[0].Value = ColorSpace.ToSrgb(color.R);
         _values[1].Value = ColorSpace.ToSrgb(color.G);
         _values[2].Value = ColorSpace.ToSrgb(color.B);
-        if (_values.Count == 4)
-        {
-            _values[3].Value = color.A;
-        }
+        _values[3].Value = color.A;
     }
 
     private double[]? Read(string text) =>

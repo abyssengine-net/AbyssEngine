@@ -209,7 +209,7 @@ public sealed class ImportedMaterial
     public string Shader { get; }
 
     /// <summary>Sets one of its values: <c>Shaders.Standard.Color</c> of the standard material, or one of its shader's, <c>Shaders.Voxel.Tint</c>.</summary>
-    /// <typeparam name="T">What it holds: a <see cref="float"/>, <see cref="int"/>, <see cref="uint"/>, or a <see cref="Vector2"/>, <see cref="Vector3"/> or <see cref="Vector4"/> of floats.</typeparam>
+    /// <typeparam name="T">What it holds: a <see cref="float"/>, <see cref="int"/>, <see cref="uint"/>, a <see cref="Vector2"/>, <see cref="Vector3"/> or <see cref="Vector4"/> of floats, or a <see cref="Color"/>.</typeparam>
     /// <param name="value">Its key.</param>
     /// <param name="to">What it is.</param>
     /// <exception cref="NotSupportedException"><typeparamref name="T"/> is none of those.</exception>
@@ -225,6 +225,7 @@ public sealed class ImportedMaterial
             Vector2 vector => [vector.X, vector.Y],
             Vector3 vector => [vector.X, vector.Y, vector.Z],
             Vector4 vector => [vector.X, vector.Y, vector.Z, vector.W],
+            Color color => [color.R, color.G, color.B, color.A],
             _ => throw new NotSupportedException($"a material file holds no {typeof(T).Name}"),
         };
         _values[Shader == MaterialFiles.Standard ? StandardName(value.Name) : value.Name] = written;

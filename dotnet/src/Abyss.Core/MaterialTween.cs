@@ -16,7 +16,10 @@ internal static class MaterialTweening
             ? throw new NotSupportedException("A tween moves a material's number, vector or color, not a matrix.")
             : ShaderParameters.WordsOf<T>();
 
-    /// <summary>Writes <paramref name="value"/>'s numbers into <paramref name="into"/>: a whole number as the number it is.</summary>
+    /// <summary>
+    /// Writes <paramref name="value"/>'s numbers into <paramref name="into"/>: a whole number as the number it is, a
+    /// color linear, as the material holds it.
+    /// </summary>
     internal static void Write<T>(T value, Span<float> into)
         where T : unmanaged
     {
@@ -27,6 +30,11 @@ internal static class MaterialTweening
         else if (typeof(T) == typeof(uint))
         {
             into[0] = Unsafe.As<T, uint>(ref value);
+        }
+        else if (typeof(T) == typeof(Color))
+        {
+            Vector4 linear = Unsafe.As<T, Color>(ref value).ToLinear();
+            MemoryMarshal.Cast<Vector4, float>(new ReadOnlySpan<Vector4>(in linear)).CopyTo(into);
         }
         else
         {
@@ -58,7 +66,7 @@ public sealed unsafe partial class World
     /// <example>
     /// <code>
     /// world.Tween(glow, Shaders.Glow.Speed, to: 6f, seconds: 0.5f);
-    /// world.Tween(coin, Shaders.Standard.Color, to: new Vector4(1, 0.8f, 0, 0), seconds: 0.3f);
+    /// world.Tween(coin, Shaders.Standard.Color, to: Color.Hex("#FFCC00"), seconds: 0.3f);
     /// </code>
     /// </example>
     /// <param name="material">The material whose value it moves.</param>
@@ -131,7 +139,7 @@ public abstract partial class GameCode
     /// </summary>
     /// <example>
     /// <code>
-    /// await flow.Tween(lamp, Shaders.Standard.Emissive, to: new Vector4(4, 3, 1, 1), seconds: 0.2f);
+    /// await flow.Tween(lamp, Shaders.Standard.Emissive, to: new Color(2f, 1.6f, 0.8f), seconds: 0.2f);
     /// </code>
     /// </example>
     /// <inheritdoc cref="World.Tween{T}(MaterialId, ShaderParameter{T}, T, float, Ease, float, int, bool, bool, T?)" path="/param"/>

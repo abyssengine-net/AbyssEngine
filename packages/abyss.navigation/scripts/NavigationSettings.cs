@@ -73,14 +73,14 @@ public struct NavArea3D
     /// <summary>What it is drawn in on the navmesh, in the Scene.</summary>
     [Tooltip("What it is drawn in on the navmesh, in the Scene.")]
     [ColorUsage(false)]
-    public Vector4 Color;
+    public Color Color;
 
     /// <summary>One for a link that is jumped, as most engines start with: twice Walkable's cost, drawn orange.</summary>
     public static NavArea3D Jump => new()
     {
         Name = new FixedText32("Jump"),
         Cost = 2f,
-        Color = new Vector4(1f, 0.6f, 0.2f, 1f),
+        Color = new Color(1f, 0.6f, 0.2f),
     };
 }
 
@@ -155,6 +155,6 @@ public partial struct NavigationSettings
     }
 
     /// <summary>What an area of place <paramref name="area"/> is drawn in, as a screen shows it; null for Walkable's own and for none.</summary>
-    public readonly Vector4? AreaColor(int area) =>
+    public readonly Color? AreaColor(int area) =>
         area >= 2 && area - 2 < Areas.Count ? Areas[area - 2].Color : null;
 }

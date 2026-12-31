@@ -304,7 +304,7 @@ public sealed partial class EditorTools
         }
 
         string shape = value.Count == 1 ? NumberOf(value.Kind)
-            : value.Color ? string.Create(CultureInfo.InvariantCulture, $"a list of {value.Count} numbers, a linear color's red, green, blue{(value.Count == 4 ? " and alpha" : string.Empty)}")
+            : value.Color ? string.Create(CultureInfo.InvariantCulture, $"a list of {value.Count} numbers, a color's red, green, blue in sRGB{(value.Count == 4 ? " and alpha" : string.Empty)}")
             : string.Create(CultureInfo.InvariantCulture, $"a list of {value.Count} numbers");
         JsonElement[] lanes = value.Count == 1 && given.ValueKind == JsonValueKind.Number ? [given]
             : value.Count > 1 && given.ValueKind == JsonValueKind.Array && given.GetArrayLength() == value.Count ? [.. given.EnumerateArray()]

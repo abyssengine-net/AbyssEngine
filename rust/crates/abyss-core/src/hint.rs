@@ -32,8 +32,7 @@
 //!
 //! - `ColorUsage(alpha, hdr)`, on a field holding Bevy's `Color`: whether the picker shows alpha,
 //!   and whether it is HDR, picked with an intensity that takes it past 1. An emission color is
-//!   `#[reflect(@ColorUsage(false, true))]`. C# components hold no colors yet, so it has no C#
-//!   twin.
+//!   `#[reflect(@ColorUsage(false, true))]`, as C#'s `[ColorUsage(false, true)]` is on a `Color`.
 //! - `AssetRef(kind)`, on a field of two `u64`s holding a file's identity (its first and last eight
 //!   bytes): the Inspector shows a slot that accepts files of that kind, and a scene writes the
 //!   file with its path beside its identity, like a C# `PrefabRef` field.

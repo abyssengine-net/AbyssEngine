@@ -508,7 +508,7 @@ public sealed partial class NavigationEditing
                 }
 
                 NavMeshObstacle2D obstacle = obstacles[at];
-                Vector4 color = obstacle.Carve ? CarveColor : ObstacleColor;
+                Color color = obstacle.Carve ? CarveColor : ObstacleColor;
                 float depth = placed[at].Translation.GetElement(2) + Lift;
                 if (obstacle.Shape == NavMeshObstacleShape2D.Box)
                 {
@@ -553,7 +553,7 @@ public sealed partial class NavigationEditing
                 float depth = placed[at].Translation.GetElement(2) + Lift;
                 Vector2 start = On(placed[at], link.Start);
                 Vector2 end = On(placed[at], link.End);
-                Vector4 color = link.Area >= 2 ? ColorOf(settings, link.Area) : LinkColor;
+                Color color = link.Area >= 2 ? ColorOf(settings, link.Area) : LinkColor;
                 context.Gizmos.Line(new Vector3(start, depth), new Vector3(end, depth), color);
                 context.Gizmos.Circle(new Vector3(start, depth), Quaternion.Identity, radius, color, 16);
                 context.Gizmos.Circle(new Vector3(end, depth), Quaternion.Identity, radius, color, 16);

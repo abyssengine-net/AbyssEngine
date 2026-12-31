@@ -178,14 +178,14 @@ public static class MaterialExtraction
         SceneMaterial surface = material.Surface;
         var values = new JsonObject
         {
-            ["base_color"] = new JsonArray(surface.Red, surface.Green, surface.Blue, surface.Alpha),
+            ["base_color"] = new JsonArray(surface.BaseColor.R, surface.BaseColor.G, surface.BaseColor.B, surface.BaseColor.A),
             ["metallic"] = surface.Metallic,
             ["perceptual_roughness"] = surface.Roughness,
         };
 
-        if (surface.EmissiveRed != 0 || surface.EmissiveGreen != 0 || surface.EmissiveBlue != 0)
+        if (surface.Emissive.R != 0 || surface.Emissive.G != 0 || surface.Emissive.B != 0)
         {
-            values["emissive"] = new JsonArray(surface.EmissiveRed, surface.EmissiveGreen, surface.EmissiveBlue, surface.EmissiveAlpha);
+            values["emissive"] = new JsonArray(surface.Emissive.R, surface.Emissive.G, surface.Emissive.B, surface.Emissive.A);
         }
 
         if (surface.Transparency != AlphaKind.Opaque)

@@ -39,7 +39,7 @@ What a meter of it costs to walk, against Walkable's 1.
 ### Color
 
 ```csharp
-public Vector4 Color
+public Color Color
 ```
 
 What it is drawn in on the navmesh, in the Scene.

@@ -524,7 +524,7 @@ public sealed class EditorAssetToolsTests : IDisposable
             tools.SetAsset(Path, material: Json("""{ "values": { "speed": 4 } }""")));
         await Refused("metallic is between 0 and 1, not 2", tools.SetAsset(Path, material: Json("""{ "values": { "metallic": 2 } }""")));
         await Refused(
-            "base_color is a list of 4 numbers, a linear color's red, green, blue and alpha, not [1, 0, 0]",
+            "base_color is a list of 4 numbers, a color's red, green, blue in sRGB and alpha, not [1, 0, 0]",
             tools.SetAsset(Path, material: Json("""{ "values": { "base_color": [1, 0, 0] } }""")));
         await Refused(
             "alpha_mode is one of opaque, mask, blend, premultiplied, alpha_to_coverage, add, multiply, not \"see-through\"",

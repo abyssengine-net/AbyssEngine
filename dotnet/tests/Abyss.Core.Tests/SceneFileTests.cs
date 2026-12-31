@@ -522,7 +522,7 @@ public sealed class SceneFileTests
 
             ImageId texture = source.LoadImage("textures/checker.png");
             MaterialId material = source.CreateMaterial(
-                MaterialSpec.Colored(0.5f, 0.25f, 0.75f).WithTexture(texture.Value));
+                MaterialSpec.Colored(new Color(0.5f, 0.25f, 0.75f)).WithTexture(texture.Value));
 
             ComponentType<Transform> transform = source.Transform();
             ComponentType<GlobalTransform> global = source.GlobalTransform();
@@ -546,8 +546,8 @@ public sealed class SceneFileTests
             SceneMaterial written = document.Assets
                 .Single(asset => asset.Kind == SceneAssetKind.Material).Material!;
 
-            Assert.Equal(0.5f, written.Red);
-            Assert.Equal(0.25f, written.Green);
+            Assert.Equal(0.5f, written.BaseColor.R);
+            Assert.Equal(0.25f, written.BaseColor.G);
             Assert.Equal("textures/checker.png", written.Texture);
         }
 
@@ -564,7 +564,7 @@ public sealed class SceneFileTests
         Assert.Equal(supplied, drawn.Mesh);
 
         MaterialSpec rebuilt = target.SpecOf(drawn.Material);
-        Assert.Equal(0.5f, rebuilt.Red);
+        Assert.Equal(0.5f, rebuilt.BaseColor.R);
         Assert.NotEqual(Assets.None, rebuilt.BaseColorTexture);
         Assert.Equal("textures/checker.png", target.PathOf(new ImageId(rebuilt.BaseColorTexture)));
     }
@@ -810,14 +810,8 @@ public sealed class SceneFileTests
             ImageId texture = source.LoadImage("textures/checker.png");
             MaterialId material = source.CreateMaterial(new MaterialSpec
             {
-                Red = 0.2f,
-                Green = 0.4f,
-                Blue = 0.6f,
-                Alpha = 0.8f,
-                EmissiveRed = 0.05f,
-                EmissiveGreen = 0.1f,
-                EmissiveBlue = 0.15f,
-                EmissiveAlpha = 1f,
+                BaseColor = new Color(0.2f, 0.4f, 0.6f, 0.8f),
+                Emissive = new Color(0.05f, 0.1f, 0.15f, 1f),
                 Metallic = 0.9f,
                 PerceptualRoughness = 0.3f,
                 Reflectance = 0.7f,
@@ -860,10 +854,10 @@ public sealed class SceneFileTests
         SceneLoad load = SceneFile.Apply(target, document);
         MaterialSpec rebuilt = target.SpecOf(target.MeshOf(load.Entities[0])!.Value.Material);
 
-        Assert.Equal(0.2f, rebuilt.Red);
-        Assert.Equal(0.8f, rebuilt.Alpha);
-        Assert.Equal(0.05f, rebuilt.EmissiveRed);
-        Assert.Equal(0.15f, rebuilt.EmissiveBlue);
+        Assert.Equal(0.2f, rebuilt.BaseColor.R);
+        Assert.Equal(0.8f, rebuilt.BaseColor.A);
+        Assert.Equal(0.05f, rebuilt.Emissive.R);
+        Assert.Equal(0.15f, rebuilt.Emissive.B);
         Assert.Equal(0.9f, rebuilt.Metallic);
         Assert.Equal(0.3f, rebuilt.PerceptualRoughness);
         Assert.Equal(0.7f, rebuilt.Reflectance);

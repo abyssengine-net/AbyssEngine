@@ -87,7 +87,7 @@ When no clip writes a value any more, it goes back to the scene's value, or to w
 
 ### Material values
 
-A clip can key a value of the material an entity is drawn with, such as a door's glow or a sign's fade: a value of your shader, or of Bevy's own surface, such as its **Color**, **Emissive**, **Metallic** or **Tiling**. A matrix isn't keyed. Values are named as your code sets them, such as `Shaders.Glow.Speed` and `Shaders.Standard.Color`, and a color is keyed in linear values, as the material holds it.
+A clip can key a value of the material an entity is drawn with, such as a door's glow or a sign's fade: a value of your shader, or of Bevy's own surface, such as its **Color**, **Emissive**, **Metallic** or **Tiling**. A matrix isn't keyed. Values are named as your code sets them, such as `Shaders.Glow.Speed` and `Shaders.Standard.Color`, and a color is keyed in sRGB, as a screen shows it.
 
 A material is shared by everything drawn with it, but a clip keys one entity. The first time a clip writes a value as the game plays, the entity gets its own copy of the material, and the clip changes only that copy. The entity keeps the copy, as one from `CopyMaterial` is kept, and `MaterialOf` gives it from the next frame. A tween of the copy wins over the clip while it runs (see [Tweens](tweens.md#materials)). The Scene view shows the clip on that entity alone too.
 

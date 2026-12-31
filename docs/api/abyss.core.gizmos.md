@@ -31,7 +31,7 @@ Whether what is drawn is kept, for the editor to draw: the schedule's [`Schedule
 ### Line
 
 ```csharp
-public void Line(Vector3 start, Vector3 end, Vector4 color)
+public void Line(Vector3 start, Vector3 end, Color color)
 ```
 
 Draws a line from `start` to `end`.
@@ -45,7 +45,7 @@ Draws a line from `start` to `end`.
 ### LineGradient
 
 ```csharp
-public void LineGradient(Vector3 start, Vector3 end, Vector4 startColor, Vector4 endColor)
+public void LineGradient(Vector3 start, Vector3 end, Color startColor, Color endColor)
 ```
 
 Draws a line from `start` to `end`, its color going from `startColor` to `endColor` along it.
@@ -60,7 +60,7 @@ Draws a line from `start` to `end`, its color going from `startColor` to `endCol
 ### Ray
 
 ```csharp
-public void Ray(Vector3 start, Vector3 vector, Vector4 color)
+public void Ray(Vector3 start, Vector3 vector, Color color)
 ```
 
 Draws a line from `start` as far and as long as `vector`.
@@ -74,7 +74,7 @@ Draws a line from `start` as far and as long as `vector`.
 ### Linestrip
 
 ```csharp
-public void Linestrip(ReadOnlySpan<Vector3> positions, Vector4 color)
+public void Linestrip(ReadOnlySpan<Vector3> positions, Color color)
 ```
 
 Draws a line from each of `positions` to the next.
@@ -87,7 +87,7 @@ Draws a line from each of `positions` to the next.
 ### Lineloop
 
 ```csharp
-public void Lineloop(ReadOnlySpan<Vector3> positions, Vector4 color)
+public void Lineloop(ReadOnlySpan<Vector3> positions, Color color)
 ```
 
 Draws a line from each of `positions` to the next, and from the last back to the first when there are more than two.
@@ -100,7 +100,7 @@ Draws a line from each of `positions` to the next, and from the last back to the
 ### Cube
 
 ```csharp
-public void Cube(Matrix4x4 transform, Vector4 color)
+public void Cube(Matrix4x4 transform, Color color)
 ```
 
 Draws the twelve edges of a cube a unit across with its middle where it is, through `transform`: moved, turned and scaled by it.
@@ -113,7 +113,7 @@ Draws the twelve edges of a cube a unit across with its middle where it is, thro
 ### Circle
 
 ```csharp
-public void Circle(Vector3 position, Quaternion rotation, float radius, Vector4 color, int resolution = 32)
+public void Circle(Vector3 position, Quaternion rotation, float radius, Color color, int resolution = 32)
 ```
 
 Draws a circle of `radius` round `position`, across the X and Y axes as `rotation` turns them, with `resolution` lines.
@@ -133,7 +133,7 @@ Draws a circle of `radius` round `position`, across the X and Y axes as `rotatio
 ### Sphere
 
 ```csharp
-public void Sphere(Vector3 position, Quaternion rotation, float radius, Vector4 color, int resolution = 32)
+public void Sphere(Vector3 position, Quaternion rotation, float radius, Color color, int resolution = 32)
 ```
 
 Draws a sphere of `radius` round `position` as three circles, one round each of its axes as `rotation` turns them.

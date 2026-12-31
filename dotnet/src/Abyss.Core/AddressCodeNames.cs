@@ -44,8 +44,8 @@ internal static class AddressCodeNames
     /// </summary>
     internal static readonly (string Name, string Type)[] StandardValues =
     [
-        ("Color", "global::System.Numerics.Vector4"),
-        ("Emissive", "global::System.Numerics.Vector4"),
+        ("Color", "global::Abyss.Core.Color"),
+        ("Emissive", "global::Abyss.Core.Color"),
         ("Metallic", "float"),
         ("Roughness", "float"),
         ("Reflectance", "float"),

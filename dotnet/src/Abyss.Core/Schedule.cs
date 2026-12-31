@@ -67,7 +67,7 @@ public readonly unsafe ref struct SystemContext
     /// <remarks>
     /// <code>
     /// MaterialId mine = context.Assets.CopyMaterial(context.Assets.MaterialOf(entity)!.Value);
-    /// context.Assets.UpdateMaterial(mine, MaterialSpec.Colored(1f, 0.2f, 0.2f));
+    /// context.Assets.UpdateMaterial(mine, MaterialSpec.Colored(new Color(1f, 0.2f, 0.2f)));
     /// context.Commands.SetMaterial(entity, mine);
     /// context.Assets.Release(mine);   // the entity keeps it, and it goes when the entity does
     /// </code>

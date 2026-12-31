@@ -41,7 +41,7 @@ How a camera projects.
 ### Color
 
 ```csharp
-public Vector4 Color { get; init; }
+public Color Color { get; init; }
 ```
 
 A light's color, in sRGB, as a person picks it: red, green, blue and alpha.

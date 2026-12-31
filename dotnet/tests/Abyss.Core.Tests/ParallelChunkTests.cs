@@ -248,7 +248,7 @@ public sealed class ParallelChunkTests
                                 commands.Despawn(chunk.Entities[0]);
                                 break;
                             default:
-                                gizmos.Line(Vector3.Zero, Vector3.One, Vector4.One);
+                                gizmos.Line(Vector3.Zero, Vector3.One, Color.White);
                                 break;
                         }
                     },

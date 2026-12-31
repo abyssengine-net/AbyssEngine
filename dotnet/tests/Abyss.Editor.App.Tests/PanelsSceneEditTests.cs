@@ -215,7 +215,7 @@ public sealed partial class PanelsTests
             "Edit Slab",
             static (World _, ulong _, in Slab slab, SceneEditHandles handles) =>
             {
-                handles.Color = new Vector4(0.57f, 0.96f, 0.55f, 1f);
+                handles.Color = new Color(0.57f, 0.96f, 0.55f);
                 handles.Deletable = true;
                 handles.Dot(slab.Offset + new Vector2(slab.Size.X / 2f, 0f));
                 handles.Dot(slab.Offset - new Vector2(slab.Size.X / 2f, 0f));

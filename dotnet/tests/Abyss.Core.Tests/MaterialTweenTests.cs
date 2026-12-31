@@ -97,11 +97,11 @@ public sealed class MaterialTweenTests : IDisposable
         Assert.Equal(new Vector2(0.5f, 0.25f), world.Get(surface, Shaders.Standard.Offset));
 
         TweenId shine = world.Tween(surface, Shaders.Standard.Metallic, to: 1f, seconds: 0.1f, ease: Ease.Linear);
-        TweenId fade = world.Tween(surface, Shaders.Standard.Color, to: new Vector4(1f, 0f, 0f, 0f), seconds: 0.1f);
+        TweenId fade = world.Tween(surface, Shaders.Standard.Color, to: new Color(1f, 0f, 0f, 0f), seconds: 0.1f);
         Until(world, () => world.StateOf(shine) == TweenState.Done && world.StateOf(fade) == TweenState.Done);
 
         Assert.True(Near(1f, world.Get(surface, Shaders.Standard.Metallic)));
-        Assert.Equal(new Vector4(1f, 0f, 0f, 0f), world.Get(surface, Shaders.Standard.Color));
+        Assert.Equal(new Color(1f, 0f, 0f, 0f), world.Get(surface, Shaders.Standard.Color));
         Assert.Equal(MaterialSpec.Default.Metallic, world.SpecOf(surface).Metallic);
         Assert.Throws<AbyssException>(() => world.Set(surface, ShaderParameter<float>.Of("speed"), 1f));
     }

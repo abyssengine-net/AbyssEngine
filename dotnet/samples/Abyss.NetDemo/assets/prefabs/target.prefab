@@ -8,12 +8,7 @@
     {
       "name": "paint",
       "kind": "material",
-      "color": [
-        0.9,
-        0.25,
-        0.2,
-        1
-      ],
+      "color": [0.955, 0.537, 0.485, 1],
       "metallic": 0,
       "roughness": 0.5
     }

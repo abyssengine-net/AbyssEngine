@@ -25,7 +25,7 @@ public enum CloudQuality : uint
 /// <remarks>
 /// The textures the clouds are made of are kept as they are: a camera's own 3D noise or weather
 /// texture is chosen in the Inspector. The color is sRGB. Laid out as
-/// <c>abyss_core::clouds::CameraClouds</c>, 72 bytes.
+/// <c>abyss_core::clouds::CameraClouds</c>, 76 bytes.
 /// </remarks>
 /// <param name="Coverage">How much of the sky is cloud, from 0 (clear) to 1 (overcast).</param>
 /// <param name="Density">How thick each cloud is: 1 a fair-weather cloud, higher hiding more of what is behind it; above 0.</param>
@@ -54,7 +54,7 @@ public readonly record struct CameraClouds(
     float DetailSize,
     float Erosion,
     float WeatherSize,
-    Vector3 Color,
+    Color Color,
     float SilverLining,
     float ShadowStrength,
     float FadeDistance,
@@ -62,7 +62,7 @@ public readonly record struct CameraClouds(
 {
     /// <summary>The clouds a camera is given in the editor: fair-weather heaps from 1,500 to 4,000 meters, a little under half the sky.</summary>
     public static CameraClouds Default { get; } =
-        new(0.45f, 1f, 0.75f, 1500f, 4000f, new Vector2(8f, 3f), 9000f, 700f, 0.45f, 40000f, Vector3.One, 0.6f, 0.6f, 40000f, CloudQuality.Medium);
+        new(0.45f, 1f, 0.75f, 1500f, 4000f, new Vector2(8f, 3f), 9000f, 700f, 0.45f, 40000f, Color.White, 0.6f, 0.6f, 40000f, CloudQuality.Medium);
 }
 
 public sealed unsafe partial class World

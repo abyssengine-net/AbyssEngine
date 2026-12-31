@@ -17,7 +17,7 @@ Laid out as `abyss_core::volumetric::CameraVolumetricFog` is, 28 bytes.
 ### CameraVolumetricFog
 
 ```csharp
-public CameraVolumetricFog(Vector4 AmbientColor, float AmbientIntensity, float Jitter, uint StepCount)
+public CameraVolumetricFog(Color AmbientColor, float AmbientIntensity, float Jitter, uint StepCount)
 ```
 
 Fog a 3D camera draws by marching rays through the air: it shows inside each [`FogVolume`](abyss.core.fogvolume.md) it sees, lit by the light all round and by each volumetric light, in shafts where it casts shadows. Colors are sRGB with alpha.
@@ -36,7 +36,7 @@ Laid out as `abyss_core::volumetric::CameraVolumetricFog` is, 28 bytes.
 ### AmbientColor
 
 ```csharp
-public Vector4 AmbientColor { get; init; }
+public Color AmbientColor { get; init; }
 ```
 
 The color of the light the fog is lit by all round.

@@ -31,5 +31,5 @@ The moon lights the scene by its light's **Illuminance** times how much of it is
 `World.SetMoon` makes a directional light a moon. Null makes it none.
 
 ```csharp
-world.SetMoon(moonLight, LightMoon.Default with { DiskSize = 1f, Color = new Vector3(1f, 0.95f, 0.85f) });
+world.SetMoon(moonLight, LightMoon.Default with { DiskSize = 1f, Color = new Color(1f, 0.95f, 0.85f) });
 ```

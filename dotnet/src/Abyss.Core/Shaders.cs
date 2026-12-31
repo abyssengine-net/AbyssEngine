@@ -418,9 +418,12 @@ public sealed unsafe partial class World
         SetWords(material, name, [.. new[] { value.X, value.Y, value.Z }.Select(BitConverter.SingleToUInt32Bits)]);
 
     /// <summary>Sets a material's color, by name: red, green, blue, and alpha where it has one.</summary>
-    /// <remarks>Linear, as every color a material holds is.</remarks>
+    /// <remarks>
+    /// A material holds its colors linear, as its shader reads them, so this converts: what
+    /// <see cref="SetVector(MaterialId, string, Vector4)"/> sets is given linear.
+    /// </remarks>
     /// <exception cref="AbyssException">As <see cref="SetVector(MaterialId, string, Vector4)"/>.</exception>
-    public void SetColor(MaterialId material, string name, Vector4 color) => SetVector(material, name, color);
+    public void SetColor(MaterialId material, string name, Color color) => SetVector(material, name, color.ToLinear());
 
     /// <summary>Sets a material's 4x4 matrix value, by name, row by row as .NET writes a matrix.</summary>
     /// <remarks>
@@ -450,6 +453,15 @@ public sealed unsafe partial class World
         uint[] words = Words(material, name, 4);
         float Lane(int lane) => lane < words.Length ? BitConverter.UInt32BitsToSingle(words[lane]) : 0f;
         return new Vector4(Lane(0), Lane(1), Lane(2), Lane(3));
+    }
+
+    /// <summary>What a material's color holds, by name: opaque where the color has no alpha.</summary>
+    /// <exception cref="AbyssException">As <see cref="SetVector(MaterialId, string, Vector4)"/>.</exception>
+    public Color GetColor(MaterialId material, string name)
+    {
+        uint[] words = Words(material, name, 4);
+        float Lane(int lane) => lane < words.Length ? BitConverter.UInt32BitsToSingle(words[lane]) : 1f;
+        return Color.FromLinear(new Vector4(Lane(0), Lane(1), Lane(2), Lane(3)));
     }
 
     /// <summary>

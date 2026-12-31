@@ -91,12 +91,12 @@ To load a material file by key, tick **Addressable** on it (see [Keys in code](.
 MaterialId red = context.Assets.LoadMaterial(Addresses.Materials.Red);
 ```
 
-To make a Standard material, start from `MaterialSpec.Default`, which is white and fairly rough, and change what you need. Colors are linear.
+To make a Standard material, start from `MaterialSpec.Default`, which is white and fairly rough, and change what you need.
 
 ```csharp
 MaterialId gold = context.Assets.CreateMaterial(MaterialSpec.Default with
 {
-    Red = 1f, Green = 0.77f, Blue = 0.34f,
+    BaseColor = new Color(1f, 0.89f, 0.62f),
     Metallic = 1f,
     PerceptualRoughness = 0.3f,
 });
@@ -126,7 +126,7 @@ schedule.Add("Gild", [crown.Read()], context =>
 
 ```csharp
 MaterialId mine = context.Assets.CopyMaterial(context.Assets.MaterialOf(cube)!.Value);
-context.Assets.UpdateMaterial(mine, context.Assets.SpecOf(mine) with { Red = 1f, Green = 0.2f, Blue = 0.2f });
+context.Assets.UpdateMaterial(mine, context.Assets.SpecOf(mine) with { BaseColor = new Color(1f, 0.2f, 0.2f) });
 context.Commands.SetMaterial(cube, mine);
 context.Assets.Release(mine);   // the cube keeps it, and it goes when the cube does
 ```

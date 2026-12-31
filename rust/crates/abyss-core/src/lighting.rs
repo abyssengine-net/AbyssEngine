@@ -26,24 +26,24 @@ pub mod light_kind {
     pub const SPOT: u32 = 2;
 }
 
-/// A light's color and strength. `#[repr(C)]`, 20 bytes, mirrored in C#.
+/// A light's color and strength. `#[repr(C)]`, 24 bytes, mirrored in C#.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct SceneLight {
     /// Which kind of light it is ([`light_kind`]): the light's own, which setting it does not change.
     pub kind: u32,
-    /// Its color, sRGB.
-    pub color: [f32; 3],
+    /// Its color, sRGB, its alpha last, which a light does not use.
+    pub color: [f32; 4],
     /// How strong it is: lux for a directional light, lumens for a point or a spot light.
     pub intensity: f32,
 }
 
-/// The ambient light a camera sees by. `#[repr(C)]`, 16 bytes, mirrored in C#.
+/// The ambient light a camera sees by. `#[repr(C)]`, 20 bytes, mirrored in C#.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct AmbientLighting {
-    /// Its color, sRGB.
-    pub color: [f32; 3],
+    /// Its color, sRGB, its alpha last, which an ambient light does not use.
+    pub color: [f32; 4],
     /// How bright it is, in candela per square meter.
     pub brightness: f32,
 }
@@ -66,21 +66,21 @@ pub fn set_light(world: &mut World, entity: Entity, light: &SceneLight) -> Abyss
         )));
     }
 
-    let [r, g, b] = light.color;
+    let [r, g, b, _] = light.color;
     let color = Color::srgb(r, g, b);
     let mut found = world.get_entity_mut(entity).map_err(|_| {
         AbyssError::InvalidLight(format!("there is no entity {}", entity.to_bits()))
     })?;
     if let Some(mut sun) = found.get_mut::<DirectionalLight>() {
-        if srgb(sun.color) != light.color || sun.illuminance != light.intensity {
+        if srgb(sun.color) != [r, g, b] || sun.illuminance != light.intensity {
             (sun.color, sun.illuminance) = (color, light.intensity);
         }
     } else if let Some(mut point) = found.get_mut::<PointLight>() {
-        if srgb(point.color) != light.color || point.intensity != light.intensity {
+        if srgb(point.color) != [r, g, b] || point.intensity != light.intensity {
             (point.color, point.intensity) = (color, light.intensity);
         }
     } else if let Some(mut spot) = found.get_mut::<SpotLight>() {
-        if srgb(spot.color) != light.color || spot.intensity != light.intensity {
+        if srgb(spot.color) != [r, g, b] || spot.intensity != light.intensity {
             (spot.color, spot.intensity) = (color, light.intensity);
         }
     } else {
@@ -105,7 +105,7 @@ pub fn light_of(world: &World, entity: Entity) -> AbyssResult<SceneLight> {
     } else {
         return Err(no_light(entity));
     };
-    Ok(SceneLight { kind, color: srgb(color), intensity })
+    Ok(SceneLight { kind, color: color.to_srgba().to_f32_array(), intensity })
 }
 
 /// Lights what `camera` sees by `ambient`, or by the world's ambient light again for none. Nothing
@@ -137,10 +137,10 @@ pub fn set_ambient(
         )));
     }
 
-    let [r, g, b] = ambient.color;
+    let [r, g, b, _] = ambient.color;
     let mut entity = world.entity_mut(camera);
     match entity.get_mut::<AmbientLight>() {
-        Some(now) if srgb(now.color) == ambient.color && now.brightness == ambient.brightness => {}
+        Some(now) if srgb(now.color) == [r, g, b] && now.brightness == ambient.brightness => {}
         Some(mut now) => (now.color, now.brightness) = (Color::srgb(r, g, b), ambient.brightness),
         None => {
             entity.insert(AmbientLight {
@@ -162,9 +162,10 @@ pub fn ambient_of(world: &World, camera: Entity) -> AbyssResult<Option<AmbientLi
     if crate::render::projection_of(world, camera).is_err() {
         return Err(no_camera(camera));
     }
-    Ok(world
-        .get::<AmbientLight>(camera)
-        .map(|light| AmbientLighting { color: srgb(light.color), brightness: light.brightness }))
+    Ok(world.get::<AmbientLight>(camera).map(|light| AmbientLighting {
+        color: light.color.to_srgba().to_f32_array(),
+        brightness: light.brightness,
+    }))
 }
 
 fn srgb(color: Color) -> [f32; 3] {
@@ -195,8 +196,8 @@ mod tests {
     };
     use crate::error::AbyssError;
 
-    fn light(kind: u32, color: [f32; 3], intensity: f32) -> SceneLight {
-        SceneLight { kind, color, intensity }
+    fn light(kind: u32, [r, g, b]: [f32; 3], intensity: f32) -> SceneLight {
+        SceneLight { kind, color: [r, g, b, 1.0], intensity }
     }
 
     /// Each kind of light takes its color and strength and reads them back as given, its kind its
@@ -273,7 +274,7 @@ mod tests {
         let nothing = world.spawn_empty().id();
         assert_eq!(ambient_of(&world, camera).unwrap(), None);
 
-        let night = AmbientLighting { color: [0.3, 0.4, 0.8], brightness: 60.0 };
+        let night = AmbientLighting { color: [0.3, 0.4, 0.8, 1.0], brightness: 60.0 };
         set_ambient(&mut world, camera, Some(&night)).unwrap();
         assert_eq!(ambient_of(&world, camera).unwrap(), Some(night));
         assert_eq!(world.get::<AmbientLight>(camera).unwrap().brightness, 60.0);
@@ -287,7 +288,7 @@ mod tests {
             Err(AbyssError::InvalidLight(_))
         ));
         assert!(matches!(ambient_of(&world, nothing), Err(AbyssError::InvalidLight(_))));
-        let dark = AmbientLighting { color: [1.0, 1.0, 1.0], brightness: -1.0 };
+        let dark = AmbientLighting { color: [1.0, 1.0, 1.0, 1.0], brightness: -1.0 };
         assert!(matches!(
             set_ambient(&mut world, camera, Some(&dark)),
             Err(AbyssError::InvalidLight(_))

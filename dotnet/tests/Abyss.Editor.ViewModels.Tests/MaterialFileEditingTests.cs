@@ -496,7 +496,7 @@ public sealed class MaterialFileEditingTests : IDisposable
 
         Assert.Contains("\"base_color\": [0, 0, 1, 1]", Red, StringComparison.Ordinal);
         Assert.Contains("\"base_color\": \"textures/stone.png\"", Red, StringComparison.Ordinal);
-        Assert.Equal(0f, world.SpecOf(id).Red);
+        Assert.Equal(0f, world.SpecOf(id).BaseColor.R);
         Assert.NotEqual(Abyss.Core.Assets.None, world.SpecOf(id).BaseColorTexture);
         Assert.Equal(0, red.Material!.ColorOf("base_color")!.Value.R);
     }
@@ -535,7 +535,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         Shown(editor);
         Assert.Contains("\"base_color\": \"textures/stone.png\"", Red, StringComparison.Ordinal);
         Assert.Contains("\"base_color\": [0, 0, 1, 1]", Red, StringComparison.Ordinal);
-        Assert.Equal(0f, world.SpecOf(id).Red);
+        Assert.Equal(0f, world.SpecOf(id).BaseColor.R);
         Assert.Equal(0.5f, world.SpecOf(id).Metallic);
 
         editor.History.Undo.Execute();

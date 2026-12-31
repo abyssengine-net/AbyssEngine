@@ -17,7 +17,7 @@ Laid out as `abyss_core::volumetric::FogVolumeSettings`, 72 bytes.
 ### FogVolume
 
 ```csharp
-public FogVolume(Vector4 Color, float Density, float Absorption, float Scattering, float ScatteringAsymmetry, Vector4 LightTint, float LightIntensity, Vector3 DensityTextureOffset = default, ImageId DensityTexture = default)
+public FogVolume(Color Color, float Density, float Absorption, float Scattering, float ScatteringAsymmetry, Color LightTint, float LightIntensity, Vector3 DensityTextureOffset = default, ImageId DensityTexture = default)
 ```
 
 A box of fog one unit across, placed, rotated and sized by its entity's transform, which a camera with [`CameraVolumetricFog`](abyss.core.cameravolumetricfog.md) draws: uniformly thick, or thicker where a 3D texture's red is brighter. Colors are sRGB with alpha.
@@ -41,7 +41,7 @@ Laid out as `abyss_core::volumetric::FogVolumeSettings`, 72 bytes.
 ### Color
 
 ```csharp
-public Vector4 Color { get; init; }
+public Color Color { get; init; }
 ```
 
 The fog's color, visible only where light falls on it.
@@ -81,7 +81,7 @@ How much of the scattered light continues toward the camera, -1 to 1: more makes
 ### LightTint
 
 ```csharp
-public Vector4 LightTint { get; init; }
+public Color LightTint { get; init; }
 ```
 
 A tint applied to the light.

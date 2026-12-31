@@ -165,13 +165,13 @@ public readonly record struct UiLength(float Value, LengthUnit Unit)
 
 /// <summary>
 /// A field of a component a tween moves, typed by the value it holds: <c>Fields.Transform.Translation</c> is a
-/// <see cref="Vector3"/>, a sprite's color a <see cref="Vector4"/>. The engine's are in <see cref="Fields"/>, and a
+/// <see cref="Vector3"/>, a sprite's color a <see cref="Color"/>. The engine's are in <see cref="Fields"/>, and a
 /// game's build writes its own components' beside them in the game's <c>Fields</c>, so a field that is none, or a
 /// value of the wrong type, is a build error.
 /// </summary>
 /// <typeparam name="T">
 /// What it holds: a number (<see cref="float"/>), a <see cref="Vector2"/>, <see cref="Vector3"/> or
-/// <see cref="Vector4"/> (a color, in sRGB from 0 to 1), a <see cref="Quaternion"/> (a rotation, turned whole) or a
+/// <see cref="Vector4"/>, a <see cref="Color"/>, a <see cref="Quaternion"/> (a rotation, turned whole) or a
 /// <see cref="UiLength"/>.
 /// </typeparam>
 public sealed class Field<T>
@@ -219,7 +219,7 @@ internal static class Tweening
         typeof(T) == typeof(float) || typeof(T) == typeof(UiLength) ? 1
         : typeof(T) == typeof(Vector2) ? 2
         : typeof(T) == typeof(Vector3) ? 3
-        : typeof(T) == typeof(Vector4) || typeof(T) == typeof(Quaternion) ? 4
+        : typeof(T) == typeof(Vector4) || typeof(T) == typeof(Color) || typeof(T) == typeof(Quaternion) ? 4
         : throw new NotSupportedException($"A tween moves a number, a vector, a color, a rotation or a UI length, not a {typeof(T).Name}.");
 
     /// <summary>Writes <paramref name="value"/>'s numbers into <paramref name="into"/>; the unit a UI length is in.</summary>
@@ -233,7 +233,7 @@ internal static class Tweening
             return length.Unit;
         }
 
-        // A float, a vector and a quaternion are their numbers in order: X, Y, Z, W.
+        // A float, a vector, a color and a quaternion are their numbers in order: X, Y, Z, W or R, G, B, A.
         MemoryMarshal.Cast<T, float>(new ReadOnlySpan<T>(in value))[..into.Length].CopyTo(into);
         return LengthUnit.Px;
     }
@@ -284,7 +284,7 @@ public sealed unsafe partial class World
     /// <example>
     /// <code>
     /// world.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f, ease: Ease.OutCubic);
-    /// world.Tween(coin, Fields.Sprite.Color, to: new Vector4(1, 1, 1, 0), seconds: 0.3f);
+    /// world.Tween(coin, Fields.Sprite.Color, to: Color.Transparent, seconds: 0.3f);
     /// </code>
     /// </example>
     /// <param name="entity">The entity whose field it moves.</param>

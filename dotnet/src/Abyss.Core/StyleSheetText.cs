@@ -71,7 +71,7 @@ public sealed record StyleProperty(string Css, StylePropertyKind Kind, IReadOnly
 /// <param name="Important">Whether it is <c>!important</c>.</param>
 /// <param name="Unit">A length's unit - <c>px</c>, <c>%</c>, <c>vw</c>, <c>vh</c>, <c>vmin</c>, <c>vmax</c> or <c>auto</c> - where it is one.</param>
 /// <param name="Number">A length's number, or a number's.</param>
-/// <param name="Color">A color, in sRGB, red, green, blue and alpha, zero to one; null for none.</param>
+/// <param name="Color">A color; null for none.</param>
 /// <param name="Keyword">A keyword, as CSS writes it.</param>
 public sealed record StyleValue(
     string Css,
@@ -80,7 +80,7 @@ public sealed record StyleValue(
     bool Important,
     string? Unit,
     float? Number,
-    System.Numerics.Vector4? Color,
+    Color? Color,
     string? Keyword);
 
 /// <summary>
@@ -233,8 +233,8 @@ public static unsafe class StyleSheetText
         foreach (JsonElement value in document.RootElement.EnumerateArray())
         {
             JsonElement written = value.GetProperty("color");
-            System.Numerics.Vector4? color = written.ValueKind == JsonValueKind.Array && written.GetArrayLength() == 4
-                ? new System.Numerics.Vector4(written[0].GetSingle(), written[1].GetSingle(), written[2].GetSingle(), written[3].GetSingle())
+            Color? color = written.ValueKind == JsonValueKind.Array && written.GetArrayLength() == 4
+                ? new Color(written[0].GetSingle(), written[1].GetSingle(), written[2].GetSingle(), written[3].GetSingle())
                 : null;
             JsonElement number = value.GetProperty("number");
             values.Add(new StyleValue(

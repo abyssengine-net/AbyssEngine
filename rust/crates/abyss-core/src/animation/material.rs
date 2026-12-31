@@ -5,8 +5,9 @@
 //! `Material.speed`: the value's name after [`MATERIAL`], as the shader's struct names it, or as
 //! C#'s `Shaders.Standard` keys name one of Bevy's own surface ([`StandardValue::name`]); and a value
 //! of several numbers by its part after another dot, `Material.color.r`: `r`, `g`, `b` and `a`, or
-//! `x`, `y`, `z` and `w`, its first to its fourth. A number is written as the material holds it, a
-//! color linear, as game code sets one ([`crate::material_values`]). A matrix is not keyed, and a
+//! `x`, `y`, `z` and `w`, its first to its fourth. A number is written as the material holds it,
+//! and a color's red, green and blue in sRGB, as a component's color is keyed and game code says
+//! one; the material holds them linear ([`crate::material_values`]). A matrix is not keyed, and a
 //! value the material has none of, or an object drawn with no material, is left alone.
 //!
 //! Whatever draws the object: a mesh, with Bevy's own surface or a game's shader, a sprite
@@ -251,11 +252,21 @@ pub(crate) fn shown(world: &World, entity: Entity, field: &str) -> Option<f32> {
     let (name, part) = split(field)?;
     let value = drawn(world, entity)?.value(world, name)?;
     let numbers = value.read(world)?;
-    match part {
+    let number = match part {
         None if value.count() == 1 => numbers.first().copied(),
         Some(at) if at < value.count() => numbers.get(at).copied(),
         _ => None,
-    }
+    }?;
+    Some(if keyed_srgb(&value, part) {
+        crate::material_values::linear_to_srgb(number)
+    } else {
+        number
+    })
+}
+
+/// Whether the number at `part` of `value` is keyed in sRGB: a color's red, green or blue.
+fn keyed_srgb(value: &MaterialValue, part: Option<usize>) -> bool {
+    value.is_color() && part.is_some_and(|at| at < 3)
 }
 
 /// The objects clips gave a material of their own, the copies made since the registry last took
@@ -340,6 +351,11 @@ impl ClipMaterials {
             }
         }
 
+        let number = if keyed_srgb(&value, part) {
+            crate::material_values::srgb_to_linear(number)
+        } else {
+            number
+        };
         let Some(now) = with_part(&value, current.clone(), part, number) else {
             return;
         };

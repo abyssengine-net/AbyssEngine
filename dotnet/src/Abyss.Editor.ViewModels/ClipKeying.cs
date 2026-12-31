@@ -118,7 +118,10 @@ internal sealed class ClipKeying
                 {
                     if (values.TryGetValue(MaterialAnimation.FieldOf(value.Name, value.Count, value.IsColor, part), out float written))
                     {
-                        numbers[part] = value.Kind == FieldKind.F32 ? written : Math.Round(written);
+                        // A clip keys a color's red, green and blue in sRGB, and the material holds them linear.
+                        numbers[part] = value.IsColor && part < 3 ? ColorSpace.ToLinear(written)
+                            : value.Kind == FieldKind.F32 ? written
+                            : Math.Round(written);
                         keyed = true;
                     }
                 }
@@ -426,16 +429,18 @@ internal sealed class ClipKeying
             return change;
         }
 
-        float Number(uint word) => value.Kind switch
+        // A clip keys a color's red, green and blue in sRGB, and the material holds them linear.
+        float Number(int part, uint word) => value.Kind switch
         {
             FieldKind.I32 => unchecked((int)word),
             FieldKind.U32 => word,
+            _ when value.IsColor && part < 3 => (float)ColorSpace.ToSrgb(BitConverter.UInt32BitsToSingle(word)),
             _ => BitConverter.UInt32BitsToSingle(word),
         };
         bool whole = value.IsColor && !change.Before.Words.Take(value.Count).SequenceEqual(change.After.Words.Take(value.Count));
         List<RecordedKey> keys = [.. Enumerable.Range(0, value.Count)
             .Where(part => whole || change.Before.Words[part] != change.After.Words[part])
-            .Select(part => new RecordedKey(MaterialAnimation.FieldOf(value.Name, value.Count, value.IsColor, part), LengthUnit.Px, Number(change.Before.Words[part]), Number(change.After.Words[part])))];
+            .Select(part => new RecordedKey(MaterialAnimation.FieldOf(value.Name, value.Count, value.IsColor, part), LengthUnit.Px, Number(part, change.Before.Words[part]), Number(part, change.After.Words[part])))];
         IReadOnlySet<string> keyed = _editor.AnimationWindow.Key(entity, keys);
         if (keyed.Count == 0)
         {

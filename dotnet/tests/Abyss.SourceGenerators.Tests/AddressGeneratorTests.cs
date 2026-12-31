@@ -293,6 +293,7 @@ public sealed class AddressGeneratorTests
             // What the water takes. A script sets each by its key: Shaders.Water.Speed.
             struct Params {
                 @color @default(0.2, 0.4, 0.8, 1) tint: vec4<f32>,
+                @hdr_color glow: vec3<f32>,
                 @default(2) @range(0.0, 8.0) speed: f32,
                 // old_speed: f32,
                 /* gone: vec2f, */
@@ -339,7 +340,8 @@ public sealed class AddressGeneratorTests
                 public static void Paint(World world, MaterialId sea, MaterialId coin)
                 {
                     ShaderAddress shader = Shaders.Water;
-                    world.Set(sea, Shaders.Water.Tint, Vector4.One);
+                    world.Set(sea, Shaders.Water.Tint, Color.White);
+                    world.Set(sea, Shaders.Water.Glow, new Color(2f, 1f, 0.5f));
                     world.Set(sea, Shaders.Water.Speed, 2f);
                     world.Set(sea, Shaders.Water.Drift, Vector2.One);
                     world.Set(sea, Shaders.Water.Sun, Vector3.One);
@@ -361,7 +363,9 @@ public sealed class AddressGeneratorTests
 
         Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
         Assert.Contains("internal sealed class WaterAddress : global::Abyss.Core.ShaderAddress", generated, StringComparison.Ordinal);
-        Assert.Contains("internal global::Abyss.Core.ShaderParameter<global::System.Numerics.Vector4> Tint { get; } = global::Abyss.Core.ShaderParameter<global::System.Numerics.Vector4>.Of(\"tint\");", generated, StringComparison.Ordinal);
+        Assert.Contains("internal global::Abyss.Core.ShaderParameter<global::Abyss.Core.Color> Tint { get; } = global::Abyss.Core.ShaderParameter<global::Abyss.Core.Color>.Of(\"tint\");", generated, StringComparison.Ordinal);
+        Assert.Contains("ShaderParameter<global::Abyss.Core.Color> Glow", generated, StringComparison.Ordinal);
+        Assert.Contains("ShaderParameter<global::System.Numerics.Vector3> Sun", generated, StringComparison.Ordinal);
         Assert.Contains("internal global::Abyss.Core.ShaderTexture Ripples { get; } = global::Abyss.Core.ShaderTexture.Of(\"ripples\");", generated, StringComparison.Ordinal);
         Assert.Contains("ShaderParameter<global::System.Numerics.Matrix4x4> Turn", generated, StringComparison.Ordinal);
         Assert.Contains("ShaderParameter<uint> Seed", generated, StringComparison.Ordinal);
@@ -406,7 +410,7 @@ public sealed class AddressGeneratorTests
             {
                 public static void Shine(World world, MaterialId coin)
                 {
-                    world.Tween(coin, Shaders.Standard.Color, to: Vector4.Zero, seconds: 0.3f);
+                    world.Tween(coin, Shaders.Standard.Color, to: Color.Transparent, seconds: 0.3f);
                     world.Set(coin, Shaders.Standard.Metallic, 1f);
                     ShaderAddress own = Shaders.StandardShader;
                 }
@@ -418,7 +422,7 @@ public sealed class AddressGeneratorTests
         Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
         Assert.Contains("internal static class Standard", generated, StringComparison.Ordinal);
         string[] forwarded = [.. System.Text.RegularExpressions.Regex.Matches(generated, @"ShaderParameter<(?<type>[^>]+)> (?<name>\w+) => global::Abyss\.Core\.Shaders\.Standard\.\k<name>;")
-            .Select(found => $"{found.Groups["name"].Value}:{found.Groups["type"].Value.Replace("global::System.Numerics.", string.Empty, StringComparison.Ordinal)}")];
+            .Select(found => $"{found.Groups["name"].Value}:{found.Groups["type"].Value.Replace("global::System.Numerics.", string.Empty, StringComparison.Ordinal).Replace("global::Abyss.Core.", string.Empty, StringComparison.Ordinal)}")];
         string[] declared = [.. typeof(global::Abyss.Core.Shaders.Standard).GetProperties()
             .Select(property => $"{property.Name}:{Short(property.PropertyType.GetGenericArguments()[0])}")];
         Assert.Equal(declared, forwarded);

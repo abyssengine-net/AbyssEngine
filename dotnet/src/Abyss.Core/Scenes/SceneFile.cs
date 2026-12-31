@@ -1671,14 +1671,8 @@ public static partial class SceneFile
                 Kind = SceneAssetKind.Material,
                 Material = new SceneMaterial
                 {
-                    Red = spec.Red,
-                    Green = spec.Green,
-                    Blue = spec.Blue,
-                    Alpha = spec.Alpha,
-                    EmissiveRed = spec.EmissiveRed,
-                    EmissiveGreen = spec.EmissiveGreen,
-                    EmissiveBlue = spec.EmissiveBlue,
-                    EmissiveAlpha = spec.EmissiveAlpha,
+                    BaseColor = spec.BaseColor,
+                    Emissive = spec.Emissive,
                     Metallic = spec.Metallic,
                     Roughness = spec.PerceptualRoughness,
                     Reflectance = spec.Reflectance,

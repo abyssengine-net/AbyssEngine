@@ -124,7 +124,7 @@ impl AbyssWorld {
                     age: particle.age,
                     lifetime: particle.lifetime,
                     size: particle.size.to_array(),
-                    color: particle.color.to_array(),
+                    color: srgba(particle.color),
                 }
             })
             .collect())
@@ -469,4 +469,10 @@ impl AbyssWorld {
         }
         Ok(serde_json::Value::Array(found).to_string())
     }
+}
+
+/// A particle's color, which it is simulated in linear light, as code reads it: sRGB, alpha last.
+fn srgba(linear: bevy_math::Vec4) -> [f32; 4] {
+    use bevy_color::ColorToComponents;
+    bevy_color::Srgba::from(bevy_color::LinearRgba::from_vec4(linear)).to_f32_array()
 }

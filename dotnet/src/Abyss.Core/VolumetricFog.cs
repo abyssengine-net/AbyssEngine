@@ -15,13 +15,13 @@ namespace Abyss.Core;
 /// <param name="Jitter">How far each ray starts off from where it would, at random, in meters; bands the fog less under temporal antialiasing.</param>
 /// <param name="StepCount">How many steps each ray takes, from 1 to <see cref="MostSteps"/>: more is smoother and slower.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct CameraVolumetricFog(Vector4 AmbientColor, float AmbientIntensity, float Jitter, uint StepCount)
+public readonly record struct CameraVolumetricFog(Color AmbientColor, float AmbientIntensity, float Jitter, uint StepCount)
 {
     /// <summary>The most steps a ray may take.</summary>
     public const uint MostSteps = 1024;
 
     /// <summary>Bevy's own: white light all round at 0.1, no jitter, 64 steps.</summary>
-    public static CameraVolumetricFog Default { get; } = new(Vector4.One, 0.1f, 0f, 64);
+    public static CameraVolumetricFog Default { get; } = new(Color.White, 0.1f, 0f, 64);
 }
 
 /// <summary>
@@ -41,18 +41,18 @@ public readonly record struct CameraVolumetricFog(Vector4 AmbientColor, float Am
 /// <param name="DensityTexture">The 3D texture whose red scales <paramref name="Density"/> at each point of the box, stretched across it, as <see cref="World.LoadVolume(ImageAddress)"/> returns it; none for uniform fog.</param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct FogVolume(
-    Vector4 Color,
+    Color Color,
     float Density,
     float Absorption,
     float Scattering,
     float ScatteringAsymmetry,
-    Vector4 LightTint,
+    Color LightTint,
     float LightIntensity,
     Vector3 DensityTextureOffset = default,
     ImageId DensityTexture = default)
 {
     /// <summary>Bevy's own: white, a density of 0.1, absorption and scattering 0.3, asymmetry 0.5, the light untinted.</summary>
-    public static FogVolume Default { get; } = new(Vector4.One, 0.1f, 0.3f, 0.3f, 0.5f, Vector4.One, 1f);
+    public static FogVolume Default { get; } = new(Color.White, 0.1f, 0.3f, 0.3f, 0.5f, Color.White, 1f);
 }
 
 public sealed unsafe partial class World

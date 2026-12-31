@@ -59,7 +59,7 @@ public sealed class SceneEditHandles
     public bool TwoD { get; set; }
 
     /// <summary>What the dots and lines are drawn in, red, green, blue and alpha from 0 to 1.</summary>
-    public Vector4 Color { get; set; } = new(1f, 1f, 1f, 0.9f);
+    public Color Color { get; set; } = new(1f, 1f, 1f, 0.9f);
 
     /// <summary>A dot at <paramref name="at"/>, in the entity's own units.</summary>
     public void Dot(Vector2 at) => _dots.Add(at);
@@ -142,7 +142,7 @@ public sealed class SceneEditHandles
         PickOne = false;
         InWorld = false;
         Deletable = false;
-        Color = new Vector4(1f, 1f, 1f, 0.9f);
+        Color = new Color(1f, 1f, 1f, 0.9f);
     }
 }
 

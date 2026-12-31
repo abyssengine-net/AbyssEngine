@@ -35,6 +35,7 @@ public sealed class PreferencesGeneratorTests
                 public Quality Quality = Quality.Medium;
                 public Vector3 Tint = Vector3.One;
                 public Quaternion Turn = Quaternion.Identity;
+                public Color Crosshair = Color.White;
                 public int[] Slots = [1, 2];
                 public List<string> Recent = [];
                 public List<Quality>? Tried = [Quality.Low];
@@ -73,7 +74,7 @@ public sealed class PreferencesGeneratorTests
 
     /// <summary>
     /// Every kind of member a player's preferences keep is written and read back as it was: numbers,
-    /// a flag, text and none, an enum by its name, vectors, arrays and lists, and classes kept inside
+    /// a flag, text and none, an enum by its name, vectors, a color, arrays and lists, and classes kept inside
     /// it; the class says its file's name; and what is not public, or not settable, is left out.
     /// </summary>
     [Fact]
@@ -96,6 +97,7 @@ public sealed class PreferencesGeneratorTests
         ((object)written).GetType().GetField("Quality")!.SetValue(written, Enum.Parse(game.GetType("Space.Game.Quality")!, "High"));
         written.Tint = new Vector3(0.5f, 0.25f, 2f);
         written.Turn = new Quaternion(0f, 0.6f, 0f, 0.8f);
+        written.Crosshair = new Color(1f, 0.5f, 0f, 0.75f);
         written.Slots = new[] { 3, 1, 4 };
         written.Recent.Add("forest");
         written.Recent.Add("cave");
@@ -124,6 +126,7 @@ public sealed class PreferencesGeneratorTests
         Assert.Equal("High", read.Quality.ToString());
         Assert.Equal(new Vector3(0.5f, 0.25f, 2f), (Vector3)read.Tint);
         Assert.Equal(new Quaternion(0f, 0.6f, 0f, 0.8f), (Quaternion)read.Turn);
+        Assert.Equal(new Color(1f, 0.5f, 0f, 0.75f), (Color)read.Crosshair);
         Assert.Equal([3, 1, 4], (int[])read.Slots);
         Assert.Equal(["forest", "cave"], (List<string>)read.Recent);
         Assert.Null(read.Tried);

@@ -55,13 +55,13 @@ public sealed partial class NavigationEditing : IPlugin
     /// <summary>How far above the floor the navmesh is drawn, in meters, so it shows over what it lies on.</summary>
     internal const float Lift = 0.02f;
 
-    private static readonly Vector4 Fill = new(0.25f, 0.62f, 1f, 0.35f);
-    private static readonly Vector4 Outline = new(0.2f, 0.52f, 1f, 1f);
-    private static readonly Vector4 Edges = new(0.45f, 0.75f, 1f, 0.45f);
-    internal static readonly Vector4 AgentColor = new(0.94f, 0.71f, 0.24f, 1f);
-    internal static readonly Vector4 PathColor = new(1f, 0.88f, 0.54f, 1f);
-    internal static readonly Vector4 ObstacleColor = new(0.6f, 0.68f, 0.8f, 1f);
-    internal static readonly Vector4 CarveColor = new(0.95f, 0.5f, 0.2f, 1f);
+    private static readonly Color Fill = new(0.25f, 0.62f, 1f, 0.35f);
+    private static readonly Color Outline = new(0.2f, 0.52f, 1f, 1f);
+    private static readonly Color Edges = new(0.45f, 0.75f, 1f, 0.45f);
+    internal static readonly Color AgentColor = new(0.94f, 0.71f, 0.24f, 1f);
+    internal static readonly Color PathColor = new(1f, 0.88f, 0.54f, 1f);
+    internal static readonly Color ObstacleColor = new(0.6f, 0.68f, 0.8f, 1f);
+    internal static readonly Color CarveColor = new(0.95f, 0.5f, 0.2f, 1f);
 
     // A gizmo's circle lies across its own Z; turned so, it lies flat on the floor.
     private static readonly Quaternion Flat = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 2f);
@@ -632,7 +632,7 @@ public sealed partial class NavigationEditing : IPlugin
                 }
 
                 NavMeshObstacle3D obstacle = obstacles[at];
-                Vector4 color = obstacle.Carve ? CarveColor : ObstacleColor;
+                Color color = obstacle.Carve ? CarveColor : ObstacleColor;
                 Matrix4x4 matrix = Navigation3D.Matrix(placed[at]);
                 if (obstacle.Shape == NavMeshObstacleShape3D.Box)
                 {
@@ -652,7 +652,7 @@ public sealed partial class NavigationEditing : IPlugin
     }
 
     /// <summary>An upright cylinder from <paramref name="foot"/> up, as two rings and four lines between them.</summary>
-    private static void Cylinder(Gizmos gizmos, Vector3 foot, float radius, float height, Vector4 color)
+    private static void Cylinder(Gizmos gizmos, Vector3 foot, float radius, float height, Color color)
     {
         Vector3 top = foot + new Vector3(0f, height, 0f);
         gizmos.Circle(foot + new Vector3(0f, Lift, 0f), Flat, radius, color, 24);
@@ -703,7 +703,7 @@ public sealed partial class NavigationEditing : IPlugin
 
             string name = $"{FillName(entity)} area {area.Key}";
             named.Add(name);
-            Draw(world, name, floor, ColorOf(settings, area.Key) with { W = Fill.W }, [], Outline, depth);
+            Draw(world, name, floor, ColorOf(settings, area.Key) with { A = Fill.A }, [], Outline, depth);
         }
 
         if (!areas.Contains((byte)NavigationSettings.Walkable))
@@ -715,7 +715,7 @@ public sealed partial class NavigationEditing : IPlugin
     }
 
     /// <summary>A drawing of a navmesh's points, in Recast's space: lifted off the floor they lie on in the world, or flat on the XY plane at <paramref name="depth"/>.</summary>
-    private static void Draw(World world, string name, Vector3[] triangles, Vector4 fill, Vector3[] lines, Vector4 lineColor, float? depth)
+    private static void Draw(World world, string name, Vector3[] triangles, Color fill, Vector3[] lines, Color lineColor, float? depth)
     {
         if (depth is { } flat)
         {

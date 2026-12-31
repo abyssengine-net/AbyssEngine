@@ -136,7 +136,11 @@ fn a_clip_keys_a_value_of_its_objects_own_copy() {
     assert_ne!(own, shared);
     let speed = floats(&world, own, "speed")[0];
     assert!((5.0..6.0).contains(&speed), "{speed}");
-    assert_eq!(floats(&world, own, "color")[1], 0.25);
+    assert_eq!(
+        floats(&world, own, "color")[1],
+        crate::material_values::srgb_to_linear(0.25),
+        "keyed in sRGB"
+    );
     assert_eq!(floats(&world, shared, "speed"), [2.0], "the shared material as it was");
     assert_eq!(floats(&world, shared, "color")[1], 1.0);
     assert_eq!(world.material_of(other), Some(shared), "and what else is drawn with it");
@@ -208,7 +212,7 @@ fn a_keyed_value_goes_back_as_no_clip_writes_it() {
     assert!(speed(&world, own) > 8.0, "the tween's: {}", speed(&world, own));
 }
 
-/// Bevy's own surface's values are keyed by the names game code gives them, a color linear: a mesh
+/// Bevy's own surface's values are keyed by the names game code gives them, a color in sRGB: a mesh
 /// drawn with it is given a copy, and the material shared is left as it was.
 #[test]
 fn a_clip_keys_bevys_own_surfaces_values() {
@@ -233,7 +237,8 @@ fn a_clip_keys_bevys_own_surfaces_values() {
     let own = world.material_of(lamp).unwrap();
     assert_ne!(own, shared);
     assert_eq!(floats(&world, own, "metallic"), [0.75]);
-    assert_eq!(floats(&world, own, "emissive")[0], 2.5, "linear, as the material holds it");
+    let linear = crate::material_values::srgb_to_linear(2.5);
+    assert_eq!(floats(&world, own, "emissive")[0], linear, "keyed in sRGB, held linear");
     assert_eq!(floats(&world, own, "tiling"), [1.0, 3.0]);
     assert_eq!(floats(&world, shared, "metallic"), [0.0]);
     let drawn = world.bevy_world().get::<MeshMaterial3d<StandardMaterial>>(lamp).unwrap();

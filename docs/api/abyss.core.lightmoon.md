@@ -17,7 +17,7 @@ The disk is drawn as the sky's colors are, not by the camera's exposure, and onl
 ### LightMoon
 
 ```csharp
-public LightMoon(float DiskSize, float DiskBrightness, Vector3 Color, bool ThroughTheAir)
+public LightMoon(float DiskSize, float DiskBrightness, Color Color, bool ThroughTheAir)
 ```
 
 A directional light seen in the sky as the moon: a disk where its light comes from, lit as the brightest sun lights it, in the sky of every 3D camera with a [`CameraSky`](abyss.core.camerasky.md) that sees the light.
@@ -52,7 +52,7 @@ How bright the disk's lit part is, in its `Color`, as the sky's colors are drawn
 ### Color
 
 ```csharp
-public Vector3 Color { get; init; }
+public Color Color { get; init; }
 ```
 
 The disk's color, sRGB: white for the real moon's.

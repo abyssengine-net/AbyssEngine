@@ -66,14 +66,14 @@ internal sealed partial class Panels
 
         public override Vector2 Screen => screen;
 
-        public override void Rect(Vector2 at, Vector2 size, Vector4 color) =>
-            draw.AddRectFilled(Panel(at), Panel(at + size), ImGui.GetColorU32(color));
+        public override void Rect(Vector2 at, Vector2 size, Abyss.Core.Color color) =>
+            draw.AddRectFilled(Panel(at), Panel(at + size), ImGui.GetColorU32(new Vector4(color.R, color.G, color.B, color.A)));
 
-        public override void Text(Vector2 at, Vector2 size, string text, Vector4 color)
+        public override void Text(Vector2 at, Vector2 size, string text, Abyss.Core.Color color)
         {
             ArgumentNullException.ThrowIfNull(text);
             (Vector2 from, Vector2 to) = (Panel(at), Panel(at + size));
-            uint packed = ImGui.GetColorU32(color);
+            uint packed = ImGui.GetColorU32(new Vector4(color.R, color.G, color.B, color.A));
             string[] lines = text.Split('\n');
             float line = ImGui.GetTextLineHeight();
             float y = (from.Y + to.Y - (lines.Length * line)) / 2f;

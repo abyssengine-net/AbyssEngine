@@ -982,10 +982,16 @@
           "summary": "A physics package registered as a provider of colliders: its id, its package's, the name it is shown by, and whether it is 2D."
         },
         {
+          "page": "abyss.core.color",
+          "title": "Color",
+          "kind": "Struct",
+          "summary": "A color as a screen shows it and a person picks it: red, green and blue in sRGB from 0 to 1, #FF8000 as (1, 0.5, 0), and alpha last, 1 opaque."
+        },
+        {
           "page": "abyss.core.colorusageattribute",
           "title": "ColorUsageAttribute",
           "kind": "Class",
-          "summary": "Shows a Vector4 or Vector3 field as a color: a swatch that opens the editor's picker, rather than its numbers."
+          "summary": "Says how the Inspector picks a Color field: with or without its alpha, and whether it is an HDR color."
         },
         {
           "page": "abyss.core.commandbuffer",
@@ -1351,7 +1357,7 @@
           "page": "abyss.core.field-1",
           "title": "Field<T>",
           "kind": "Class",
-          "summary": "A field of a component a tween moves, typed by the value it holds: Fields.Transform.Translation is a Vector3, a sprite's color a Vector4."
+          "summary": "A field of a component a tween moves, typed by the value it holds: Fields.Transform.Translation is a Vector3, a sprite's color a Color."
         },
         {
           "page": "abyss.core.fieldasset",
@@ -3655,7 +3661,7 @@
           "page": "abyss.core.shaderparameter-1",
           "title": "ShaderParameter<T>",
           "kind": "Class",
-          "summary": "A value a game's shader takes, named by the build from the struct the shader's values are and typed by what it holds: Shaders.Glow.Speed is a float, Shaders.Glow.GlowColor a Vector4."
+          "summary": "A value a game's shader takes, named by the build from the struct the shader's values are and typed by what it holds: Shaders.Glow.Speed is a float, Shaders.Glow.GlowColor a Color."
         },
         {
           "page": "abyss.core.shadertarget",

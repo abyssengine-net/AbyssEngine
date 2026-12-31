@@ -446,7 +446,7 @@ A new tween of the same value of the same material takes the place of the one ru
 
 ```csharp
 world.Tween(glow, Shaders.Glow.Speed, to: 6f, seconds: 0.5f);
-world.Tween(coin, Shaders.Standard.Color, to: new Vector4(1, 0.8f, 0, 0), seconds: 0.3f);
+world.Tween(coin, Shaders.Standard.Color, to: Color.Hex("#FFCC00"), seconds: 0.3f);
 ```
 
 ### Tween\<T\>
@@ -484,5 +484,5 @@ Not from a system, whose frame may be running: there, [`CommandBuffer.Tween`](ab
 
 ```csharp
 world.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f, ease: Ease.OutCubic);
-world.Tween(coin, Fields.Sprite.Color, to: new Vector4(1, 1, 1, 0), seconds: 0.3f);
+world.Tween(coin, Fields.Sprite.Color, to: Color.Transparent, seconds: 0.3f);
 ```

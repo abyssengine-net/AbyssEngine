@@ -112,7 +112,7 @@ public sealed class UndoWiringTests
         var inspector = new InspectorViewModel();
         List<Change> changes = Changes.All(inspector);
 
-        MaterialSpec stone = MaterialSpec.Colored(0.8f, 0.75f, 0.7f);
+        MaterialSpec stone = MaterialSpec.Colored(new Color(0.8f, 0.75f, 0.7f));
         stone.Metallic = 0.25f;
         inspector.Apply(Snapshots.Of(1, [], Entity, material: Snapshots.Surface(spec: stone)));
 

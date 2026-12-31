@@ -327,7 +327,7 @@ internal sealed class Drawing(Vector2 screen, string? pressed = null) : GameView
     public List<string> Drew { get; } = [];
 
     /// <summary>Each rectangle drawn: where, how big, and its color.</summary>
-    public List<(Vector2 At, Vector2 Size, Vector4 Color)> Rects { get; } = [];
+    public List<(Vector2 At, Vector2 Size, Color Color)> Rects { get; } = [];
 
     /// <summary>Each button drawn, by its label: where and how big.</summary>
     public Dictionary<string, (Vector2 At, Vector2 Size)> Buttons { get; } = [];
@@ -336,13 +336,13 @@ internal sealed class Drawing(Vector2 screen, string? pressed = null) : GameView
 
     public override Vector2 Screen => screen;
 
-    public override void Rect(Vector2 at, Vector2 size, Vector4 color)
+    public override void Rect(Vector2 at, Vector2 size, Color color)
     {
         Rects.Add((at, size, color));
         Drew.Add("rect");
     }
 
-    public override void Text(Vector2 at, Vector2 size, string text, Vector4 color) => Drew.Add($"text {text}");
+    public override void Text(Vector2 at, Vector2 size, string text, Color color) => Drew.Add($"text {text}");
 
     public override bool Button(Vector2 at, Vector2 size, string label)
     {

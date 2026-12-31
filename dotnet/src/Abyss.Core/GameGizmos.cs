@@ -19,10 +19,10 @@ public readonly struct GizmoSegment
     public Vector3 To { get; init; }
 
     /// <summary>Its color where it starts.</summary>
-    public Vector4 FromColor { get; init; }
+    public Color FromColor { get; init; }
 
     /// <summary>Its color where it ends.</summary>
-    public Vector4 ToColor { get; init; }
+    public Color ToColor { get; init; }
 
     /// <summary>How wide it is drawn, in pixels.</summary>
     public float Width { get; init; }
@@ -80,13 +80,13 @@ public sealed class Gizmos
     internal List<GizmoSegment> Lines => _lines;
 
     /// <summary>Draws a line from <paramref name="start"/> to <paramref name="end"/>.</summary>
-    public void Line(Vector3 start, Vector3 end, Vector4 color) => LineGradient(start, end, color, color);
+    public void Line(Vector3 start, Vector3 end, Color color) => LineGradient(start, end, color, color);
 
     /// <summary>
     /// Draws a line from <paramref name="start"/> to <paramref name="end"/>, its color going from
     /// <paramref name="startColor"/> to <paramref name="endColor"/> along it.
     /// </summary>
-    public void LineGradient(Vector3 start, Vector3 end, Vector4 startColor, Vector4 endColor)
+    public void LineGradient(Vector3 start, Vector3 end, Color startColor, Color endColor)
     {
         // Before the check below, so a game on its own refuses what the editor would.
         ParallelBody.ThrowIfInside("Gizmos");
@@ -106,10 +106,10 @@ public sealed class Gizmos
     }
 
     /// <summary>Draws a line from <paramref name="start"/> as far and as long as <paramref name="vector"/>.</summary>
-    public void Ray(Vector3 start, Vector3 vector, Vector4 color) => Line(start, start + vector, color);
+    public void Ray(Vector3 start, Vector3 vector, Color color) => Line(start, start + vector, color);
 
     /// <summary>Draws a line from each of <paramref name="positions"/> to the next.</summary>
-    public void Linestrip(ReadOnlySpan<Vector3> positions, Vector4 color)
+    public void Linestrip(ReadOnlySpan<Vector3> positions, Color color)
     {
         for (int i = 1; i < positions.Length; i++)
         {
@@ -121,7 +121,7 @@ public sealed class Gizmos
     /// Draws a line from each of <paramref name="positions"/> to the next, and from the last back to
     /// the first when there are more than two.
     /// </summary>
-    public void Lineloop(ReadOnlySpan<Vector3> positions, Vector4 color)
+    public void Lineloop(ReadOnlySpan<Vector3> positions, Color color)
     {
         Linestrip(positions, color);
         if (positions.Length > 2)
@@ -134,7 +134,7 @@ public sealed class Gizmos
     /// Draws the twelve edges of a cube a unit across with its middle where it is, through
     /// <paramref name="transform"/>: moved, turned and scaled by it.
     /// </summary>
-    public void Cube(Matrix4x4 transform, Vector4 color)
+    public void Cube(Matrix4x4 transform, Color color)
     {
         if (!Enabled)
         {
@@ -166,7 +166,7 @@ public sealed class Gizmos
     /// Y axes as <paramref name="rotation"/> turns them, with <paramref name="resolution"/> lines.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="resolution"/> is less than three, which is not a circle.</exception>
-    public void Circle(Vector3 position, Quaternion rotation, float radius, Vector4 color, int resolution = DefaultResolution)
+    public void Circle(Vector3 position, Quaternion rotation, float radius, Color color, int resolution = DefaultResolution)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(resolution, 3);
         if (!Enabled)
@@ -195,7 +195,7 @@ public sealed class Gizmos
     /// one round each of its axes as <paramref name="rotation"/> turns them.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="resolution"/> is less than three.</exception>
-    public void Sphere(Vector3 position, Quaternion rotation, float radius, Vector4 color, int resolution = DefaultResolution)
+    public void Sphere(Vector3 position, Quaternion rotation, float radius, Color color, int resolution = DefaultResolution)
     {
         // The circle across X and Y turned so that it goes round X, then Y, then Z.
         Circle(position, rotation * Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f), radius, color, resolution);

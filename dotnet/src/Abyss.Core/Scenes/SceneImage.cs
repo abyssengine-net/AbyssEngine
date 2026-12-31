@@ -420,14 +420,8 @@ public sealed class SceneImage
 
                     material = new SceneMaterial
                     {
-                        Red = Float(at),
-                        Green = Float(at + 4),
-                        Blue = Float(at + 8),
-                        Alpha = Float(at + 12),
-                        EmissiveRed = Float(at + 16),
-                        EmissiveGreen = Float(at + 20),
-                        EmissiveBlue = Float(at + 24),
-                        EmissiveAlpha = Float(at + 28),
+                        BaseColor = new Color(Float(at), Float(at + 4), Float(at + 8), Float(at + 12)),
+                        Emissive = new Color(Float(at + 16), Float(at + 20), Float(at + 24), Float(at + 28)),
                         Metallic = Float(at + 32),
                         Roughness = Float(at + 36),
                         Reflectance = Float(at + 40),

@@ -425,11 +425,11 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    /// <summary>A [ColorUsage] on a field that holds no color: one not a Vector3 or a Vector4.</summary>
+    /// <summary>A [ColorUsage] on a field that holds no color: one not an Abyss.Core.Color.</summary>
     internal static readonly DiagnosticDescriptor ColorUsageNoColor = new(
         id: "ABYSS040",
-        title: "ColorUsage is for a Vector3 or a Vector4",
-        messageFormat: "[ColorUsage] on '{0}' does nothing: it holds a {1}, and a color is a Vector3 or a Vector4",
+        title: "ColorUsage is for a Color",
+        messageFormat: "[ColorUsage] on '{0}' does nothing: it holds a {1}, and a color is a Color",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);

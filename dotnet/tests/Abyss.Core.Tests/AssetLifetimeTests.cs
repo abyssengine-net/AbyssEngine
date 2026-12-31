@@ -14,7 +14,7 @@ public sealed class AssetLifetimeTests
 {
     private static World Assets() => World.Create(new WorldSetup { Assets = new AssetSetup() });
 
-    private static MaterialSpec Red => MaterialSpec.Colored(1f, 0f, 0f);
+    private static MaterialSpec Red => MaterialSpec.Colored(new Color(1f, 0f, 0f));
 
     /// <summary>
     /// The cubes of a scene, all drawn with one material, as a scene file draws them.
@@ -44,7 +44,7 @@ public sealed class AssetLifetimeTests
         Assert.NotEqual(original, copy);
         Assert.True(world.SpecOf(copy).Matches(Red), "a copy starts as the original is");
 
-        world.UpdateMaterial(copy, MaterialSpec.Colored(0f, 0f, 1f));
+        world.UpdateMaterial(copy, MaterialSpec.Colored(new Color(0f, 0f, 1f)));
 
         Assert.True(world.SpecOf(original).Matches(Red));
         Assert.Equal("material 1", copy.ToString());
@@ -78,7 +78,7 @@ public sealed class AssetLifetimeTests
                         }
 
                         MaterialId copy = context.Assets.CopyMaterial(context.Assets.MaterialOf(entity)!.Value);
-                        context.Assets.UpdateMaterial(copy, context.Assets.SpecOf(copy) with { Green = 0f, Blue = 0f });
+                        context.Assets.UpdateMaterial(copy, context.Assets.SpecOf(copy) with { BaseColor = context.Assets.SpecOf(copy).BaseColor with { G = 0f, B = 0f } });
                         context.Commands.SetMaterial(entity, copy);
 
                         // The cube keeps it: let go of at once, it lasts as long as the cube does.

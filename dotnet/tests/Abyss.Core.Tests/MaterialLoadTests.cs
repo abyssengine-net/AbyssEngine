@@ -80,10 +80,12 @@ public sealed class MaterialLoadTests
 
         MaterialSpec spec = world.SpecOf(material);
 
-        Assert.Equal(0.82f, spec.Red, 5);
-        Assert.Equal(0.80f, spec.Green, 5);
-        Assert.Equal(0.76f, spec.Blue, 5);
-        Assert.Equal(1f, spec.Alpha);
+        // The model says its color linear, and a spec says it in sRGB.
+        Color said = Color.FromLinear(new System.Numerics.Vector4(0.82f, 0.80f, 0.76f, 1f));
+        Assert.Equal(said.R, spec.BaseColor.R, 5);
+        Assert.Equal(said.G, spec.BaseColor.G, 5);
+        Assert.Equal(said.B, spec.BaseColor.B, 5);
+        Assert.Equal(1f, spec.BaseColor.A);
         Assert.Equal(0f, spec.Metallic);
         Assert.Equal(0.75f, spec.PerceptualRoughness, 5);
         Assert.Equal(0u, spec.Unlit);
@@ -172,7 +174,7 @@ public sealed class MaterialLoadTests
     {
         using World world = Loaded();
 
-        MaterialId material = world.CreateMaterial(MaterialSpec.Colored(1f, 0f, 0f));
+        MaterialId material = world.CreateMaterial(MaterialSpec.Colored(new Color(1f, 0f, 0f)));
 
         Assert.Equal(string.Empty, world.PathOf(material));
         Assert.Equal(AssetState.NotLoaded, world.StateOf(material));

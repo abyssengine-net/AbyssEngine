@@ -21,23 +21,23 @@ public enum LightKind : uint
 /// A light's color and strength, as <see cref="World.LightOf"/> reads them: a sun of 2,000 lux is
 /// a bright day, 100 lux moonlight. The color is sRGB.
 /// </summary>
-/// <remarks>Laid out as <c>abyss_core::lighting::SceneLight</c> is, 20 bytes.</remarks>
+/// <remarks>Laid out as <c>abyss_core::lighting::SceneLight</c> is, 24 bytes.</remarks>
 /// <param name="Kind">Which kind of light it is: the light's own, which <see cref="World.SetLight"/> does not change.</param>
 /// <param name="Color">Its color, sRGB.</param>
 /// <param name="Intensity">How strong it is: lux for a directional light, lumens for a point or a spot light.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct SceneLight(LightKind Kind, Vector3 Color, float Intensity);
+public readonly record struct SceneLight(LightKind Kind, Color Color, float Intensity);
 
 /// <summary>
 /// The light a camera sees everything by, from no way in particular: what keeps a shadow from
 /// being black. Its color is sRGB; its brightness in candela per square meter, where 500 lights a
 /// day and 50 a night.
 /// </summary>
-/// <remarks>Laid out as <c>abyss_core::lighting::AmbientLighting</c> is, 16 bytes.</remarks>
+/// <remarks>Laid out as <c>abyss_core::lighting::AmbientLighting</c> is, 20 bytes.</remarks>
 /// <param name="Color">Its color, sRGB.</param>
 /// <param name="Brightness">How bright it is, in candela per square meter.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct AmbientLighting(Vector3 Color, float Brightness);
+public readonly record struct AmbientLighting(Color Color, float Brightness);
 
 public sealed unsafe partial class World
 {
@@ -50,7 +50,7 @@ public sealed unsafe partial class World
     /// <see cref="AbyssStatus.InvalidLight"/> for an entity that is no light, an intensity less than
     /// nothing, or a number that is not one.
     /// </exception>
-    public void SetLight(ulong light, Vector3 color, float intensity)
+    public void SetLight(ulong light, Color color, float intensity)
     {
         ThrowIfDisposed();
 

@@ -170,7 +170,7 @@ public sealed class ClipMaterialTests : IDisposable
     {
         (EditorViewModel editor, World world, ulong cube) = Animated();
         MaterialId material = world.MaterialOf(cube)!.Value;
-        world.UpdateMaterial(material, world.SpecOf(material) with { Red = 0.25f, Metallic = 0.5f });
+        world.UpdateMaterial(material, world.SpecOf(material) with { BaseColor = new Color(0.25f, 1f, 1f), Metallic = 0.5f });
         AnimationWindowViewModel window = editor.AnimationWindow;
         window.PropertyChoices();
         IReadOnlyList<PropertyChoice> choices = window.PropertyChoices();
@@ -244,7 +244,8 @@ public sealed class ClipMaterialTests : IDisposable
         Assert.True(Row("metallic").Animated);
         Assert.False(Row("perceptual_roughness").Animated);
         Assert.True(shown.ColorOf("base_color")!.Animated);
-        Assert.Equal(0.5, shown.ColorOf("base_color")!.Value.R, 3);
+        // Keyed as a screen shows it, the swatch's light what that is.
+        Assert.Equal(ColorSpace.ToLinear(0.5), shown.ColorOf("base_color")!.Value.R, 3);
         Assert.False(shown.ColorOf("emissive")!.Animated);
         Assert.Equal(0f, world.SpecOf(material).Metallic);
 
@@ -258,10 +259,10 @@ public sealed class ClipMaterialTests : IDisposable
         // Another, the material's own, the clip's metallic and red never in it.
         Row("perceptual_roughness").Values[0].Value = 0.9;
         MaterialSpec own = world.SpecOf(material);
-        Assert.Equal((0.9f, 0f, 1f), (own.PerceptualRoughness, own.Metallic, own.Red));
+        Assert.Equal((0.9f, 0f, 1f), (own.PerceptualRoughness, own.Metallic, own.BaseColor.R));
         editor.History.Undo.Execute();
         own = world.SpecOf(material);
-        Assert.Equal((0.5f, 0f, 1f), (own.PerceptualRoughness, own.Metallic, own.Red));
+        Assert.Equal((0.5f, 0f, 1f), (own.PerceptualRoughness, own.Metallic, own.BaseColor.R));
         Assert.Equal(0.75f, Curve(window, "Material.metallic").Sample(0.25f));
     }
 

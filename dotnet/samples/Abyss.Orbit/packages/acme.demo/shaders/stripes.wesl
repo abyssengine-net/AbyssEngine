@@ -8,8 +8,8 @@ import bevy_pbr::render::{
 };
 
 struct Params {
-    @color @default(0.95, 0.75, 0.2, 1) color: vec4<f32>,
-    @color @default(0.12, 0.12, 0.18, 1) band_color: vec4<f32>,
+    @color @default(0.978, 0.881, 0.485, 1) color: vec4<f32>,
+    @color @default(0.381, 0.381, 0.461, 1) band_color: vec4<f32>,
     @default(8) bands: f32,
     @default(0.5) speed: f32,
 }

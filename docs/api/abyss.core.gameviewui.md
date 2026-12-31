@@ -27,7 +27,7 @@ How wide and high the game's screen is, in its logical pixels: what a place on i
 ### Rect
 
 ```csharp
-public abstract void Rect(Vector2 at, Vector2 size, Vector4 color)
+public abstract void Rect(Vector2 at, Vector2 size, Color color)
 ```
 
 Fills a rectangle, `size` big at `at`, with `color`, in sRGB from 0 to 1 with its alpha.
@@ -41,7 +41,7 @@ Fills a rectangle, `size` big at `at`, with `color`, in sRGB from 0 to 1 with it
 ### Text
 
 ```csharp
-public abstract void Text(Vector2 at, Vector2 size, string text, Vector4 color)
+public abstract void Text(Vector2 at, Vector2 size, string text, Color color)
 ```
 
 `text` in the editor's font, of the editor's size, centered in a rectangle `size` big at `at`, and cut at its edges; a line to each line of the text.

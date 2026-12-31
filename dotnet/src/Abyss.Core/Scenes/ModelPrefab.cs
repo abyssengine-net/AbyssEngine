@@ -285,13 +285,17 @@ public sealed record ModelDescription(
             material.GetProperty("label").GetString() ?? string.Empty,
             new SceneMaterial
             {
-                Red = color[0].GetSingle(),
-                Green = color[1].GetSingle(),
-                Blue = color[2].GetSingle(),
-                Alpha = color[3].GetSingle(),
-                EmissiveRed = emissive[0].GetSingle(),
-                EmissiveGreen = emissive[1].GetSingle(),
-                EmissiveBlue = emissive[2].GetSingle(),
+                // The model's description says its colors as Bevy's material holds them: linear.
+                BaseColor = Color.FromLinear(new Vector4(
+                    color[0].GetSingle(),
+                    color[1].GetSingle(),
+                    color[2].GetSingle(),
+                    color[3].GetSingle())),
+                Emissive = Color.FromLinear(new Vector4(
+                    emissive[0].GetSingle(),
+                    emissive[1].GetSingle(),
+                    emissive[2].GetSingle(),
+                    1f)),
                 Metallic = material.GetProperty("metallic").GetSingle(),
                 Roughness = material.GetProperty("roughness").GetSingle(),
                 AlphaCutoff = material.GetProperty("alphaCutoff").GetSingle(),

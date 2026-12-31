@@ -9,7 +9,7 @@ namespace Abyss.Editor.ViewModels;
 /// <c>Material.color.r</c>, <c>Material.tiling.x</c>.
 /// </summary>
 /// <remarks>
-/// A number is keyed as the material holds it, a color linear, as a tween moves one. As the game
+/// A number is keyed as the material holds it, and a color in sRGB, as a component's color is. As the game
 /// plays, the clip gives the object a copy of the material of its own, so what it keys is the
 /// object's alone, as the Animation window's playhead shows it; a matrix is not keyed.
 /// </remarks>

@@ -96,7 +96,8 @@ internal static class ShaderSource
         var found = new List<AddressShaderValue>();
         foreach (string member in TopLevel(body, ','))
         {
-            string rest = WithoutAttributes(member);
+            var attributes = new List<string>();
+            string rest = WithoutAttributes(member, attributes);
             int colon = rest.IndexOf(':');
             if (colon <= 0)
             {
@@ -104,7 +105,14 @@ internal static class ShaderSource
             }
 
             string name = rest.Substring(0, colon).Trim();
-            if (CSharpOf(Squeezed(rest.Substring(colon + 1))) is { } type && name.Length > 0)
+            string held = Squeezed(rest.Substring(colon + 1));
+
+            // A color of three or four floats is a Color, which the engine converts to the linear numbers the shader reads.
+            bool color = attributes.Contains("color") || attributes.Contains("hdr_color");
+            string? type = color && held is "vec3<f32>" or "vec3f" or "vec4<f32>" or "vec4f"
+                ? "global::Abyss.Core.Color"
+                : CSharpOf(held);
+            if (type is not null && name.Length > 0)
             {
                 found.Add(new AddressShaderValue(name, type));
             }
@@ -113,8 +121,11 @@ internal static class ShaderSource
         return found;
     }
 
-    /// <summary>A member with the attributes before it passed over: <c>@color @default(1, 0, 0, 1) tint: vec4f</c> is <c>tint: vec4f</c>.</summary>
-    private static string WithoutAttributes(string member)
+    /// <summary>
+    /// A member with the attributes before it passed over: <c>@color @default(1, 0, 0, 1) tint: vec4f</c> is
+    /// <c>tint: vec4f</c>, and <paramref name="names"/> is given <c>color</c> and <c>default</c>.
+    /// </summary>
+    private static string WithoutAttributes(string member, List<string> names)
     {
         string rest = member.TrimStart();
         while (rest.StartsWith("@", StringComparison.Ordinal))
@@ -125,6 +136,7 @@ internal static class ShaderSource
                 at++;
             }
 
+            names.Add(rest.Substring(1, at - 1));
             rest = rest.Substring(at).TrimStart();
             if (rest.StartsWith("(", StringComparison.Ordinal))
             {

@@ -549,6 +549,7 @@ impl AssetRegistry {
         words: &[u32],
     ) -> AbyssResult<()> {
         let value = self.material_value(material, name)?;
+        let words = value.fit(words);
 
         if words.len() != value.count() {
             return Err(AbyssError::InvalidMaterial(format!(

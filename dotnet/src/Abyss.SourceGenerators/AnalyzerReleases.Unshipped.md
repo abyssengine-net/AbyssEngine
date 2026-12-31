@@ -44,7 +44,7 @@ ABYSS036 | AbyssEngine | Error | A stand-in method differs from its [JSImport] m
 ABYSS037 | AbyssEngine | Error | What a method takes or gives does not cross to the page.
 ABYSS038 | AbyssEngine | Error | A [JSExport] method must be static and reachable.
 ABYSS039 | AbyssEngine | Error | Two [JSExport] methods have one name on the page.
-ABYSS040 | AbyssEngine | Warning | ColorUsage is for a Vector3 or a Vector4.
+ABYSS040 | AbyssEngine | Warning | ColorUsage is for a Color.
 ABYSS041 | AbyssEngine | Error | A SharedText is a component's or a list's.
 ABYSS042 | AbyssEngine | Warning | A string table cannot be read.
 ABYSS043 | AbyssEngine | Error | A blend shape is named by a string, not by its key.

@@ -79,7 +79,7 @@ impl Default for Moon {
     }
 }
 
-/// A moon as a game gives one: [`Moon`]'s numbers, its color sRGB. `#[repr(C)]`, 24 bytes,
+/// A moon as a game gives one: [`Moon`]'s numbers, its color sRGB. `#[repr(C)]`, 28 bytes,
 /// mirrored in C#: `through_the_air` a byte, and three left after it, in both.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -88,8 +88,8 @@ pub struct LightMoon {
     pub disk_size: f32,
     /// How bright the disk's lit part is, times its color.
     pub disk_brightness: f32,
-    /// The disk's color, sRGB.
-    pub color: [f32; 3],
+    /// The disk's color, sRGB, alpha last.
+    pub color: [f32; 4],
     /// Whether its light goes through the air: 1, or 0; any other number is taken as 1.
     pub through_the_air: u8,
 }
@@ -135,11 +135,11 @@ pub fn set_moon(world: &mut World, light: Entity, moon: Option<&LightMoon>) -> A
     }
 
     let asked = LightMoon { through_the_air: u8::from(moon.through_the_air != 0), ..*moon };
-    let [r, g, b] = moon.color;
+    let [r, g, b, a] = moon.color;
     let wanted = Moon {
         disk_size: moon.disk_size,
         disk_brightness: moon.disk_brightness,
-        color: Color::srgb(r, g, b),
+        color: Color::srgba(r, g, b, a),
         through_the_air: moon.through_the_air != 0,
     };
     let mut entity = world.entity_mut(light);
@@ -171,7 +171,7 @@ fn moon_as(moon: &Moon) -> LightMoon {
     LightMoon {
         disk_size: moon.disk_size,
         disk_brightness: moon.disk_brightness,
-        color: moon.color.to_srgba().to_f32_array_no_alpha(),
+        color: moon.color.to_srgba().to_f32_array(),
         through_the_air: u8::from(moon.through_the_air),
     }
 }

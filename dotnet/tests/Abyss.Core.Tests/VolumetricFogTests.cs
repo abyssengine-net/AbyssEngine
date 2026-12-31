@@ -34,11 +34,11 @@ public sealed class VolumetricFogTests
         Assert.True(world.AddComponent(camera, world.ComponentByName("Camera3d")!.Value));
         Assert.Null(world.VolumetricFogOf(camera));
 
-        CameraVolumetricFog thick = CameraVolumetricFog.Default with { AmbientColor = new Vector4(0.6f, 0.7f, 0.8f, 1f), AmbientIntensity = 0.25f, Jitter = 0.5f, StepCount = 96 };
+        CameraVolumetricFog thick = CameraVolumetricFog.Default with { AmbientColor = new Color(0.6f, 0.7f, 0.8f), AmbientIntensity = 0.25f, Jitter = 0.5f, StepCount = 96 };
         world.SetVolumetricFog(camera, thick);
         CameraVolumetricFog told = world.VolumetricFogOf(camera)!.Value;
         Assert.Equal((0.25f, 0.5f, 96u), (told.AmbientIntensity, told.Jitter, told.StepCount));
-        Assert.True(Vector4.Distance(thick.AmbientColor, told.AmbientColor) < 1e-4f, $"{told.AmbientColor}");
+        Assert.True(Vector4.Distance(Numbers(thick.AmbientColor), Numbers(told.AmbientColor)) < 1e-4f, $"{told.AmbientColor}");
 
         world.SetVolumetricFog(camera, thick with { StepCount = 32 });
         Assert.Equal(32u, world.VolumetricFogOf(camera)!.Value.StepCount);
@@ -128,12 +128,12 @@ public sealed class VolumetricFogTests
         ulong entity = Spawned(world);
         Assert.Null(world.FogVolumeOf(entity));
 
-        FogVolume mist = FogVolume.Default with { Color = new Vector4(0.9f, 0.9f, 1f, 1f), Density = 0.4f, ScatteringAsymmetry = 0.8f, LightTint = new Vector4(1f, 0.85f, 0.7f, 1f), LightIntensity = 2f };
+        FogVolume mist = FogVolume.Default with { Color = new Color(0.9f, 0.9f, 1f), Density = 0.4f, ScatteringAsymmetry = 0.8f, LightTint = new Color(1f, 0.85f, 0.7f), LightIntensity = 2f };
         world.SetFogVolume(entity, mist);
         FogVolume told = world.FogVolumeOf(entity)!.Value;
         Assert.Equal((0.4f, 0.3f, 0.3f, 0.8f, 2f), (told.Density, told.Absorption, told.Scattering, told.ScatteringAsymmetry, told.LightIntensity));
-        Assert.True(Vector4.Distance(mist.Color, told.Color) < 1e-4f, $"{told.Color}");
-        Assert.True(Vector4.Distance(mist.LightTint, told.LightTint) < 1e-4f, $"{told.LightTint}");
+        Assert.True(Vector4.Distance(Numbers(mist.Color), Numbers(told.Color)) < 1e-4f, $"{told.Color}");
+        Assert.True(Vector4.Distance(Numbers(mist.LightTint), Numbers(told.LightTint)) < 1e-4f, $"{told.LightTint}");
 
         foreach (FogVolume nothing in new[] { mist with { Density = -1f }, mist with { Absorption = 1.5f }, mist with { Scattering = -0.1f }, mist with { ScatteringAsymmetry = 1f }, mist with { LightIntensity = float.PositiveInfinity } })
         {
@@ -150,4 +150,6 @@ public sealed class VolumetricFogTests
         Assert.Equal(AbyssStatus.EntityNotFound, Assert.Throws<AbyssException>(() => world.SetFogVolume(entity, mist)).Status);
         Assert.Equal(AbyssStatus.EntityNotFound, Assert.Throws<AbyssException>(() => world.FogVolumeOf(entity)).Status);
     }
+
+    private static Vector4 Numbers(Color color) => new(color.R, color.G, color.B, color.A);
 }

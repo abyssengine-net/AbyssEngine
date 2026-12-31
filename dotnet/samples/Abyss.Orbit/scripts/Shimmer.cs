@@ -83,7 +83,7 @@ public static class Shimmering
                         (float red, float green, float blue) = Wheel(shimmer.Hue);
                         context.Assets.UpdateMaterial(
                             mine,
-                            context.Assets.SpecOf(mine) with { Red = red, Green = green, Blue = blue });
+                            context.Assets.SpecOf(mine) with { BaseColor = new Color(red, green, blue) });
                     }
                 }
             },

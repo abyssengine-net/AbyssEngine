@@ -32,14 +32,8 @@ public sealed class SceneJsonTests
             Kind = SceneAssetKind.Material,
             Material = new SceneMaterial
             {
-                Red = 0.85f,
-                Green = 0.25f,
-                Blue = 0.25f,
-                Alpha = 0.5f,
-                EmissiveRed = 0.1f,
-                EmissiveGreen = 0.2f,
-                EmissiveBlue = 0.3f,
-                EmissiveAlpha = 1f,
+                BaseColor = new Color(0.85f, 0.25f, 0.25f, 0.5f),
+                Emissive = new Color(0.1f, 0.2f, 0.3f, 1f),
                 Metallic = 0.25f,
                 Roughness = 0.75f,
                 Reflectance = 0.2f,
@@ -325,7 +319,7 @@ public sealed class SceneJsonTests
         {
             Name = "paint",
             Kind = SceneAssetKind.Material,
-            Material = new SceneMaterial { Red = 1, Green = 0.5f, Blue = 0.25f, Alpha = 1 },
+            Material = new SceneMaterial { BaseColor = new Color(1, 0.5f, 0.25f, 1) },
         });
         document.Entities.Add(new SceneEntity
         {
@@ -848,8 +842,8 @@ public sealed class SceneJsonTests
 
         SceneMaterial material = document.Assets[0].Material!;
 
-        Assert.Equal(1f, material.Red);
-        Assert.Equal(1f, material.Alpha);
+        Assert.Equal(1f, material.BaseColor.R);
+        Assert.Equal(1f, material.BaseColor.A);
         Assert.Equal(0.5f, material.Roughness);
         Assert.False(material.Unlit);
         Assert.Null(material.Texture);
@@ -948,7 +942,7 @@ public sealed class SceneJsonTests
         {
             Name = "plain",
             Kind = SceneAssetKind.Material,
-            Material = new SceneMaterial { Red = 0.5f },
+            Material = new SceneMaterial { BaseColor = new Color(0.5f, 1f, 1f) },
         });
 
         string json = SceneJson.ToJson(document);

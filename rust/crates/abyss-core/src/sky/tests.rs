@@ -36,13 +36,13 @@ fn camera(world: &mut AbyssWorld) -> Entity {
 /// A day's sky, glowing warm toward the sun.
 fn day() -> CameraSky {
     CameraSky {
-        top: [0.3, 0.5, 0.9],
-        horizon: [0.7, 0.8, 0.95],
-        bottom: [0.2, 0.25, 0.3],
+        top: [0.3, 0.5, 0.9, 1.0],
+        horizon: [0.7, 0.8, 0.95, 1.0],
+        bottom: [0.2, 0.25, 0.3, 1.0],
         sun_color: [1.0, 0.85, 0.6, 0.4],
         sun_exponent: 12.0,
         horizon_reach: 50.0,
-        night: [0.2, 0.25, 0.35],
+        night: [0.2, 0.25, 0.35, 1.0],
         stars: 1.5,
     }
 }
@@ -81,7 +81,7 @@ fn a_camera_has_the_sky_it_is_told() {
     set_sky(bevy, camera, Some(&day())).unwrap();
     assert_eq!(bevy.entity(camera).get_ref::<Sky>().unwrap().last_changed(), told, "told it again");
 
-    let dusk = CameraSky { horizon: [0.95, 0.55, 0.35], ..day() };
+    let dusk = CameraSky { horizon: [0.95, 0.55, 0.35, 1.0], ..day() };
     set_sky(bevy, camera, Some(&dusk)).unwrap();
     assert!(near(&sky_of(bevy, camera).unwrap().unwrap(), &dusk));
 
@@ -104,9 +104,9 @@ fn a_sky_that_cannot_be_drawn_is_refused() {
         CameraSky { horizon_reach: 0.5, ..day() },
         CameraSky { horizon_reach: 91.0, ..day() },
         CameraSky { sun_exponent: 0.5, ..day() },
-        CameraSky { top: [f32::NAN, 0.0, 0.0], ..day() },
+        CameraSky { top: [f32::NAN, 0.0, 0.0, 1.0], ..day() },
         CameraSky { sun_color: [1.0, 1.0, 1.0, f32::INFINITY], ..day() },
-        CameraSky { night: [0.1, f32::NAN, 0.1], ..day() },
+        CameraSky { night: [0.1, f32::NAN, 0.1, 1.0], ..day() },
         CameraSky { stars: -0.5, ..day() },
         CameraSky { stars: f32::NAN, ..day() },
     ];

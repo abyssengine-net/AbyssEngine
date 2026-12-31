@@ -33,7 +33,7 @@ public sealed class Joints3DEditing : IPlugin
     public const string Button = "Edit Joint";
 
     /// <summary>What joints are drawn in: a light blue, #6FB8FF, apart from the colliders' green.</summary>
-    public static readonly Vector4 Blue = new(111f / 255f, 184f / 255f, 1f, 1f);
+    public static readonly Color Blue = new(111f / 255f, 184f / 255f, 1f, 1f);
 
     /// <summary>How big the ball drawn at an anchor is, in meters.</summary>
     private const float Ball = 0.05f;

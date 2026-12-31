@@ -22,19 +22,19 @@ namespace Abyss.Core;
 /// <param name="DiskBrightness">How bright the disk's lit part is, in its <paramref name="Color"/>, as the sky's colors are drawn: 0 or more, 0 drawing no disk.</param>
 /// <param name="Color">The disk's color, sRGB: white for the real moon's.</param>
 /// <param name="ThroughTheAir">Whether its light reddens near the horizon and is gone below it.</param>
-public readonly record struct LightMoon(float DiskSize, float DiskBrightness, Vector3 Color, bool ThroughTheAir)
+public readonly record struct LightMoon(float DiskSize, float DiskBrightness, Color Color, bool ThroughTheAir)
 {
     /// <summary>The moon a light is made in the editor: the real moon's size, white and twice as bright as white, through the air.</summary>
-    public static LightMoon Default { get; } = new(0.52f, 2f, Vector3.One, true);
+    public static LightMoon Default { get; } = new(0.52f, 2f, Color.White, true);
 }
 
-/// <summary>A <see cref="LightMoon"/> as the engine lays it out: <c>abyss_core::moon::LightMoon</c>, 24 bytes.</summary>
+/// <summary>A <see cref="LightMoon"/> as the engine lays it out: <c>abyss_core::moon::LightMoon</c>, 28 bytes.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct MoonLayout
 {
     public float DiskSize;
     public float DiskBrightness;
-    public Vector3 Color;
+    public Color Color;
     public byte ThroughTheAir;
 
     /// <summary>The engine's layout of <paramref name="moon"/>.</summary>

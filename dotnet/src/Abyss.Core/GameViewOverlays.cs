@@ -26,14 +26,14 @@ public abstract class GameViewUi
     public abstract Vector2 Screen { get; }
 
     /// <summary>Fills a rectangle, <paramref name="size"/> big at <paramref name="at"/>, with <paramref name="color"/>, in sRGB from 0 to 1 with its alpha.</summary>
-    public abstract void Rect(Vector2 at, Vector2 size, Vector4 color);
+    public abstract void Rect(Vector2 at, Vector2 size, Color color);
 
     /// <summary>
     /// <paramref name="text"/> in the editor's font, of the editor's size, centered in a rectangle
     /// <paramref name="size"/> big at <paramref name="at"/>, and cut at its edges; a line to each
     /// line of the text.
     /// </summary>
-    public abstract void Text(Vector2 at, Vector2 size, string text, Vector4 color);
+    public abstract void Text(Vector2 at, Vector2 size, string text, Color color);
 
     /// <summary>
     /// A button as the editor draws one, filling a rectangle <paramref name="size"/> big at

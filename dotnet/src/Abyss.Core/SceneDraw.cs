@@ -86,7 +86,7 @@ public sealed unsafe partial class World
     /// </para>
     /// </remarks>
     /// <exception cref="AbyssException">In a game's executable, which is built without editor-only features (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void DrawInScene(string name, ReadOnlySpan<Vector3> triangles, Vector4 fill, ReadOnlySpan<Vector3> lines, Vector4 lineColor)
+    public void DrawInScene(string name, ReadOnlySpan<Vector3> triangles, Color fill, ReadOnlySpan<Vector3> lines, Color lineColor)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ThrowIfDisposed();
@@ -115,7 +115,7 @@ public sealed unsafe partial class World
     /// <see cref="ForgetSceneDrawing"/> removes either. Engine thread.
     /// </remarks>
     /// <exception cref="AbyssException">In a game's executable (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void DrawInScene2D(string name, ReadOnlySpan<Vector2> triangles, Vector4 fill, ReadOnlySpan<Vector2> lines, Vector4 lineColor, float depth)
+    public void DrawInScene2D(string name, ReadOnlySpan<Vector2> triangles, Color fill, ReadOnlySpan<Vector2> lines, Color lineColor, float depth)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ThrowIfDisposed();

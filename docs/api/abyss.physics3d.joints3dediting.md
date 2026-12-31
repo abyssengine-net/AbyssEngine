@@ -31,7 +31,7 @@ public void Build(Schedule schedule)
 ### Blue
 
 ```csharp
-public static readonly Vector4 Blue
+public static readonly Color Blue
 ```
 
 What joints are drawn in: a light blue, \#6FB8FF, apart from the colliders' green.

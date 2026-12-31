@@ -197,17 +197,17 @@ impl Default for Sky {
 /// blue-grey horizon.
 pub const DEFAULT_NIGHT: Color = Color::srgb(0.20, 0.23, 0.33);
 
-/// A sky as a game gives one: [`Sky`]'s numbers, its colors sRGB. `#[repr(C)]`, 76 bytes,
+/// A sky as a game gives one: [`Sky`]'s numbers, its colors sRGB, alpha last. `#[repr(C)]`, 92 bytes,
 /// mirrored in C#.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct CameraSky {
     /// The color straight up.
-    pub top: [f32; 3],
+    pub top: [f32; 4],
     /// The color at the horizon.
-    pub horizon: [f32; 3],
+    pub horizon: [f32; 4],
     /// The color straight down.
-    pub bottom: [f32; 3],
+    pub bottom: [f32; 4],
     /// What it glows toward a directional light, its alpha how strongly.
     pub sun_color: [f32; 4],
     /// How tight the glow is.
@@ -215,7 +215,7 @@ pub struct CameraSky {
     /// How far above and below the horizon its color reaches, in degrees.
     pub horizon_reach: f32,
     /// How much of the three colors is left where no sunlight reaches the air.
-    pub night: [f32; 3],
+    pub night: [f32; 4],
     /// How bright the stars are.
     pub stars: f32,
 }
@@ -276,7 +276,7 @@ pub fn set_sky(
         )));
     }
 
-    let srgb = |[r, g, b]: [f32; 3]| Color::srgb(r, g, b);
+    let srgb = |[r, g, b, a]: [f32; 4]| Color::srgba(r, g, b, a);
     let [sr, sg, sb, sa] = sky.sun_color;
     let wanted = Sky {
         top: srgb(sky.top),
@@ -321,10 +321,7 @@ pub fn sky_of(world: &World, camera: Entity) -> crate::error::AbyssResult<Option
 
 // A sky of the engine's as the numbers a game gives one.
 fn sky_as(sky: &Sky) -> CameraSky {
-    let srgb = |color: Color| {
-        let [r, g, b, _] = color.to_srgba().to_f32_array();
-        [r, g, b]
-    };
+    let srgb = |color: Color| color.to_srgba().to_f32_array();
     CameraSky {
         top: srgb(sky.top),
         horizon: srgb(sky.horizon),

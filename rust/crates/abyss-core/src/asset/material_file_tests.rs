@@ -378,7 +378,8 @@ fn a_material_file_runs_the_shader_it_names() {
 
     assert_eq!(AssetKind::of(hot), Some(AssetKind::ShaderMaterial));
     assert_eq!(world.shader_of(hot).unwrap(), Some(world.load_shader("glow.wgsl").unwrap()));
-    assert_eq!(floats(&world, hot, "color"), [1.0, 0.5, 0.0, 1.0]);
+    let half = crate::material_values::srgb_to_linear(0.5);
+    assert_eq!(floats(&world, hot, "color"), [1.0, half, 0.0, 1.0], "the file's sRGB, held linear");
     assert_eq!(floats(&world, hot, "speed"), [2.0], "as the shader starts it");
     assert_eq!(world.get_value(hot, "count").unwrap(), [(-3i32) as u32]);
     assert_eq!(world.asset_state(hot).unwrap(), AssetState::Loaded);

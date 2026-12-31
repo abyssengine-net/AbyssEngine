@@ -121,7 +121,7 @@ public sealed class SceneGizmoTests
         Vector4 camera = SceneGizmos.IconColor(new SceneMarker { Kind = MarkerKind.Camera });
         Assert.Equal(new Vector4(233f / 255f, 233f / 255f, 233f / 255f, 1f), camera);
 
-        Vector4 sound = SceneGizmos.IconColor(new SceneMarker { Kind = MarkerKind.AudioSource, Color = new Vector4(1f, 0f, 0f, 1f) });
+        Vector4 sound = SceneGizmos.IconColor(new SceneMarker { Kind = MarkerKind.AudioSource, Color = new Color(1f, 0f, 0f) });
         Assert.Equal(new Vector4(0.5f, 0.7f, 1f, 1f), sound);
 
         Vector4 aqua = SceneGizmos.EmitterColor with { W = 1f };
@@ -130,7 +130,7 @@ public sealed class SceneGizmoTests
         Assert.Equal(aqua, SceneGizmos.IconColor(new SceneMarker { Kind = MarkerKind.Line }));
         Assert.Equal(aqua, SceneGizmos.IconColor(new SceneMarker { Kind = MarkerKind.ParticleForceField }));
 
-        static SceneMarker Light(Vector4 color) => new() { Kind = MarkerKind.PointLight, Color = color };
+        static SceneMarker Light(Vector4 color) => new() { Kind = MarkerKind.PointLight, Color = new Color(color.X, color.Y, color.Z, color.W) };
     }
 
     /// <summary>

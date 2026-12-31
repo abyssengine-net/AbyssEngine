@@ -138,15 +138,12 @@ public static class SceneJson
         var plain = new SceneMaterial();
 
         writer.WritePropertyName("color");
-        WriteNumbers(writer, [material.Red, material.Green, material.Blue, material.Alpha]);
+        WriteNumbers(writer, [material.BaseColor.R, material.BaseColor.G, material.BaseColor.B, material.BaseColor.A]);
 
-        if (material.EmissiveRed != plain.EmissiveRed
-            || material.EmissiveGreen != plain.EmissiveGreen
-            || material.EmissiveBlue != plain.EmissiveBlue
-            || material.EmissiveAlpha != plain.EmissiveAlpha)
+        if (material.Emissive != plain.Emissive)
         {
             writer.WritePropertyName("emissive");
-            WriteNumbers(writer, [material.EmissiveRed, material.EmissiveGreen, material.EmissiveBlue, material.EmissiveAlpha]);
+            WriteNumbers(writer, [material.Emissive.R, material.Emissive.G, material.Emissive.B, material.Emissive.A]);
         }
 
         writer.WritePropertyName("metallic");
@@ -802,25 +799,15 @@ public static class SceneJson
     private static SceneMaterial ReadMaterial(JsonElement element, string name)
     {
         var plain = new SceneMaterial();
-        float[] color = ReadColor(element, "color", name, [plain.Red, plain.Green, plain.Blue, plain.Alpha]);
-        float[] emissive = ReadColor(
-            element,
-            "emissive",
-            name,
-            [plain.EmissiveRed, plain.EmissiveGreen, plain.EmissiveBlue, plain.EmissiveAlpha]);
+        Color color = ReadColor(element, "color", name, plain.BaseColor);
+        Color emissive = ReadColor(element, "emissive", name, plain.Emissive);
         float[] tiling = ReadPair(element, "tiling", name, [plain.TilingX, plain.TilingY]);
         float[] offset = ReadPair(element, "offset", name, [plain.OffsetX, plain.OffsetY]);
 
         return new SceneMaterial
         {
-            Red = color[0],
-            Green = color[1],
-            Blue = color[2],
-            Alpha = color[3],
-            EmissiveRed = emissive[0],
-            EmissiveGreen = emissive[1],
-            EmissiveBlue = emissive[2],
-            EmissiveAlpha = emissive[3],
+            BaseColor = color,
+            Emissive = emissive,
             Metallic = (float)OptionalNumber(element, "metallic", plain.Metallic),
             Roughness = (float)OptionalNumber(element, "roughness", plain.Roughness),
             Reflectance = (float)OptionalNumber(element, "reflectance", plain.Reflectance),
@@ -875,11 +862,7 @@ public static class SceneJson
     }
 
     /// <summary>Four channels, or the fallback for a property the file leaves out.</summary>
-    private static float[] ReadColor(
-        JsonElement element,
-        string property,
-        string name,
-        float[] fallback)
+    private static Color ReadColor(JsonElement element, string property, string name, Color fallback)
     {
         if (!element.TryGetProperty(property, out JsonElement found))
         {
@@ -895,7 +878,7 @@ public static class SceneJson
                 $"The {property} of '{name}' has {channels.Length} channels rather than four.");
         }
 
-        return [.. channels.Select(static channel => (float)channel)];
+        return new Color((float)channels[0], (float)channels[1], (float)channels[2], (float)channels[3]);
     }
 
     /// <summary>Two numbers, along U and V, or the fallback for a property the file leaves out.</summary>

@@ -163,7 +163,7 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
     /// <summary>For a reference to a file of a package's own kind, the ending its slot takes; null for any file, and for any other field.</summary>
     internal string? FileKind { get; }
 
-    /// <summary>For a <c>[ColorUsage]</c> vector, whether its alpha is shown and whether it is HDR; null for any other field.</summary>
+    /// <summary>For a <c>Color</c> field, whether its alpha is shown and whether it is HDR; null for any other field.</summary>
     internal (bool Alpha, bool Hdr)? Color { get; }
 
     /// <summary>Whether the field is a <c>LocalizedString</c>, shown as a slot a string of the game's is picked in.</summary>

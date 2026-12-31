@@ -1350,7 +1350,7 @@ Makes a material that starts as a copy of another, sharing its textures, so one 
 ```csharp
 MaterialId shared = context.Assets.MaterialOf(cube)!.Value;
 MaterialId mine = context.Assets.CopyMaterial(shared);
-context.Assets.UpdateMaterial(mine, context.Assets.SpecOf(mine) with { Red = 1, Green = 0.2f, Blue = 0.2f });
+context.Assets.UpdateMaterial(mine, context.Assets.SpecOf(mine) with { BaseColor = new Color(1f, 0.2f, 0.2f) });
 context.Commands.SetMaterial(cube, mine);
 context.Assets.Release(mine);   // the cube keeps it, and it goes when the cube does
 ```
@@ -3925,7 +3925,7 @@ Has a camera draw the layers of `mask`, and no other.
 ### SetLight
 
 ```csharp
-public void SetLight(ulong light, Vector3 color, float intensity)
+public void SetLight(ulong light, Color color, float intensity)
 ```
 
 Gives a light of the game's - a scene's directional, point or spot light - the `color` (sRGB) and `intensity` asked. Writes nothing where it is so already, so it may be asked every frame: a sun going down, say.
@@ -4402,7 +4402,7 @@ A new tween of the same value of the same material takes the place of the one ru
 
 ```csharp
 world.Tween(glow, Shaders.Glow.Speed, to: 6f, seconds: 0.5f);
-world.Tween(coin, Shaders.Standard.Color, to: new Vector4(1, 0.8f, 0, 0), seconds: 0.3f);
+world.Tween(coin, Shaders.Standard.Color, to: Color.Hex("#FFCC00"), seconds: 0.3f);
 ```
 
 ### StopTweens
@@ -5689,7 +5689,7 @@ Seen by the Scene panel's camera alone, never a game's, and made the first time 
 ### DrawInScene
 
 ```csharp
-public void DrawInScene(string name, ReadOnlySpan<Vector3> triangles, Vector4 fill, ReadOnlySpan<Vector3> lines, Vector4 lineColor)
+public void DrawInScene(string name, ReadOnlySpan<Vector3> triangles, Color fill, ReadOnlySpan<Vector3> lines, Color lineColor)
 ```
 
 Draws `triangles` (three corners each) in `fill` and `lines` (two corners each) in `lineColor` in the Scene panel under `name`, replacing what was drawn under that name: how a plugin shows what it computed, such as a navmesh's floor and edges.
@@ -5713,7 +5713,7 @@ It belongs to the engine: only the Scene panel's camera sees it, never a game's;
 ### DrawInScene2D
 
 ```csharp
-public void DrawInScene2D(string name, ReadOnlySpan<Vector2> triangles, Vector4 fill, ReadOnlySpan<Vector2> lines, Vector4 lineColor, float depth)
+public void DrawInScene2D(string name, ReadOnlySpan<Vector2> triangles, Color fill, ReadOnlySpan<Vector2> lines, Color lineColor, float depth)
 ```
 
 Draws like [`DrawInScene`](abyss.core.world.md#drawinscene), but flat, for a 2D game: `triangles` and `lines` on the XY plane at `depth` along Z, over the scene's 2D content (sprites and Tilemaps) and under its gizmos, such as a 2D navmesh over the floor it was baked from.
@@ -5876,7 +5876,7 @@ Sets a material's value by its key, which the build writes from the shader: `wor
 
 - `AbyssException`: The material runs no shader, or one that does not take this value: a key of another shader's.
 
-For everything drawn with the material, as [`World.UpdateMaterial`](abyss.core.world.md#updatematerial) is: to change one entity's alone, give it a copy first ([`World.CopyMaterial`](abyss.core.world.md#copymaterial)). Makes no garbage, so a system may set it every frame.
+For everything drawn with the material, as [`World.UpdateMaterial`](abyss.core.world.md#updatematerial) is: to change one entity's alone, give it a copy first ([`World.CopyMaterial`](abyss.core.world.md#copymaterial)). Makes no garbage, so a system may set it every frame. A [`Color`](abyss.core.color.md) is converted to the linear numbers the shader reads, and a color of three leaves out its alpha.
 
 ### Get\<T\>
 
@@ -6183,7 +6183,7 @@ Sets a material's `vec3` value, by name.
 ### SetColor
 
 ```csharp
-public void SetColor(MaterialId material, string name, Vector4 color)
+public void SetColor(MaterialId material, string name, Color color)
 ```
 
 Sets a material's color, by name: red, green, blue, and alpha where it has one.
@@ -6198,7 +6198,7 @@ Sets a material's color, by name: red, green, blue, and alpha where it has one.
 
 - `AbyssException`: As [`World.SetVector`](abyss.core.world.md#setvector).
 
-Linear, as every color a material holds is.
+A material holds its colors linear, as its shader reads them, so this converts: what [`World.SetVector`](abyss.core.world.md#setvector) sets is given linear.
 
 ### SetMatrix
 
@@ -6261,6 +6261,23 @@ public Vector4 GetVector(MaterialId material, string name)
 ```
 
 What a material's vector value holds, by name, its numbers past the value's zero.
+
+**Parameters**
+
+- `material`
+- `name`
+
+**Exceptions**
+
+- `AbyssException`: As [`World.SetVector`](abyss.core.world.md#setvector).
+
+### GetColor
+
+```csharp
+public Color GetColor(MaterialId material, string name)
+```
+
+What a material's color holds, by name: opaque where the color has no alpha.
 
 **Parameters**
 
@@ -6880,7 +6897,7 @@ Not from a system, whose frame may be running: there, [`CommandBuffer.Tween`](ab
 
 ```csharp
 world.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f, ease: Ease.OutCubic);
-world.Tween(coin, Fields.Sprite.Color, to: new Vector4(1, 1, 1, 0), seconds: 0.3f);
+world.Tween(coin, Fields.Sprite.Color, to: Color.Transparent, seconds: 0.3f);
 ```
 
 ### StateOf
@@ -8174,17 +8191,14 @@ Describes the GPU the renderer runs on, or an empty string until its device is b
 ### SetClearColor
 
 ```csharp
-public void SetClearColor(float r, float g, float b, float a = 1)
+public void SetClearColor(Color color)
 ```
 
-Changes the color the window is cleared to each frame: red, green, blue and alpha in sRGB, zero to one. The sky behind a scene; a camera's fog of the same color ([`World.SetFog`](abyss.core.world.md#setfog)) makes the two one.
+Changes the color the window is cleared to each frame. The sky behind a scene; a camera's fog of the same color ([`World.SetFog`](abyss.core.world.md#setfog)) makes the two one.
 
 **Parameters**
 
-- `r`
-- `g`
-- `b`
-- `a`
+- `color`
 
 ### RunFrameLoop
 

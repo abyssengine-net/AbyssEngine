@@ -24,8 +24,8 @@ public struct Particle
     /// <summary>How big it is along X, Y and Z.</summary>
     public Vector3 Size;
 
-    /// <summary>Its color, linear, red, green, blue and alpha.</summary>
-    public Vector4 Color;
+    /// <summary>Its color, sRGB, red, green, blue and alpha.</summary>
+    public Color Color;
 }
 
 /// <summary>What a parent's particle does that fires a sub-emitter.</summary>

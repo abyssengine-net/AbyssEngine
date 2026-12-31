@@ -18,10 +18,10 @@ public sealed partial class NavigationEditing
     public const string EditVolume = "Edit Volume";
 
     /// <summary>What a link of Walkable is drawn in: a light cyan, #5CD6FF, apart from the navmesh's blue.</summary>
-    internal static readonly Vector4 LinkColor = new(0.36f, 0.84f, 1f, 1f);
+    internal static readonly Color LinkColor = new(0.36f, 0.84f, 1f, 1f);
 
     /// <summary>What a box cutting the floor out is drawn in: a red, #FF5A5A.</summary>
-    internal static readonly Vector4 NotWalkableColor = new(1f, 0.35f, 0.35f, 1f);
+    internal static readonly Color NotWalkableColor = new(1f, 0.35f, 0.35f, 1f);
 
     /// <summary>The smallest a box is made by its handles, in meters.</summary>
     private const float Least = 0.001f;
@@ -37,11 +37,11 @@ public sealed partial class NavigationEditing
         [.. AreaNames(world).Where((_, place) => place != NavigationSettings.NotWalkable)];
 
     /// <summary>What an area is drawn in: its own color, the navmesh's blue for Walkable, red for Not Walkable.</summary>
-    internal static Vector4 ColorOf(in NavigationSettings settings, int area) => area switch
+    internal static Color ColorOf(in NavigationSettings settings, int area) => area switch
     {
         NavigationSettings.Walkable => Outline,
         NavigationSettings.NotWalkable => NotWalkableColor,
-        _ => settings.AreaColor(area) is { } own ? own with { W = 1f } : Outline,
+        _ => settings.AreaColor(area) is { } own ? own with { A = 1f } : Outline,
     };
 
     private void BuildAreas(Schedule schedule)
@@ -114,7 +114,7 @@ public sealed partial class NavigationEditing
                 Matrix4x4 matrix = Navigation3D.Matrix(placed[at]);
                 Vector3 start = Vector3.Transform(link.Start, matrix);
                 Vector3 end = Vector3.Transform(link.End, matrix);
-                Vector4 color = link.Area >= 2 ? ColorOf(settings, link.Area) : LinkColor;
+                Color color = link.Area >= 2 ? ColorOf(settings, link.Area) : LinkColor;
                 float lift = MathF.Abs(end.Y - start.Y) > 0.05f ? Math.Clamp(Vector3.Distance(start with { Y = 0f }, end with { Y = 0f }) / 4f, 0.25f, 1.5f) : 0f;
                 float height = MathF.Max(start.Y, end.Y) + lift - ((start.Y + end.Y) / 2f);
                 for (int step = 0; step <= ArcSteps; step++)
@@ -171,7 +171,7 @@ public sealed partial class NavigationEditing
     }
 
     /// <summary>A dot in the middle of each face of a box this size about this middle: +X, +Y, +Z, -X, -Y, -Z, each sliding out of its face.</summary>
-    private static void Faces(SceneEditHandles handles, Vector3 size, Vector3 middle, Vector4 color)
+    private static void Faces(SceneEditHandles handles, Vector3 size, Vector3 middle, Color color)
     {
         Vector3 half = Vector3.Abs(size) / 2f;
         handles.Color = color;

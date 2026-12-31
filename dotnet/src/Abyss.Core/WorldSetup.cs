@@ -115,10 +115,9 @@ public sealed record AssetSetup(string? Root = null);
 public sealed record RenderSetup
 {
     /// <summary>
-    /// Linear RGBA in 0..1 for the color the window is cleared to, or <see langword="null"/> for
-    /// the engine's default.
+    /// The color the window is cleared to, or <see langword="null"/> for the engine's default.
     /// </summary>
-    public (float R, float G, float B, float A)? ClearColor { get; init; }
+    public Color? ClearColor { get; init; }
 
     /// <summary>
     /// How many samples a 2D or 3D camera draws with where it says none of its own - 1 for no MSAA,

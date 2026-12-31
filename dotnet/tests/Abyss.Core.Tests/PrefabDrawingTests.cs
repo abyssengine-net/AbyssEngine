@@ -101,7 +101,7 @@ public sealed class PrefabDrawingTests : IDisposable
         {
             Name = "Stone",
             Kind = SceneAssetKind.Material,
-            Material = new SceneMaterial { Red = 0.82f, Green = 0.8f, Blue = 0.76f, Roughness = 0.75f, Texture = "Texture0" },
+            Material = new SceneMaterial { BaseColor = new Color(0.82f, 0.8f, 0.76f), Roughness = 0.75f, Texture = "Texture0" },
         });
     }
 
@@ -235,7 +235,7 @@ public sealed class PrefabDrawingTests : IDisposable
         ulong crate = Find(world, loaded.Scene, "Crate");
 
         (MeshId mesh, _) = world.MeshOf(crate)!.Value;
-        MaterialId red = world.CreateMaterial(MaterialSpec.Colored(1f, 0f, 0f));
+        MaterialId red = world.CreateMaterial(MaterialSpec.Colored(new Color(1f, 0f, 0f)));
         CommandBuffer commands = world.CreateCommandBuffer();
         commands.SetMesh(crate, mesh, red);
         world.Apply(commands);
@@ -243,7 +243,7 @@ public sealed class PrefabDrawingTests : IDisposable
         SceneDocument written = Capture(world, loaded.Scene).Document;
         SceneOverride over = Assert.Single(Assert.Single(written.Entities).Overrides);
         SceneAsset material = Assert.Single(written.Assets, asset => asset.Name == over.Material);
-        Assert.Equal(1f, material.Material!.Red);
+        Assert.Equal(1f, material.Material!.BaseColor.R);
 
         SceneLoad again = SceneFile.Apply(world, SceneJson.Parse(SceneJson.ToJson(written)), world.CreateScene(), AssetDatabase.Empty, _built.Reading(_shelf));
         Assert.Empty(again.Notes);

@@ -8,12 +8,7 @@
     {
       "name": "rubber",
       "kind": "material",
-      "color": [
-        0.95,
-        0.45,
-        0.15,
-        1
-      ],
+      "color": [0.978, 0.701, 0.424, 1],
       "metallic": 0,
       "roughness": 0.7
     }

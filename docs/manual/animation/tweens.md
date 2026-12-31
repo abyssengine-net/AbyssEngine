@@ -6,7 +6,7 @@ A tween moves one of an entity's values to where you say, over the time you say:
 
 ```csharp
 world.Tween(door, Fields.Transform.Translation, to: new Vector3(0, 0, 2), seconds: 0.4f, ease: Ease.OutCubic);
-world.Tween(coin, Fields.Sprite.Color, to: new Vector4(1, 1, 1, 0), seconds: 0.3f);
+world.Tween(coin, Fields.Sprite.Color, to: new Color(1f, 1f, 1f, 0f), seconds: 0.3f);
 world.Tween(panel, Fields.Node.Width, to: UiLength.Percent(50), seconds: 0.2f);
 ```
 
@@ -25,7 +25,7 @@ The value starts from where it is and stays where the tween leaves it.
 
 ## Fields
 
-`Fields` lists the values a tween can move, each typed by what it holds. `Fields.Transform.Rotation` takes a `Quaternion` and `Fields.Sprite.Color` a `Vector4`, so a value of the wrong type doesn't compile.
+`Fields` lists the values a tween can move, each typed by what it holds. `Fields.Transform.Rotation` takes a `Quaternion` and `Fields.Sprite.Color` a `Color`, so a value of the wrong type doesn't compile.
 
 | Component | Fields |
 | --- | --- |
@@ -41,7 +41,7 @@ The value starts from where it is and stays where the tween leaves it.
 
 A rotation turns the shorter way round. A color is in sRGB from 0 to 1, alpha last.
 
-Your game's build adds your own components to `Fields`: `Fields.Wobble.Offset` for a `Vector3` field `Offset` of a component `Wobble`. A tween moves a component's number fields, its `Vector2`, `Vector3`, `Vector4` and `Quaternion` fields, and a struct's X, Y, Z and W numbers as a vector. A whole number moves through the numbers between and rounds.
+Your game's build adds your own components to `Fields`: `Fields.Wobble.Offset` for a `Vector3` field `Offset` of a component `Wobble`. A tween moves a component's number fields, its `Vector2`, `Vector3`, `Vector4`, `Quaternion` and `Color` fields, and a struct's X, Y, Z and W numbers as a vector. A whole number moves through the numbers between and rounds.
 
 The components of the packages your game uses are there too, always under their full names: `Fields.Abyss.Physics2D.Rigidbody2D.LinearVelocity` with Physics 2D, `Fields.Abyss.Navigation.NavMeshAgent3D.Speed` with Navigation. So adding a package never changes a name your code uses, and two packages' components of the same name are both there. Your own component takes the name before the engine's, whose are always there in full as `Abyss.Core.Fields`.
 
@@ -50,14 +50,14 @@ The components of the packages your game uses are there too, always under their 
 A tween also moves a material's values. Give it the material and the value's key: one of your shader's, such as `Shaders.Glow.Speed` (see [Shaders](../graphics/shaders.md#from-code)), or one of the Standard material's under `Shaders.Standard`.
 
 ```csharp
-world.Tween(coinMaterial, Shaders.Standard.Color, to: new Vector4(1, 0.8f, 0, 0), seconds: 0.3f);
+world.Tween(coinMaterial, Shaders.Standard.Color, to: new Color(1f, 0.8f, 0f, 0f), seconds: 0.3f);
 await flow.Tween(glow, Shaders.Glow.Speed, to: 6f, seconds: 0.5f);
 context.Commands.Tween(lamp, Shaders.Standard.Emissive, to: bright, seconds: 0.2f);
 ```
 
 | Standard key | Type |
 | --- | --- |
-| `Color`, `Emissive` | `Vector4`, a linear color |
+| `Color`, `Emissive` | `Color` |
 | `Metallic`, `Roughness`, `Reflectance` | `float`, from 0 to 1 |
 | `AlphaCutoff` | `float`: where a material whose **Transparency** is **Mask** cuts |
 | `Tiling`, `Offset` | `Vector2` |

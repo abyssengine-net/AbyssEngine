@@ -10,12 +10,12 @@ namespace Abyss.Ads;
 /// </summary>
 internal static class TestAdsOverlay
 {
-    private static readonly Vector4 BannerColor = new(0.62f, 0.63f, 0.66f, 1f);
-    private static readonly Vector4 BannerText = new(0.1f, 0.1f, 0.12f, 1f);
-    private static readonly Vector4 CoverColor = new(0.07f, 0.08f, 0.1f, 1f);
-    private static readonly Vector4 DimColor = new(0f, 0f, 0f, 0.6f);
-    private static readonly Vector4 FormColor = new(0.16f, 0.17f, 0.2f, 1f);
-    private static readonly Vector4 TextColor = new(0.95f, 0.95f, 0.97f, 1f);
+    private static readonly Color BannerColor = new(0.62f, 0.63f, 0.66f, 1f);
+    private static readonly Color BannerText = new(0.1f, 0.1f, 0.12f, 1f);
+    private static readonly Color CoverColor = new(0.07f, 0.08f, 0.1f, 1f);
+    private static readonly Color DimColor = new(0f, 0f, 0f, 0.6f);
+    private static readonly Color FormColor = new(0.16f, 0.17f, 0.2f, 1f);
+    private static readonly Color TextColor = new(0.95f, 0.95f, 0.97f, 1f);
 
     /// <summary>A full-screen ad's buttons, top to bottom, and what each answers.</summary>
     private static readonly (string Label, TestAdAnswer Answer)[] Answers =

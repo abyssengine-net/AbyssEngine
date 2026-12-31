@@ -14,7 +14,7 @@ namespace Abyss.Core.Tests;
 /// </summary>
 public sealed class GameTimeTests : IDisposable
 {
-    private static readonly Vector4 Red = new(1f, 0f, 0f, 1f);
+    private static readonly Color Red = new(1f, 0f, 0f);
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-time-{Guid.NewGuid():N}");
 

@@ -20,8 +20,8 @@ namespace Abyss.SourceGenerators;
 /// <para>
 /// A component's fields come flattened (<c>Offset.X</c>, <c>Offset.Y</c>, <c>Offset.Z</c>), as its field table has
 /// them, and are put back together: a number of its own is a <c>float</c>; X and Y, X to Z, or X to W of 32-bit floats
-/// under one name a <c>Vector2</c>, <c>Vector3</c> or <c>Vector4</c>; a turn (a quaternion's) a <c>Quaternion</c>,
-/// turned whole. Anything else - a flag, an enum, a 64-bit whole number, an entity, an asset, a text, a list, a struct
+/// under one name a <c>Vector2</c>, <c>Vector3</c> or <c>Vector4</c>; a color a <c>Color</c>; a turn (a quaternion's) a
+/// <c>Quaternion</c>, turned whole. Anything else - a flag, an enum, a 64-bit whole number, an entity, an asset, a text, a list, a struct
 /// of other fields - no tween moves.
 /// </para>
 /// <para>
@@ -349,6 +349,7 @@ public sealed class FieldsGenerator : IIncrementalGenerator
         {
             string full = model.GameName;
             var turns = new HashSet<string>(model.Hints.Where(hint => hint.Turn).Select(hint => hint.Name), StringComparer.Ordinal);
+            var colors = new HashSet<string>(model.Hints.Where(hint => hint.Color is not null).Select(hint => hint.Name), StringComparer.Ordinal);
             var lines = new List<string>();
             foreach (IGrouping<string, DescribedField> field in model.Fields.GroupBy(field => field.Name.Split('.')[0]))
             {
@@ -383,13 +384,14 @@ public sealed class FieldsGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                string? vector = axes.SequenceEqual(["X", "Y"]) ? "Vector2"
-                    : axes.SequenceEqual(["X", "Y", "Z"]) ? "Vector3"
-                    : axes.SequenceEqual(["X", "Y", "Z", "W"]) ? "Vector4"
+                string? vector = axes.SequenceEqual(["X", "Y"]) ? "global::System.Numerics.Vector2"
+                    : axes.SequenceEqual(["X", "Y", "Z"]) ? "global::System.Numerics.Vector3"
+                    : axes.SequenceEqual(["X", "Y", "Z", "W"]) ? "global::System.Numerics.Vector4"
+                    : colors.Contains(name) && axes.SequenceEqual(["R", "G", "B", "A"]) ? "global::Abyss.Core.Color"
                     : null;
                 if (vector is not null)
                 {
-                    lines.Add($"{name}\tglobal::System.Numerics.{vector}\t{string.Join("\\n", axes.Select(axis => $"{full}.{name}.{axis}"))}");
+                    lines.Add($"{name}\t{vector}\t{string.Join("\\n", axes.Select(axis => $"{full}.{name}.{axis}"))}");
                 }
             }
 

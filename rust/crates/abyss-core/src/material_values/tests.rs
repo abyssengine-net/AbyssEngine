@@ -3,7 +3,7 @@ use bevy_ecs::world::World;
 use bevy_material::AlphaMode;
 use bevy_pbr::StandardMaterial;
 
-use super::{MaterialValue, StandardValue, number, word};
+use super::{MaterialValue, StandardValue, linear_to_srgb, number, srgb_to_linear, word};
 use crate::layout::FieldKind;
 
 /// Each of the surface's values reads back what was written, by the name game code gives it, and
@@ -81,4 +81,22 @@ fn a_value_is_read_and_written_until_its_material_goes() {
     world.resource_mut::<Assets<StandardMaterial>>().remove(handle.id());
     assert_eq!(metallic.read(&world), None);
     assert!(!metallic.write(&mut world, &[0.1]));
+}
+
+/// A color part's trip to linear and back is Bevy's to within a float's last places, but exact at
+/// 0 and 1, so a file's white stays white; below 0 is left alone and past 1 keeps growing.
+#[test]
+fn a_color_goes_linear_and_back_as_csharps_does() {
+    for value in [0.04, 0.2, 0.5, 0.8, 2.0] {
+        let linear = srgb_to_linear(value);
+        let bevys = bevy_color::Srgba::gamma_function(value);
+        assert!((linear - bevys).abs() <= 1e-6 * bevys.max(1.0), "{value}");
+        assert!((linear_to_srgb(linear) - value).abs() < 1e-6, "{value}");
+    }
+
+    assert_eq!((srgb_to_linear(1.0), linear_to_srgb(1.0)), (1.0, 1.0));
+    assert_eq!((srgb_to_linear(0.0), linear_to_srgb(0.0)), (0.0, 0.0));
+    assert_eq!(linear_to_srgb(srgb_to_linear(1.0)), 1.0);
+    assert_eq!((srgb_to_linear(-0.5), linear_to_srgb(-0.5)), (-0.5, -0.5));
+    assert!(srgb_to_linear(2.0) > 4.0);
 }

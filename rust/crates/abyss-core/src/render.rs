@@ -220,7 +220,7 @@ impl bevy_app::Plugin for HeadlessImageLoader {
 /// How the engine should set up rendering.
 #[derive(Debug, Clone)]
 pub struct RenderSpec {
-    /// The color the window is cleared to each frame, as linear RGBA in 0..1.
+    /// The color the window is cleared to each frame, sRGB red, green, blue and alpha from 0 to 1.
     pub clear_color: [f32; 4],
     /// The MSAA a 2D or 3D camera draws with where it says none of its own; none for Bevy's,
     /// four samples. See [`camera_msaa`].
@@ -238,7 +238,7 @@ impl Default for RenderSpec {
         // A dark blue-gray. Deliberately not black: a black window is indistinguishable from one
         // that is not being drawn at all, which is the exact question this first renderer exists
         // to answer.
-        Self { clear_color: [0.10, 0.12, 0.17, 1.0], camera_msaa: None, gpu: true }
+        Self { clear_color: [0.349, 0.381, 0.449, 1.0], camera_msaa: None, gpu: true }
     }
 }
 
@@ -463,7 +463,7 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     app.add_systems(bevy_app::PostUpdate, shadows_near_in_a_browser);
 
     let [r, g, b, a] = spec.clear_color;
-    app.insert_resource(ClearColor(Color::linear_rgba(r, g, b, a)));
+    app.insert_resource(ClearColor(Color::srgba(r, g, b, a)));
 
     // One camera, because a render graph with no camera driving it produces nothing and looks
     // exactly like a renderer that is broken. Backed off along +z and looking at the origin, which

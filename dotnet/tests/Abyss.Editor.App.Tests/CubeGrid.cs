@@ -37,9 +37,9 @@ internal sealed class CubeGrid
 
         MaterialId[] palette =
         [
-            world.CreateMaterial(MaterialSpec.Colored(0.85f, 0.25f, 0.25f)),
-            world.CreateMaterial(MaterialSpec.Colored(0.25f, 0.65f, 0.85f)),
-            world.CreateMaterial(MaterialSpec.Colored(0.90f, 0.75f, 0.25f)),
+            world.CreateMaterial(MaterialSpec.Colored(new Color(0.931f, 0.537f, 0.537f))),
+            world.CreateMaterial(MaterialSpec.Colored(new Color(0.537f, 0.827f, 0.931f))),
+            world.CreateMaterial(MaterialSpec.Colored(new Color(0.955f, 0.881f, 0.537f))),
         ];
 
         int side = (int)Math.Ceiling(Math.Sqrt(cubes));

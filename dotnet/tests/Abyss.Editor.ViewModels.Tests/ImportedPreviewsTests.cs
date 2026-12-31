@@ -28,7 +28,7 @@ public sealed class KitImporter : FileImporter
         Vector3[] quad = [new(0, 0, 0), new(1, 0, 0), new(1, 1, 0), new(0, 1, 0)];
         context.AddMesh("Panel", new ImportedMeshData(quad, [0, 1, 2, 0, 2, 3]));
         var red = new ImportedMaterial();
-        red.Set(Shaders.Standard.Color, new Vector4(1f, 0f, 0f, 1f));
+        red.Set(Shaders.Standard.Color, new Color(1f, 0f, 0f));
         context.AddMaterial("Red", red);
         context.AddMaterial("Flash", new ImportedMaterial(new ShaderAddress("flash.wesl")));
         var clip = new AnimationClipDocument { Samples = 8 };

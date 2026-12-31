@@ -13,7 +13,7 @@ public static class Fields.TextColor
 ### Color
 
 ```csharp
-public static Field<Vector4> Color { get; }
+public static Field<Color> Color { get; }
 ```
 
-Its color, in sRGB from 0 to 1, how see-through last.
+Its color, how see-through last.

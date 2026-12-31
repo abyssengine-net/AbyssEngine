@@ -106,83 +106,32 @@ The same material with an image on it.
 ### Colored
 
 ```csharp
-public static MaterialSpec Colored(float red, float green, float blue, float alpha = 1)
+public static MaterialSpec Colored(Color color)
 ```
 
-The same material in a different color.
+The [`MaterialSpec.Default`](abyss.core.materialspec.md#default) material in `color`.
 
 **Parameters**
 
-- `red`
-- `green`
-- `blue`
-- `alpha`
+- `color`
 
 ## Fields
 
-### Red
+### BaseColor
 
 ```csharp
-public float Red
+public Color BaseColor
 ```
 
-Linear red, 0..1.
+Its color, its alpha how opaque it is.
 
-### Green
+### Emissive
 
 ```csharp
-public float Green
+public Color Emissive
 ```
 
-Linear green, 0..1.
-
-### Blue
-
-```csharp
-public float Blue
-```
-
-Linear blue, 0..1.
-
-### Alpha
-
-```csharp
-public float Alpha
-```
-
-Alpha, 0..1.
-
-### EmissiveRed
-
-```csharp
-public float EmissiveRed
-```
-
-Linear red the surface emits regardless of lighting.
-
-### EmissiveGreen
-
-```csharp
-public float EmissiveGreen
-```
-
-Linear green the surface emits regardless of lighting.
-
-### EmissiveBlue
-
-```csharp
-public float EmissiveBlue
-```
-
-Linear blue the surface emits regardless of lighting.
-
-### EmissiveAlpha
-
-```csharp
-public float EmissiveAlpha
-```
-
-Emissive alpha, which Bevy carries and does not blend with.
+The light it gives whatever lights it, past 1 for brighter; black for none. Its alpha Bevy carries and does not blend with.
 
 ### Metallic
 

@@ -626,7 +626,8 @@ public sealed class ModelImportTests : IDisposable
         SceneAsset mesh = expanded.Document.Assets.Single(asset => asset.Name == pyramid.Mesh);
         Assert.Equal((Pyramid + "#Mesh0/Primitive0", database.IdOf(Pyramid)), (mesh.Path, mesh.Guid));
         SceneMaterial stone = expanded.Document.Assets.Single(asset => asset.Name == pyramid.Material).Material!;
-        Assert.Equal((0.82f, 0.75f), (stone.Red, stone.Roughness));
+        // The model says its color linear, as Bevy's material holds it; a scene's material says it in sRGB.
+        Assert.Equal((Color.FromLinear(new System.Numerics.Vector4(0.82f, 0.8f, 0.76f, 1f)), 0.75f), (stone.BaseColor, stone.Roughness));
         Assert.Equal(Pyramid + "#Texture0", expanded.Document.Assets.Single(asset => asset.Name == stone.Texture).Path);
 
         SceneLoad built = SceneFile.Apply(world, Instanced(database), world.CreateScene(), database, new PrefabFolder(database));
@@ -997,7 +998,8 @@ public sealed class ModelImportTests : IDisposable
             JsonElement root = stone.RootElement;
             Assert.Equal(("standard", 1), (root.GetProperty("shader").GetString(), root.GetProperty("abyssMaterial").GetInt32()));
             float[] color = [.. root.GetProperty("values").GetProperty("base_color").EnumerateArray().Select(value => value.GetSingle())];
-            Assert.Equal([0.82f, 0.8f, 0.76f, 1f], color);
+            Color srgb = Color.FromLinear(new System.Numerics.Vector4(0.82f, 0.8f, 0.76f, 1f));
+            Assert.Equal([srgb.R, srgb.G, srgb.B, srgb.A], color);
             Assert.Equal(0.75f, root.GetProperty("values").GetProperty("perceptual_roughness").GetSingle(), 5);
             Assert.Equal("models/materials/pyramid_Texture0.png", root.GetProperty("textures").GetProperty("base_color").GetString());
             Assert.Equal(database.IdOf("models/materials/pyramid_Texture0.png").ToString(), root.GetProperty("ids").GetProperty("base_color").GetString());
@@ -1114,7 +1116,7 @@ public sealed class ModelImportTests : IDisposable
         SceneDocument prefab = new PrefabFolder(database).Open(database.IdOf("models/crate.obj"), "models/crate.obj", out string why)
             ?? throw new InvalidOperationException(why);
         SceneMaterial wood = prefab.Assets.Single(asset => asset.Name == "Wood").Material!;
-        Assert.Equal((0.8f, 0.5f, 0.25f), (wood.Red, wood.Green, wood.Blue));
+        Assert.Equal(Color.FromLinear(new System.Numerics.Vector4(0.8f, 0.5f, 0.25f, 1f)), wood.BaseColor);
 
         editor.Models.Sync();
         Assert.False(editor.Models.Busy);

@@ -72,7 +72,7 @@ public sealed class RippleCheck : IPlugin
                     if (surface.Mesh == 0)
                     {
                         MeshId made = context.Assets.CreateMesh(data);
-                        MaterialId material = context.Assets.MaterialOf(entities[row]) ?? context.Assets.CreateMaterial(MaterialSpec.Colored(0.25f, 0.55f, 0.85f));
+                        MaterialId material = context.Assets.MaterialOf(entities[row]) ?? context.Assets.CreateMaterial(MaterialSpec.Colored(new Color(0.54f, 0.77f, 0.93f)));
                         context.Commands.SetMesh(entities[row], made, material);
                         surface.Mesh = made.Value;
                     }

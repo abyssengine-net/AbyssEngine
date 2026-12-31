@@ -981,8 +981,8 @@ internal sealed partial class Panels
                 bool over = editing.Hover is { Line: false } hover && hover.Entity == shape.Entity && hover.Index == dot;
                 Vector4 color = editing.Held is { } held && held.Entity == shape.Entity && held.Index == dot ? SceneHandles.SelectedColor
                     : deleting && handles.DeletesDot(dot) ? (over ? SceneEditing.DeleteColor : SceneEditing.DeleteColor with { W = 0.55f })
-                    : over ? Vector4.Clamp(handles.Color * new Vector4(1f, 1f, 1f, 1.33f), Vector4.Zero, Vector4.One)
-                    : handles.Color;
+                    : over ? Vector4.Clamp(Drawn(handles.Color) * new Vector4(1f, 1f, 1f, 1.33f), Vector4.Zero, Vector4.One)
+                    : Drawn(handles.Color);
 
                 if (EditDot(draw, min, shape.World.Point(new Vector3(handles.Dots[dot], 0f)), camera, size, color))
                 {
@@ -1004,8 +1004,8 @@ internal sealed partial class Panels
                 bool over = editing.Hover is { } hover && (hover.Slides || hover.Picks) && hover.Entity == shape.Entity && hover.Index == point;
                 Vector4 color = editing.Held is { Slides: true } held && held.Entity == shape.Entity && held.Index == point ? SceneHandles.SelectedColor
                     : picks && deleting && handles.DeletesPoint(point) ? (over ? SceneEditing.DeleteColor : SceneEditing.DeleteColor with { W = 0.55f })
-                    : over ? Vector4.Clamp(handles.Color * new Vector4(1f, 1f, 1f, 1.33f), Vector4.Zero, Vector4.One)
-                    : handles.Color;
+                    : over ? Vector4.Clamp(Drawn(handles.Color) * new Vector4(1f, 1f, 1f, 1.33f), Vector4.Zero, Vector4.One)
+                    : Drawn(handles.Color);
 
                 if (EditDot(draw, min, shape.World.Point(handles.Points[point]), camera, size, color))
                 {
@@ -1016,7 +1016,7 @@ internal sealed partial class Panels
 
         if (editing.Hover is { Line: true } ghost && _edits.FirstOrDefault(shape => shape.Entity == ghost.Entity) is { } on)
         {
-            Vector4 faint = on.Handles.Color with { W = on.Handles.Color.W * SceneEditing.GhostAlpha };
+            Vector4 faint = Drawn(on.Handles.Color) with { W = on.Handles.Color.A * SceneEditing.GhostAlpha };
             EditDot(draw, min, on.World.Point(ghost.Span ? ghost.Place : new Vector3(ghost.At, 0f)), camera, size, faint);
         }
 
@@ -1470,8 +1470,8 @@ internal sealed partial class Panels
                 continue;
             }
 
-            uint from = ImGui.ColorConvertFloat4ToU32(line.FromColor);
-            uint to = ImGui.ColorConvertFloat4ToU32(line.ToColor);
+            uint from = ImGui.ColorConvertFloat4ToU32(Drawn(line.FromColor));
+            uint to = ImGui.ColorConvertFloat4ToU32(Drawn(line.ToColor));
             if (from == to)
             {
                 draw.AddLine(min + seen.From, min + seen.To, from, line.Width);

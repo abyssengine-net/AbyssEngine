@@ -30,7 +30,7 @@ public sealed partial class World
     public const int SplineSteps = 16;
 
     /// <summary>What a Spline's dots are drawn in: the light blue the Scene view draws its curve in.</summary>
-    private static readonly Vector4 SplineDots = new(0.39f, 0.71f, 1f, 0.95f);
+    private static readonly Color SplineDots = new(0.39f, 0.71f, 1f, 0.95f);
 
     /// <summary>The engine's Spline, once it has been looked for.</summary>
     private ComponentId? _spline;

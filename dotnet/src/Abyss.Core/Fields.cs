@@ -37,15 +37,15 @@ public static class Fields
     /// <summary>A sprite.</summary>
     public static class Sprite
     {
-        /// <summary>What its picture is tinted by, in sRGB from 0 to 1, how see-through last.</summary>
-        public static Field<Vector4> Color { get; } = Field<Vector4>.Of(ColorOf("Sprite.color"));
+        /// <summary>What its picture is tinted by, how see-through last.</summary>
+        public static Field<Color> Color { get; } = Field<Color>.Of(ColorOf("Sprite.color"));
     }
 
     /// <summary>A light shining every way from a point.</summary>
     public static class PointLight
     {
-        /// <summary>Its color, in sRGB from 0 to 1.</summary>
-        public static Field<Vector3> Color { get; } = Field<Vector3>.Of("PointLight.color.r\nPointLight.color.g\nPointLight.color.b");
+        /// <summary>Its color; its alpha is not used.</summary>
+        public static Field<Color> Color { get; } = Field<Color>.Of(ColorOf("PointLight.color"));
 
         /// <summary>How bright it is, in lumens.</summary>
         public static Field<float> Intensity { get; } = Field<float>.Of("PointLight.intensity");
@@ -57,8 +57,8 @@ public static class Fields
     /// <summary>A light shining in a cone.</summary>
     public static class SpotLight
     {
-        /// <summary>Its color, in sRGB from 0 to 1.</summary>
-        public static Field<Vector3> Color { get; } = Field<Vector3>.Of("SpotLight.color.r\nSpotLight.color.g\nSpotLight.color.b");
+        /// <summary>Its color; its alpha is not used.</summary>
+        public static Field<Color> Color { get; } = Field<Color>.Of(ColorOf("SpotLight.color"));
 
         /// <summary>How bright it is, in lumens.</summary>
         public static Field<float> Intensity { get; } = Field<float>.Of("SpotLight.intensity");
@@ -70,8 +70,8 @@ public static class Fields
     /// <summary>A light shining one way everywhere, as the sun does.</summary>
     public static class DirectionalLight
     {
-        /// <summary>Its color, in sRGB from 0 to 1.</summary>
-        public static Field<Vector3> Color { get; } = Field<Vector3>.Of("DirectionalLight.color.r\nDirectionalLight.color.g\nDirectionalLight.color.b");
+        /// <summary>Its color; its alpha is not used.</summary>
+        public static Field<Color> Color { get; } = Field<Color>.Of(ColorOf("DirectionalLight.color"));
 
         /// <summary>How bright it is, in lux.</summary>
         public static Field<float> Illuminance { get; } = Field<float>.Of("DirectionalLight.illuminance");
@@ -116,29 +116,29 @@ public static class Fields
     /// <summary>A UI element's background.</summary>
     public static class BackgroundColor
     {
-        /// <summary>Its color, in sRGB from 0 to 1, how see-through last.</summary>
-        public static Field<Vector4> Color { get; } = Field<Vector4>.Of(ColorOf("BackgroundColor"));
+        /// <summary>Its color, how see-through last.</summary>
+        public static Field<Color> Color { get; } = Field<Color>.Of(ColorOf("BackgroundColor"));
     }
 
     /// <summary>A UI element's border.</summary>
     public static class BorderColor
     {
-        /// <summary>Its color, every side's, in sRGB from 0 to 1, how see-through last.</summary>
-        public static Field<Vector4> Color { get; } = Field<Vector4>.Of(ColorOf("BorderColor"));
+        /// <summary>Its color, every side's, how see-through last.</summary>
+        public static Field<Color> Color { get; } = Field<Color>.Of(ColorOf("BorderColor"));
     }
 
     /// <summary>A UI text's color.</summary>
     public static class TextColor
     {
-        /// <summary>Its color, in sRGB from 0 to 1, how see-through last.</summary>
-        public static Field<Vector4> Color { get; } = Field<Vector4>.Of(ColorOf("TextColor"));
+        /// <summary>Its color, how see-through last.</summary>
+        public static Field<Color> Color { get; } = Field<Color>.Of(ColorOf("TextColor"));
     }
 
     /// <summary>A UI element's picture.</summary>
     public static class ImageNode
     {
-        /// <summary>What it is tinted by, in sRGB from 0 to 1, how see-through last.</summary>
-        public static Field<Vector4> Color { get; } = Field<Vector4>.Of(ColorOf("ImageNode.color"));
+        /// <summary>What it is tinted by, how see-through last.</summary>
+        public static Field<Color> Color { get; } = Field<Color>.Of(ColorOf("ImageNode.color"));
     }
 
     /// <summary>How a UI element is laid out.</summary>
@@ -172,8 +172,8 @@ public static class Fields
         /// <summary>Where the wind blows them, in meters a second along X and Z.</summary>
         public static Field<Vector2> Wind { get; } = Field<Vector2>.Of("Clouds.wind.x\nClouds.wind.y");
 
-        /// <summary>Their color, in sRGB from 0 to 1, its alpha unused.</summary>
-        public static Field<Vector4> Color { get; } = Field<Vector4>.Of(ColorOf("Clouds.color"));
+        /// <summary>Their color; its alpha is not used.</summary>
+        public static Field<Color> Color { get; } = Field<Color>.Of(ColorOf("Clouds.color"));
     }
 
     /// <summary>A color's four parts as a clip's curves name them: red, green, blue and how see-through.</summary>

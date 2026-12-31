@@ -52,7 +52,7 @@ Sets one of its values: `Shaders.Standard.Color` of the standard material, or on
 
 **Type parameters**
 
-- `T`: What it holds: a `float`, `int`, `uint`, or a `Vector2`, `Vector3` or `Vector4` of floats.
+- `T`: What it holds: a `float`, `int`, `uint`, a `Vector2`, `Vector3` or `Vector4` of floats, or a [`Color`](abyss.core.color.md).
 
 **Parameters**
 

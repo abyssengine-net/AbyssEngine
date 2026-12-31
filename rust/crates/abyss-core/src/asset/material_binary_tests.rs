@@ -351,7 +351,12 @@ fn a_shader_changed_since_the_pack_takes_its_values_by_name() {
     );
 
     let material = world.load_packed_material(&bytes).unwrap();
-    assert_eq!(floats(&world, material, "color"), [1.0, 0.5, 0.25, 1.0]);
+    let linear = crate::material_values::srgb_to_linear;
+    assert_eq!(
+        floats(&world, material, "color"),
+        [1.0, linear(0.5), linear(0.25), 1.0],
+        "a file's sRGB, held linear"
+    );
     assert_eq!(floats(&world, material, "speed"), [9.0]);
     assert_eq!(world.get_value(material, "count").unwrap(), [3]);
     assert_eq!(floats(&world, material, "pulse"), [0.0; 4], "gained, as the shader starts it");

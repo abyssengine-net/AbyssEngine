@@ -17,7 +17,7 @@ public sealed class BoulderImporter : FileImporter
         context.AddMesh("Rock", new ImportedMeshData(quad, [0, 1, 2, 0, 2, 3]));
         context.AddMesh("Pebble", new ImportedMeshData(quad[..3], [0, 1, 2]));
         var stone = new ImportedMaterial();
-        stone.Set(Shaders.Standard.Color, new Vector4(1f, 0f, 0f, 1f));
+        stone.Set(Shaders.Standard.Color, new Color(1f, 0f, 0f));
         stone.SetTexture(StandardTexture.Color, context.Path + "#Grain");
         context.AddMaterial("Stone", stone);
         context.AddImage("Grain", new ImportedImage(1, 1, [255, 255, 255, 255]));
@@ -89,7 +89,7 @@ public sealed class ImportedModelsTests : IDisposable
         // Read by the world under file#label, the file's own path standing for its first.
         Assert.Equal((4, 3, 4), (Corners(world, Boulders + "#Rock"), Corners(world, Boulders + "#Pebble"), Corners(world, Boulders)));
         MaterialId stone = world.LoadMaterial(Boulders + "#Stone");
-        Assert.Equal((1f, 0f), (world.SpecOf(stone).Red, world.SpecOf(stone).Green));
+        Assert.Equal((1f, 0f), (world.SpecOf(stone).BaseColor.R, world.SpecOf(stone).BaseColor.G));
 
         // Shown under the file, offered by the slots, said in its Inspector.
         AssetEntryViewModel entry = editor.Project.Entries.Single(each => each.AssetPath == Boulders);
@@ -128,7 +128,7 @@ public sealed class ImportedModelsTests : IDisposable
         Assert.Equal((3, 4), (Corners(player, Boulders + "#Pebble"), Corners(player, Boulders)));
         MaterialId packed = player.LoadMaterial(Boulders + "#Stone");
         Until(player, () => player.StateOf(packed) != AssetState.Loading);
-        Assert.Equal((1f, 0f), (player.SpecOf(packed).Red, player.SpecOf(packed).Green));
+        Assert.Equal((1f, 0f), (player.SpecOf(packed).BaseColor.R, player.SpecOf(packed).BaseColor.G));
     }
 
     /// <summary>A world reading <paramref name="assets"/>, made where it is not there, let go of with the test.</summary>

@@ -53,7 +53,7 @@ How big it is along X, Y and Z.
 ### Color
 
 ```csharp
-public Vector4 Color
+public Color Color
 ```
 
-Its color, linear, red, green, blue and alpha.
+Its color, sRGB, red, green, blue and alpha.

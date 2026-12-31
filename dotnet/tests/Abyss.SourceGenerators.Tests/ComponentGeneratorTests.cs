@@ -536,11 +536,11 @@ public sealed class ComponentGeneratorTests
     }
 
     /// <summary>
-    /// A <c>[ColorUsage]</c> vector's hint says it is a color - a Vector4's alpha shown unless said
-    /// not, a Vector3 never - and one on a field that is no Vector3 or Vector4 is reported and left out.
+    /// A <c>Color</c>'s hint says it is a color, its alpha shown unless its <c>[ColorUsage]</c> says
+    /// not; a <c>[ColorUsage]</c> on a field that is no Color is reported and left out.
     /// </summary>
     [Fact]
-    public void AColorUsageVectorIsHintedAColor()
+    public void AColorIsHintedAColor()
     {
         (ImmutableArray<Diagnostic> diagnostics, string source) = Run("""
             using System.Numerics;
@@ -551,17 +551,19 @@ public sealed class ComponentGeneratorTests
             [AbyssComponent]
             public partial struct Tinted
             {
-                [ColorUsage] public Vector4 Tint;
-                [ColorUsage(false)] public Vector4 Opaque;
-                [ColorUsage(true, true)] public Vector3 Glow;
-                [ColorUsage] public float Wrong;
+                public Color Tint;
+                [ColorUsage(false)] public Color Opaque;
+                [ColorUsage(true, true)] public Color Glow;
+                [ColorUsage] public Vector4 Wrong;
             }
             """);
 
         Assert.Equal("ABYSS040", Assert.Single(diagnostics).Id);
         Assert.Contains("new(\"Tint\") { Color = new global::Abyss.Core.FieldColor(true, false) },", source);
         Assert.Contains("new(\"Opaque\") { Color = new global::Abyss.Core.FieldColor(false, false) },", source);
-        Assert.Contains("new(\"Glow\") { Color = new global::Abyss.Core.FieldColor(false, true) },", source);
+        Assert.Contains("new(\"Glow\") { Color = new global::Abyss.Core.FieldColor(true, true) },", source);
+        Assert.Contains("\"Tint.R\"", source);
+        Assert.Contains("\"Tint.A\"", source);
         Assert.DoesNotContain("new(\"Wrong\")", source);
     }
 

@@ -95,7 +95,7 @@ public static class Wobbling
 [EditorOnly]
 public sealed class WobbleGizmos : IPlugin
 {
-    private static readonly Vector4 Pink = new(0.95f, 0.45f, 0.85f, 1f);
+    private static readonly Color Pink = new(0.95f, 0.45f, 0.85f);
 
     /// <inheritdoc/>
     public void Build(Schedule schedule) =>

@@ -145,7 +145,7 @@ public sealed class RockImporter : FileImporter
         context.AddMesh("Slab", new ImportedMeshData(quad, [0, 1, 2, 0, 2, 3]) { Colors = [Vector4.One, Vector4.One, Vector4.One, Vector4.One] });
         context.AddMesh("Shard", new ImportedMeshData(quad[..3], [0, 1, 2]) { Normals = [Vector3.UnitZ, Vector3.UnitZ, Vector3.UnitZ], Uvs = [Vector2.Zero, Vector2.UnitX, Vector2.One] });
         var stone = new ImportedMaterial();
-        stone.Set(Shaders.Standard.Color, new Vector4(0.5f, 0.25f, 0f, 1f));
+        stone.Set(Shaders.Standard.Color, new Color(0.5f, 0.25f, 0f));
         stone.Set(Shaders.Standard.Roughness, 0.75f);
         stone.SetTexture(StandardTexture.Color, "textures/stone.png");
         context.AddMaterial("Stone", stone);

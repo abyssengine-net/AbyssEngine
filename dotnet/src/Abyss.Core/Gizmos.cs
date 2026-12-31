@@ -150,7 +150,7 @@ public readonly struct SceneMarker
     public MarkerProjection Projection { get; init; }
 
     /// <summary>A light's color, in sRGB, as a person picks it: red, green, blue and alpha.</summary>
-    public Vector4 Color { get; init; }
+    public Color Color { get; init; }
 
     /// <summary>Where it is, in world space.</summary>
     public Vector3 Position { get; init; }

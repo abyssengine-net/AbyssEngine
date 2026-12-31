@@ -14,7 +14,7 @@ namespace Abyss.Core;
 /// <para>
 /// The source generator writes its serializer, so nothing relies on reflection, which an ahead-of-time
 /// compiled game lacks. Public fields, and properties with a getter and a setter, are kept if they are
-/// numbers, <c>bool</c>, <c>string</c>, enums, <c>Vector2</c> to <c>Vector4</c>, <c>Quaternion</c>, arrays
+/// numbers, <c>bool</c>, <c>string</c>, enums, <c>Vector2</c> to <c>Vector4</c>, <c>Quaternion</c>, <c>Color</c>, arrays
 /// and lists of those, or other classes marked <see cref="PreferencesAttribute"/>; anything else is not
 /// kept, and the build warns where it is declared (<c>ABYSS020</c>).
 /// </para>
@@ -503,6 +503,7 @@ public static class PreferencesFields
     public static void WriteValue(Utf8JsonWriter writer, Vector3 value) => Numbers(writer, [value.X, value.Y, value.Z]);
     public static void WriteValue(Utf8JsonWriter writer, Vector4 value) => Numbers(writer, [value.X, value.Y, value.Z, value.W]);
     public static void WriteValue(Utf8JsonWriter writer, Quaternion value) => Numbers(writer, [value.X, value.Y, value.Z, value.W]);
+    public static void WriteValue(Utf8JsonWriter writer, Color value) => Numbers(writer, [value.R, value.G, value.B, value.A]);
 
     /// <summary>
     /// An enum as the name of its member, or of each member of a flags enum, <c>"Bold, Italic"</c>, which a
@@ -663,6 +664,13 @@ public static class PreferencesFields
     {
         bool read = TryNumbers(element, 4, out float[] numbers);
         value = read ? new Vector4(numbers[0], numbers[1], numbers[2], numbers[3]) : default;
+        return read;
+    }
+
+    public static bool TryRead(JsonElement element, out Color value)
+    {
+        bool read = TryNumbers(element, 4, out float[] numbers);
+        value = read ? new Color(numbers[0], numbers[1], numbers[2], numbers[3]) : default;
         return read;
     }
 

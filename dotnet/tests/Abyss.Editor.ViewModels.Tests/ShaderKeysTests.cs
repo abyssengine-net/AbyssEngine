@@ -147,6 +147,7 @@ public sealed partial class ShaderKeysTests : IDisposable
     /// <summary>The C# type a key holds a value the engine read as, or null for one no key holds.</summary>
     private static string? TypeOf(ShaderValue value) => (value.Kind, value.Count) switch
     {
+        (FieldKind.F32, 3 or 4) when value.IsColor => "global::Abyss.Core.Color",
         (FieldKind.F32, 1) => "float",
         (FieldKind.I32, 1) => "int",
         (FieldKind.U32, 1) => "uint",

@@ -33,7 +33,7 @@ Where it ends, in the world.
 ### FromColor
 
 ```csharp
-public Vector4 FromColor { get; init; }
+public Color FromColor { get; init; }
 ```
 
 Its color where it starts.
@@ -41,7 +41,7 @@ Its color where it starts.
 ### ToColor
 
 ```csharp
-public Vector4 ToColor { get; init; }
+public Color ToColor { get; init; }
 ```
 
 Its color where it ends.

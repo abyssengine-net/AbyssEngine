@@ -201,29 +201,11 @@ public sealed class SceneAsset
 /// </summary>
 public sealed record SceneMaterial
 {
-    /// <summary>Linear red, 0 to 1.</summary>
-    public float Red { get; init; } = 1f;
+    /// <summary>Its color, its alpha how opaque it is.</summary>
+    public Color BaseColor { get; init; } = Color.White;
 
-    /// <summary>Linear green, 0 to 1.</summary>
-    public float Green { get; init; } = 1f;
-
-    /// <summary>Linear blue, 0 to 1.</summary>
-    public float Blue { get; init; } = 1f;
-
-    /// <summary>Opacity, 0 to 1.</summary>
-    public float Alpha { get; init; } = 1f;
-
-    /// <summary>Linear red the surface emits regardless of lighting.</summary>
-    public float EmissiveRed { get; init; }
-
-    /// <summary>Linear green the surface emits regardless of lighting.</summary>
-    public float EmissiveGreen { get; init; }
-
-    /// <summary>Linear blue the surface emits regardless of lighting.</summary>
-    public float EmissiveBlue { get; init; }
-
-    /// <summary>Emissive alpha, which Bevy carries and does not blend with.</summary>
-    public float EmissiveAlpha { get; init; } = 1f;
+    /// <summary>The light it gives whatever lights it; black for none. Its alpha Bevy carries and does not blend with.</summary>
+    public Color Emissive { get; init; } = Color.Black;
 
     /// <summary>0 for a dielectric, 1 for a metal.</summary>
     public float Metallic { get; init; }

@@ -45,7 +45,7 @@ Where the wind blows them, in meters a second along X and Z.
 ### Color
 
 ```csharp
-public static Field<Vector4> Color { get; }
+public static Field<Color> Color { get; }
 ```
 
-Their color, in sRGB from 0 to 1, its alpha unused.
+Their color; its alpha is not used.

@@ -21,8 +21,10 @@ public sealed class LightingTests
         return entity;
     }
 
-    private static void AssertNear(Vector3 expected, Vector3 actual) =>
-        Assert.True(Vector3.Distance(expected, actual) < 1e-4f, $"{actual} is not {expected}");
+    private static void AssertNear(Color expected, Color actual) =>
+        Assert.True(
+            Vector3.Distance(new Vector3(expected.R, expected.G, expected.B), new Vector3(actual.R, actual.G, actual.B)) < 1e-4f,
+            $"{actual} is not {expected}");
 
     /// <summary>
     /// A directional light and a point light take the color and strength told, each keeping its own
@@ -35,20 +37,20 @@ public sealed class LightingTests
         ulong sun = Spawned(world, "DirectionalLight");
         ulong lamp = Spawned(world, "PointLight");
 
-        world.SetLight(sun, new Vector3(1f, 0.6f, 0.3f), 400f);
+        world.SetLight(sun, new Color(1f, 0.6f, 0.3f), 400f);
         SceneLight evening = world.LightOf(sun);
         Assert.Equal((LightKind.Directional, 400f), (evening.Kind, evening.Intensity));
-        AssertNear(new Vector3(1f, 0.6f, 0.3f), evening.Color);
+        AssertNear(new Color(1f, 0.6f, 0.3f), evening.Color);
 
-        world.SetLight(lamp, Vector3.One, 800f);
+        world.SetLight(lamp, Color.White, 800f);
         Assert.Equal((LightKind.Point, 800f), (world.LightOf(lamp).Kind, world.LightOf(lamp).Intensity));
 
-        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetLight(sun, Vector3.One, -1f)).Status);
-        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetLight(sun, new Vector3(float.NaN, 1f, 1f), 10f)).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetLight(sun, Color.White, -1f)).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetLight(sun, new Color(float.NaN, 1f, 1f), 10f)).Status);
         Assert.Equal(400f, world.LightOf(sun).Intensity);
 
         ulong camera = Spawned(world, "Camera3d");
-        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetLight(camera, Vector3.One, 10f)).Status);
+        Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.SetLight(camera, Color.White, 10f)).Status);
         Assert.Equal(AbyssStatus.InvalidLight, Assert.Throws<AbyssException>(() => world.LightOf(camera)).Status);
     }
 
@@ -63,7 +65,7 @@ public sealed class LightingTests
         ulong camera = Spawned(world, "Camera3d");
         Assert.Null(world.AmbientLightOf(camera));
 
-        var night = new AmbientLighting(new Vector3(0.35f, 0.45f, 0.8f), 60f);
+        var night = new AmbientLighting(new Color(0.35f, 0.45f, 0.8f), 60f);
         world.SetAmbientLight(camera, night);
         AmbientLighting told = world.AmbientLightOf(camera)!.Value;
         Assert.Equal(60f, told.Brightness);
@@ -124,7 +126,7 @@ public sealed class LightingTests
     [Fact]
     public void ADirectionalLightIsTheMoonItIsTold()
     {
-        Assert.Equal(24, System.Runtime.CompilerServices.Unsafe.SizeOf<MoonLayout>());
+        Assert.Equal(28, System.Runtime.CompilerServices.Unsafe.SizeOf<MoonLayout>());
         using World world = World.Create();
         ulong moon = Spawned(world, "DirectionalLight");
         Assert.Null(world.MoonOf(moon));

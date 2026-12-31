@@ -69,6 +69,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
     private const string FileKindAttributeName = "Abyss.Core.FileKindAttribute";
 
     private const string ColorUsageAttributeName = "Abyss.Core.ColorUsageAttribute";
+    private const string ColorName = "Abyss.Core.Color";
 
     private const string EntityRefName = "Abyss.Core.EntityRef";
 
@@ -669,6 +670,12 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             shown = FieldShown.Turn;
         }
 
+        // A color flattened to its four numbers is shown as one, its alpha picked, unless its [ColorUsage] says not.
+        if (kind is null && field.Type.ToDisplayString() == ColorName)
+        {
+            color = (true, false);
+        }
+
         // An old name is the field's own, not a path; the table names it under the struct it is in,
         // by the struct's name now, so a struct renamed too is found by its own attribute first.
         int dot = name.LastIndexOf('.');
@@ -703,11 +710,11 @@ public sealed class ComponentGenerator : IIncrementalGenerator
 
                 case ColorUsageAttributeName:
                     string held = field.Type.ToDisplayString();
-                    if (held is "System.Numerics.Vector4" or "System.Numerics.Vector3")
+                    if (held == ColorName)
                     {
                         bool alpha = attribute.ConstructorArguments.Length < 1 || attribute.ConstructorArguments[0].Value is not false;
                         bool hdr = attribute.ConstructorArguments.Length > 1 && attribute.ConstructorArguments[1].Value is true;
-                        color = (alpha && held == "System.Numerics.Vector4", hdr);
+                        color = (alpha, hdr);
                     }
                     else
                     {

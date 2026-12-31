@@ -26,7 +26,7 @@ public sealed class ModelPrefabTests
         new($"Mesh{index}", [.. materials.Select((material, primitive) => new ModelPrimitive($"Mesh{index}/Primitive{primitive}", material is int at ? $"Mesh{index}.Paint{at}" : $"Mesh{index}", material))]);
 
     private static ModelMaterial Paint(int index, int? color = null, int? normal = null) =>
-        new($"Paint{index}", $"Material{index}", new SceneMaterial { Red = 0.5f, Roughness = 0.25f }, color, null, normal, null, null);
+        new($"Paint{index}", $"Material{index}", new SceneMaterial { BaseColor = new Color(0.5f, 1f, 1f), Roughness = 0.25f }, color, null, normal, null, null);
 
     private static ModelDescription Describe(IReadOnlyList<int> roots, IReadOnlyList<ModelNode> nodes, IReadOnlyList<ModelMesh>? meshes = null, IReadOnlyList<ModelMaterial>? materials = null, IReadOnlyList<ModelTexture>? textures = null) =>
         new(null, roots, nodes, meshes ?? [], materials ?? [], textures ?? []);
@@ -68,7 +68,7 @@ public sealed class ModelPrefabTests
 
         SceneAsset paint = Asset(prefab, root.Material);
         Assert.Equal(("Paint0", SceneAssetKind.Material), (paint.Name, paint.Kind));
-        Assert.Equal((0.5f, 0.25f), (paint.Material!.Red, paint.Material.Roughness));
+        Assert.Equal((0.5f, 0.25f), (paint.Material!.BaseColor.R, paint.Material.Roughness));
 
         Assert.Equal(0, Named(prefab, "Lid").Parent);
 
@@ -205,8 +205,9 @@ public sealed class ModelPrefabTests
         Assert.Equal(new ModelPrimitive("Mesh0/Primitive0", "Crate.Wood", 0), Assert.Single(Assert.Single(read.Meshes).Primitives));
 
         ModelMaterial wood = Assert.Single(read.Materials);
-        Assert.Equal((0.5f, 0.25f, 0.125f, 0.75f), (wood.Surface.Red, wood.Surface.Green, wood.Surface.Blue, wood.Surface.Alpha));
-        Assert.Equal((4f, 2f, 0f), (wood.Surface.EmissiveRed, wood.Surface.EmissiveGreen, wood.Surface.EmissiveBlue));
+        // The description says its colors linear, as Bevy's material holds them; a scene's material says them in sRGB.
+        Assert.Equal(Color.FromLinear(new Vector4(0.5f, 0.25f, 0.125f, 0.75f)), wood.Surface.BaseColor);
+        Assert.Equal(Color.FromLinear(new Vector4(4f, 2f, 0f, 1f)), wood.Surface.Emissive);
         Assert.Equal((AlphaKind.Mask, 0.25f, true, false), (wood.Surface.Transparency, wood.Surface.AlphaCutoff, wood.Surface.DoubleSided, wood.Surface.Unlit));
         Assert.Equal((0, 1, (int?)null), (wood.BaseColorTexture, wood.NormalTexture, wood.OcclusionTexture));
         Assert.Equal(StandardTextures.Normal | StandardTextures.Occlusion, wood.Surface.Uv1Textures);

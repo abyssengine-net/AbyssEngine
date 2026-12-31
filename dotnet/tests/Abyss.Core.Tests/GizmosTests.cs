@@ -8,8 +8,8 @@ namespace Abyss.Core.Tests;
 /// </summary>
 public sealed class GizmosTests
 {
-    private static readonly Vector4 Red = new(1f, 0f, 0f, 1f);
-    private static readonly Vector4 Blue = new(0f, 0f, 1f, 1f);
+    private static readonly Color Red = new(1f, 0f, 0f);
+    private static readonly Color Blue = new(0f, 0f, 1f);
 
     private static void AssertNear(Vector3 expected, Vector3 actual) =>
         Assert.True(Vector3.Distance(expected, actual) < 1e-4f, $"expected {expected}, got {actual}");

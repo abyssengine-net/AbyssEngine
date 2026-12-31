@@ -25,7 +25,12 @@ fn light(world: &mut AbyssWorld) -> Entity {
 
 /// A moon twice as wide as the real one, half as bright, warm, through the air.
 fn wide() -> LightMoon {
-    LightMoon { disk_size: 1.04, disk_brightness: 0.5, color: [1.0, 0.9, 0.8], through_the_air: 1 }
+    LightMoon {
+        disk_size: 1.04,
+        disk_brightness: 0.5,
+        color: [1.0, 0.9, 0.8, 1.0],
+        through_the_air: 1,
+    }
 }
 
 /// Makes `light` the moon `moon` says, as a game does.
@@ -95,7 +100,7 @@ fn a_moon_that_cannot_be_is_refused() {
         LightMoon { disk_size: f32::NAN, ..wide() },
         LightMoon { disk_brightness: -0.5, ..wide() },
         LightMoon { disk_brightness: f32::INFINITY, ..wide() },
-        LightMoon { color: [1.0, f32::NAN, 1.0], ..wide() },
+        LightMoon { color: [1.0, f32::NAN, 1.0, 1.0], ..wide() },
     ];
     for moon in refused {
         let result = set(&mut world, light, Some(&moon));

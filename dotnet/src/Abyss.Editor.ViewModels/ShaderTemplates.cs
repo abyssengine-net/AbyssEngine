@@ -309,8 +309,8 @@ public static class ShaderTemplates
         import abyss::text::{TextVertexOutput, glyph, globals};
 
         struct Params {
-            @color @default(1.0, 0.92, 0.55, 1.0) top: vec4<f32>,
-            @color @default(0.85, 0.45, 0.05, 1.0) bottom: vec4<f32>,
+            @color @default(1.0, 0.964, 0.767, 1.0) top: vec4<f32>,
+            @color @default(0.931, 0.701, 0.248, 1.0) bottom: vec4<f32>,
             @default(0.5) @range(0.0, 4.0) shine_speed: f32,
         }
 

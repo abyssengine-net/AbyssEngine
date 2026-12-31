@@ -6,9 +6,9 @@
 //! A material running a game's shader holds its values in a block of words, each where the
 //! shader's struct puts it ([`ShaderParam`]); a float's word is its bits, an integer's its bits too.
 //! Bevy's own surface, [`StandardMaterial`], holds fields of its own, which game code names as C#'s
-//! `Shaders.Standard` keys do ([`StandardValue`]): its color and emissive linear, as a
-//! [`MaterialSpec`](crate::asset::MaterialSpec) gives them, and its tiling and offset what
-//! `uv_transform` scales and moves a UV by (`asset.rs`, `MaterialSpec::build`).
+//! `Shaders.Standard` keys do ([`StandardValue`]): its color and emissive linear, as Bevy holds
+//! them and C#'s `Color` is made for them, and its tiling and offset what `uv_transform` scales and
+//! moves a UV by (`asset.rs`, `MaterialSpec::build`).
 //!
 //! # What is written
 //!
@@ -176,6 +176,29 @@ impl MaterialValue {
         }
     }
 
+    /// Whether it is a color, which the material holds linear and a clip keys in sRGB.
+    #[must_use]
+    pub fn is_color(&self) -> bool {
+        match self {
+            Self::Shaded { param, .. } => param.color,
+            Self::Standard { value, .. } => {
+                matches!(value, StandardValue::Color | StandardValue::Emissive)
+            }
+        }
+    }
+
+    /// What it takes of the numbers given for it: all of them, but for C#'s `Color`, four numbers, given
+    /// to a shader's color of three, which leaves out the alpha.
+    #[must_use]
+    pub fn fit<'a, T>(&self, given: &'a [T]) -> &'a [T] {
+        match self {
+            Self::Shaded { param, .. } if param.color && param.count == 3 && given.len() == 4 => {
+                &given[..3]
+            }
+            _ => given,
+        }
+    }
+
     /// Whether its numbers are whole: an integer of a shader's, moved through the numbers between
     /// and rounded.
     #[must_use]
@@ -249,6 +272,39 @@ fn word(kind: FieldKind, number: f32) -> u32 {
         FieldKind::U32 => number.round().max(0.0) as u32,
         _ => number.to_bits(),
     }
+}
+
+/// A part of a color in sRGB as light adds it up, linear: bevy_color 0.20.1 srgba.rs:205
+/// `gamma_function`, 0 and below left as they are and past 1 growing. In f64 as C#'s `Color`
+/// works it out, so a file's 1 comes back 1 and either side reaches the same numbers.
+#[must_use]
+#[allow(clippy::cast_possible_truncation)]
+pub fn srgb_to_linear(value: f32) -> f32 {
+    let value = f64::from(value);
+    let linear = if value <= 0.0 {
+        value
+    } else if value <= 0.04045 {
+        value / 12.92
+    } else {
+        ((value + 0.055) / 1.055).powf(2.4)
+    };
+    linear as f32
+}
+
+/// A part of a linear color in sRGB, as a screen shows it: bevy_color 0.20.1 srgba.rs:217
+/// `gamma_function_inverse`, in f64 as [`srgb_to_linear`] is.
+#[must_use]
+#[allow(clippy::cast_possible_truncation)]
+pub fn linear_to_srgb(value: f32) -> f32 {
+    let value = f64::from(value);
+    let srgb = if value <= 0.0 {
+        value
+    } else if value <= 0.003_130_8 {
+        value * 12.92
+    } else {
+        1.055 * value.powf(1.0 / 2.4) - 0.055
+    };
+    srgb as f32
 }
 
 #[cfg(test)]

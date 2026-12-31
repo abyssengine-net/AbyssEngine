@@ -209,7 +209,7 @@ public sealed class AssetTests
         using var world = World.Create(new WorldSetup { Assets = new AssetSetup() });
 
         MeshId mesh = CreateTriangle(world);
-        MaterialId material = world.CreateMaterial(MaterialSpec.Colored(1f, 0f, 0f));
+        MaterialId material = world.CreateMaterial(MaterialSpec.Colored(new Color(1f, 0f, 0f)));
 
         var transform = world.Transform();
         var node = world.CreateArchetype(transform.Id);

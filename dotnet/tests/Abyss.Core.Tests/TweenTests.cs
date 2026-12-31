@@ -103,13 +103,13 @@ public sealed class TweenTests : IDisposable
 
         TweenId cover = world.Tween(camera, Fields.Clouds.Coverage, to: 0.9f, seconds: 0.1f);
         TweenId blow = world.Tween(camera, Fields.Clouds.Wind, to: new Vector2(20f, -5f), seconds: 0.1f);
-        TweenId tint = world.Tween(camera, Fields.Clouds.Color, to: new Vector4(1f, 0.5f, 0.25f, 1f), seconds: 0.1f);
+        TweenId tint = world.Tween(camera, Fields.Clouds.Color, to: new Color(1f, 0.5f, 0.25f), seconds: 0.1f);
         Until(world, () => world.StateOf(cover) == TweenState.Done && world.StateOf(blow) == TweenState.Done && world.StateOf(tint) == TweenState.Done);
 
         CameraClouds clouds = world.CloudsOf(camera)!.Value;
         Assert.Equal(0.9f, clouds.Coverage, 1e-5f);
         Assert.Equal(new Vector2(20f, -5f), clouds.Wind);
-        AssertNear(new Vector3(1f, 0.5f, 0.25f), clouds.Color);
+        AssertNear(new Vector3(1f, 0.5f, 0.25f), new Vector3(clouds.Color.R, clouds.Color.G, clouds.Color.B));
     }
 
     /// <summary>A game's component's number moves as an engine's does, named as a clip's curves name it.</summary>

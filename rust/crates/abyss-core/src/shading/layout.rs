@@ -27,7 +27,9 @@
 //! Attributes before a value, which only the engine reads ([`ATTRIBUTES`]):
 //!
 //! - `@default(0.5)` is what it starts as, a number for each of its lanes, the last said filling
-//!   any not said; otherwise zero, or white for a color, or the end of its range nearest zero.
+//!   any not said; otherwise zero, or white for a color, or the end of its range nearest zero. A
+//!   color's is in sRGB, as a screen shows it, and its red, green and blue are made linear for the
+//!   shader.
 //! - `@range(0.0, 1.0)` is the two ends a single number's slider goes between.
 //! - `@color` makes a vector of three or four floats a color, which an editor shows as a swatch,
 //!   and `@hdr_color` one picked with an intensity that takes its light past 1.
@@ -470,6 +472,13 @@ fn params(bare: &str, ty: &str, binding: u32) -> AbyssResult<(Vec<ShaderParam>, 
         }
 
         let start = match (&own.start, own.color, own.range) {
+            (Some(numbers), Some(_), _) => {
+                let mut start = words(kind, count, numbers);
+                for word in start.iter_mut().take(3) {
+                    *word = crate::material_values::srgb_to_linear(f32::from_bits(*word)).to_bits();
+                }
+                start
+            }
             (Some(numbers), _, _) => words(kind, count, numbers),
             (None, Some(_), _) => vec![1.0f32.to_bits(); count as usize],
             (None, None, Some((lowest, highest))) => {

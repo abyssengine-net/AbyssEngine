@@ -1019,7 +1019,7 @@ public sealed partial class PanelsTests
         Panels.PickerDrawing drawn = Assert.IsType<Panels.PickerDrawing>(panels.PickerDrawn);
         Click(gui, panels, (drawn.Square.Min.X + drawn.Square.Max.X) / 2f, drawn.Square.Max.Y - 4f);
         Captured();
-        float picked = world.SpecOf(id).Red;
+        float picked = world.SpecOf(id).BaseColor.R;
         Assert.True(picked < 0.5f, $"the picker left red at {picked}");
 
         // The picker opens over the rows under the swatch, so it is closed first.
@@ -1037,8 +1037,8 @@ public sealed partial class PanelsTests
         Assert.Equal(1, editor.History.Count);
         Assert.Contains("\"base_color\": \"rock.png\"", Red(), StringComparison.Ordinal);
         Assert.NotEqual(Assets.None, world.SpecOf(id).BaseColorTexture);
-        Assert.Equal(picked, world.SpecOf(id).Red);
-        Assert.Equal(picked, color.Value.R, 5);
+        Assert.Equal(picked, world.SpecOf(id).BaseColor.R);
+        Assert.Equal(ColorSpace.ToLinear(picked), color.Value.R, 5);
     }
 
     /// <summary>

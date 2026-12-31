@@ -13,7 +13,7 @@ public static class Fields.BorderColor
 ### Color
 
 ```csharp
-public static Field<Vector4> Color { get; }
+public static Field<Color> Color { get; }
 ```
 
-Its color, every side's, in sRGB from 0 to 1, how see-through last.
+Its color, every side's, how see-through last.

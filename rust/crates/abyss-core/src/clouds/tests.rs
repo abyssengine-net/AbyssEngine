@@ -46,7 +46,7 @@ fn morning() -> CameraClouds {
         detail_size: 600.0,
         erosion: 0.5,
         weather_size: 30000.0,
-        color: [1.0, 0.95, 0.9],
+        color: [1.0, 0.95, 0.9, 1.0],
         silver_lining: 0.4,
         shadow_strength: 0.35,
         fade_distance: 35000.0,
@@ -54,15 +54,15 @@ fn morning() -> CameraClouds {
     }
 }
 
-/// The layout C# mirrors, `CameraClouds` in `Abyss.Core/Clouds.cs`: 72 bytes of 4-byte numbers.
+/// The layout C# mirrors, `CameraClouds` in `Abyss.Core/Clouds.cs`: 76 bytes of 4-byte numbers.
 #[test]
 fn a_cameras_clouds_are_laid_out_as_csharp_reads_them() {
-    assert_eq!(std::mem::size_of::<CameraClouds>(), 72);
+    assert_eq!(std::mem::size_of::<CameraClouds>(), 76);
     assert_eq!(std::mem::align_of::<CameraClouds>(), 4);
     assert_eq!(std::mem::offset_of!(CameraClouds, wind), 20);
     assert_eq!(std::mem::offset_of!(CameraClouds, color), 44);
-    assert_eq!(std::mem::offset_of!(CameraClouds, shadow_strength), 60);
-    assert_eq!(std::mem::offset_of!(CameraClouds, quality), 68);
+    assert_eq!(std::mem::offset_of!(CameraClouds, shadow_strength), 64);
+    assert_eq!(std::mem::offset_of!(CameraClouds, quality), 72);
 }
 
 /// A camera starts with no clouds; told some it has them, read back as told; told them again
@@ -127,7 +127,7 @@ fn clouds_that_cannot_be_drawn_are_refused() {
         CameraClouds { top: 200_000.0, ..morning() },
         CameraClouds { quality: 3, ..morning() },
         CameraClouds { wind: [f32::NAN, 0.0], ..morning() },
-        CameraClouds { color: [1.0, f32::INFINITY, 1.0], ..morning() },
+        CameraClouds { color: [1.0, f32::INFINITY, 1.0, 1.0], ..morning() },
         CameraClouds { coverage: f32::NAN, ..morning() },
     ];
     for clouds in refused {

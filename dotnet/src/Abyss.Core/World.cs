@@ -1341,16 +1341,15 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
-    /// Changes the color the window is cleared to each frame: red, green, blue and alpha in sRGB, zero to one.
+    /// Changes the color the window is cleared to each frame.
     /// The sky behind a scene; a camera's fog of the same color (<see cref="SetFog"/>) makes the two one.
     /// </summary>
-    public void SetClearColor(float r, float g, float b, float a = 1f)
+    public void SetClearColor(Color color)
     {
         ThrowIfDisposed();
 
-        float* rgba = stackalloc float[4] { r, g, b, a };
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_render_set_clear_color(_handle, rgba));
+            AbyssFfi.abyss_render_set_clear_color(_handle, (float*)&color));
     }
 
     /// <summary>

@@ -13,10 +13,10 @@ public record RenderSetup
 ### ClearColor
 
 ```csharp
-public (float R, float G, float B, float A)? ClearColor { get; init; }
+public Color? ClearColor { get; init; }
 ```
 
-Linear RGBA in 0..1 for the color the window is cleared to, or `null` for the engine's default.
+The color the window is cleared to, or `null` for the engine's default.
 
 ### CameraMsaa
 

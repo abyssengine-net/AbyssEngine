@@ -646,12 +646,12 @@ public sealed class PlayModeTests
         Assert.Equal(12, new WorldOverlay(world).GameGizmos([]).Length);
     }
 
-    private static readonly Vector4 Red = new(1f, 0f, 0f, 1f);
-    private static readonly Vector4 Green = new(0f, 1f, 0f, 1f);
-    private static readonly Vector4 Blue = new(0f, 0f, 1f, 1f);
+    private static readonly Color Red = new(1f, 0f, 0f);
+    private static readonly Color Green = new(0f, 1f, 0f);
+    private static readonly Color Blue = new(0f, 0f, 1f);
 
     /// <summary>Each line handed on, as its color and how far along X it goes.</summary>
-    private static List<(Vector4 Color, float Far)> Drawn(PlayMode play)
+    private static List<(Color Color, float Far)> Drawn(PlayMode play)
     {
         List<GizmoSegment> lines = [];
         play.Drawn(lines);
@@ -968,7 +968,7 @@ public sealed class PlayModeTests
     /// A plugin whose one system draws a line from the middle of the world along X, as far as it has
     /// run; it says each time it is built and each time its system runs.
     /// </summary>
-    private sealed class Drawing(Vector4 color, Action? built = null, Action? ran = null) : IPlugin
+    private sealed class Drawing(Color color, Action? built = null, Action? ran = null) : IPlugin
     {
         public void Build(Schedule schedule)
         {

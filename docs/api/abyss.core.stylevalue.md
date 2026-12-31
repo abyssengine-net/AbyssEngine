@@ -13,7 +13,7 @@ public record StyleValue
 ### StyleValue
 
 ```csharp
-public StyleValue(string Css, string From, string Text, bool Important, string? Unit, float? Number, Vector4? Color, string? Keyword)
+public StyleValue(string Css, string From, string Text, bool Important, string? Unit, float? Number, Color? Color, string? Keyword)
 ```
 
 A property a stylesheet's rule sets, and what to.
@@ -26,7 +26,7 @@ A property a stylesheet's rule sets, and what to.
 - `Important`: Whether it is `!important`.
 - `Unit`: A length's unit - `px`, `%`, `vw`, `vh`, `vmin`, `vmax` or `auto` - where it is one.
 - `Number`: A length's number, or a number's.
-- `Color`: A color, in sRGB, red, green, blue and alpha, zero to one; null for none.
+- `Color`: A color; null for none.
 - `Keyword`: A keyword, as CSS writes it.
 
 ## Properties
@@ -82,10 +82,10 @@ A length's number, or a number's.
 ### Color
 
 ```csharp
-public Vector4? Color { get; init; }
+public Color? Color { get; init; }
 ```
 
-A color, in sRGB, red, green, blue and alpha, zero to one; null for none.
+A color; null for none.
 
 ### Keyword
 

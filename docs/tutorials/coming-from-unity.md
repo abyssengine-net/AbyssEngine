@@ -65,7 +65,7 @@ A component is an `unmanaged` struct. It holds numbers, vectors, enums, fixed-si
 | Unity | Abyss |
 | --- | --- |
 | `[Range]`, `[Tooltip]`, `[HideInInspector]`, `[FormerlySerializedAs]` | The same |
-| `[ColorUsage]` | The same, on a `Vector3` or `Vector4` |
+| `[ColorUsage]` | The same, on a `Color` |
 | `[ExecuteAlways]` | The same, on a plugin whose systems also run while editing |
 | `[SerializeField]` | Not needed |
 | A prefab, GameObject or ScriptableObject field | `PrefabRef`, `EntityRef`, `AssetRef<T>` |

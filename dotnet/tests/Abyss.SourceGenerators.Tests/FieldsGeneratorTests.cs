@@ -27,7 +27,7 @@ public sealed class FieldsGeneratorTests
             public Vector2 Drift;
             public Quaternion Aim;
             public bool Shaking;
-            [ColorUsage(true, false)] public Vector4 Tint;
+            public Color Tint;
             public Side Facing;
             public EntityRef Target;
             public ulong Seed;
@@ -63,10 +63,10 @@ public sealed class FieldsGeneratorTests
         Assert.Contains("Field<global::System.Numerics.Vector3>.Of(\"Space.Game.Wobble.Offset.X\\nSpace.Game.Wobble.Offset.Y\\nSpace.Game.Wobble.Offset.Z\");", generated, StringComparison.Ordinal);
         Assert.Contains("Field<global::System.Numerics.Vector2> Drift", generated, StringComparison.Ordinal);
         Assert.Contains("Field<global::System.Numerics.Quaternion>.Of(\"Space.Game.Wobble.Aim\");", generated, StringComparison.Ordinal);
-        Assert.Contains("Field<global::System.Numerics.Vector4> Tint", generated, StringComparison.Ordinal);
+        Assert.Contains("Field<global::Abyss.Core.Color>.Of(\"Space.Game.Wobble.Tint.R\\nSpace.Game.Wobble.Tint.G\\nSpace.Game.Wobble.Tint.B\\nSpace.Game.Wobble.Tint.A\");", generated, StringComparison.Ordinal);
         Assert.All(["Shaking", "Facing", "Target", "Seed", "Path"], left => Assert.DoesNotContain(left, generated, StringComparison.Ordinal));
 
-        Assert.Contains("internal static global::Abyss.Core.Field<global::System.Numerics.Vector4> Color => global::Abyss.Core.Fields.Sprite.Color;", generated, StringComparison.Ordinal);
+        Assert.Contains("internal static global::Abyss.Core.Field<global::Abyss.Core.Color> Color => global::Abyss.Core.Fields.Sprite.Color;", generated, StringComparison.Ordinal);
         Assert.Contains("Field<float>.Of(\"Space.Game.Transform.Spin\")", generated, StringComparison.Ordinal);
         Assert.DoesNotContain("global::Abyss.Core.Fields.Transform.Translation", generated, StringComparison.Ordinal);
         Assert.Empty(output.GetDiagnostics().Where(found => found.Severity == DiagnosticSeverity.Error));
@@ -85,7 +85,8 @@ public sealed class FieldsGeneratorTests
                 internal static void Go(World world, ulong ship)
                 {
                     world.Tween(ship, Fields.Wobble.Offset, to: new Vector3(1, 2, 3), seconds: 1f);
-                    world.Tween(ship, Fields.Sprite.Color, to: Vector4.One, seconds: 1f);
+                    world.Tween(ship, Fields.Sprite.Color, to: Color.White, seconds: 1f);
+                    world.Tween(ship, Fields.Wobble.Tint, to: Color.Hex("#FF8000"), seconds: 1f);
                     world.Tween(ship, Fields.Node.Width, to: UiLength.Percent(50), seconds: 1f);
                 }
             }
@@ -125,6 +126,7 @@ public sealed class FieldsGeneratorTests
                 public Vector2 Velocity;
                 public float Drag;
                 public bool Asleep;
+                public Color Tint;
             }
 
             [AbyssComponent]
@@ -148,6 +150,7 @@ public sealed class FieldsGeneratorTests
         (Compilation packed, string said) = Run(package, isGame: false, isPackage: true, name: "Space.Pack");
         Assert.Empty(packed.GetDiagnostics().Where(found => found.Severity == DiagnosticSeverity.Error));
         Assert.Contains("[assembly: global::Abyss.Core.PackageFieldAttribute(typeof(global::Space.Pack.Body), \"Velocity\", typeof(global::System.Numerics.Vector2), \"Space.Pack.Body.Velocity.X\\nSpace.Pack.Body.Velocity.Y\")]", said, StringComparison.Ordinal);
+        Assert.Contains("typeof(global::Abyss.Core.Color), \"Space.Pack.Body.Tint.R\\nSpace.Pack.Body.Tint.G\\nSpace.Pack.Body.Tint.B\\nSpace.Pack.Body.Tint.A\")]", said, StringComparison.Ordinal);
         Assert.Contains("internal static partial class Body", said, StringComparison.Ordinal);
 
         string code = Game + """
@@ -160,7 +163,8 @@ public sealed class FieldsGeneratorTests
                     world.Tween(ship, Fields.Space.Pack.Body.Drag, to: 2f, seconds: 1f);
                     world.Tween(ship, Fields.Space.Pack.Sprite.Glow, to: 2f, seconds: 1f);
                     world.Tween(ship, Fields.Space.Pack.Wobble.Lean, to: 2f, seconds: 1f);
-                    world.Tween(ship, Fields.Sprite.Color, to: Vector4.One, seconds: 1f);
+                    world.Tween(ship, Fields.Sprite.Color, to: Color.White, seconds: 1f);
+                    world.Tween(ship, Fields.Space.Pack.Body.Tint, to: Color.Black, seconds: 1f);
                     world.Tween(ship, Fields.Wobble.Speed, to: 2f, seconds: 1f);
                 }
             }

@@ -284,7 +284,7 @@ The material itself changes, for everything drawn with it: to tween one entity's
 A new tween of the same value of the same material takes the place of the one running; the same tween asked for again goes on as it was. Played in the editor, Stop puts the material back as it was: see [`SnapshotForPlay`](abyss.core.world.md#snapshotforplay). From a system, [`CommandBuffer.Tween`](abyss.core.commandbuffer.md#tweent).
 
 ```csharp
-await flow.Tween(lamp, Shaders.Standard.Emissive, to: new Vector4(4, 3, 1, 1), seconds: 0.2f);
+await flow.Tween(lamp, Shaders.Standard.Emissive, to: new Color(2f, 1.6f, 0.8f), seconds: 0.2f);
 ```
 
 ### Prepare

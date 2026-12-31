@@ -31,8 +31,9 @@ fn floats(param: &ShaderParam) -> Vec<f32> {
     param.start.iter().copied().map(f32::from_bits).collect()
 }
 
-/// A value starts as `@default` says, each lane said or the last; a color as white, a ranged number
-/// at the end of its range nearest zero, and anything else at zero. `@color` makes a color and
+/// A value starts as `@default` says, each lane said or the last, a color's said in sRGB and held
+/// linear; a color as white, a ranged number at the end of its range nearest zero, and anything
+/// else at zero. `@color` makes a color and
 /// `@hdr_color` an HDR one, `@range` a number's slider; a name says nothing, and naga's own
 /// attributes still lay the struct out.
 #[test]
@@ -46,7 +47,8 @@ fn a_value_says_what_it_starts_as_its_range_and_its_color() {
 
     let glow = param("glow");
     assert_eq!((glow.color, glow.hdr), (true, true));
-    assert_eq!(floats(&glow), [2.0, 1.0, 0.5]);
+    let linear = crate::material_values::srgb_to_linear;
+    assert_eq!(floats(&glow), [linear(2.0), 1.0, linear(0.5)]);
 
     let flash = param("flash");
     assert_eq!((flash.color, flash.range), (false, Some((0.0, 1.0))));

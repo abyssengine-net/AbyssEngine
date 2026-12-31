@@ -120,7 +120,7 @@ public sealed class MaterialFileTests : IDisposable
         MaterialId red = world.LoadMaterial("materials/red.mat");
         MaterialSpec spec = world.SpecOf(red);
 
-        Assert.Equal((1f, 0f, 0f, 1f), (spec.Red, spec.Green, spec.Blue, spec.Alpha));
+        Assert.Equal((1f, 0f, 0f, 1f), (spec.BaseColor.R, spec.BaseColor.G, spec.BaseColor.B, spec.BaseColor.A));
         Assert.Equal(0.5f, spec.Metallic);
         Assert.Equal("materials/red.mat", world.PathOf(red));
         Assert.Equal(AssetState.Loaded, world.StateOf(red));

@@ -117,8 +117,8 @@ Read only for a material with no `path`. Every key is optional; what is left out
 
 | Key | Value | Default |
 | --- | --- | --- |
-| `color` | `[red, green, blue, alpha]`, linear, 0 to 1; exactly four | `[1, 1, 1, 1]` |
-| `emissive` | `[red, green, blue, alpha]`; exactly four | `[0, 0, 0, 1]` |
+| `color` | `[red, green, blue, alpha]`, sRGB, 0 to 1; exactly four | `[1, 1, 1, 1]` |
+| `emissive` | `[red, green, blue, alpha]`, sRGB, past 1 for a glow; exactly four | `[0, 0, 0, 1]` |
 | `metallic` | 0 for a dielectric, 1 for a metal | 0 |
 | `roughness` | 0 for a mirror, 1 for chalk | 0.5 |
 | `reflectance` | number | 0.5 |

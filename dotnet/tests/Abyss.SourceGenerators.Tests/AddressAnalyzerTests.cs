@@ -275,7 +275,7 @@ public sealed class AddressAnalyzerTests
                 public static void Paint(global::Abyss.Core.World world, global::Abyss.Core.MaterialId sea, string picked)
                 {
                     world.SetFloat(sea, "speed", 2f);
-                    world.SetColor(sea, "tint", global::System.Numerics.Vector4.One);
+                    world.SetColor(sea, "tint", global::Abyss.Core.Color.White);
                     world.SetFloat(sea, picked, 2f);
                     world.SetFloat(sea, "brightness", 2f);
                     world.SetFloat(sea, "ripples", 2f);

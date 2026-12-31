@@ -529,19 +529,29 @@ impl MaterialFile {
 pub fn words(param: &ShaderParam, value: &Value) -> Option<Vec<u32>> {
     let count = param.count as usize;
     let lanes: Vec<&Value> = match value {
-        Value::Array(lanes) if lanes.len() == count => lanes.iter().collect(),
+        // A color of three may be written with its alpha, as C#'s `Color` is.
+        Value::Array(lanes)
+            if lanes.len() == count || (param.color && count == 3 && lanes.len() == 4) =>
+        {
+            lanes.iter().take(count).collect()
+        }
         Value::Number(_) if count == 1 => vec![value],
         _ => return None,
     };
 
     lanes
         .into_iter()
-        .map(|lane| match param.kind {
+        .enumerate()
+        .map(|(at, lane)| match param.kind {
             FieldKind::I32 => lane
                 .as_i64()
                 .and_then(|number| i32::try_from(number).ok())
                 .map(|number| number as u32),
             FieldKind::U32 => lane.as_u64().and_then(|number| u32::try_from(number).ok()),
+            // A file says a color in sRGB, and the shader reads it linear.
+            _ if param.color && at < 3 => lane
+                .as_f64()
+                .map(|number| crate::material_values::srgb_to_linear(number as f32).to_bits()),
             _ => lane.as_f64().map(|number| (number as f32).to_bits()),
         })
         .collect()
@@ -551,9 +561,13 @@ pub fn words(param: &ShaderParam, value: &Value) -> Option<Vec<u32>> {
 pub fn value_of(param: &ShaderParam, words: &[u32]) -> Value {
     let lanes: Vec<Value> = words
         .iter()
-        .map(|&word| match param.kind {
+        .enumerate()
+        .map(|(at, &word)| match param.kind {
             FieldKind::I32 => Value::from(i64::from(word as i32)),
             FieldKind::U32 => Value::from(u64::from(word)),
+            _ if param.color && at < 3 => {
+                float(crate::material_values::linear_to_srgb(f32::from_bits(word)))
+            }
             _ => float(f32::from_bits(word)),
         })
         .collect();

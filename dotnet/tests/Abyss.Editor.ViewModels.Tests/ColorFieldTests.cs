@@ -197,28 +197,29 @@ public sealed class ColorFieldTests
     }
 
     /// <summary>
-    /// A C# component's <c>[ColorUsage]</c> Vector4 is one swatch of the color its numbers hold as a
-    /// screen shows them, and a Vector3 one with no alpha; a color picked is its four numbers written
-    /// as one change, the three of light back as a screen shows them.
+    /// A C# component's <c>Color</c> is one swatch of the color its numbers hold as a screen shows
+    /// them, with no alpha where its <c>[ColorUsage]</c> says so; a color picked is its four numbers
+    /// written as one change, the three of light back as a screen shows them.
     /// </summary>
     [Fact]
-    public void ACSharpColorUsageVectorIsOneSwatch()
+    public void ACSharpColorIsOneSwatch()
     {
         ComponentSnapshot area = Snapshots.Described(
             9,
             "Area",
-            28,
+            32,
             [
-                Snapshots.Field("Tint.X", 0, 1),
-                Snapshots.Field("Tint.Y", 4, 0.5),
-                Snapshots.Field("Tint.Z", 8, 0),
-                Snapshots.Field("Tint.W", 12, 0.25),
-                Snapshots.Field("Glow.X", 16, 0),
-                Snapshots.Field("Glow.Y", 20, 0),
-                Snapshots.Field("Glow.Z", 24, 1),
+                Snapshots.Field("Tint.R", 0, 1),
+                Snapshots.Field("Tint.G", 4, 0.5),
+                Snapshots.Field("Tint.B", 8, 0),
+                Snapshots.Field("Tint.A", 12, 0.25),
+                Snapshots.Field("Glow.R", 16, 0),
+                Snapshots.Field("Glow.G", 20, 0),
+                Snapshots.Field("Glow.B", 24, 1),
+                Snapshots.Field("Glow.A", 28, 1),
             ]) with
         {
-            Hints = [new FieldHint("Tint") { Color = new FieldColor(true, false) }, new FieldHint("Glow") { Color = new FieldColor(true, true) }],
+            Hints = [new FieldHint("Tint") { Color = new FieldColor(true, false) }, new FieldHint("Glow") { Color = new FieldColor(false, true) }],
         };
         InspectorViewModel inspector = Inspecting(1, area);
         List<string> titles = [];
@@ -240,11 +241,11 @@ public sealed class ColorFieldTests
         ColorViewModel glow = shown.Fields.Single(field => field.Name == "Glow").Color!;
         Assert.Equal(new LinearColor(1, ColorSpace.ToLinear(0.5), 0, 0.25), tint.Value);
         Assert.True(tint.ShowsAlpha);
-        Assert.False(glow.ShowsAlpha, "a Vector3 has no alpha");
+        Assert.False(glow.ShowsAlpha, "its [ColorUsage] says not");
         Assert.True(glow.Hdr);
 
         // What the world says it holds now, the swatch shows.
-        inspector.Apply(Snapshots.Of(2, [Snapshots.Entity(1)], selected: Entity, components: [area with { Fields = [.. area.Fields.Select(field => field.Name == "Tint.X" ? Snapshots.Field("Tint.X", 0, 0) : field)] }]));
+        inspector.Apply(Snapshots.Of(2, [Snapshots.Entity(1)], selected: Entity, components: [area with { Fields = [.. area.Fields.Select(field => field.Name == "Tint.R" ? Snapshots.Field("Tint.R", 0, 0) : field)] }]));
         Assert.Equal(0, tint.Value.R);
 
         tint.Set(new LinearColor(ColorSpace.ToLinear(0.2), 0, 1, 0.5));
@@ -323,7 +324,7 @@ public sealed class ColorFieldTests
     {
         var panel = new InspectorViewModel();
         List<MaterialEdit> edits = Tests.Changes.Surfaces(panel);
-        MaterialSpec spec = MaterialSpec.Default with { Red = 0.5f, Green = 0.25f, Blue = 1, Alpha = 1, EmissiveRed = 0.5f, EmissiveAlpha = 1 };
+        MaterialSpec spec = MaterialSpec.Default with { BaseColor = new Color(0.5f, 0.25f, 1f), Emissive = new Color(0.5f, 0f, 0f) };
         panel.Apply(Snapshots.Of(1, [], 7, material: Snapshots.Surface(spec: spec)));
         MaterialViewModel material = panel.Material!;
 
@@ -331,22 +332,23 @@ public sealed class ColorFieldTests
         ColorViewModel emissive = Assert.IsType<ColorViewModel>(material.ColorOf("emissive"));
         Assert.Null(material.ColorOf("metallic"));
 
-        Assert.Equal(new LinearColor(0.5, 0.25, 1, 1), base_.Value);
+        // The surface says its colors in sRGB, and a swatch holds them as light adds up.
+        Assert.Equal(new LinearColor(ColorSpace.ToLinear(0.5f), ColorSpace.ToLinear(0.25f), 1, 1), base_.Value);
         Assert.True(base_.ShowsAlpha);
         Assert.False(base_.Hdr);
         Assert.False(emissive.ShowsAlpha);
         Assert.True(emissive.Hdr);
-        Assert.Equal(0.5, emissive.Value.R);
+        Assert.Equal(ColorSpace.ToLinear(0.5f), emissive.Value.R);
 
         // What the world says the surface is, the swatches show.
-        panel.Apply(Snapshots.Of(2, [], 7, material: Snapshots.Surface(spec: spec with { Red = 0.75f })));
-        Assert.Equal(0.75, base_.Value.R);
+        panel.Apply(Snapshots.Of(2, [], 7, material: Snapshots.Surface(spec: spec with { BaseColor = spec.BaseColor with { R = 0.75f } })));
+        Assert.Equal(ColorSpace.ToLinear(0.75f), base_.Value.R);
 
         base_.Set(new LinearColor(0.1, 0.2, 0.3, 0.4));
 
         MaterialEdit edit = Assert.Single(edits);
-        Assert.Equal((0.1f, 0.2f, 0.3f, 0.4f), (edit.Spec.Red, edit.Spec.Green, edit.Spec.Blue, edit.Spec.Alpha));
-        Assert.Equal(0.5f, edit.Spec.EmissiveRed);
+        Assert.Equal(new Color((float)ColorSpace.ToSrgb(0.1), (float)ColorSpace.ToSrgb(0.2), (float)ColorSpace.ToSrgb(0.3), 0.4f), edit.Spec.BaseColor);
+        Assert.Equal(0.5f, edit.Spec.Emissive.R);
     }
 
     /// <summary>

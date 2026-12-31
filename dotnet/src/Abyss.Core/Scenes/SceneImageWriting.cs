@@ -122,14 +122,14 @@ public static partial class SceneFile
 
                 if (asset.Material is SceneMaterial material)
                 {
-                    writer.Write(material.Red);
-                    writer.Write(material.Green);
-                    writer.Write(material.Blue);
-                    writer.Write(material.Alpha);
-                    writer.Write(material.EmissiveRed);
-                    writer.Write(material.EmissiveGreen);
-                    writer.Write(material.EmissiveBlue);
-                    writer.Write(material.EmissiveAlpha);
+                    writer.Write(material.BaseColor.R);
+                    writer.Write(material.BaseColor.G);
+                    writer.Write(material.BaseColor.B);
+                    writer.Write(material.BaseColor.A);
+                    writer.Write(material.Emissive.R);
+                    writer.Write(material.Emissive.G);
+                    writer.Write(material.Emissive.B);
+                    writer.Write(material.Emissive.A);
                     writer.Write(material.Metallic);
                     writer.Write(material.Roughness);
                     writer.Write(material.Reflectance);

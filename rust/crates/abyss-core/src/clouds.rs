@@ -262,7 +262,7 @@ impl Default for Clouds {
 }
 
 /// A camera's clouds as a game gives them: [`Clouds`]' numbers, their color sRGB. `#[repr(C)]`,
-/// 72 bytes, mirrored in C#.
+/// 76 bytes, mirrored in C#.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct CameraClouds {
@@ -286,8 +286,8 @@ pub struct CameraClouds {
     pub erosion: f32,
     /// How far the weather reaches before it repeats, in meters.
     pub weather_size: f32,
-    /// The clouds' color, sRGB.
-    pub color: [f32; 3],
+    /// The clouds' color, sRGB, alpha last.
+    pub color: [f32; 4],
     /// How brightly their edges glow toward the sun, from 0 to 1.
     pub silver_lining: f32,
     /// How dark their shadows on the ground are, from 0 to 1.
@@ -420,7 +420,7 @@ fn checked(clouds: &CameraClouds) -> AbyssResult<CloudQuality> {
 
 /// The engine's clouds as `clouds` says, with no textures of their own.
 fn clouds_from(clouds: &CameraClouds, quality: CloudQuality) -> Clouds {
-    let [r, g, b] = clouds.color;
+    let [r, g, b, a] = clouds.color;
     Clouds {
         coverage: clouds.coverage,
         density: clouds.density,
@@ -432,7 +432,7 @@ fn clouds_from(clouds: &CameraClouds, quality: CloudQuality) -> Clouds {
         detail_size: clouds.detail_size,
         erosion: clouds.erosion,
         weather_size: clouds.weather_size,
-        color: Color::srgb(r, g, b),
+        color: Color::srgba(r, g, b, a),
         silver_lining: clouds.silver_lining,
         shadow_strength: clouds.shadow_strength,
         fade_distance: clouds.fade_distance,
@@ -443,7 +443,6 @@ fn clouds_from(clouds: &CameraClouds, quality: CloudQuality) -> Clouds {
 
 /// The engine's clouds as the numbers a game gives them.
 fn clouds_as(clouds: &Clouds) -> CameraClouds {
-    let [r, g, b, _] = clouds.color.to_srgba().to_f32_array();
     CameraClouds {
         coverage: clouds.coverage,
         density: clouds.density,
@@ -455,7 +454,7 @@ fn clouds_as(clouds: &Clouds) -> CameraClouds {
         detail_size: clouds.detail_size,
         erosion: clouds.erosion,
         weather_size: clouds.weather_size,
-        color: [r, g, b],
+        color: clouds.color.to_srgba().to_f32_array(),
         silver_lining: clouds.silver_lining,
         shadow_strength: clouds.shadow_strength,
         fade_distance: clouds.fade_distance,

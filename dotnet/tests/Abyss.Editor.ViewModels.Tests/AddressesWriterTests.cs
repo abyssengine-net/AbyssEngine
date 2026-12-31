@@ -105,7 +105,7 @@ public sealed class AddressesWriterTests : IDisposable
         Until(() => Read(writer.File).Contains("ShaderParameter<float> Speed", StringComparison.Ordinal));
 
         File.WriteAllText(glow, Params("@color tint: vec4<f32>,"));
-        Until(() => Read(writer.File).Contains("ShaderParameter<global::System.Numerics.Vector4> Tint", StringComparison.Ordinal));
+        Until(() => Read(writer.File).Contains("ShaderParameter<global::Abyss.Core.Color> Tint", StringComparison.Ordinal));
         Assert.DoesNotContain(" Speed ", Read(writer.File), StringComparison.Ordinal);
 
         static string Params(string members) =>

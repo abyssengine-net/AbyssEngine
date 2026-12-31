@@ -13,7 +13,7 @@ public static class Fields.ImageNode
 ### Color
 
 ```csharp
-public static Field<Vector4> Color { get; }
+public static Field<Color> Color { get; }
 ```
 
-What it is tinted by, in sRGB from 0 to 1, how see-through last.
+What it is tinted by, how see-through last.

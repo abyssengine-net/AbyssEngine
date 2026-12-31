@@ -89,7 +89,7 @@ Whether the Scene view is 2D, seen straight along the world's Z, as the editor s
 ### Color
 
 ```csharp
-public Vector4 Color { get; set; }
+public Color Color { get; set; }
 ```
 
 What the dots and lines are drawn in, red, green, blue and alpha from 0 to 1.

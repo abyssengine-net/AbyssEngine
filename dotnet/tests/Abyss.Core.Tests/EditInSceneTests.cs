@@ -34,7 +34,7 @@ public sealed class EditInSceneTests
             "Edit Plank",
             static (World _, ulong _, in Plank plank, SceneEditHandles handles) =>
             {
-                handles.Color = Vector4.UnitY;
+                handles.Color = new Color(0f, 1f, 0f, 0f);
                 handles.Deletable = true;
                 handles.Dot(plank.Offset + new Vector2(plank.Size.X / 2f, 0f));
                 handles.Dot(plank.Offset - new Vector2(plank.Size.X / 2f, 0f));
@@ -60,7 +60,7 @@ public sealed class EditInSceneTests
         Assert.Equal([new Vector2(1.5f, 0f), new Vector2(-0.5f, 0f)], handles.Dots);
         Assert.Equal([(new Vector2(-0.5f, 0f), new Vector2(1.5f, 0f))], handles.Lines);
         Assert.True(handles.Deletable);
-        Assert.Equal(Vector4.UnitY, handles.Color);
+        Assert.Equal(new Color(0f, 1f, 0f, 0f), handles.Color);
 
         // Its right end dragged out to 3: the left staying, made of a copy and nothing written.
         byte[] after = Assert.IsType<byte[]>(world.SceneEdited(held, plank.Id, bytes, new SceneEdit(SceneEditKind.Moved, 0, new Vector2(3f, 0f), false, false)));

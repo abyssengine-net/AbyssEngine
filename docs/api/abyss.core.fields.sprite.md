@@ -13,7 +13,7 @@ public static class Fields.Sprite
 ### Color
 
 ```csharp
-public static Field<Vector4> Color { get; }
+public static Field<Color> Color { get; }
 ```
 
-What its picture is tinted by, in sRGB from 0 to 1, how see-through last.
+What its picture is tinted by, how see-through last.

@@ -8,12 +8,7 @@
     {
       "name": "paint",
       "kind": "material",
-      "color": [
-        0.25,
-        0.55,
-        0.95,
-        1
-      ],
+      "color": [0.537, 0.767, 0.978, 1],
       "metallic": 0,
       "roughness": 0.5
     },
@@ -24,12 +19,7 @@
     {
       "name": "chalk",
       "kind": "material",
-      "color": [
-        0.95,
-        0.95,
-        0.95,
-        1
-      ],
+      "color": [0.978, 0.978, 0.978, 1],
       "metallic": 0,
       "roughness": 0.6
     }

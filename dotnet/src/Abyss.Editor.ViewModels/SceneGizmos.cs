@@ -127,7 +127,7 @@ public static class SceneGizmos
             return SplineColor with { W = 1f };
         }
 
-        var color = new Vector3(marker.Color.X, marker.Color.Y, marker.Color.Z);
+        var color = new Vector3(marker.Color.R, marker.Color.G, marker.Color.B);
         float brightest = MathF.Max(color.X, MathF.Max(color.Y, color.Z));
         Vector3 bright = brightest > 0f ? color / brightest : Vector3.One;
 

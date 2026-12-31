@@ -1851,7 +1851,7 @@ public sealed class PackBuilderTests : IDisposable
         Assert.Equal(AssetState.Loaded, player.StateOf(packed));
         MaterialSpec own = world.SpecOf(drawn);
         MaterialSpec read = player.SpecOf(packed);
-        Assert.Equal((own.Red, own.Green, own.Blue, own.PerceptualRoughness), (read.Red, read.Green, read.Blue, read.PerceptualRoughness));
+        Assert.Equal((own.BaseColor, own.PerceptualRoughness), (read.BaseColor, read.PerceptualRoughness));
     }
 
     /// <summary>

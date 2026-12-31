@@ -407,6 +407,11 @@ impl AssetRegistry {
     ) -> MaterialSpec {
         use crate::model::scene::Alpha;
 
+        // The model's description says its colors as Bevy's material holds them, linear, and a spec says them in sRGB.
+        let srgb = |[red, green, blue, alpha]: [f32; 4]| {
+            use crate::material_values::linear_to_srgb;
+            [linear_to_srgb(red), linear_to_srgb(green), linear_to_srgb(blue), alpha]
+        };
         let [red, green, blue] = material.emissive;
         let mut texture = |index: Option<usize>| {
             index
@@ -416,8 +421,8 @@ impl AssetRegistry {
         };
 
         MaterialSpec {
-            base_color: material.base_color,
-            emissive: [red, green, blue, 1.0],
+            base_color: srgb(material.base_color),
+            emissive: srgb([red, green, blue, 1.0]),
             metallic: material.metallic,
             perceptual_roughness: material.roughness,
             alpha_cutoff: material.alpha_cutoff,

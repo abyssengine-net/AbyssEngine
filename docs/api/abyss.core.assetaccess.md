@@ -306,7 +306,7 @@ Sets a material's value by its key, which the build writes from the shader: `wor
 
 - `AbyssException`: The material runs no shader, or one that does not take this value: a key of another shader's.
 
-For everything drawn with the material, as [`World.UpdateMaterial`](abyss.core.world.md#updatematerial) is: to change one entity's alone, give it a copy first ([`World.CopyMaterial`](abyss.core.world.md#copymaterial)). Makes no garbage, so a system may set it every frame.
+For everything drawn with the material, as [`World.UpdateMaterial`](abyss.core.world.md#updatematerial) is: to change one entity's alone, give it a copy first ([`World.CopyMaterial`](abyss.core.world.md#copymaterial)). Makes no garbage, so a system may set it every frame. A [`Color`](abyss.core.color.md) is converted to the linear numbers the shader reads, and a color of three leaves out its alpha.
 
 ### Get\<T\>
 
@@ -408,7 +408,7 @@ A `vec2` takes X and Y, a `vec3` X, Y and Z, a `vec4` all four.
 ### SetColor
 
 ```csharp
-public void SetColor(MaterialId material, string name, Vector4 color)
+public void SetColor(MaterialId material, string name, Color color)
 ```
 
 Sets a material's color, by name: red, green, blue, and alpha where it has one.
@@ -423,7 +423,7 @@ Sets a material's color, by name: red, green, blue, and alpha where it has one.
 
 - `AbyssException`: As [`World.SetVector`](abyss.core.world.md#setvector).
 
-Linear, as every color a material holds is.
+A material holds its colors linear, as its shader reads them, so this converts: what [`World.SetVector`](abyss.core.world.md#setvector) sets is given linear.
 
 ### SetMatrix
 
@@ -469,6 +469,23 @@ public Vector4 GetVector(MaterialId material, string name)
 ```
 
 What a material's vector value holds, by name, its numbers past the value's zero.
+
+**Parameters**
+
+- `material`
+- `name`
+
+**Exceptions**
+
+- `AbyssException`: As [`World.SetVector`](abyss.core.world.md#setvector).
+
+### GetColor
+
+```csharp
+public Color GetColor(MaterialId material, string name)
+```
+
+What a material's color holds, by name: opaque where the color has no alpha.
 
 **Parameters**
 
@@ -590,7 +607,7 @@ Makes a material that starts as a copy of another, sharing its textures, so one 
 ```csharp
 MaterialId shared = context.Assets.MaterialOf(cube)!.Value;
 MaterialId mine = context.Assets.CopyMaterial(shared);
-context.Assets.UpdateMaterial(mine, context.Assets.SpecOf(mine) with { Red = 1, Green = 0.2f, Blue = 0.2f });
+context.Assets.UpdateMaterial(mine, context.Assets.SpecOf(mine) with { BaseColor = new Color(1f, 0.2f, 0.2f) });
 context.Commands.SetMaterial(cube, mine);
 context.Assets.Release(mine);   // the cube keeps it, and it goes when the cube does
 ```

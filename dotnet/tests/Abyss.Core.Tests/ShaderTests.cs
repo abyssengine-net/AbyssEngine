@@ -164,7 +164,10 @@ public sealed class ShaderTests : IDisposable
         Assert.Equal(112, layout.Size);
     }
 
-    /// <summary>A material running a shader starts as the shader says, and is set and read by name.</summary>
+    /// <summary>
+    /// A material running a shader starts as the shader says, a color's default as a screen shows it, and is set and
+    /// read by name.
+    /// </summary>
     [Fact]
     public void AMaterialsValuesAreSetByName()
     {
@@ -175,21 +178,25 @@ public sealed class ShaderTests : IDisposable
 
         Assert.Equal("shader material 0", material.ToString());
         Assert.Equal(shader, world.ShaderOf(material));
-        Assert.Equal(new Vector4(1f, 0.5f, 0f, 0f), world.GetVector(material, "glow_color"));
+        Near(new Color(1f, 0.5f, 0f).ToLinear() with { W = 0f }, world.GetVector(material, "glow_color"));
+        Near(new Color(1f, 0.5f, 0f), world.GetColor(material, "glow_color"));
         Assert.Equal(2f, world.GetFloat(material, "speed"));
         Assert.Equal(3, world.GetInt(material, "steps"));
         // A color not named so starts at zero.
         Assert.Equal(Vector4.Zero, world.GetVector(material, "tint"));
 
-        world.SetColor(material, "tint", new Vector4(0.2f, 0.4f, 0.6f, 1f));
-        world.SetColor(material, "glow_color", new Vector4(0f, 1f, 0f, 0.5f));
+        world.SetColor(material, "tint", new Color(0.2f, 0.4f, 0.6f));
+        world.SetColor(material, "glow_color", new Color(0f, 1f, 0f, 0.5f));
         world.SetFloat(material, "speed", 5f);
         world.SetVector(material, "tiling", new Vector2(3f, 4f));
         world.SetInt(material, "steps", -7);
 
-        Assert.Equal(new Vector4(0.2f, 0.4f, 0.6f, 1f), world.GetVector(material, "tint"));
-        // A vec3 takes three.
+        // A color is set as a screen shows it, and the material holds it linear.
+        Assert.Equal(new Color(0.2f, 0.4f, 0.6f).ToLinear(), world.GetVector(material, "tint"));
+        Near(new Color(0.2f, 0.4f, 0.6f), world.GetColor(material, "tint"));
+        // A vec3 takes three, and reads back opaque.
         Assert.Equal(new Vector4(0f, 1f, 0f, 0f), world.GetVector(material, "glow_color"));
+        Assert.Equal(new Color(0f, 1f, 0f), world.GetColor(material, "glow_color"));
         Assert.Equal(5f, world.GetFloat(material, "speed"));
         Assert.Equal(new Vector4(3f, 4f, 0f, 0f), world.GetVector(material, "tiling"));
         Assert.Equal(-7, world.GetInt(material, "steps"));
@@ -206,25 +213,26 @@ public sealed class ShaderTests : IDisposable
         using World world = Project();
         MaterialId material = world.CreateMaterial(world.LoadShader("glow.wgsl"));
         var tint = ShaderParameter<Vector4>.Of("tint");
-        var glow = ShaderParameter<Vector3>.Of("glow_color");
+        var glow = ShaderParameter<Color>.Of("glow_color");
         var speed = ShaderParameter<float>.Of("speed");
         var tiling = ShaderParameter<Vector2>.Of("tiling");
         var steps = ShaderParameter<int>.Of("steps");
         var fromWorld = ShaderParameter<Matrix4x4>.Of("from_world");
 
-        Assert.Equal(new Vector3(1f, 0.5f, 0f), world.Get(material, glow));
+        Near(new Color(1f, 0.5f, 0f), world.Get(material, glow));
         Assert.Equal(2f, world.Get(material, speed));
         Assert.Equal(3, world.Get(material, steps));
 
         world.Set(material, tint, new Vector4(0.2f, 0.4f, 0.6f, 1f));
-        world.Set(material, glow, new Vector3(0f, 1f, 0.25f));
+        world.Set(material, glow, new Color(0f, 1f, 0.25f, 0.5f));
         world.Set(material, speed, 5f);
         world.Set(material, tiling, new Vector2(3f, 4f));
         world.Set(material, steps, -7);
         world.Set(material, fromWorld, Matrix4x4.CreateTranslation(7f, 8f, 9f));
 
         Assert.Equal(new Vector4(0.2f, 0.4f, 0.6f, 1f), world.Get(material, tint));
-        Assert.Equal(new Vector3(0f, 1f, 0.25f), world.Get(material, glow));
+        // A vec3 takes a color's three, and reads back opaque.
+        Near(new Color(0f, 1f, 0.25f), world.Get(material, glow));
         Assert.Equal(5f, world.GetFloat(material, "speed"));
         Assert.Equal(new Vector2(3f, 4f), world.Get(material, tiling));
         Assert.Equal(-7, world.GetInt(material, "steps"));
@@ -241,13 +249,21 @@ public sealed class ShaderTests : IDisposable
         for (int frame = 0; frame < 200; frame++)
         {
             world.Set(material, speed, frame);
-            world.Set(material, glow, new Vector3(frame));
+            world.Set(material, glow, new Color(frame, frame, frame));
             world.Set(material, fromWorld, Matrix4x4.CreateScale(frame));
             _ = world.Get(material, tint);
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
+
+    /// <summary>Asserts two colors the same to within what a trip through linear leaves.</summary>
+    private static void Near(Color expected, Color actual) =>
+        Near(new Vector4(expected.R, expected.G, expected.B, expected.A), new Vector4(actual.R, actual.G, actual.B, actual.A));
+
+    /// <summary>Asserts two vectors the same to within what a trip through linear leaves.</summary>
+    private static void Near(Vector4 expected, Vector4 actual) =>
+        Assert.True(Vector4.Distance(expected, actual) < 1e-5f, $"{actual} is not {expected}");
 
     /// <summary>A matrix crosses as the columns WGSL reads, so it multiplies as .NET's does.</summary>
     [Fact]

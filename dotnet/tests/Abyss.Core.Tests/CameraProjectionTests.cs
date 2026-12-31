@@ -55,12 +55,12 @@ public sealed class CameraProjectionTests
         world.AddComponent(camera, world.ComponentByName("Camera3d")!.Value);
         Assert.Null(world.FogOf(camera));
 
-        var sky = new System.Numerics.Vector4(0.55f, 0.74f, 0.96f, 1f);
-        CameraFog edge = CameraFog.Linear(sky, 96f, 128f) with { SunColor = new System.Numerics.Vector4(1f, 0.9f, 0.7f, 0.5f), SunExponent = 20f };
+        var sky = new Color(0.55f, 0.74f, 0.96f);
+        CameraFog edge = CameraFog.Linear(sky, 96f, 128f) with { SunColor = new Color(1f, 0.9f, 0.7f, 0.5f), SunExponent = 20f };
         world.SetFog(camera, edge);
         AssertNear(edge, world.FogOf(camera));
 
-        CameraFog water = CameraFog.Exponential(new System.Numerics.Vector4(0.1f, 0.25f, 0.45f, 1f), 0.08f, squared: true);
+        CameraFog water = CameraFog.Exponential(new Color(0.1f, 0.25f, 0.45f), 0.08f, squared: true);
         world.SetFog(camera, water);
         AssertNear(water, world.FogOf(camera));
         world.SetFog(camera, CameraFog.Exponential(sky, 0.01f));
@@ -86,8 +86,10 @@ public sealed class CameraProjectionTests
         Assert.NotNull(got);
         CameraFog fog = got.Value;
         Assert.Equal((wanted.Falloff, wanted.Start, wanted.End, wanted.Density, wanted.SunExponent), (fog.Falloff, fog.Start, fog.End, fog.Density, fog.SunExponent));
-        Assert.True(System.Numerics.Vector4.Distance(wanted.Color, fog.Color) < 1e-4f, $"{fog.Color}");
-        Assert.True(System.Numerics.Vector4.Distance(wanted.SunColor, fog.SunColor) < 1e-4f, $"{fog.SunColor}");
+        Assert.True(System.Numerics.Vector4.Distance(Numbers(wanted.Color), Numbers(fog.Color)) < 1e-4f, $"{fog.Color}");
+        Assert.True(System.Numerics.Vector4.Distance(Numbers(wanted.SunColor), Numbers(fog.SunColor)) < 1e-4f, $"{fog.SunColor}");
+
+        static System.Numerics.Vector4 Numbers(Color color) => new(color.R, color.G, color.B, color.A);
     }
 
     /// <summary>

@@ -20,19 +20,19 @@ public sealed partial class PanelsTests
         using World world = Painting();
         using GuiRuntime gui = Start(world);
         (EditorViewModel editor, _) = PickedCube(world);
-        Vector4 red = new(1f, 0f, 0f, 1f);
+        Color red = new(1f, 0f, 0f, 1f);
         var sketch = new Sketched([new GizmoSegment { From = new Vector3(-2f, -1f, -5f), To = new Vector3(2f, -1f, -5f), FromColor = red, ToColor = red, Width = 6f }]);
 
         editor.Scene.Gizmos = false;
         var panels = new Panels(editor) { Overlay = sketch };
         Settle(gui, panels);
         Assert.Equal(0, panels.GameGizmosDrawn);
-        Assert.Equal(0, Painted(ImGui.ColorConvertFloat4ToU32(red)));
+        Assert.Equal(0, Painted(ImGui.ColorConvertFloat4ToU32(Panels.Drawn(red))));
 
         editor.Scene.Gizmos = true;
         Settle(gui, panels);
         Assert.Equal(1, panels.GameGizmosDrawn);
-        Assert.True(Painted(ImGui.ColorConvertFloat4ToU32(red)) > 0, "the line is not drawn");
+        Assert.True(Painted(ImGui.ColorConvertFloat4ToU32(Panels.Drawn(red))) > 0, "the line is not drawn");
     }
 
     /// <summary>
@@ -71,7 +71,7 @@ public sealed partial class PanelsTests
         GizmoSegment[]? lines = null;
         world.GameGizmos(ref lines);
         (_, Vector2 corner, Vector2 size) = View(panels);
-        Assert.True(PaintedIn(ImGui.ColorConvertFloat4ToU32(lines![0].FromColor), (corner, corner + size)) >= 24, "the box is not drawn");
+        Assert.True(PaintedIn(ImGui.ColorConvertFloat4ToU32(Panels.Drawn(lines![0].FromColor)), (corner, corner + size)) >= 24, "the box is not drawn");
         Assert.True(Painted(ImGui.ColorConvertFloat4ToU32(SceneGizmos.PickedOutline)) > 0, "the outline is not drawn");
     }
 
@@ -87,10 +87,10 @@ public sealed partial class PanelsTests
         using GuiRuntime gui = Start(world);
         (EditorViewModel editor, ulong cube) = PickedCube(world);
 
-        Vector4 red = new(1f, 0f, 0f, 1f);
-        Vector4 blue = new(0f, 0f, 1f, 1f);
-        Vector4 green = new(0f, 1f, 0f, 1f);
-        Vector4 magenta = new(1f, 0f, 1f, 1f);
+        Color red = new(1f, 0f, 0f, 1f);
+        Color blue = new(0f, 0f, 1f, 1f);
+        Color green = new(0f, 1f, 0f, 1f);
+        Color magenta = new(1f, 0f, 1f, 1f);
         var sketch = new Sketched(
         [
             new GizmoSegment { From = new Vector3(-2f, -1f, -5f), To = new Vector3(2f, -1f, -5f), FromColor = red, ToColor = blue, Width = 6f },
@@ -108,15 +108,15 @@ public sealed partial class PanelsTests
         (Vector2 middle, Vector2 corner, Vector2 size) = View(panels);
         (Vector2, Vector2) left = (corner, new Vector2(middle.X - 4f, corner.Y + size.Y));
         (Vector2, Vector2) right = (new Vector2(middle.X + 4f, corner.Y), corner + size);
-        Assert.True(PaintedIn(ImGui.ColorConvertFloat4ToU32(red), left) >= 2, "no red at the left");
-        Assert.Equal(0, PaintedIn(ImGui.ColorConvertFloat4ToU32(red), right));
-        Assert.True(PaintedIn(ImGui.ColorConvertFloat4ToU32(blue), right) >= 2, "no blue at the right");
-        Assert.Equal(0, PaintedIn(ImGui.ColorConvertFloat4ToU32(blue), left));
-        Assert.True(PaintedIn(ImGui.ColorConvertFloat4ToU32(green), (corner, corner + size)) >= 2, "the line passing the camera is not drawn");
+        Assert.True(PaintedIn(ImGui.ColorConvertFloat4ToU32(Panels.Drawn(red)), left) >= 2, "no red at the left");
+        Assert.Equal(0, PaintedIn(ImGui.ColorConvertFloat4ToU32(Panels.Drawn(red)), right));
+        Assert.True(PaintedIn(ImGui.ColorConvertFloat4ToU32(Panels.Drawn(blue)), right) >= 2, "no blue at the right");
+        Assert.Equal(0, PaintedIn(ImGui.ColorConvertFloat4ToU32(Panels.Drawn(blue)), left));
+        Assert.True(PaintedIn(ImGui.ColorConvertFloat4ToU32(Panels.Drawn(green)), (corner, corner + size)) >= 2, "the line passing the camera is not drawn");
 
         // As wide as it was drawn: the level line's vertices six pixels apart across it, and a pixel more each side.
-        Assert.InRange(Across(ImGui.ColorConvertFloat4ToU32(red)), 6f, 9f);
-        Assert.InRange(Across(ImGui.ColorConvertFloat4ToU32(magenta)), 6f, 9f);
+        Assert.InRange(Across(ImGui.ColorConvertFloat4ToU32(Panels.Drawn(red))), 6f, 9f);
+        Assert.InRange(Across(ImGui.ColorConvertFloat4ToU32(Panels.Drawn(magenta))), 6f, 9f);
     }
 
     /// <summary>
@@ -135,13 +135,13 @@ public sealed partial class PanelsTests
         using GuiRuntime gui = Start(world);
         (EditorViewModel editor, ulong cube) = PickedCube(world);
 
-        Vector4 cyan = new(0f, 1f, 1f, 1f);
+        Color cyan = new(0f, 1f, 1f, 1f);
         var sketch = new Sketched([new GizmoSegment { From = new Vector3(0.5f, -1f, -5f), To = new Vector3(0.5f, 50f, -5f), FromColor = cyan, ToColor = cyan, Width = 3f }]);
         var panels = new Panels(editor) { Overlay = sketch };
         Settle(gui, panels);
 
         (_, Vector2 corner, Vector2 size) = View(panels);
-        StopsAt(ImGui.ColorConvertFloat4ToU32(cyan), corner.Y, "the game's line");
+        StopsAt(ImGui.ColorConvertFloat4ToU32(Panels.Drawn(cyan)), corner.Y, "the game's line");
 
         // The cube a little under the view's top, where its handle's arrow up is mostly above it.
         var shown = new Panels(editor) { Overlay = new WorldOverlay(world) };

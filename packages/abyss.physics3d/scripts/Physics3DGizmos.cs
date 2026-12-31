@@ -17,7 +17,7 @@ namespace Abyss.Physics3D;
 public sealed class Physics3DGizmos : IPlugin
 {
     /// <summary>What colliders are drawn in: collider green, #91F48B.</summary>
-    public static readonly Vector4 Green = new(145f / 255f, 244f / 255f, 139f / 255f, 1f);
+    public static readonly Color Green = new(145f / 255f, 244f / 255f, 139f / 255f, 1f);
 
     /// <summary>How many straight pieces half a circle is drawn with.</summary>
     private const int Arc = 12;

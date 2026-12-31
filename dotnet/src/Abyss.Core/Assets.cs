@@ -246,29 +246,14 @@ public readonly record struct MaterialField(string Name, int Offset, FieldKind K
 [StructLayout(LayoutKind.Sequential)]
 public struct MaterialSpec
 {
-    /// <summary>Linear red, 0..1.</summary>
-    public float Red;
+    /// <summary>Its color, its alpha how opaque it is.</summary>
+    public Color BaseColor;
 
-    /// <summary>Linear green, 0..1.</summary>
-    public float Green;
-
-    /// <summary>Linear blue, 0..1.</summary>
-    public float Blue;
-
-    /// <summary>Alpha, 0..1.</summary>
-    public float Alpha;
-
-    /// <summary>Linear red the surface emits regardless of lighting.</summary>
-    public float EmissiveRed;
-
-    /// <summary>Linear green the surface emits regardless of lighting.</summary>
-    public float EmissiveGreen;
-
-    /// <summary>Linear blue the surface emits regardless of lighting.</summary>
-    public float EmissiveBlue;
-
-    /// <summary>Emissive alpha, which Bevy carries and does not blend with.</summary>
-    public float EmissiveAlpha;
+    /// <summary>
+    /// The light it gives whatever lights it, past 1 for brighter; black for none. Its alpha Bevy carries and does
+    /// not blend with.
+    /// </summary>
+    public Color Emissive;
 
     /// <summary>0 for a dielectric, 1 for a metal.</summary>
     public float Metallic;
@@ -342,14 +327,8 @@ public struct MaterialSpec
     /// <summary>White, dielectric, fairly rough - Bevy's own default material.</summary>
     public static MaterialSpec Default => new()
     {
-        Red = 1f,
-        Green = 1f,
-        Blue = 1f,
-        Alpha = 1f,
-        EmissiveRed = 0f,
-        EmissiveGreen = 0f,
-        EmissiveBlue = 0f,
-        EmissiveAlpha = 1f,
+        BaseColor = Color.White,
+        Emissive = Color.Black,
         Metallic = 0f,
         PerceptualRoughness = 0.5f,
         Reflectance = 0.5f,
@@ -448,8 +427,8 @@ public struct MaterialSpec
         var share = new FieldRange(0, 1);
         return
         [
-            new MaterialField("base_color", At(ref spec, ref spec.Red), FieldKind.F32, 4),
-            new MaterialField("emissive", At(ref spec, ref spec.EmissiveRed), FieldKind.F32, 4),
+            new MaterialField("base_color", At(ref spec, ref spec.BaseColor.R), FieldKind.F32, 4),
+            new MaterialField("emissive", At(ref spec, ref spec.Emissive.R), FieldKind.F32, 4),
             new MaterialField("metallic", At(ref spec, ref spec.Metallic), FieldKind.F32, 1) { Range = share },
             new MaterialField(
                 "perceptual_roughness",
@@ -474,14 +453,11 @@ public struct MaterialSpec
         return spec;
     }
 
-    /// <summary>The same material in a different color.</summary>
-    public static MaterialSpec Colored(float red, float green, float blue, float alpha = 1f)
+    /// <summary>The <see cref="Default"/> material in <paramref name="color"/>.</summary>
+    public static MaterialSpec Colored(Color color)
     {
         MaterialSpec spec = Default;
-        spec.Red = red;
-        spec.Green = green;
-        spec.Blue = blue;
-        spec.Alpha = alpha;
+        spec.BaseColor = color;
         return spec;
     }
 }
@@ -1037,7 +1013,7 @@ public sealed unsafe partial class World
     /// <code>
     /// MaterialId shared = context.Assets.MaterialOf(cube)!.Value;
     /// MaterialId mine = context.Assets.CopyMaterial(shared);
-    /// context.Assets.UpdateMaterial(mine, context.Assets.SpecOf(mine) with { Red = 1, Green = 0.2f, Blue = 0.2f });
+    /// context.Assets.UpdateMaterial(mine, context.Assets.SpecOf(mine) with { BaseColor = new Color(1f, 0.2f, 0.2f) });
     /// context.Commands.SetMaterial(cube, mine);
     /// context.Assets.Release(mine);   // the cube keeps it, and it goes when the cube does
     /// </code>

@@ -298,18 +298,18 @@ fn a_camera_s_effects_stamp_the_version_only_as_they_come_and_go() {
         world.set_fog_of(camera, on.then_some(&fog)).unwrap();
     });
     each(&mut world, "ambient light", &|world, how, on| {
-        let ambient = crate::lighting::AmbientLighting { color: [1.0; 3], brightness: 80.0 * how };
+        let ambient = crate::lighting::AmbientLighting { color: [1.0; 4], brightness: 80.0 * how };
         world.set_ambient_of(camera, on.then_some(&ambient)).unwrap();
     });
     each(&mut world, "sky", &|world, how, on| {
         let sky = crate::sky::CameraSky {
-            top: [0.3, 0.5, 0.9],
-            horizon: [0.7, 0.8, 0.95],
-            bottom: [0.2, 0.25, 0.3],
+            top: [0.3, 0.5, 0.9, 1.0],
+            horizon: [0.7, 0.8, 0.95, 1.0],
+            bottom: [0.2, 0.25, 0.3, 1.0],
             sun_color: [1.0, 0.85, 0.6, 0.4],
             sun_exponent: 12.0,
             horizon_reach: 30.0 * how,
-            night: [0.2, 0.25, 0.35],
+            night: [0.2, 0.25, 0.35, 1.0],
             stars: 1.0,
         };
         world.set_sky_of(camera, on.then_some(&sky)).unwrap();
@@ -326,7 +326,7 @@ fn a_camera_s_effects_stamp_the_version_only_as_they_come_and_go() {
             detail_size: 700.0,
             erosion: 0.45,
             weather_size: 40000.0,
-            color: [1.0; 3],
+            color: [1.0; 4],
             silver_lining: 0.6,
             shadow_strength: 0.6,
             fade_distance: 40000.0,
@@ -1865,9 +1865,11 @@ fn a_material_loads_out_of_a_gltf_file() {
     // What `tools/make-pyramid.ps1` wrote into the file, read back through the description.
     let spec = world.material_spec(material).unwrap();
 
-    assert!((spec.base_color[0] - 0.82).abs() < 1e-5, "base color: {:?}", spec.base_color);
-    assert!((spec.base_color[1] - 0.80).abs() < 1e-5, "base color: {:?}", spec.base_color);
-    assert!((spec.base_color[2] - 0.76).abs() < 1e-5, "base color: {:?}", spec.base_color);
+    // Linear in the file, sRGB in a spec.
+    let said = srgb([0.82, 0.80, 0.76, 1.0]);
+    for at in 0..3 {
+        assert!((spec.base_color[at] - said[at]).abs() < 1e-5, "base color: {:?}", spec.base_color);
+    }
     assert_eq!(spec.base_color[3], 1.0);
     assert_eq!(spec.metallic, 0.0);
     assert!((spec.perceptual_roughness - 0.75).abs() < 1e-5);
@@ -1904,7 +1906,7 @@ fn a_loaded_material_stops_being_the_placeholder() {
     let built = world.bevy_world().resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>();
     let drawn = built.get(&handle).expect("the material the entity is drawn with");
 
-    assert_eq!(drawn.base_color, bevy_color::Color::linear_rgba(0.82, 0.80, 0.76, 1.0));
+    near_linear(drawn.base_color, [0.82, 0.80, 0.76, 1.0]);
     assert!((drawn.perceptual_roughness - 0.75).abs() < 1e-5);
 }
 
@@ -1969,7 +1971,7 @@ fn a_material_can_be_changed_after_it_is_made() {
     let built = world.bevy_world().resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>();
     let drawn = built.get(&handle).expect("the material entities are drawn with");
 
-    assert_eq!(drawn.base_color, bevy_color::Color::linear_rgba(0.0, 0.5, 1.0, 1.0));
+    assert_eq!(drawn.base_color, drawn_as(0.0, 0.5, 1.0, 1.0));
     assert_eq!(drawn.metallic, 1.0);
 
     // And the description follows, so a scene written afterwards records what it is now.
@@ -2023,7 +2025,7 @@ fn changing_a_material_reaches_every_entity_drawn_with_it() {
             .unwrap();
         let built = world.bevy_world().resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>();
         let drawn = built.get(&stored.0).expect("its material");
-        assert_eq!(drawn.base_color, bevy_color::Color::linear_rgba(1.0, 0.0, 0.0, 1.0));
+        assert_eq!(drawn.base_color, drawn_as(1.0, 0.0, 0.0, 1.0));
     }
 }
 
@@ -2126,7 +2128,7 @@ fn an_edit_beats_a_file_that_has_not_landed_yet() {
     let built = world.bevy_world().resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>();
     let drawn = built.get(&handle).expect("the material the entity is drawn with");
 
-    assert_eq!(drawn.base_color, bevy_color::Color::linear_rgba(0.0, 1.0, 0.0, 1.0));
+    assert_eq!(drawn.base_color, drawn_as(0.0, 1.0, 0.0, 1.0));
     assert_eq!(world.material_spec(material).unwrap(), wanted);
 }
 
@@ -2196,15 +2198,14 @@ fn a_models_material_follows_each_import_of_it() {
     crate::model::import_for_test(&mut world, &root, "models/pyramid.gltf", &Default::default());
     world.tick();
 
-    assert!((world.material_spec(material).unwrap().base_color[0] - 0.25).abs() < 1e-6);
+    let red = world.material_spec(material).unwrap().base_color[0];
+    assert!((red - srgb([0.25, 0.0, 0.0, 1.0])[0]).abs() < 1e-6, "{red}");
     assert_eq!(world.assets().material(material).unwrap(), handle, "the same handle");
     let built = world.bevy_world().resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>();
-    assert_eq!(
-        built.get(&handle).unwrap().base_color,
-        bevy_color::Color::linear_rgba(0.25, 0.8, 0.76, 1.0)
-    );
+    near_linear(built.get(&handle).unwrap().base_color, [0.25, 0.8, 0.76, 1.0]);
     assert_eq!(world.material_spec(changed).unwrap(), MaterialSpec::default(), "the caller's");
-    assert!((world.material_spec(other).unwrap().base_color[0] - 0.82).abs() < 1e-6);
+    let red = world.material_spec(other).unwrap().base_color[0];
+    assert!((red - srgb([0.82, 0.0, 0.0, 1.0])[0]).abs() < 1e-6, "{red}");
 }
 
 /// A model's material is what its file says, as the import describes it: its color, its
@@ -2228,9 +2229,10 @@ fn a_models_material_is_what_its_file_says() {
     let material = world.load_material("models/pyramid.gltf#Material0").unwrap();
     let spec = world.material_spec(material).unwrap();
 
-    assert_eq!(spec.base_color, [0.82, 0.8, 0.76, 1.0]);
+    // The file says its colors linear, as Bevy's material holds them, and a spec says them in sRGB.
+    assert_eq!(spec.base_color, srgb([0.82, 0.8, 0.76, 1.0]));
     assert_eq!((spec.metallic, spec.perceptual_roughness), (0.0, 0.75));
-    assert_eq!(spec.emissive, [0.5, 0.25, 0.0, 1.0]);
+    assert_eq!(spec.emissive, srgb([0.5, 0.25, 0.0, 1.0]));
     assert_eq!((spec.alpha_mode, spec.alpha_cutoff), (AlphaKind::Mask as u32, 0.3));
     assert_eq!((spec.double_sided, spec.unlit), (1, 0));
     assert_ne!(spec.base_color_texture, NO_ASSET);
@@ -3261,4 +3263,31 @@ fn a_game_is_typed_nothing_while_its_editor_has_the_keyboard() {
     assert_eq!(world.read_keys().len(), 1);
     assert_eq!(world.read_window_text(), [u32::from('b')]);
     assert_eq!(world.read_window_keys().len(), 1);
+}
+
+/// A linear color as a spec says it: in sRGB.
+fn srgb([red, green, blue, alpha]: [f32; 4]) -> [f32; 4] {
+    use crate::material_values::linear_to_srgb;
+    [linear_to_srgb(red), linear_to_srgb(green), linear_to_srgb(blue), alpha]
+}
+
+/// A spec's sRGB color as Bevy's material holds it: linear.
+fn drawn_as(red: f32, green: f32, blue: f32, alpha: f32) -> bevy_color::Color {
+    use crate::material_values::srgb_to_linear;
+    bevy_color::Color::linear_rgba(
+        srgb_to_linear(red),
+        srgb_to_linear(green),
+        srgb_to_linear(blue),
+        alpha,
+    )
+}
+
+/// Asserts that Bevy draws `color` as `linear`, to within what a trip through sRGB leaves.
+fn near_linear(color: bevy_color::Color, linear: [f32; 4]) {
+    use bevy_color::ColorToComponents;
+    let drawn = color.to_linear().to_f32_array();
+    assert!(
+        drawn.iter().zip(linear).all(|(drawn, want)| (drawn - want).abs() < 1e-5),
+        "{drawn:?} is not {linear:?}"
+    );
 }

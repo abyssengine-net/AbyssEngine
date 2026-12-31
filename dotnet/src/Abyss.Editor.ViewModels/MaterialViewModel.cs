@@ -377,18 +377,21 @@ public sealed class MaterialViewModel : IFieldOwner
         }
     }
 
-    /// <summary>A color of the surface, which it keeps linear, as <c>StandardMaterial</c> does.</summary>
-    private static LinearColor Color(MaterialSpec spec, MaterialField field) =>
-        new(spec.Read(field, 0), spec.Read(field, 1), spec.Read(field, 2), spec.Read(field, 3));
+    /// <summary>A color of the surface, which its description keeps in sRGB, as light adds it up.</summary>
+    private static LinearColor Color(MaterialSpec spec, MaterialField field) => new(
+        ColorSpace.ToLinear(spec.Read(field, 0)),
+        ColorSpace.ToLinear(spec.Read(field, 1)),
+        ColorSpace.ToLinear(spec.Read(field, 2)),
+        spec.Read(field, 3));
 
     /// <summary>Asks for a color picked, all four channels as one description, so one undo puts all four back.</summary>
     private void Pick(MaterialField field, LinearColor color)
     {
         int stride = field.Kind.SizeOf();
         MaterialSpec spec = _spec
-            .With(field.Offset, field.Kind, color.R)
-            .With(field.Offset + stride, field.Kind, color.G)
-            .With(field.Offset + (stride * 2), field.Kind, color.B)
+            .With(field.Offset, field.Kind, ColorSpace.ToSrgb(color.R))
+            .With(field.Offset + stride, field.Kind, ColorSpace.ToSrgb(color.G))
+            .With(field.Offset + (stride * 2), field.Kind, ColorSpace.ToSrgb(color.B))
             .With(field.Offset + (stride * 3), field.Kind, color.A);
 
         Post(spec, field.Name);

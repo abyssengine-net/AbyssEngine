@@ -889,7 +889,7 @@ impl ParticleRequests {
 }
 
 /// One particle as code reads it: where it is and how it goes, in the world, how long it has lived
-/// and lives, how big it is along X, Y and Z, and its color, linear, with its alpha.
+/// and lives, how big it is along X, Y and Z, and its color, sRGB, with its alpha.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct ParticleView {
@@ -903,7 +903,7 @@ pub struct ParticleView {
     pub lifetime: f32,
     /// How big it is along X, Y and Z.
     pub size: [f32; 3],
-    /// Its color, linear, red, green, blue and alpha.
+    /// Its color, sRGB, red, green, blue and alpha.
     pub color: [f32; 4],
 }
 

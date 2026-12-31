@@ -38,7 +38,7 @@ public sealed class HierarchyPrimitiveTests
             SceneAsset surface = Assert.Single(document.Assets, asset => asset.Kind == SceneAssetKind.Material);
             Assert.Equal(entity.Material, surface.Name);
             Assert.Equal(new SceneMaterial(), surface.Material);
-            Assert.Equal((1f, 1f, 1f), (surface.Material!.Red, surface.Material.Green, surface.Material.Blue));
+            Assert.Equal((1f, 1f, 1f), (surface.Material!.BaseColor.R, surface.Material.BaseColor.G, surface.Material.BaseColor.B));
         }
 
         foreach (NewEntity what in NewEntity.Lights.Append(NewEntity.Empty))
@@ -69,7 +69,7 @@ public sealed class HierarchyPrimitiveTests
         (MeshId mesh, MaterialId surface) = Drawn(world, cube);
         Assert.Equal("Cube", world.NameOfMesh(mesh));
         MaterialSpec white = world.SpecOf(surface);
-        Assert.Equal((1f, 1f, 1f, 1f), (white.Red, white.Green, white.Blue, white.Alpha));
+        Assert.Equal(Color.White, white.BaseColor);
         Assert.Equal("Undo create Cube", editor.History.UndoName);
 
         Assert.True(tree.Edits.Create(NewEntity.Cube, null));

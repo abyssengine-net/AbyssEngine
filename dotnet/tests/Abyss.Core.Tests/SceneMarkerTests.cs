@@ -62,7 +62,7 @@ public sealed class SceneMarkerTests
         SceneMarker light = markers[0];
         Assert.Equal(new Vector3(1f, 2f, 3f), light.Position);
         Assert.Equal(7f, light.Range);
-        Assert.True(Vector4.Distance(Vector4.One, light.Color) < 1e-5f, $"{light.Color}");
+        Assert.True(Vector4.Distance(Vector4.One, new Vector4(light.Color.R, light.Color.G, light.Color.B, light.Color.A)) < 1e-5f, $"{light.Color}");
         Assert.Equal(MarkerProjection.Other, light.Projection);
 
         Assert.Equal(0.6f, markers[1].Angle);
@@ -73,7 +73,7 @@ public sealed class SceneMarkerTests
         Assert.Equal((MathF.PI / 4f, 0.1f, 1000f), (seeing.Angle, seeing.Near, seeing.Far));
         Assert.True(seeing.Aspect > 0f);
         Assert.True(Quaternion.Dot(turned, seeing.Rotation) > 0.99999f, $"{seeing.Rotation}");
-        Assert.Equal(Vector4.Zero, seeing.Color);
+        Assert.Equal(default, seeing.Color);
         Assert.Equal(Vector4.Zero, seeing.Area);
     }
 

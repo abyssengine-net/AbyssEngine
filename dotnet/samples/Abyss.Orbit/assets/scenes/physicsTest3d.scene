@@ -49,7 +49,7 @@
     {
       "name": "material3",
       "kind": "material",
-      "color": [0.82, 0.8, 0.76, 1],
+      "color": [0.916, 0.906, 0.886, 1],
       "metallic": 0,
       "roughness": 0.75,
       "texture": "models/pyramid.gltf#Texture0"

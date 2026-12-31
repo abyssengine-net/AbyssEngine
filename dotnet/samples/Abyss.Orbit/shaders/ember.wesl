@@ -15,7 +15,7 @@ import bevy_pbr::render::{
 };
 
 struct Params {
-    @color @default(1, 0.92, 0.75, 1) core_color: vec4<f32>,
+    @color @default(1, 0.964, 0.881, 1) core_color: vec4<f32>,
     @default(2) intensity: f32,
     @default(0.3) core_size: f32,
     @default(2.5) softness: f32,

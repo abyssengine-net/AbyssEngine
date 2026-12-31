@@ -55,7 +55,7 @@ What a meter of each area costs, by its place: 1 for Walkable, each of the proje
 ### AreaColor
 
 ```csharp
-public readonly Vector4? AreaColor(int area)
+public readonly Color? AreaColor(int area)
 ```
 
 What an area of place `area` is drawn in, as a screen shows it; null for Walkable's own and for none.

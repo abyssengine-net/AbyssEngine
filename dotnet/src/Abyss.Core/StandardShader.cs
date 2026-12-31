@@ -16,11 +16,11 @@ public static class Shaders
     /// </summary>
     public static class Standard
     {
-        /// <summary>Its color, linear, alpha last.</summary>
-        public static ShaderParameter<Vector4> Color { get; } = ShaderParameter<Vector4>.Of("color");
+        /// <summary>Its color, alpha last.</summary>
+        public static ShaderParameter<Color> Color { get; } = ShaderParameter<Color>.Of("color");
 
-        /// <summary>The light it gives, linear: red, green, blue, and a fourth number Bevy keeps.</summary>
-        public static ShaderParameter<Vector4> Emissive { get; } = ShaderParameter<Vector4>.Of("emissive");
+        /// <summary>The light it gives, past 1 for a light brighter than white; its alpha is kept and not used.</summary>
+        public static ShaderParameter<Color> Emissive { get; } = ShaderParameter<Color>.Of("emissive");
 
         /// <summary>How metal it is, from 0 to 1.</summary>
         public static ShaderParameter<float> Metallic { get; } = ShaderParameter<float>.Of("metallic");

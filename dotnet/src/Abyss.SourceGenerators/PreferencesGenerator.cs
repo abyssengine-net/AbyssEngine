@@ -42,6 +42,7 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
     [
         "bool", "sbyte", "byte", "short", "ushort", "int", "uint", "long", "ulong", "float", "double", "string",
         "System.Numerics.Vector2", "System.Numerics.Vector3", "System.Numerics.Vector4", "System.Numerics.Quaternion",
+        "Abyss.Core.Color",
     ];
 
     /// <inheritdoc/>

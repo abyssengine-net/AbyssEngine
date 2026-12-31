@@ -16,7 +16,7 @@ namespace Abyss.Physics2D;
 public sealed class Physics2DGizmos : IPlugin
 {
     /// <summary>What colliders are outlined in: collider green, #91F48B.</summary>
-    public static readonly Vector4 Green = new(145f / 255f, 244f / 255f, 139f / 255f, 1f);
+    public static readonly Color Green = new(145f / 255f, 244f / 255f, 139f / 255f, 1f);
 
     /// <summary>How many straight pieces a round end is drawn with.</summary>
     private const int Arc = 12;

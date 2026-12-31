@@ -13,10 +13,10 @@ public static class Fields.PointLight
 ### Color
 
 ```csharp
-public static Field<Vector3> Color { get; }
+public static Field<Color> Color { get; }
 ```
 
-Its color, in sRGB from 0 to 1.
+Its color; its alpha is not used.
 
 ### Intensity
 

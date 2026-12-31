@@ -759,14 +759,8 @@ public static partial class SceneFile
 
         materials[asset.Name] = world.CreateMaterial(new MaterialSpec
         {
-            Red = wanted.Red,
-            Green = wanted.Green,
-            Blue = wanted.Blue,
-            Alpha = wanted.Alpha,
-            EmissiveRed = wanted.EmissiveRed,
-            EmissiveGreen = wanted.EmissiveGreen,
-            EmissiveBlue = wanted.EmissiveBlue,
-            EmissiveAlpha = wanted.EmissiveAlpha,
+            BaseColor = wanted.BaseColor,
+            Emissive = wanted.Emissive,
             Metallic = wanted.Metallic,
             PerceptualRoughness = wanted.Roughness,
             Reflectance = wanted.Reflectance,

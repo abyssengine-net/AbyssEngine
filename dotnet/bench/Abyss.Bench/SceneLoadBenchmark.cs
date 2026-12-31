@@ -103,7 +103,7 @@ internal static class SceneLoadBenchmark
         var random = new Random(1);
         var document = new SceneDocument();
         document.Assets.Add(new SceneAsset { Name = "Cube", Kind = SceneAssetKind.Mesh });
-        document.Assets.Add(new SceneAsset { Name = "stone", Kind = SceneAssetKind.Material, Material = new SceneMaterial { Red = 0.6f, Green = 0.55f, Blue = 0.5f } });
+        document.Assets.Add(new SceneAsset { Name = "stone", Kind = SceneAssetKind.Material, Material = new SceneMaterial { BaseColor = new Color(0.8f, 0.77f, 0.74f) } });
         document.Entities.Add(new SceneEntity { Name = "Swarm", Components = [Placed(0, 1.5, 0, 1)] });
 
         for (int at = 1; at <= Pyramids; at++)

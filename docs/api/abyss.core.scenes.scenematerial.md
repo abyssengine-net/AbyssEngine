@@ -10,69 +10,21 @@ public record SceneMaterial
 
 ## Properties
 
-### Red
+### BaseColor
 
 ```csharp
-public float Red { get; init; }
+public Color BaseColor { get; init; }
 ```
 
-Linear red, 0 to 1.
+Its color, its alpha how opaque it is.
 
-### Green
+### Emissive
 
 ```csharp
-public float Green { get; init; }
+public Color Emissive { get; init; }
 ```
 
-Linear green, 0 to 1.
-
-### Blue
-
-```csharp
-public float Blue { get; init; }
-```
-
-Linear blue, 0 to 1.
-
-### Alpha
-
-```csharp
-public float Alpha { get; init; }
-```
-
-Opacity, 0 to 1.
-
-### EmissiveRed
-
-```csharp
-public float EmissiveRed { get; init; }
-```
-
-Linear red the surface emits regardless of lighting.
-
-### EmissiveGreen
-
-```csharp
-public float EmissiveGreen { get; init; }
-```
-
-Linear green the surface emits regardless of lighting.
-
-### EmissiveBlue
-
-```csharp
-public float EmissiveBlue { get; init; }
-```
-
-Linear blue the surface emits regardless of lighting.
-
-### EmissiveAlpha
-
-```csharp
-public float EmissiveAlpha { get; init; }
-```
-
-Emissive alpha, which Bevy carries and does not blend with.
+The light it gives whatever lights it; black for none. Its alpha Bevy carries and does not blend with.
 
 ### Metallic
 

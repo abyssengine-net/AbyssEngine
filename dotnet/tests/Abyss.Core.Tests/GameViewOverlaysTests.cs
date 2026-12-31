@@ -20,7 +20,7 @@ public sealed class GameViewOverlaysTests
         using World world = World.Create();
         var schedule = new Schedule(world);
         schedule.AddPlugin(new Drawings());
-        schedule.GameViewOverlay((ui, drawn) => ui.Rect(Vector2.Zero, ui.Screen, new Vector4(drawn == world ? 1f : 0f)));
+        schedule.GameViewOverlay((ui, drawn) => ui.Rect(Vector2.Zero, ui.Screen, drawn == world ? Color.White : Color.Black));
 
         Assert.Equal([typeof(Drawings), typeof(Drawings), null], world.GameViewOverlays.Select(overlay => overlay.Plugin));
         var ui = new Drawn();
@@ -73,10 +73,10 @@ public sealed class GameViewOverlaysTests
 
         public override Vector2 Screen => new(10f, 20f);
 
-        public override void Rect(Vector2 at, Vector2 size, Vector4 color) =>
-            Said.Add($"rect {at.X},{at.Y} {size.X},{size.Y}{(color.X == 1f ? " 1" : string.Empty)}");
+        public override void Rect(Vector2 at, Vector2 size, Color color) =>
+            Said.Add($"rect {at.X},{at.Y} {size.X},{size.Y}{(color.R == 1f ? " 1" : string.Empty)}");
 
-        public override void Text(Vector2 at, Vector2 size, string text, Vector4 color) => Said.Add($"text {text}");
+        public override void Text(Vector2 at, Vector2 size, string text, Color color) => Said.Add($"text {text}");
 
         public override bool Button(Vector2 at, Vector2 size, string label)
         {
@@ -94,8 +94,8 @@ public sealed class GameViewOverlaysTests
         {
             schedule.GameViewOverlay((ui, _) =>
             {
-                ui.Rect(Vector2.Zero, ui.Screen, Vector4.Zero);
-                ui.Text(Vector2.Zero, ui.Screen, "Banner", Vector4.One);
+                ui.Rect(Vector2.Zero, ui.Screen, Color.Transparent);
+                ui.Text(Vector2.Zero, ui.Screen, "Banner", Color.White);
             });
             schedule.GameViewOverlay((ui, _) => ui.CoverGame());
         }

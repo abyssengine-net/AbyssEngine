@@ -64,7 +64,7 @@ public sealed class MoonEditingTests : IDisposable
         ColorViewModel color = Assert.IsType<ColorViewModel>(ColorOf(editor, "Moon").Color);
         Assert.Equal(new LinearColor(1, 1, 1, 1), color.Value);
         Assert.False(color.ShowsAlpha);
-        Assert.Equal(new LightMoon(1.5f, 2f, Vector3.One, false), world.MoonOf(light));
+        Assert.Equal(new LightMoon(1.5f, 2f, Color.White, false), world.MoonOf(light));
     }
 
     /// <summary>
@@ -80,12 +80,13 @@ public sealed class MoonEditingTests : IDisposable
 
         ColorOf(editor, "Moon").Color!.Set(new LinearColor(0.2, 0.4, 1, 1));
         Vector3 told = new((float)ColorSpace.ToSrgb(0.2), (float)ColorSpace.ToSrgb(0.4), 1f);
-        Assert.True(Vector3.Distance(told, world.MoonOf(light)!.Value.Color) < 1e-4f, $"{world.MoonOf(light)}");
+        Color moon = world.MoonOf(light)!.Value.Color;
+        Assert.True(Vector3.Distance(told, new Vector3(moon.R, moon.G, moon.B)) < 1e-4f, $"{world.MoonOf(light)}");
         Shown(editor);
         Assert.Equal(new LinearColor(1, 1, 1, 1), ColorOf(editor, "DirectionalLight").Color!.Value);
 
         editor.History.Undo.Execute();
-        Assert.Equal(Vector3.One, world.MoonOf(light)!.Value.Color);
+        Assert.Equal(Color.White, world.MoonOf(light)!.Value.Color);
     }
 
     private World Made(World world)

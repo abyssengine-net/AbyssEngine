@@ -41,12 +41,14 @@ A field's initializer is its starting value. `[AbyssComponent]` has two settings
 
 A field can hold numbers, `bool`, vectors, enums, and structs of these. It can also hold fixed lists (`FixedList8<T>` to `FixedList128<T>`), fixed text (`FixedText32` to `FixedText256`), [`SharedText`](../scripting/texts.md), a [`LocalizedString`](../localization/strings.md#strings-in-components), a `LayerMask`, a [`NetPlayer`](../multiplayer/replication.md), and [references](assets.md#references-in-components). For a list that grows, see [Lists](../scripting/lists.md). The Inspector doesn't show a field of another type, and the build warns with `ABYSS013`. The Inspector shows a `Quaternion` field as three angles in degrees, as it shows a transform's rotation, and a clip animates it as a rotation.
 
+A `Color` field shows as a swatch that opens the color picker. A `Color` is what every color in the engine is: red, green and blue in sRGB from 0 to 1, as a screen shows them and a paint program picks them, and alpha last. `new Color(1f, 0.5f, 0f)` is opaque orange, and `Color.Hex("#FF8000")` the same from a hex code. Past 1 is an HDR color's light. `ToLinear()` gives the numbers light adds up in, for your own math.
+
 | Attribute | Description |
 | --- | --- |
 | `[Range(min, max)]` | Shows a slider, and keeps dragged or typed values in the range. |
 | `[Tooltip("...")]` | Shows the text when the pointer rests on the field's name. |
 | `[HideInInspector]` | Hides the field. It's still saved. |
-| `[ColorUsage]` | Shows a `Vector3` or `Vector4` as a color. `[ColorUsage(false)]` hides alpha, `[ColorUsage(true, true)]` allows HDR. |
+| `[ColorUsage]` | On a `Color`: `[ColorUsage(false)]` hides alpha, `[ColorUsage(true, true)]` allows HDR. |
 | `[FileKind(".abynav")]` | Makes a `FileRef` slot take only files with that extension. |
 | `[FormerlySerializedAs("Old")]` | Keeps saved values when you rename a field, the struct or an enum's value. |
 | `[SerializeAllFields]` | On the struct, makes scenes save every field. |

@@ -27,7 +27,7 @@ public sealed partial class World
     public const string LinePoints = "points";
 
     /// <summary>What a Line's dots are drawn in: the aqua the Scene panel marks effects with.</summary>
-    private static readonly Vector4 LineDots = new(0.55f, 0.95f, 0.9f, 0.9f);
+    private static readonly Color LineDots = new(0.55f, 0.95f, 0.9f, 0.9f);
 
     /// <summary>The engine's Line, once it has been looked for.</summary>
     private ComponentId? _line;

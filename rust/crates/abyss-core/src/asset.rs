@@ -324,9 +324,10 @@ const DEFAULT_ALPHA_CUTOFF: f32 = 0.5;
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MaterialSpec {
-    /// Linear RGBA in 0..1.
+    /// Its color in sRGB, as a screen shows it, alpha last.
     pub base_color: [f32; 4],
-    /// Linear RGBA the surface emits whatever the lighting is. Black for one that does not.
+    /// The light the surface gives whatever the lighting is, in sRGB, past 1 for light brighter than
+    /// white; black for one that gives none. Its alpha is kept and not used.
     pub emissive: [f32; 4],
     /// 0 for a dielectric, 1 for a metal.
     pub metallic: f32,
@@ -431,6 +432,7 @@ impl MaterialSpec {
     pub fn build(&self, textures: MaterialTextures) -> AbyssResult<StandardMaterial> {
         let [r, g, b, a] = self.base_color;
         let [er, eg, eb, ea] = self.emissive;
+        let linear = crate::material_values::srgb_to_linear;
         let alpha = AlphaKind::from_u32(self.alpha_mode)?;
         let double_sided = self.double_sided != 0;
         let channel = |slot: usize| {
@@ -438,8 +440,8 @@ impl MaterialSpec {
         };
 
         Ok(StandardMaterial {
-            base_color: Color::linear_rgba(r, g, b, a),
-            emissive: LinearRgba::new(er, eg, eb, ea),
+            base_color: Color::linear_rgba(linear(r), linear(g), linear(b), a),
+            emissive: LinearRgba::new(linear(er), linear(eg), linear(eb), ea),
             metallic: self.metallic,
             perceptual_roughness: self.perceptual_roughness,
             reflectance: self.reflectance,

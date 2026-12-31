@@ -1712,6 +1712,9 @@ internal sealed partial class Panels
         return Tinted.Length;
     }
 
+    /// <summary>A color as Dear ImGui takes one: its four numbers, red first, as a screen shows them.</summary>
+    internal static Vector4 Drawn(Abyss.Core.Color color) => new(color.R, color.G, color.B, color.A);
+
     /// <summary>What a color of the interface is drawn as while the game plays.</summary>
     /// <param name="color">The color as the editor's style has it.</param>
     internal static Vector4 PlayTinted(Vector4 color) =>

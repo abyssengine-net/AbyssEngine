@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Abyss.Native;
 
@@ -7,13 +8,13 @@ namespace Abyss.Core;
 
 /// <summary>
 /// A value a game's shader takes, named by the build from the struct the shader's values are and typed by what it
-/// holds: <c>Shaders.Glow.Speed</c> is a <see cref="float"/>, <c>Shaders.Glow.GlowColor</c> a <see cref="Vector4"/>.
+/// holds: <c>Shaders.Glow.Speed</c> is a <see cref="float"/>, <c>Shaders.Glow.GlowColor</c> a <see cref="Color"/>.
 /// Set on a material running the shader with <see cref="World.Set{T}"/>, so a value the shader does not take, or one
 /// of another type, is a build error.
 /// </summary>
 /// <typeparam name="T">
 /// What it holds: a <see cref="float"/>, <see cref="int"/> or <see cref="uint"/>, a <see cref="Vector2"/>,
-/// <see cref="Vector3"/> or <see cref="Vector4"/> of floats (a color, linear), or a <see cref="Matrix4x4"/>.
+/// <see cref="Vector3"/> or <see cref="Vector4"/> of floats, a <see cref="Color"/>, or a <see cref="Matrix4x4"/>.
 /// </typeparam>
 public sealed class ShaderParameter<T>
     where T : unmanaged
@@ -70,9 +71,9 @@ internal static class ShaderParameters
         typeof(T) == typeof(float) || typeof(T) == typeof(int) || typeof(T) == typeof(uint) ? 1
         : typeof(T) == typeof(Vector2) ? 2
         : typeof(T) == typeof(Vector3) ? 3
-        : typeof(T) == typeof(Vector4) ? 4
+        : typeof(T) == typeof(Vector4) || typeof(T) == typeof(Color) ? 4
         : typeof(T) == typeof(Matrix4x4) ? 16
-        : throw new NotSupportedException($"A shader takes no {typeof(T).Name}: its values are 32-bit numbers, vectors of floats and 4x4 matrices.");
+        : throw new NotSupportedException($"A shader takes no {typeof(T).Name}: its values are 32-bit numbers, vectors of floats, colors and 4x4 matrices.");
 }
 
 public sealed unsafe partial class World
@@ -84,6 +85,8 @@ public sealed unsafe partial class World
     /// <remarks>
     /// For everything drawn with the material, as <see cref="UpdateMaterial"/> is: to change one entity's alone,
     /// give it a copy first (<see cref="CopyMaterial"/>). Makes no garbage, so a system may set it every frame.
+    /// A <see cref="Color"/> is converted to the linear numbers the shader reads, and a color of three leaves
+    /// out its alpha.
     /// </remarks>
     /// <exception cref="AbyssException">
     /// The material runs no shader, or one that does not take this value: a key of another shader's.
@@ -92,6 +95,13 @@ public sealed unsafe partial class World
         where T : unmanaged
     {
         ArgumentNullException.ThrowIfNull(parameter);
+        if (typeof(T) == typeof(Color))
+        {
+            Vector4 linear = Unsafe.As<T, Color>(ref value).ToLinear();
+            SetWords(material, parameter.Name, MemoryMarshal.Cast<Vector4, uint>(MemoryMarshal.CreateReadOnlySpan(ref linear, 1)));
+            return;
+        }
+
         SetWords(material, parameter.Name, MemoryMarshal.Cast<T, uint>(MemoryMarshal.CreateReadOnlySpan(ref value, 1)));
     }
 
@@ -114,6 +124,13 @@ public sealed unsafe partial class World
                 AbyssFfi.ThrowIfFailed(
                     AbyssFfi.abyss_material_value(_handle, material.Value, parameter.Name, buffer, (uint)words.Length, &count));
             }
+        }
+
+        if (typeof(T) == typeof(Color) && count is 3 or 4)
+        {
+            Vector4 linear = Unsafe.As<T, Vector4>(ref value);
+            Color color = Color.FromLinear(count == 3 ? linear with { W = 1f } : linear);
+            return Unsafe.As<Color, T>(ref color);
         }
 
         return count == words.Length

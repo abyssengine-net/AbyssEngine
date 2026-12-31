@@ -47,10 +47,11 @@ public partial struct Wobble
 ```
 
 - `public partial struct` (`ABYSS011`), unmanaged (`ABYSS012`): no `string`, class, array or `List<T>`.
-- Field types: numbers, `bool`, `Vector2/3/4`, enums (`[Flags]` too), nested structs of these, `FixedList8<T>` to `FixedList128<T>`, `FixedText32` to `FixedText256`, `SharedText`, `PrefabRef`, `AssetRef<T>`, `EntityRef`, `FileRef`, `LayerMask`, `NetPlayer`. Others (`char`, `decimal`) are stored but hidden, with warning `ABYSS013`.
+- Field types: numbers, `bool`, `Vector2/3/4`, `Quaternion`, `Color`, enums (`[Flags]` too), nested structs of these, `FixedList8<T>` to `FixedList128<T>`, `FixedText32` to `FixedText256`, `SharedText`, `PrefabRef`, `AssetRef<T>`, `EntityRef`, `FileRef`, `LayerMask`, `NetPlayer`. Others (`char`, `decimal`) are stored but hidden, with warning `ABYSS013`.
 - Text of any length is `SharedText`: make one with `context.Text("...")` or `world.Text(...)`, read it with `TextOf`. Only components and list items may hold one (`ABYSS041`); keep a `string` anywhere else.
 - A list that grows is its own component: `[AbyssList] public partial struct Waypoint { ... }`, taken by a system as `DynamicList<Waypoint>` / `ReadOnlyDynamicList<Waypoint>` and passed `world.List<Waypoint>()`. Prefer a `FixedList` field when there is a maximum.
-- Inspector attributes: `[Range]`, `[Tooltip]`, `[HideInInspector]`, `[ColorUsage]` (a `Vector3`/`Vector4` only), `[FormerlySerializedAs]`, `[SerializeAllFields]` on the struct.
+- Inspector attributes: `[Range]`, `[Tooltip]`, `[HideInInspector]`, `[ColorUsage]` (a `Color` only), `[FormerlySerializedAs]`, `[SerializeAllFields]` on the struct.
+- Every color the engine takes or gives is a `Color`: sRGB from 0 to 1 as a paint program picks it, alpha last, past 1 for HDR light. Write `new Color(1f, 0.5f, 0f)` or `Color.Hex("#FF8000")`, never a `Vector4`.
 - A marker component with no fields is a tag: filter on it with `With()`. A component whose fields are all of types the engine cannot describe warns `ABYSS014`.
 - Reach a component with `world.Component<T>()`. The game registers every `[AbyssComponent]` before plugins build. Never call `world.RegisterComponent<T>()` for one: it declares a second component that nothing carries.
 

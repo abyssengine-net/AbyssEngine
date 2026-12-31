@@ -268,7 +268,7 @@ public sealed class ParticlesTests : IDisposable
         {
             Assert.True(particle.Position.Y > 2f && particle.Velocity.Y > 2.5f, $"{particle.Position} {particle.Velocity}");
             Assert.Equal((4f, new Vector3(0.5f)), (particle.Lifetime, particle.Size));
-            Assert.True(particle.Age > 0f && particle.Color.W > 0f);
+            Assert.True(particle.Age > 0f && particle.Color.A > 0f);
         });
 
         Span<Particle> two = stackalloc Particle[2];

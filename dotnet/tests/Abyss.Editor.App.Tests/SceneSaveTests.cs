@@ -209,7 +209,7 @@ public sealed class SceneSaveTests
             {
                 (MeshId mesh, MaterialId surface) = Assert.IsType<(MeshId, MaterialId)>(elsewhere.MeshOf(entity));
                 Assert.Equal(elsewhere.EntityName(entity), elsewhere.NameOfMesh(mesh));
-                Assert.Equal(1f, elsewhere.SpecOf(surface).Green);
+                Assert.Equal(1f, elsewhere.SpecOf(surface).BaseColor.G);
             });
 
             MeshId other = Assert.IsType<(MeshId, MaterialId)>(elsewhere.MeshOf(opened.Entities[0])).Item1;

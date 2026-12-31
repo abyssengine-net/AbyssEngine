@@ -39,14 +39,14 @@ public enum FogFalloff : uint
 /// <param name="End">Where a linear fog is complete.</param>
 /// <param name="Density">How fast an exponential fog thickens.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct CameraFog(Vector4 Color, Vector4 SunColor, float SunExponent, FogFalloff Falloff, float Start, float End, float Density)
+public readonly record struct CameraFog(Color Color, Color SunColor, float SunExponent, FogFalloff Falloff, float Start, float End, float Density)
 {
     /// <summary>A fog of <paramref name="color"/> from <paramref name="start"/> meters to whole at <paramref name="end"/>, no glow.</summary>
-    public static CameraFog Linear(Vector4 color, float start, float end) => new(color, Vector4.Zero, 8f, FogFalloff.Linear, start, end, 0f);
+    public static CameraFog Linear(Color color, float start, float end) => new(color, Color.Transparent, 8f, FogFalloff.Linear, start, end, 0f);
 
     /// <summary>A fog of <paramref name="color"/> thickening by <paramref name="density"/>, squared for mist that is clear near, no glow.</summary>
-    public static CameraFog Exponential(Vector4 color, float density, bool squared = false) =>
-        new(color, Vector4.Zero, 8f, squared ? FogFalloff.ExponentialSquared : FogFalloff.Exponential, 0f, 0f, density);
+    public static CameraFog Exponential(Color color, float density, bool squared = false) =>
+        new(color, Color.Transparent, 8f, squared ? FogFalloff.ExponentialSquared : FogFalloff.Exponential, 0f, 0f, density);
 }
 
 public sealed unsafe partial class World

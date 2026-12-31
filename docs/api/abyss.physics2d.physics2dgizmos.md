@@ -25,7 +25,7 @@ public void Build(Schedule schedule)
 ### Green
 
 ```csharp
-public static readonly Vector4 Green
+public static readonly Color Green
 ```
 
 What colliders are outlined in: collider green, \#91F48B.

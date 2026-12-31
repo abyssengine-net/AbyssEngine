@@ -13,18 +13,18 @@ public static class Shaders.Standard
 ### Color
 
 ```csharp
-public static ShaderParameter<Vector4> Color { get; }
+public static ShaderParameter<Color> Color { get; }
 ```
 
-Its color, linear, alpha last.
+Its color, alpha last.
 
 ### Emissive
 
 ```csharp
-public static ShaderParameter<Vector4> Emissive { get; }
+public static ShaderParameter<Color> Emissive { get; }
 ```
 
-The light it gives, linear: red, green, blue, and a fourth number Bevy keeps.
+The light it gives, past 1 for a light brighter than white; its alpha is kept and not used.
 
 ### Metallic
 

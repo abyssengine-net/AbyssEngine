@@ -10,14 +10,14 @@ public readonly record struct AmbientLighting
 
 ## Remarks
 
-Laid out as `abyss_core::lighting::AmbientLighting` is, 16 bytes.
+Laid out as `abyss_core::lighting::AmbientLighting` is, 20 bytes.
 
 ## Constructors
 
 ### AmbientLighting
 
 ```csharp
-public AmbientLighting(Vector3 Color, float Brightness)
+public AmbientLighting(Color Color, float Brightness)
 ```
 
 The light a camera sees everything by, from no way in particular: what keeps a shadow from being black. Its color is sRGB; its brightness in candela per square meter, where 500 lights a day and 50 a night.
@@ -27,14 +27,14 @@ The light a camera sees everything by, from no way in particular: what keeps a s
 - `Color`: Its color, sRGB.
 - `Brightness`: How bright it is, in candela per square meter.
 
-Laid out as `abyss_core::lighting::AmbientLighting` is, 16 bytes.
+Laid out as `abyss_core::lighting::AmbientLighting` is, 20 bytes.
 
 ## Properties
 
 ### Color
 
 ```csharp
-public Vector3 Color { get; init; }
+public Color Color { get; init; }
 ```
 
 Its color, sRGB.

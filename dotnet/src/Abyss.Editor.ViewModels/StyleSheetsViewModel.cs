@@ -236,16 +236,16 @@ public sealed class StyleSheetsViewModel
             return null;
         }
 
-        if (!_colors.TryGetValue(trimmed, out System.Numerics.Vector4? color))
+        if (!_colors.TryGetValue(trimmed, out Abyss.Core.Color? color))
         {
             color = engine.Values($".color {{ color: {trimmed}; }}", 0).FirstOrDefault(each => each.Css == "color")?.Color;
             _colors[trimmed] = color;
         }
 
-        return color;
+        return color is { } found ? new System.Numerics.Vector4(found.R, found.G, found.B, found.A) : null;
     }
 
-    private readonly Dictionary<string, System.Numerics.Vector4?> _colors = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Abyss.Core.Color?> _colors = new(StringComparer.Ordinal);
 
     /// <summary>
     /// The variables the sheets in reach say, each once by its name: of <paramref name="own"/> rule
@@ -902,7 +902,7 @@ public sealed class StyleRuleViewModel : InspectedFileViewModel
         }
 
         LinearColor shown = value?.Color is { } color
-            ? CssColor.Linear(color.X, color.Y, color.Z, color.W)
+            ? CssColor.Linear(color.R, color.G, color.B, color.A)
             : ColorSpace.TryHex(property.Initial, out (double R, double G, double B, double? A) initial)
                 ? CssColor.Linear(initial.R, initial.G, initial.B, initial.A ?? 1)
                 : new LinearColor(0, 0, 0, 0);

@@ -69,7 +69,7 @@ partial class TweensView
     {
         _tweens.Clear();
         _tweens.Add(World.Tween(Fill.Entity, Fields.Node.Width, to: UiLength.Percent(100f), seconds: 2f, ease: Ease.InOutSine, loops: Loops.Forever, pingPong: true, from: UiLength.Percent(0f)));
-        _tweens.Add(World.Tween(Swatch.Entity, Fields.BackgroundColor.Color, to: new Vector4(0.36f, 0.62f, 1f, 1f), seconds: 1.5f, ease: Ease.InOutSine, loops: Loops.Forever, pingPong: true, from: new Vector4(0.95f, 0.45f, 0.3f, 1f)));
+        _tweens.Add(World.Tween(Swatch.Entity, Fields.BackgroundColor.Color, to: new Color(0.36f, 0.62f, 1f), seconds: 1.5f, ease: Ease.InOutSine, loops: Loops.Forever, pingPong: true, from: new Color(0.95f, 0.45f, 0.3f)));
 
         foreach ((ulong entity, Tweened show, Vector3 home) in Found())
         {
@@ -83,7 +83,7 @@ partial class TweensView
                     _tweens.Add(World.Tween(entity, Fields.Transform.Scale, to: show.By, seconds: show.Seconds, ease: Ease.OutBack, loops: Loops.Forever, pingPong: true, unscaled: true, from: Vector3.One));
                     break;
                 case TweenShow.Glow:
-                    _tweens.Add(World.Tween(entity, Fields.PointLight.Color, to: show.By, seconds: show.Seconds, ease: Ease.InOutSine, loops: Loops.Forever, pingPong: true, from: new Vector3(1f, 0.55f, 0.2f)));
+                    _tweens.Add(World.Tween(entity, Fields.PointLight.Color, to: new Color(show.By.X, show.By.Y, show.By.Z), seconds: show.Seconds, ease: Ease.InOutSine, loops: Loops.Forever, pingPong: true, from: new Color(1f, 0.55f, 0.2f)));
                     _tweens.Add(World.Tween(entity, Fields.PointLight.Intensity, to: 2_000_000f, seconds: show.Seconds, ease: Ease.InOutSine, loops: Loops.Forever, pingPong: true, from: 200_000f));
                     break;
                 case TweenShow.Bob:
@@ -93,7 +93,7 @@ partial class TweensView
                     _tweens.Add(World.Tween(entity, Fields.Abyss.Physics3D.Rigidbody3D.AngularVelocity, to: show.By, seconds: show.Seconds, ease: Ease.InOutSine, loops: Loops.Forever, pingPong: true, from: -show.By));
                     break;
                 case TweenShow.Shine when World.MaterialOf(entity) is { } material:
-                    _tweens.Add(World.Tween(material, Shaders.Standard.Emissive, to: new Vector4(show.By, 1f), seconds: show.Seconds, ease: Ease.InOutSine, loops: Loops.Forever, pingPong: true, from: Vector4.Zero));
+                    _tweens.Add(World.Tween(material, Shaders.Standard.Emissive, to: new Color(show.By.X, show.By.Y, show.By.Z), seconds: show.Seconds, ease: Ease.InOutSine, loops: Loops.Forever, pingPong: true, from: Color.Black));
                     break;
             }
         }

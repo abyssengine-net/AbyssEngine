@@ -87,12 +87,12 @@ public sealed class MaterialEditTests
             .With(color.Offset + (2 * sizeof(float)), color.Kind, 0.5);
 
         Assert.Equal(0.25f, spec.PerceptualRoughness);
-        Assert.Equal(0.5f, spec.Blue);
+        Assert.Equal(0.5f, spec.BaseColor.B);
         Assert.Equal(0.25, spec.Read(roughness, 0), 5);
         Assert.Equal(0.5, spec.Read(color, 2), 5);
 
         // Nothing else moved, which is the property an editor sending a whole description needs.
-        Assert.Equal(MaterialSpec.Default.Red, spec.Red);
+        Assert.Equal(MaterialSpec.Default.BaseColor.R, spec.BaseColor.R);
         Assert.Equal(MaterialSpec.Default.Reflectance, spec.Reflectance);
         Assert.Equal(MaterialSpec.Default.BaseColorTexture, spec.BaseColorTexture);
     }
@@ -103,7 +103,7 @@ public sealed class MaterialEditTests
     {
         MaterialSpec one = MaterialSpec.Default;
         MaterialSpec same = MaterialSpec.Default;
-        MaterialSpec other = MaterialSpec.Colored(1f, 0f, 0f);
+        MaterialSpec other = MaterialSpec.Colored(new Color(1f, 0f, 0f));
 
         Assert.True(one.Matches(same));
         Assert.False(one.Matches(other));
@@ -122,7 +122,7 @@ public sealed class MaterialEditTests
 
         MaterialId material = world.CreateMaterial(MaterialSpec.Default);
 
-        MaterialSpec wanted = MaterialSpec.Colored(0f, 0.5f, 1f);
+        MaterialSpec wanted = MaterialSpec.Colored(new Color(0f, 0.5f, 1f));
         wanted.Metallic = 1f;
         wanted.Transparency = AlphaKind.Blend;
 
@@ -164,14 +164,14 @@ public sealed class MaterialEditTests
         commands.SetMesh(entities, mesh, material);
         world.Apply(commands);
 
-        world.UpdateMaterial(material, MaterialSpec.Colored(1f, 0f, 0f));
+        world.UpdateMaterial(material, MaterialSpec.Colored(new Color(1f, 0f, 0f)));
 
         foreach (ulong entity in entities)
         {
             (MeshId Mesh, MaterialId Material)? drawn = world.MeshOf(entity);
             Assert.NotNull(drawn);
             Assert.Equal(material, drawn.Value.Material);
-            Assert.Equal(1f, world.SpecOf(drawn.Value.Material).Red);
+            Assert.Equal(1f, world.SpecOf(drawn.Value.Material).BaseColor.R);
         }
     }
 
@@ -181,7 +181,7 @@ public sealed class MaterialEditTests
     {
         using World world = Assets();
 
-        MaterialSpec original = MaterialSpec.Colored(0.25f, 0.25f, 0.25f);
+        MaterialSpec original = MaterialSpec.Colored(new Color(0.25f, 0.25f, 0.25f));
         MaterialId material = world.CreateMaterial(original);
 
         MaterialSpec nonsense = original;
@@ -239,7 +239,7 @@ public sealed class MaterialEditTests
 
         MaterialId material = world.LoadMaterial(Surface);
 
-        MaterialSpec wanted = MaterialSpec.Colored(0f, 1f, 0f);
+        MaterialSpec wanted = MaterialSpec.Colored(new Color(0f, 1f, 0f));
         world.UpdateMaterial(material, wanted);
 
         world.WithModels(Root);

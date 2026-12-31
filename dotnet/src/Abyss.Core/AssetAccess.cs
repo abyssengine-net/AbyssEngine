@@ -103,7 +103,7 @@ public readonly struct AssetAccess
     public void SetVector(MaterialId material, string name, System.Numerics.Vector4 value) => _world.SetVector(material, name, value);
 
     /// <inheritdoc cref="World.SetColor"/>
-    public void SetColor(MaterialId material, string name, System.Numerics.Vector4 color) => _world.SetColor(material, name, color);
+    public void SetColor(MaterialId material, string name, Color color) => _world.SetColor(material, name, color);
 
     /// <inheritdoc cref="World.SetMatrix"/>
     public void SetMatrix(MaterialId material, string name, System.Numerics.Matrix4x4 value) => _world.SetMatrix(material, name, value);
@@ -113,6 +113,9 @@ public readonly struct AssetAccess
 
     /// <inheritdoc cref="World.GetVector"/>
     public System.Numerics.Vector4 GetVector(MaterialId material, string name) => _world.GetVector(material, name);
+
+    /// <inheritdoc cref="World.GetColor"/>
+    public Color GetColor(MaterialId material, string name) => _world.GetColor(material, name);
 
     /// <inheritdoc cref="World.SetTexture(MaterialId, string, ImageId?)"/>
     public void SetTexture(MaterialId material, string name, ImageId? image) => _world.SetTexture(material, name, image);

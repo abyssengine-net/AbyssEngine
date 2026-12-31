@@ -408,6 +408,7 @@ pub fn start_material(
     if to.iter().chain(from.unwrap_or(&[])).any(|number| !number.is_finite()) {
         return refuse("A tween goes to and from numbers, and one of them is not".to_owned());
     }
+    let (to, from) = (value.fit(to), from.map(|from| value.fit(from)));
     if to.len() != value.count() || from.is_some_and(|from| from.len() != value.count()) {
         return refuse(format!(
             "`{name}` holds {} numbers, and a tween of it was given {}",
