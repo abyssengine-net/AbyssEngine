@@ -246,7 +246,7 @@ impl MeshData<'_> {
     }
 }
 
-/// Which of Bevy's transparency rules a surface is drawn under.
+/// Which of Bevy's alpha modes a surface is drawn under.
 ///
 /// The engine's own discriminants, as [`crate::input::Key`] is: Bevy's `AlphaMode` is
 /// `#[derive(Reflect)]`, not `#[repr(u32)]`, so its numbers are no promised ABI, and `Mask(f32)`
@@ -315,8 +315,8 @@ const DEFAULT_ALPHA_CUTOFF: f32 = 0.5;
 /// # What is in it, and what is not
 ///
 /// Only numbers, switches and asset ids, so a file holds a material in full; wide enough for what a glTF
-/// material says: base and emissive colors, metallic and roughness, reflectance, the transparency
-/// rule and threshold, double-sidedness, **five texture slots**, how often and where those
+/// material says: base and emissive colors, metallic and roughness, reflectance, the alpha
+/// mode and threshold, double-sidedness, **five texture slots**, how often and where those
 /// textures are laid on the mesh, and which of its two UV sets each is laid by.
 ///
 /// Clearcoat, transmission, thickness, index of refraction, anisotropy and a turned UV are in

@@ -52,7 +52,7 @@ The preview at the foot of the Inspector shows the material as you edit it. The 
 | **Double Sided** | Draws the back faces of triangles too. |
 | **Flip Normal Map Y** | Reads the normal map's green channel upside down. |
 | **Vertex Colors** | Multiplies its color by the mesh's vertex colors. See [Vertex colors](#vertex-colors). |
-| **Transparency** | How it draws over what's behind it. See [Transparency](#transparency). |
+| **Alpha Mode** | How it draws over what's behind it. See [Alpha mode](#alpha-mode). |
 | **Base Color** | Its color, with alpha. Multiplies the base color texture. |
 | **Emissive** | Light it gives out. Multiplies the emissive texture. |
 | **Metallic** | 0 for a non-metal, 1 for a metal. |
@@ -66,9 +66,9 @@ The texture slots are **Base Color Texture**, **Emissive Texture**, **Metallic R
 
 **UV1 Textures**, under them, ticks the textures laid by the mesh's second UV set instead of its first, such as an occlusion texture baked to a second set. On a mesh with no second set, they use the first. A model's material takes it from its file. In code it is `Uv1Textures`, a `StandardTextures` value such as `StandardTextures.Occlusion`.
 
-A material running your shader shows **Double Sided**, **Transparency**, then a row for each value and a slot for each texture the shader takes. See [Shaders](shaders.md).
+A material running your shader shows **Double Sided**, **Alpha Mode**, then a row for each value and a slot for each texture the shader takes. See [Shaders](shaders.md).
 
-### Transparency
+### Alpha mode
 
 | Choice | Description |
 | --- | --- |
@@ -79,6 +79,8 @@ A material running your shader shows **Double Sided**, **Transparency**, then a 
 | **AlphaToCoverage** | Alpha sets how many samples of a pixel it covers. Needs MSAA. |
 | **Add** | Added to what's behind it, like light. |
 | **Multiply** | Multiplied into what's behind it, like a tint. |
+
+In code it is `AlphaMode`, such as `AlphaMode.Blend`.
 
 ## Materials from code
 
@@ -176,4 +178,4 @@ A mesh can have a linear color per vertex. Pass `Colors`, four floats per vertex
 - [Textures](textures.md)
 - [Shaders](shaders.md)
 - [Lights](lights.md)
-- Scripting API: [AssetAccess](../../api/abyss.core.assetaccess.md), [CommandBuffer](../../api/abyss.core.commandbuffer.md), [StructuralAccess](../../api/abyss.core.structuralaccess.md), [MaterialSpec](../../api/abyss.core.materialspec.md), [AlphaKind](../../api/abyss.core.alphakind.md), [MeshData](../../api/abyss.core.meshdata.md), [MeshId](../../api/abyss.core.meshid.md), [MaterialId](../../api/abyss.core.materialid.md), [MaterialAddress](../../api/abyss.core.materialaddress.md), [MeshAddress](../../api/abyss.core.meshaddress.md), [MaterialFiles](../../api/abyss.core.materialfiles.md)
+- Scripting API: [AssetAccess](../../api/abyss.core.assetaccess.md), [CommandBuffer](../../api/abyss.core.commandbuffer.md), [StructuralAccess](../../api/abyss.core.structuralaccess.md), [MaterialSpec](../../api/abyss.core.materialspec.md), [AlphaMode](../../api/abyss.core.alphamode.md), [MeshData](../../api/abyss.core.meshdata.md), [MeshId](../../api/abyss.core.meshid.md), [MaterialId](../../api/abyss.core.materialid.md), [MaterialAddress](../../api/abyss.core.materialaddress.md), [MeshAddress](../../api/abyss.core.meshaddress.md), [MaterialFiles](../../api/abyss.core.materialfiles.md)

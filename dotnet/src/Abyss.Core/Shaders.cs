@@ -466,8 +466,8 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Says how a material running a shader is drawn over what is behind it, as
-    /// <see cref="MaterialSpec.Transparency"/> does for Bevy's own surface: opaque, as it starts; cut out
-    /// (<see cref="AlphaKind.Mask"/>), where its shader <c>discard</c>s a pixel; or blended, premultiplied,
+    /// <see cref="MaterialSpec.AlphaMode"/> does for Bevy's own surface: opaque, as it starts; cut out
+    /// (<see cref="AlphaMode.Mask"/>), where its shader <c>discard</c>s a pixel; or blended, premultiplied,
     /// added or multiplied, drawn after everything opaque.
     /// </summary>
     /// <remarks>
@@ -476,7 +476,7 @@ public sealed unsafe partial class World
     /// template shows how); every other material's with Bevy's own. A UI material is always blended.
     /// </remarks>
     /// <exception cref="AbyssException">The material runs no shader, or the mode is none there is.</exception>
-    public void SetAlphaMode(MaterialId material, AlphaKind alpha)
+    public void SetAlphaMode(MaterialId material, AlphaMode alpha)
     {
         ThrowIfDisposed();
 
@@ -489,7 +489,7 @@ public sealed unsafe partial class World
 
     /// <summary>How a material running a shader is drawn over what is behind it; see <see cref="SetAlphaMode"/>.</summary>
     /// <exception cref="AbyssException">The material runs no shader.</exception>
-    public AlphaKind AlphaModeOf(MaterialId material)
+    public AlphaMode AlphaModeOf(MaterialId material)
     {
         ThrowIfDisposed();
 
@@ -500,7 +500,7 @@ public sealed unsafe partial class World
                 AbyssFfi.abyss_material_alpha_mode(_handle, material.Value, &alpha));
         }
 
-        return (AlphaKind)alpha;
+        return (AlphaMode)alpha;
     }
 
     /// <summary>

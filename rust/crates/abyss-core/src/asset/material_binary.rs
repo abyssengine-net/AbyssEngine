@@ -381,7 +381,7 @@ impl PackedMaterial {
 }
 
 /// A spec's numbers, as the file keeps them: its colors and floats as their bits, its switches as
-/// 0 or 1, its transparency rule and UV1 textures as they are.
+/// 0 or 1, its alpha mode and UV1 textures as they are.
 fn spec_numbers(spec: &MaterialSpec) -> [u32; STANDARD_NUMBERS] {
     let f = f32::to_bits;
     [

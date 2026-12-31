@@ -1034,7 +1034,7 @@ public sealed partial class PanelsTests
         ColorViewModel? color = red.Material.ColorOf("base_color");
         Assert.NotNull(color);
 
-        // Base Color is the sixth row under Shader, after the four switches and Transparency.
+        // Base Color is the sixth row under Shader, after the four switches and AlphaMode.
         (Vector2 Min, Vector2 Max) shader = Assert.NotNull(panels.PlaceOfMaterialItem("shader"));
         float pitch = Assert.NotNull(panels.PlaceOfMaterialItem("emissive_texture")).Min.Y - Assert.NotNull(panels.PlaceOfMaterialItem("base_color_texture")).Min.Y;
         Click(gui, panels, new Vector2(Center(shader).X, Center(shader).Y + (6 * pitch)));

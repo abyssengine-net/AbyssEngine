@@ -27,9 +27,9 @@ public sealed class ShadedMaterialViewModel : IFieldOwner
     private readonly Dictionary<string, (double[] Numbers, int Patience)> _wanted = [];
     private readonly Dictionary<string, double[]> _numbers = [];
     private IReadOnlyList<ShaderValueSnapshot> _values = [];
-    private AlphaKind _transparency;
+    private AlphaMode _alphaMode;
     private bool _doubleSided;
-    private (AlphaKind Transparency, bool DoubleSided, int Patience)? _wantedDrawing;
+    private (AlphaMode AlphaMode, bool DoubleSided, int Patience)? _wantedDrawing;
 
     internal ShadedMaterialViewModel(InspectorViewModel inspector, MaterialId id, Func<string> name, Func<string, bool> animates)
     {
@@ -68,41 +68,41 @@ public sealed class ShadedMaterialViewModel : IFieldOwner
     internal ShaderValue? ValueNamed(string name) => _values.FirstOrDefault(value => value.Value.Name == name)?.Value;
 
     /// <summary>The ways a material can be drawn over what is behind it, in the order the list offers them.</summary>
-    public IReadOnlyList<AlphaKind> TransparencyOptions { get; } = Enum.GetValues<AlphaKind>();
+    public IReadOnlyList<AlphaMode> AlphaModeOptions { get; } = Enum.GetValues<AlphaMode>();
 
     /// <summary>
-    /// How it is drawn over what is behind it, as Bevy's own surface's Transparency is: Mask cuts out
+    /// How it is drawn over what is behind it, as Bevy's own surface's Alpha Mode is: Mask cuts out
     /// what its shader discards, from its shadow too where the shader draws one, and Blend and the
     /// rest draw it over what is behind.
     /// </summary>
-    public AlphaKind Transparency
+    public AlphaMode AlphaMode
     {
-        get => _transparency;
-        set => Draw(value, _doubleSided, "transparency");
+        get => _alphaMode;
+        set => Draw(value, _doubleSided, "alpha mode");
     }
 
     /// <summary>Whether its back faces are drawn too, as Bevy's own surface's Double Sided says.</summary>
     public bool DoubleSided
     {
         get => _doubleSided;
-        set => Draw(_transparency, value, "double sided");
+        set => Draw(_alphaMode, value, "double sided");
     }
 
     // How it is drawn, edited: both said together, so an undo puts back each as it was.
-    private void Draw(AlphaKind transparency, bool doubleSided, string what)
+    private void Draw(AlphaMode alphaMode, bool doubleSided, string what)
     {
-        if (transparency == _transparency && doubleSided == _doubleSided)
+        if (alphaMode == _alphaMode && doubleSided == _doubleSided)
         {
             return;
         }
 
-        var was = new ShaderDrawEdit(Id, _transparency, _doubleSided);
-        _wantedDrawing = (transparency, doubleSided, MaterialViewModel.Patience);
-        _transparency = transparency;
+        var was = new ShaderDrawEdit(Id, _alphaMode, _doubleSided);
+        _wantedDrawing = (alphaMode, doubleSided, MaterialViewModel.Patience);
+        _alphaMode = alphaMode;
         _doubleSided = doubleSided;
 
         string name = _name();
-        _inspector.Edited(was, new ShaderDrawEdit(Id, transparency, doubleSided), $"{name} {what}", MaterialFiles.Is(name) ? name : string.Empty);
+        _inspector.Edited(was, new ShaderDrawEdit(Id, alphaMode, doubleSided), $"{name} {what}", MaterialFiles.Is(name) ? name : string.Empty);
     }
 
     /// <summary>Brings the rows up to date with a capture. Interface thread.</summary>
@@ -124,21 +124,21 @@ public sealed class ShadedMaterialViewModel : IFieldOwner
         _values = values;
 
         // How it is drawn, as asked, believed until the world reports it, as a value is.
-        (AlphaKind transparency, bool doubleSided) = (material.ShaderTransparency, material.ShaderDoubleSided);
+        (AlphaMode alphaMode, bool doubleSided) = (material.ShaderAlphaMode, material.ShaderDoubleSided);
         if (_wantedDrawing is { } asked)
         {
-            if ((asked.Transparency == transparency && asked.DoubleSided == doubleSided) || asked.Patience <= 1)
+            if ((asked.AlphaMode == alphaMode && asked.DoubleSided == doubleSided) || asked.Patience <= 1)
             {
                 _wantedDrawing = null;
             }
             else
             {
-                _wantedDrawing = (asked.Transparency, asked.DoubleSided, asked.Patience - 1);
-                (transparency, doubleSided) = (asked.Transparency, asked.DoubleSided);
+                _wantedDrawing = (asked.AlphaMode, asked.DoubleSided, asked.Patience - 1);
+                (alphaMode, doubleSided) = (asked.AlphaMode, asked.DoubleSided);
             }
         }
 
-        _transparency = transparency;
+        _alphaMode = alphaMode;
         _doubleSided = doubleSided;
 
         foreach (ShaderValueSnapshot value in _values)

@@ -56,7 +56,7 @@ How much light it reflects head on, from 0 to 1.
 public static ShaderParameter<float> AlphaCutoff { get; }
 ```
 
-Where a cut-out material cuts, from 0 to 1: a material whose Transparency is Mask; nothing for any other.
+Where a cut-out material cuts, from 0 to 1: a material whose AlphaMode is Mask; nothing for any other.
 
 ### Tiling
 

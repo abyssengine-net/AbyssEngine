@@ -752,7 +752,7 @@ public sealed class SceneFileTests
 
             MaterialSpec edited = source.SpecOf(material);
             edited.Metallic = 1f;
-            edited.Transparency = AlphaKind.Blend;
+            edited.AlphaMode = AlphaMode.Blend;
             source.UpdateMaterial(material, edited);
 
             ComponentType<Transform> transform = source.Transform();
@@ -777,7 +777,7 @@ public sealed class SceneFileTests
             Assert.Null(written.Path);
             Assert.NotNull(written.Material);
             Assert.Equal(1f, written.Material!.Metallic);
-            Assert.Equal(AlphaKind.Blend, written.Material!.Transparency);
+            Assert.Equal(AlphaMode.Blend, written.Material!.AlphaMode);
             Assert.StartsWith("models/pyramid.gltf#", written.Material!.Texture!, StringComparison.Ordinal);
         }
 
@@ -790,7 +790,7 @@ public sealed class SceneFileTests
         MaterialSpec reopened = target.SpecOf(drawn.Material);
 
         Assert.Equal(1f, reopened.Metallic);
-        Assert.Equal(AlphaKind.Blend, reopened.Transparency);
+        Assert.Equal(AlphaMode.Blend, reopened.AlphaMode);
         Assert.NotEqual(Assets.None, reopened.BaseColorTexture);
     }
 
@@ -824,7 +824,7 @@ public sealed class SceneFileTests
                 DoubleSided = true,
                 FlipNormalMapY = true,
                 VertexColors = true,
-                Transparency = AlphaKind.Mask,
+                AlphaMode = AlphaMode.Mask,
                 BaseColorTexture = texture.Value,
                 EmissiveTexture = texture.Value,
                 MetallicRoughnessTexture = texture.Value,
@@ -868,7 +868,7 @@ public sealed class SceneFileTests
         Assert.True(rebuilt.DoubleSided);
         Assert.True(rebuilt.FlipNormalMapY);
         Assert.True(rebuilt.VertexColors);
-        Assert.Equal(AlphaKind.Mask, rebuilt.Transparency);
+        Assert.Equal(AlphaMode.Mask, rebuilt.AlphaMode);
 
         // One image, five slots: the keys are shared, so the scene loads the file once.
         Assert.Equal(rebuilt.BaseColorTexture, rebuilt.NormalMapTexture);

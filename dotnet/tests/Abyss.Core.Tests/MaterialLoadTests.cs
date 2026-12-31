@@ -89,7 +89,7 @@ public sealed class MaterialLoadTests
         Assert.Equal(0f, spec.Metallic);
         Assert.Equal(0.75f, spec.PerceptualRoughness, 5);
         Assert.False(spec.Unlit);
-        Assert.Equal(AlphaKind.Opaque, spec.Transparency);
+        Assert.Equal(AlphaMode.Opaque, spec.AlphaMode);
     }
 
     /// <summary>

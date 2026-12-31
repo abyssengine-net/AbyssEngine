@@ -56,7 +56,7 @@ How much light a non-metal reflects head on.
 public float AlphaCutoff { get; init; }
 ```
 
-The threshold [`AlphaKind.Mask`](abyss.core.alphakind.md) compares against.
+The threshold [`AlphaMode.Mask`](abyss.core.alphamode.md) compares against.
 
 ### TilingX
 
@@ -122,13 +122,13 @@ public bool VertexColors { get; init; }
 
 Whether its color is multiplied by the vertex colors of a mesh drawn with it.
 
-### Transparency
+### AlphaMode
 
 ```csharp
-public AlphaKind Transparency { get; init; }
+public AlphaMode AlphaMode { get; init; }
 ```
 
-Which transparency rule the surface is drawn under.
+How the surface is drawn over what is behind it.
 
 ### Texture
 

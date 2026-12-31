@@ -65,7 +65,7 @@ public sealed class MaterialEditTests
             At(ref spec, ref spec.DoubleSided),
             At(ref spec, ref spec.FlipNormalMapY),
             At(ref spec, ref spec.VertexColors),
-            At(ref spec, ref spec.Transparency),
+            At(ref spec, ref spec.AlphaMode),
             At(ref spec, ref spec.BaseColorTexture),
             At(ref spec, ref spec.Uv1Textures),
         ];
@@ -173,13 +173,13 @@ public sealed class MaterialEditTests
 
         MaterialSpec wanted = MaterialSpec.Colored(new Color(0f, 0.5f, 1f));
         wanted.Metallic = 1f;
-        wanted.Transparency = AlphaKind.Blend;
+        wanted.AlphaMode = AlphaMode.Blend;
 
         world.UpdateMaterial(material, wanted);
 
         MaterialSpec described = world.SpecOf(material);
         Assert.True(described.Matches(wanted));
-        Assert.Equal(AlphaKind.Blend, described.Transparency);
+        Assert.Equal(AlphaMode.Blend, described.AlphaMode);
     }
 
     /// <summary>Everything drawn with it changes at once, without anything finding them.</summary>
@@ -234,7 +234,7 @@ public sealed class MaterialEditTests
         MaterialId material = world.CreateMaterial(original);
 
         MaterialSpec nonsense = original;
-        nonsense.Transparency = (AlphaKind)99;
+        nonsense.AlphaMode = (AlphaMode)99;
         Assert.Throws<AbyssException>(() => world.UpdateMaterial(material, nonsense));
 
         MaterialSpec missing = original.WithTexture(7);

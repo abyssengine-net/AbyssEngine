@@ -307,7 +307,7 @@ impl MaterialFile {
     /// # Errors
     ///
     /// [`AbyssError::InvalidMaterial`], naming `path`, for a value a spec has given in the wrong
-    /// shape, or a transparency rule this build does not name.
+    /// shape, or an alpha mode this build does not name.
     pub fn standard(
         &self,
         path: &str,

@@ -26,7 +26,7 @@ public sealed class MaterialViewModelTests
         TilingX = 1f,
         TilingY = 1f,
         DoubleSided = true,
-        Transparency = AlphaKind.Mask,
+        AlphaMode = AlphaMode.Mask,
         BaseColorTexture = Assets.None,
         EmissiveTexture = Assets.None,
         MetallicRoughnessTexture = Assets.None,
@@ -73,7 +73,7 @@ public sealed class MaterialViewModelTests
         Assert.Equal(["tiling", "offset"], material.Fields.Select(row => row.Name).Where(MaterialViewModel.PlacesTextures));
     }
 
-    /// <summary>The flags and the transparency rule come through as themselves.</summary>
+    /// <summary>The switches and the alpha mode come through as themselves.</summary>
     /// <remarks>
     /// The one enum in the inspector shown as an enum, because it is the engine's own with
     /// explicit values rather than a Bevy discriminant the panel would be guessing at.
@@ -86,8 +86,8 @@ public sealed class MaterialViewModelTests
 
         Assert.False(material.Unlit);
         Assert.True(material.DoubleSided);
-        Assert.Equal(AlphaKind.Mask, material.Transparency);
-        Assert.Contains(AlphaKind.Premultiplied, material.TransparencyOptions);
+        Assert.Equal(AlphaMode.Mask, material.AlphaMode);
+        Assert.Contains(AlphaMode.Premultiplied, material.AlphaModeOptions);
     }
 
     /// <summary>Changing one number changes one number, and sends the whole surface.</summary>
@@ -112,7 +112,7 @@ public sealed class MaterialViewModelTests
         Assert.Equal(Stone.BaseColor.R, edit.Spec.BaseColor.R);
         Assert.Equal(Stone.PerceptualRoughness, edit.Spec.PerceptualRoughness);
         Assert.Equal(Stone.DoubleSided, edit.Spec.DoubleSided);
-        Assert.Equal(Stone.Transparency, edit.Spec.Transparency);
+        Assert.Equal(Stone.AlphaMode, edit.Spec.AlphaMode);
         Assert.Equal(Stone.BaseColorTexture, edit.Spec.BaseColorTexture);
     }
 
@@ -130,17 +130,17 @@ public sealed class MaterialViewModelTests
         Assert.True(panel.Material!.Unlit);
     }
 
-    /// <summary>Choosing a transparency rule sends it in the surface.</summary>
+    /// <summary>Choosing an alpha mode sends it in the surface.</summary>
     [Fact]
     public void ChoosingARuleSendsIt()
     {
         (InspectorViewModel panel, List<MaterialEdit> edits) = Showing(Snapshots.Surface(spec: Stone));
 
-        panel.Material!.Transparency = AlphaKind.Blend;
+        panel.Material!.AlphaMode = AlphaMode.Blend;
 
         MaterialEdit edit = Assert.Single(edits);
-        Assert.Equal(AlphaKind.Blend, edit.Spec.Transparency);
-        Assert.Equal(AlphaKind.Blend, panel.Material!.Transparency);
+        Assert.Equal(AlphaMode.Blend, edit.Spec.AlphaMode);
+        Assert.Equal(AlphaMode.Blend, panel.Material!.AlphaMode);
     }
 
     /// <summary>
@@ -176,7 +176,7 @@ public sealed class MaterialViewModelTests
         (InspectorViewModel panel, List<MaterialEdit> edits) = Showing(Snapshots.Surface(spec: Stone));
 
         panel.Material!.DoubleSided = true;
-        panel.Material!.Transparency = AlphaKind.Mask;
+        panel.Material!.AlphaMode = AlphaMode.Mask;
 
         Assert.Empty(edits);
     }

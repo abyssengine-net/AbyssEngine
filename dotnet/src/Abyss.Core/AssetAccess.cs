@@ -121,10 +121,10 @@ public readonly struct AssetAccess
     public void SetTexture(MaterialId material, string name, ImageId? image) => _world.SetTexture(material, name, image);
 
     /// <inheritdoc cref="World.SetAlphaMode"/>
-    public void SetAlphaMode(MaterialId material, AlphaKind alpha) => _world.SetAlphaMode(material, alpha);
+    public void SetAlphaMode(MaterialId material, AlphaMode alpha) => _world.SetAlphaMode(material, alpha);
 
     /// <inheritdoc cref="World.AlphaModeOf"/>
-    public AlphaKind AlphaModeOf(MaterialId material) => _world.AlphaModeOf(material);
+    public AlphaMode AlphaModeOf(MaterialId material) => _world.AlphaModeOf(material);
 
     /// <inheritdoc cref="World.SetDoubleSided"/>
     public void SetDoubleSided(MaterialId material, bool on) => _world.SetDoubleSided(material, on);

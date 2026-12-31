@@ -1124,7 +1124,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             new System.Numerics.Vector4(Shown(color.R), Shown(color.G), Shown(color.B), color.A),
             surface.Metallic,
             surface.Roughness,
-            surface.Transparency,
+            surface.AlphaMode,
             surface.DoubleSided,
             surface.Unlit,
             surface.VertexColors,
@@ -1970,7 +1970,7 @@ public sealed record ClipBone(string Bone, string? LandsOn);
 /// <param name="Color">Its color as a screen shows it, red, green, blue and alpha, 0 to 1.</param>
 /// <param name="Metallic">0 for a dielectric, 1 for a metal.</param>
 /// <param name="Roughness">0 for a mirror, 1 for chalk.</param>
-/// <param name="Transparency">How it is drawn over what is behind it.</param>
+/// <param name="AlphaMode">How it is drawn over what is behind it.</param>
 /// <param name="DoubleSided">Whether both faces of each triangle are drawn.</param>
 /// <param name="Unlit">Whether it ignores lighting.</param>
 /// <param name="VertexColors">Whether its color is multiplied by its meshes' vertex colors, which the import says where they have them.</param>
@@ -1980,7 +1980,7 @@ public sealed record ModelMaterialFacts(
     System.Numerics.Vector4 Color,
     float Metallic,
     float Roughness,
-    AlphaKind Transparency,
+    AlphaMode AlphaMode,
     bool DoubleSided,
     bool Unlit,
     bool VertexColors,

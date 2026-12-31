@@ -137,14 +137,14 @@ public sealed class ClipMaterialTests : IDisposable
     {
         Assert.Equal(
             ["Color", "Emissive", "Metallic", "Roughness", "Reflectance", "Tiling", "Offset"],
-            MaterialAnimation.Standard(AlphaKind.Opaque).Select(value => value.Name));
-        Assert.Contains("Alpha Cutoff", MaterialAnimation.Standard(AlphaKind.Mask).Select(value => value.Name));
-        UiProperty color = MaterialAnimation.Standard(AlphaKind.Opaque)[0];
+            MaterialAnimation.Standard(AlphaMode.Opaque).Select(value => value.Name));
+        Assert.Contains("Alpha Cutoff", MaterialAnimation.Standard(AlphaMode.Mask).Select(value => value.Name));
+        UiProperty color = MaterialAnimation.Standard(AlphaMode.Opaque)[0];
         Assert.Equal("Material", color.Component);
         Assert.Equal(["Material.color.r", "Material.color.g", "Material.color.b", "Material.color.a"], color.Fields);
-        UiProperty emissive = MaterialAnimation.Standard(AlphaKind.Opaque)[1];
+        UiProperty emissive = MaterialAnimation.Standard(AlphaMode.Opaque)[1];
         Assert.Equal(["Material.emissive.r", "Material.emissive.g", "Material.emissive.b"], emissive.Fields);
-        UiProperty tiling = MaterialAnimation.Standard(AlphaKind.Opaque)[5];
+        UiProperty tiling = MaterialAnimation.Standard(AlphaMode.Opaque)[5];
         Assert.Equal(["Material.tiling.x", "Material.tiling.y"], tiling.Fields);
         Assert.True(color.IsColor);
         Assert.True(emissive.IsColor);

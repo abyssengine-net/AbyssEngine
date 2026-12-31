@@ -46,7 +46,7 @@ public sealed class SceneJsonTests
                 DoubleSided = true,
                 FlipNormalMapY = true,
                 VertexColors = true,
-                Transparency = AlphaKind.Mask,
+                AlphaMode = AlphaMode.Mask,
                 Texture = "textures/checker.png",
                 EmissiveTexture = "textures/checker.png",
                 MetallicRoughnessTexture = "textures/checker.png",
@@ -850,34 +850,34 @@ public sealed class SceneJsonTests
         Assert.Null(material.Texture);
     }
 
-    /// <summary>A transparency rule crosses as a name, not as the engine's number.</summary>
+    /// <summary>An alpha mode crosses as a name, not as the engine's number.</summary>
     /// <remarks>
     /// The format's own rule, applied to an enum: a discriminant is a number that means something
     /// only in the build that wrote it, and a file that said <c>5</c> would silently become a
-    /// different rule the day somebody inserted one.
+    /// different mode the day somebody inserted one.
     /// </remarks>
     [Fact]
-    public void ATransparencyRuleIsWrittenByName()
+    public void AnAlphaModeIsWrittenByName()
     {
         var document = new SceneDocument();
         document.Assets.Add(new SceneAsset
         {
             Name = "glass",
             Kind = SceneAssetKind.Material,
-            Material = new SceneMaterial { Transparency = AlphaKind.Premultiplied },
+            Material = new SceneMaterial { AlphaMode = AlphaMode.Premultiplied },
         });
 
         string json = SceneJson.ToJson(document);
 
         Assert.Contains("\"alphaMode\": \"premultiplied\"", json, StringComparison.Ordinal);
         Assert.Equal(
-            AlphaKind.Premultiplied,
-            SceneJson.Parse(json).Assets[0].Material!.Transparency);
+            AlphaMode.Premultiplied,
+            SceneJson.Parse(json).Assets[0].Material!.AlphaMode);
     }
 
-    /// <summary>A rule this build does not know is refused rather than drawn as something else.</summary>
+    /// <summary>An alpha mode this build does not know is refused rather than drawn as something else.</summary>
     [Fact]
-    public void ATransparencyRuleThisBuildDoesNotKnowIsRefused()
+    public void AnAlphaModeThisBuildDoesNotKnowIsRefused()
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
             """

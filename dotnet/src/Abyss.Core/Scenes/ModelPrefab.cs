@@ -313,11 +313,11 @@ public sealed record ModelDescription(
                 Unlit = material.GetProperty("unlit").GetBoolean(),
                 DoubleSided = material.GetProperty("doubleSided").GetBoolean(),
                 VertexColors = material.GetProperty("vertexColors").GetBoolean(),
-                Transparency = material.GetProperty("alpha").GetString() switch
+                AlphaMode = material.GetProperty("alpha").GetString() switch
                 {
-                    "mask" => AlphaKind.Mask,
-                    "blend" => AlphaKind.Blend,
-                    _ => AlphaKind.Opaque,
+                    "mask" => AlphaMode.Mask,
+                    "blend" => AlphaMode.Blend,
+                    _ => AlphaMode.Opaque,
                 },
 
                 // Said only where the file lays a texture by its second set of texture coordinates.

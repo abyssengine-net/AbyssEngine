@@ -345,12 +345,12 @@ public sealed class MaterialFileEditingTests : IDisposable
     }
 
     /// <summary>
-    /// A shader's material's Transparency and Double Sided picked are the world's at once, saved to the
+    /// A shader's material's AlphaMode and Double Sided picked are the world's at once, saved to the
     /// file, shown as picked while the world catches up, and undone in both; opaque and one side are
     /// written as nothing.
     /// </summary>
     [Fact]
-    public void ATransparencyPickedIsSavedToTheFileAndUndone()
+    public void AnAlphaModePickedIsSavedToTheFileAndUndone()
     {
         using World world = Project();
         EditorViewModel editor = Editor(world);
@@ -359,28 +359,28 @@ public sealed class MaterialFileEditingTests : IDisposable
         Shown(editor);
         ShadedMaterialViewModel shaded = red.Material!.Shaded!;
         MaterialId running = red.Material.Id;
-        Assert.Equal(AlphaKind.Opaque, shaded.Transparency);
-        Assert.Contains(AlphaKind.Mask, shaded.TransparencyOptions);
+        Assert.Equal(AlphaMode.Opaque, shaded.AlphaMode);
+        Assert.Contains(AlphaMode.Mask, shaded.AlphaModeOptions);
 
-        shaded.Transparency = AlphaKind.Mask;
+        shaded.AlphaMode = AlphaMode.Mask;
 
-        Assert.Equal(AlphaKind.Mask, world.AlphaModeOf(running));
+        Assert.Equal(AlphaMode.Mask, world.AlphaModeOf(running));
         Assert.Contains("\"alpha_mode\": \"mask\"", Red, StringComparison.Ordinal);
-        Assert.Equal("Undo materials/Red.mat transparency", editor.History.UndoName);
+        Assert.Equal("Undo materials/Red.mat alpha mode", editor.History.UndoName);
         Assert.True(shaded.Held);
         Shown(editor);
-        Assert.Equal(AlphaKind.Mask, shaded.Transparency);
+        Assert.Equal(AlphaMode.Mask, shaded.AlphaMode);
         Assert.False(shaded.Held);
 
         editor.History.Undo.Execute();
         Shown(editor);
 
-        Assert.Equal(AlphaKind.Opaque, world.AlphaModeOf(running));
+        Assert.Equal(AlphaMode.Opaque, world.AlphaModeOf(running));
         Assert.DoesNotContain("alpha_mode", Red, StringComparison.Ordinal);
-        Assert.Equal(AlphaKind.Opaque, shaded.Transparency);
+        Assert.Equal(AlphaMode.Opaque, shaded.AlphaMode);
 
-        // Double Sided the same way, and undone without the transparency it was picked beside.
-        shaded.Transparency = AlphaKind.Blend;
+        // Double Sided the same way, and undone without the alpha mode it was picked beside.
+        shaded.AlphaMode = AlphaMode.Blend;
         shaded.DoubleSided = true;
         Assert.True(world.IsDoubleSided(running));
         Assert.Contains("\"double_sided\": true", Red, StringComparison.Ordinal);
@@ -391,9 +391,9 @@ public sealed class MaterialFileEditingTests : IDisposable
         editor.History.Undo.Execute();
         Shown(editor);
         Assert.False(world.IsDoubleSided(running));
-        Assert.Equal(AlphaKind.Blend, world.AlphaModeOf(running));
+        Assert.Equal(AlphaMode.Blend, world.AlphaModeOf(running));
         Assert.DoesNotContain("double_sided", Red, StringComparison.Ordinal);
-        Assert.Equal((AlphaKind.Blend, false), (shaded.Transparency, shaded.DoubleSided));
+        Assert.Equal((AlphaMode.Blend, false), (shaded.AlphaMode, shaded.DoubleSided));
     }
 
     /// <summary>An image picked for a slot is written into the file by its path, read again, and shown.</summary>

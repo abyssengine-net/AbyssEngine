@@ -212,7 +212,7 @@ public sealed class ModelPrefabTests
         // The description says its colors linear, as Bevy's material holds them; a scene's material says them in sRGB.
         Assert.Equal(Color.FromLinear(new Vector4(0.5f, 0.25f, 0.125f, 0.75f)), wood.Surface.BaseColor);
         Assert.Equal(Color.FromLinear(new Vector4(4f, 2f, 0f, 1f)), wood.Surface.Emissive);
-        Assert.Equal((AlphaKind.Mask, 0.25f, true, false), (wood.Surface.Transparency, wood.Surface.AlphaCutoff, wood.Surface.DoubleSided, wood.Surface.Unlit));
+        Assert.Equal((AlphaMode.Mask, 0.25f, true, false), (wood.Surface.AlphaMode, wood.Surface.AlphaCutoff, wood.Surface.DoubleSided, wood.Surface.Unlit));
         Assert.Equal((0, 1, (int?)null), (wood.BaseColorTexture, wood.NormalTexture, wood.OcclusionTexture));
         Assert.Equal(StandardTextures.Normal | StandardTextures.Occlusion, wood.Surface.Uv1Textures);
         Assert.True(wood.Surface.VertexColors);

@@ -172,14 +172,14 @@ public static class SceneJson
             writer.WriteBoolean("vertexColors", true);
         }
 
-        if (material.Transparency != plain.Transparency)
+        if (material.AlphaMode != plain.AlphaMode)
         {
-            writer.WriteString("alphaMode", Name(material.Transparency));
+            writer.WriteString("alphaMode", Name(material.AlphaMode));
         }
 
-        // Only alongside the one rule that reads it, because a threshold on an opaque surface is
+        // Only alongside the one mode that reads it, because a threshold on an opaque surface is
         // a number nobody can act on and a reader would have to explain.
-        if (material.Transparency == AlphaKind.Mask && material.AlphaCutoff != plain.AlphaCutoff)
+        if (material.AlphaMode == AlphaMode.Mask && material.AlphaCutoff != plain.AlphaCutoff)
         {
             writer.WritePropertyName("alphaCutoff");
             WriteNumber(writer, material.AlphaCutoff);
@@ -825,7 +825,7 @@ public static class SceneJson
             DoubleSided = OptionalBoolean(element, "doubleSided"),
             FlipNormalMapY = OptionalBoolean(element, "flipNormalMapY"),
             VertexColors = OptionalBoolean(element, "vertexColors"),
-            Transparency = ReadTransparency(element, name),
+            AlphaMode = ReadAlphaMode(element, name),
             Texture = OptionalString(element, "texture"),
             EmissiveTexture = OptionalString(element, "emissiveTexture"),
             MetallicRoughnessTexture = OptionalString(element, "metallicRoughnessTexture"),
@@ -906,27 +906,27 @@ public static class SceneJson
     }
 
     /// <summary>
-    /// Which transparency rule the file names, refused by name, never defaulted: an additive surface
+    /// Which alpha mode the file names, refused by name, never defaulted: an additive surface
     /// drawn opaque looks wrong with nothing saying why.
     /// </summary>
-    private static AlphaKind ReadTransparency(JsonElement element, string name)
+    private static AlphaMode ReadAlphaMode(JsonElement element, string name)
     {
         if (OptionalString(element, "alphaMode") is not string mode)
         {
-            return AlphaKind.Opaque;
+            return AlphaMode.Opaque;
         }
 
         return mode switch
         {
-            "opaque" => AlphaKind.Opaque,
-            "mask" => AlphaKind.Mask,
-            "blend" => AlphaKind.Blend,
-            "premultiplied" => AlphaKind.Premultiplied,
-            "alphaToCoverage" => AlphaKind.AlphaToCoverage,
-            "add" => AlphaKind.Add,
-            "multiply" => AlphaKind.Multiply,
+            "opaque" => AlphaMode.Opaque,
+            "mask" => AlphaMode.Mask,
+            "blend" => AlphaMode.Blend,
+            "premultiplied" => AlphaMode.Premultiplied,
+            "alphaToCoverage" => AlphaMode.AlphaToCoverage,
+            "add" => AlphaMode.Add,
+            "multiply" => AlphaMode.Multiply,
             _ => throw new SceneFormatException(
-                $"The material '{name}' is drawn '{mode}', which is not a transparency rule this " +
+                $"The material '{name}' is drawn '{mode}', which is not an alpha mode this " +
                 "build knows."),
         };
     }
@@ -1319,16 +1319,16 @@ public static class SceneJson
         _ => "a prefab",
     };
 
-    private static string Name(AlphaKind kind) => kind switch
+    private static string Name(AlphaMode kind) => kind switch
     {
-        AlphaKind.Opaque => "opaque",
-        AlphaKind.Mask => "mask",
-        AlphaKind.Blend => "blend",
-        AlphaKind.Premultiplied => "premultiplied",
-        AlphaKind.AlphaToCoverage => "alphaToCoverage",
-        AlphaKind.Add => "add",
-        AlphaKind.Multiply => "multiply",
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown transparency rule."),
+        AlphaMode.Opaque => "opaque",
+        AlphaMode.Mask => "mask",
+        AlphaMode.Blend => "blend",
+        AlphaMode.Premultiplied => "premultiplied",
+        AlphaMode.AlphaToCoverage => "alphaToCoverage",
+        AlphaMode.Add => "add",
+        AlphaMode.Multiply => "multiply",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown alpha mode."),
     };
 
     private static void Expect(JsonElement element, JsonValueKind kind, string what)

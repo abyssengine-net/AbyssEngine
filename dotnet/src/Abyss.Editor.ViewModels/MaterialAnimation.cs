@@ -97,11 +97,11 @@ public static class MaterialAnimation
 
     /// <summary>
     /// The values of Bevy's own surface Add Property lists: its colors, numbers and where its textures
-    /// are laid; where it cuts out, drawn under <paramref name="transparency"/> Mask, where it cuts.
+    /// are laid; where it cuts out, drawn under <paramref name="alphaMode"/> Mask, where it cuts.
     /// </summary>
-    public static IReadOnlyList<UiProperty> Standard(AlphaKind transparency) =>
+    public static IReadOnlyList<UiProperty> Standard(AlphaMode alphaMode) =>
         [.. Surface
-            .Where(value => value.Name != "alpha_cutoff" || transparency == AlphaKind.Mask)
+            .Where(value => value.Name != "alpha_cutoff" || alphaMode == AlphaMode.Mask)
             .Select(value => PropertyOf(value.Name, value.Count, value.Color))];
 
     /// <summary>The values of a game's shader Add Property lists, in the order it declares them: none of a matrix.</summary>

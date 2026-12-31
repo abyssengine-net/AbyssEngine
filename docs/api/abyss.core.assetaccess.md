@@ -519,10 +519,10 @@ A slot with no image samples white.
 ### SetAlphaMode
 
 ```csharp
-public void SetAlphaMode(MaterialId material, AlphaKind alpha)
+public void SetAlphaMode(MaterialId material, AlphaMode alpha)
 ```
 
-Says how a material running a shader is drawn over what is behind it, as [`MaterialSpec.Transparency`](abyss.core.materialspec.md#transparency) does for Bevy's own surface: opaque, as it starts; cut out ([`AlphaKind.Mask`](abyss.core.alphakind.md)), where its shader `discard`s a pixel; or blended, premultiplied, added or multiplied, drawn after everything opaque.
+Says how a material running a shader is drawn over what is behind it, as [`MaterialSpec.AlphaMode`](abyss.core.materialspec.md#alphamode) does for Bevy's own surface: opaque, as it starts; cut out ([`AlphaMode.Mask`](abyss.core.alphamode.md)), where its shader `discard`s a pixel; or blended, premultiplied, added or multiplied, drawn after everything opaque.
 
 **Parameters**
 
@@ -538,7 +538,7 @@ Says how a material running a shader is drawn over what is behind it, as [`Mater
 ### AlphaModeOf
 
 ```csharp
-public AlphaKind AlphaModeOf(MaterialId material)
+public AlphaMode AlphaModeOf(MaterialId material)
 ```
 
 How a material running a shader is drawn over what is behind it; see [`World.SetAlphaMode`](abyss.core.world.md#setalphamode).
@@ -643,7 +643,7 @@ Changes a material that already exists, for everything drawn with it at once, as
 
 **Exceptions**
 
-- `AbyssException`: No material has that id, the spec names a texture that does not exist, or its [`MaterialSpec.Transparency`](abyss.core.materialspec.md#transparency) is not a rule this build names.
+- `AbyssException`: No material has that id, the spec names a texture that does not exist, or its [`MaterialSpec.AlphaMode`](abyss.core.materialspec.md#alphamode) is not a mode this build names.
 
 The whole spec crosses in one call: start from [`World.SpecOf`](abyss.core.world.md#specof) and change what you mean to. A material read from a file stops being the file's: [`World.PathOf`](abyss.core.world.md#pathof-3) answers empty, so a scene records the numbers, and a load still waiting is canceled so it cannot undo the edit.
 

@@ -284,7 +284,7 @@ public sealed class AnimationWindowViewModel
     private static IReadOnlyList<UiProperty> MaterialValuesOn(World world, ulong entity) =>
         world.MaterialOf(entity) is not { } material ? []
         : world.ShaderOf(material) is { } shader ? MaterialAnimation.Shaded(world.LayoutOf(shader).Values)
-        : MaterialAnimation.Standard(world.SpecOf(material).Transparency);
+        : MaterialAnimation.Standard(world.SpecOf(material).AlphaMode);
 
     /// <summary>Puts <paramref name="choice"/>, one of <see cref="PropertyChoices"/>, on the picked clip, keyed at the playhead.</summary>
     public void Add(PropertyChoice choice)

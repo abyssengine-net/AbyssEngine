@@ -188,12 +188,12 @@ public static class MaterialExtraction
             values["emissive"] = new JsonArray(surface.Emissive.R, surface.Emissive.G, surface.Emissive.B, surface.Emissive.A);
         }
 
-        if (surface.Transparency != AlphaKind.Opaque)
+        if (surface.AlphaMode != AlphaMode.Opaque)
         {
-            values["alpha_mode"] = AlphaName(surface.Transparency);
+            values["alpha_mode"] = AlphaName(surface.AlphaMode);
         }
 
-        if (surface.Transparency == AlphaKind.Mask)
+        if (surface.AlphaMode == AlphaMode.Mask)
         {
             values["alpha_cutoff"] = surface.AlphaCutoff;
         }
@@ -277,14 +277,14 @@ public static class MaterialExtraction
     }
 
     /// <summary>How a material file names an alpha mode.</summary>
-    private static string AlphaName(AlphaKind kind) => kind switch
+    private static string AlphaName(AlphaMode kind) => kind switch
     {
-        AlphaKind.Mask => "mask",
-        AlphaKind.Blend => "blend",
-        AlphaKind.Premultiplied => "premultiplied",
-        AlphaKind.AlphaToCoverage => "alpha_to_coverage",
-        AlphaKind.Add => "add",
-        AlphaKind.Multiply => "multiply",
+        AlphaMode.Mask => "mask",
+        AlphaMode.Blend => "blend",
+        AlphaMode.Premultiplied => "premultiplied",
+        AlphaMode.AlphaToCoverage => "alpha_to_coverage",
+        AlphaMode.Add => "add",
+        AlphaMode.Multiply => "multiply",
         _ => "opaque",
     };
 

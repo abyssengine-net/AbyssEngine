@@ -59,7 +59,7 @@ context.Commands.Tween(lamp, Shaders.Standard.Emissive, to: bright, seconds: 0.2
 | --- | --- |
 | `Color`, `Emissive` | `Color` |
 | `Metallic`, `Roughness`, `Reflectance` | `float`, from 0 to 1 |
-| `AlphaCutoff` | `float`: where a material whose **Transparency** is **Mask** cuts |
+| `AlphaCutoff` | `float`: where a material whose **Alpha Mode** is **Mask** cuts |
 | `Tiling`, `Offset` | `Vector2` |
 
 The tween changes the material itself, so everything drawn with it changes. To tween one entity alone, give it a copy of its own first:

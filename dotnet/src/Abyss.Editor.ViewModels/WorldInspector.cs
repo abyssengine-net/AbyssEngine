@@ -702,7 +702,7 @@ public sealed class WorldInspector
     /// <remarks>
     /// One call reaches every entity drawn with the material, since they share the engine's handle. A
     /// refusal is an outcome, as for a field: the engine will not build a surface from a texture id that
-    /// names nothing or an unknown transparency mode, and the next capture reads the old description
+    /// names nothing or an unknown alpha mode, and the next capture reads the old description
     /// back, so the panel corrects itself.
     /// </remarks>
     /// <param name="world">The world; this runs inside its frame.</param>
@@ -882,7 +882,7 @@ public sealed class WorldInspector
             textures,
             world.PathOf(shader),
             values,
-            ShaderTransparency: world.AlphaModeOf(material),
+            ShaderAlphaMode: world.AlphaModeOf(material),
             ShaderDoubleSided: world.IsDoubleSided(material));
     }
 
@@ -937,7 +937,7 @@ public sealed class WorldInspector
 
         try
         {
-            world.SetAlphaMode(edit.Material, edit.Transparency);
+            world.SetAlphaMode(edit.Material, edit.AlphaMode);
             world.SetDoubleSided(edit.Material, edit.DoubleSided);
             return true;
         }

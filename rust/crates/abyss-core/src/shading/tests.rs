@@ -584,9 +584,9 @@ fn vertex() -> @builtin(position) vec4<f32> {{ return vec4(0.0); }}
     assert!(ShaderKey::from(&material).vertex);
 }
 
-/// A material is drawn as its transparency says, and a particle's premultiplied while it says opaque.
+/// A material is drawn as its alpha mode says, and a particle's premultiplied while it says opaque.
 #[test]
-fn a_material_is_blended_as_its_transparency_says() {
+fn a_material_is_blended_as_its_alpha_mode_says() {
     use bevy_material::AlphaMode;
     use bevy_pbr::Material;
 

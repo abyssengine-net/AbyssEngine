@@ -104,7 +104,7 @@ A sprite's shader starts from the sprite as it's drawn without one. Its fragment
 
 Both are in `bevy_sprite_render::sprite_mesh::functions`. The sprite's own values hold bindings 0 to 2, so a sprite shader's values are the struct at binding 20, and its textures are at 21, 23, 25 and 27, each with its sampler at the next binding. A new Sprite shader has them in place, and ends as Bevy ends a sprite's color: tone mapped where the camera asks for it, and converted to the space the camera blends in.
 
-A sprite drawn with a material blends as sprites do, unless the material's **Transparency** is **Add**, **Multiply** or **Premultiplied**. For **Multiply** and **Premultiplied** the shader returns its color multiplied by its alpha, and Bevy turns on `BLEND_MULTIPLY` or `BLEND_PREMULTIPLIED_ALPHA` to tell it. A new Sprite shader does this already.
+A sprite drawn with a material blends as sprites do, unless the material's **Alpha Mode** is **Add**, **Multiply** or **Premultiplied**. For **Multiply** and **Premultiplied** the shader returns its color multiplied by its alpha, and Bevy turns on `BLEND_MULTIPLY` or `BLEND_PREMULTIPLIED_ALPHA` to tell it. A new Sprite shader does this already.
 
 ### A text's shader
 
@@ -183,7 +183,7 @@ A vector of integers, such as `vec2<i32>`, has no key. Set it by name with `worl
 
 ## Blending and double-sided
 
-- **Transparency** sets how it blends, opaque by default (see [Transparency](meshes-and-materials.md#transparency)). Set it in the Inspector, or with `context.Assets.SetAlphaMode(material, AlphaKind.Blend)`. With **Mask**, the shader drops pixels with `discard`.
+- **Alpha Mode** sets how it blends, opaque by default (see [Alpha mode](meshes-and-materials.md#alpha-mode)). Set it in the Inspector, or with `context.Assets.SetAlphaMode(material, AlphaMode.Blend)`. With **Mask**, the shader drops pixels with `discard`.
 - **Double Sided** draws back faces too. Set it in the Inspector, or with `context.Assets.SetDoubleSided(material, true)`. A back face keeps its front's normal, so a lit shader flips it, as a new Lit shader does with `pbr_functions::prepare_world_normal(in.world_normal, true, is_front)`.
 
 ### Cut-out shadows
@@ -256,4 +256,4 @@ A built game draws a variant that isn't in the list magenta. To check that every
 
 - [Meshes and materials](meshes-and-materials.md)
 - [Build and run your game](../getting-started/build.md)
-- Scripting API: [ShaderId](../../api/abyss.core.shaderid.md), [ShaderAddress](../../api/abyss.core.shaderaddress.md), [ShaderFiles](../../api/abyss.core.shaderfiles.md), [AssetAccess](../../api/abyss.core.assetaccess.md), [ShaderLayout](../../api/abyss.core.shaderlayout.md), [ShaderValue](../../api/abyss.core.shadervalue.md), [AlphaKind](../../api/abyss.core.alphakind.md), [MaterialId](../../api/abyss.core.materialid.md)
+- Scripting API: [ShaderId](../../api/abyss.core.shaderid.md), [ShaderAddress](../../api/abyss.core.shaderaddress.md), [ShaderFiles](../../api/abyss.core.shaderfiles.md), [AssetAccess](../../api/abyss.core.assetaccess.md), [ShaderLayout](../../api/abyss.core.shaderlayout.md), [ShaderValue](../../api/abyss.core.shadervalue.md), [AlphaMode](../../api/abyss.core.alphamode.md), [MaterialId](../../api/abyss.core.materialid.md)

@@ -399,7 +399,7 @@ A refused file does not open. The editor logs `'<file>' could not be opened: <re
 | `The image 'X' has no path, so nothing can load it.` | An image without `path`. |
 | `The prefab 'X' has neither a path nor an identity, so nothing can find it.` | A prefab entry without `path` and `guid`. |
 | `The color of 'X' has N channels rather than four.` | `color` or `emissive` not four numbers. |
-| `The material 'X' is drawn 'M', which is not a transparency rule this build knows.` | Unknown `alphaMode`. |
+| `The material 'X' is drawn 'M', which is not an alpha mode this build knows.` | Unknown `alphaMode`. |
 | `The material 'X' lays V by the second UV set, which is not one of color, ...` | Unknown word in `uv1Textures`. |
 | `An override has no 'id', ...` | An override without `id`. |
 | `Entity N of an instance names the prefab 'X' and nothing it hangs from, ...` | `prefab` in an override without `parent`. |

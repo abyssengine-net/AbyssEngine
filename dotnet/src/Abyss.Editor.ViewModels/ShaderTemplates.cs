@@ -23,7 +23,7 @@ public static class ShaderTemplates
         // it is a color. Textures go at bindings 1, 3, 5 and 7, each with its sampler after it; one
         // nothing is given to samples white.
         //
-        // A material whose Transparency is Mask leaves out every pixel less opaque than its cutoff,
+        // A material whose AlphaMode is Mask leaves out every pixel less opaque than its cutoff,
         // and its shadow and depth too: they are drawn with this shader as well, PREPASS_PIPELINE
         // on, by the fragments at the end. Blend, Add and the rest draw it over what is behind.
         @if(PREPASS_PIPELINE)

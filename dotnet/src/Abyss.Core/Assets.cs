@@ -173,13 +173,13 @@ public static class Assets
     private const ulong SerialMask = (1UL << 56) - 1;
 }
 
-/// <summary>Which of Bevy's transparency rules a surface is drawn under.</summary>
+/// <summary>Which of Bevy's alpha modes a surface is drawn under: how it is drawn over what is behind it.</summary>
 /// <remarks>
-/// The engine's own numbers, not Bevy's <c>AlphaMode</c>, whose discriminants are not promised and one of
-/// whose cases carries a threshold; that is <see cref="MaterialSpec.AlphaCutoff"/>. Matched one for one
+/// The engine's own numbers, not those of Bevy's own <c>AlphaMode</c>, whose discriminants are not promised
+/// and one of whose cases carries a threshold; that is <see cref="MaterialSpec.AlphaCutoff"/>. Matched one for one
 /// against the engine's Rust enum.
 /// </remarks>
-public enum AlphaKind : uint
+public enum AlphaMode : uint
 {
     /// <summary>Fully opaque, whatever the alpha channel says.</summary>
     Opaque = 0,
@@ -210,7 +210,7 @@ public enum AlphaKind : uint
 /// </summary>
 /// <remarks>
 /// Shaped as a <see cref="ComponentField"/>, so the Inspector draws materials and components with one
-/// piece of code. The flags, the transparency rule and the texture slots are not here: none is a number
+/// piece of code. The switches, the alpha mode and the texture slots are not here: none is a number
 /// typed, so what shows them names them, which one material type can afford.
 /// </remarks>
 /// <param name="Name">The field's name in the engine, so it can be grepped for.</param>
@@ -235,7 +235,7 @@ public readonly record struct MaterialField(string Name, int Offset, FieldKind K
 /// <remarks>
 /// <para>
 /// Only numbers, switches and asset ids, so a file holds a material in full; wide enough for what a glTF material
-/// says: two colors, the metal and roughness scalars, the transparency rule, five texture slots, where
+/// says: two colors, the metal and roughness scalars, the alpha mode, five texture slots, where
 /// they are laid and by which of a mesh's two UV sets. Clearcoat, transmission, index of refraction,
 /// anisotropy and turned UVs are left out until a file can round-trip them.
 /// </para>
@@ -267,7 +267,7 @@ public struct MaterialSpec
     public float Reflectance;
 
     /// <summary>
-    /// The threshold <see cref="AlphaKind.Mask"/> compares against; ignored by every other rule.
+    /// The threshold <see cref="AlphaMode.Mask"/> compares against; ignored by every other mode.
     /// </summary>
     public float AlphaCutoff;
 
@@ -302,8 +302,8 @@ public struct MaterialSpec
     /// </summary>
     public bool VertexColors;
 
-    /// <summary>Which transparency rule this surface is drawn under.</summary>
-    public AlphaKind Transparency;
+    /// <summary>How this surface is drawn over what is behind it.</summary>
+    public AlphaMode AlphaMode;
 
     /// <summary>An image id to tint by, or <see cref="Assets.None"/>.</summary>
     /// <remarks>
@@ -353,7 +353,7 @@ public struct MaterialSpec
         DoubleSided = false,
         FlipNormalMapY = false,
         VertexColors = false,
-        Transparency = AlphaKind.Opaque,
+        AlphaMode = AlphaMode.Opaque,
         BaseColorTexture = Assets.None,
         EmissiveTexture = Assets.None,
         MetallicRoughnessTexture = Assets.None,
@@ -1005,7 +1005,7 @@ public sealed unsafe partial class World
     /// <param name="spec">What it should be from now on.</param>
     /// <exception cref="AbyssException">
     /// No material has that id, the spec names a texture that does not exist, or its
-    /// <see cref="MaterialSpec.Transparency"/> is not a rule this build names.
+    /// <see cref="MaterialSpec.AlphaMode"/> is not a mode this build names.
     /// </exception>
     public void UpdateMaterial(MaterialId material, MaterialSpec spec)
     {

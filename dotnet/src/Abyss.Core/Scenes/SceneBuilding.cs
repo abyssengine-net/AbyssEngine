@@ -773,7 +773,7 @@ public static partial class SceneFile
             DoubleSided = wanted.DoubleSided,
             FlipNormalMapY = wanted.FlipNormalMapY,
             VertexColors = wanted.VertexColors,
-            Transparency = wanted.Transparency,
+            AlphaMode = wanted.AlphaMode,
             BaseColorTexture = Texture(asset.Name, wanted.Texture, images, notes),
             EmissiveTexture = Texture(asset.Name, wanted.EmissiveTexture, images, notes),
             MetallicRoughnessTexture = Texture(asset.Name, wanted.MetallicRoughnessTexture, images, notes),

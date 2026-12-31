@@ -31,7 +31,7 @@ public static class Shaders
         /// <summary>How much light it reflects head on, from 0 to 1.</summary>
         public static ShaderParameter<float> Reflectance { get; } = ShaderParameter<float>.Of("reflectance");
 
-        /// <summary>Where a cut-out material cuts, from 0 to 1: a material whose Transparency is Mask; nothing for any other.</summary>
+        /// <summary>Where a cut-out material cuts, from 0 to 1: a material whose AlphaMode is Mask; nothing for any other.</summary>
         public static ShaderParameter<float> AlphaCutoff { get; } = ShaderParameter<float>.Of("alpha_cutoff");
 
         /// <summary>How many times its textures repeat across it, each way.</summary>

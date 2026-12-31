@@ -313,7 +313,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// What a material holds, as rows: Bevy's own surface's switches, transparency, numbers and
+    /// What a material holds, as rows: Bevy's own surface's switches, alpha mode, numbers and
     /// texture slots, or what a game's shader names. Its texture slots take an image dropped on them
     /// or picked, where it is a file's being shown as one.
     /// </summary>
@@ -329,8 +329,8 @@ internal sealed partial class Panels
 
             Placed(_inspectorPlaces, "shader-double-sided");
 
-            Choose("Transparency", shaded.TransparencyOptions, shaded.Transparency, chosen => shaded.Transparency = chosen);
-            Placed(_inspectorPlaces, "shader-transparency");
+            Choose("Alpha Mode", shaded.AlphaModeOptions, shaded.AlphaMode, chosen => shaded.AlphaMode = chosen);
+            Placed(_inspectorPlaces, "shader-alpha-mode");
             Tooltips.ForItem("How it is drawn over what is behind it: Mask leaves out what its shader discards, and from its shadow too where the shader answers PREPASS_PIPELINE, as the Lit Shader does");
 
             foreach (FieldViewModel field in shaded.Fields)
@@ -379,7 +379,7 @@ internal sealed partial class Panels
             material.VertexColors = vertexColors;
         }
 
-        Choose("Transparency", material.TransparencyOptions, material.Transparency, chosen => material.Transparency = chosen);
+        Choose("Alpha Mode", material.AlphaModeOptions, material.AlphaMode, chosen => material.AlphaMode = chosen);
 
         foreach (FieldViewModel field in material.Fields)
         {

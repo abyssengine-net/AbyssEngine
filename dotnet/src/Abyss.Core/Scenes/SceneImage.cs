@@ -407,7 +407,7 @@ public sealed class SceneImage
                 {
                     uint flags = UInt(at + 64);
                     uint alpha = UInt(at + 68);
-                    if (alpha > (uint)AlphaKind.Multiply)
+                    if (alpha > (uint)AlphaMode.Multiply)
                     {
                         throw new SceneFormatException($"The material '{name}' is drawn {alpha}, which this build does not know.");
                     }
@@ -434,7 +434,7 @@ public sealed class SceneImage
                         DoubleSided = (flags & 2) != 0,
                         FlipNormalMapY = (flags & 4) != 0,
                         VertexColors = (flags & 8) != 0,
-                        Transparency = (AlphaKind)alpha,
+                        AlphaMode = (AlphaMode)alpha,
                         Texture = Text(UInt(at + 72)),
                         EmissiveTexture = Text(UInt(at + 76)),
                         MetallicRoughnessTexture = Text(UInt(at + 80)),

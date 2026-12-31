@@ -16,15 +16,15 @@ namespace Abyss.Editor.Agents;
 /// </remarks>
 public sealed partial class EditorTools
 {
-    /// <summary>What a material file's <c>alpha_mode</c> may say: each rule by the name the engine reads it by (material_file.rs, <c>alpha_named</c>).</summary>
-    private static readonly string[] AlphaRules = [.. Enum.GetValues<AlphaKind>().Select(rule => JsonNamingPolicy.SnakeCaseLower.ConvertName(rule.ToString()))];
+    /// <summary>What a material file's <c>alpha_mode</c> may say: each mode by the name the engine reads it by (material_file.rs, <c>alpha_named</c>).</summary>
+    private static readonly string[] AlphaModes = [.. Enum.GetValues<AlphaMode>().Select(mode => JsonNamingPolicy.SnakeCaseLower.ConvertName(mode.ToString()))];
 
     /// <summary>Bevy's own surface's five textures, by the names a material file gives their slots.</summary>
     private static readonly string[] StandardSlots = [.. MaterialFiles.StandardSlots.Select(slot => slot.Slot)];
 
     /// <summary>
     /// What Bevy's own surface takes, by the names a material file gives them (rust/crates/abyss-core/src/asset/material_file.rs,
-    /// <c>MaterialFile::standard</c> and <c>STANDARD_TEXTURES</c>): the spec's numbers, its switches, its rule, the textures
+    /// <c>MaterialFile::standard</c> and <c>STANDARD_TEXTURES</c>): the spec's numbers, its switches, its alpha mode, the textures
     /// it lays by the second UV set and its five textures.
     /// </summary>
     private static readonly MaterialTakes StandardTakes = new(
@@ -34,7 +34,7 @@ public sealed partial class EditorTools
             new MaterialValue("double_sided", FieldKind.Bool, 1),
             new MaterialValue("flip_normal_map_y", FieldKind.Bool, 1),
             new MaterialValue("vertex_colors", FieldKind.Bool, 1),
-            new MaterialValue("alpha_mode", FieldKind.U32, 1, Words: AlphaRules),
+            new MaterialValue("alpha_mode", FieldKind.U32, 1, Words: AlphaModes),
             new MaterialValue("uv1_textures", FieldKind.U32, 1, Words: StandardSlots, List: true),
         ],
         StandardSlots);
@@ -50,7 +50,7 @@ public sealed partial class EditorTools
 
     /// <summary>
     /// What a material running <paramref name="shader"/> takes, the shader as a material file names it: Bevy's own
-    /// surface's, or a game's shader's values and textures with the rule and the sides every one of them is drawn by
+    /// surface's, or a game's shader's values and textures with the alpha mode and the sides every one of them is drawn by
     /// (material_file.rs, <c>shader_alpha</c> and <c>shader_double_sided</c>).
     /// </summary>
     private static MaterialTakes TakesOf(World world, string shader)
@@ -64,7 +64,7 @@ public sealed partial class EditorTools
         return new MaterialTakes(
             [
                 .. layout.Values.Select(value => new MaterialValue(value.Name, value.Kind, value.Count, value.Range, value.IsColor, value.IsHdr)),
-                new MaterialValue("alpha_mode", FieldKind.U32, 1, Words: AlphaRules),
+                new MaterialValue("alpha_mode", FieldKind.U32, 1, Words: AlphaModes),
                 new MaterialValue("double_sided", FieldKind.Bool, 1),
             ],
             [.. layout.Textures.OfType<string>()]);

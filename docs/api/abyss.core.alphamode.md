@@ -1,16 +1,16 @@
-# AlphaKind
+# AlphaMode
 
 Enum in `Abyss.Core`, from `Abyss.Core`.
 
-Which of Bevy's transparency rules a surface is drawn under.
+Which of Bevy's alpha modes a surface is drawn under: how it is drawn over what is behind it.
 
 ```csharp
-public enum AlphaKind : uint
+public enum AlphaMode : uint
 ```
 
 ## Remarks
 
-The engine's own numbers, not Bevy's `AlphaMode`, whose discriminants are not promised and one of whose cases carries a threshold; that is [`MaterialSpec.AlphaCutoff`](abyss.core.materialspec.md#alphacutoff). Matched one for one against the engine's Rust enum.
+The engine's own numbers, not those of Bevy's own `AlphaMode`, whose discriminants are not promised and one of whose cases carries a threshold; that is [`MaterialSpec.AlphaCutoff`](abyss.core.materialspec.md#alphacutoff). Matched one for one against the engine's Rust enum.
 
 ## Values
 

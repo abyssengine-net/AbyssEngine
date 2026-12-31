@@ -291,7 +291,7 @@ fn an_id_says_its_kind_and_zero_names_nothing() {
 /// believes they are.
 ///
 /// A hundred and twenty bytes, aligned to eight: two colors, four scalars, a tiling and an offset
-/// in sixty-four bytes, four one-byte switches, the transparency rule, five 64-bit texture ids
+/// in sixty-four bytes, four one-byte switches, the alpha mode, five 64-bit texture ids
 /// from an eight-byte boundary, then the UV1 textures and four bytes of padding. C# asserts the
 /// same numbers against its `Sequential` mirror, so a field added, moved or resized on one side
 /// and not the other is a failing test rather than a material read out of the wrong bytes - which

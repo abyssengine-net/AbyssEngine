@@ -448,10 +448,10 @@
           "summary": "Where something is in the world, as Bevy's GlobalTransform holds it: three axes, scaled and turned as it is, and where its origin is."
         },
         {
-          "page": "abyss.core.alphakind",
-          "title": "AlphaKind",
+          "page": "abyss.core.alphamode",
+          "title": "AlphaMode",
           "kind": "Enum",
-          "summary": "Which of Bevy's transparency rules a surface is drawn under."
+          "summary": "Which of Bevy's alpha modes a surface is drawn under: how it is drawn over what is behind it."
         },
         {
           "page": "abyss.core.ambientlighting",

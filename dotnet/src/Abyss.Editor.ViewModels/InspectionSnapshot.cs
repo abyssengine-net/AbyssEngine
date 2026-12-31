@@ -194,7 +194,7 @@ public readonly record struct TextureSnapshot(string Name, ulong Image, string P
 /// Why a material file could not be read, in the engine's words; null when it was. A file selected in
 /// the Project panel shows this instead of anything to edit.
 /// </param>
-/// <param name="ShaderTransparency">How a material running a shader blends with what is behind it; opaque for Bevy's own, whose <paramref name="Spec"/> says.</param>
+/// <param name="ShaderAlphaMode">How a material running a shader blends with what is behind it; opaque for Bevy's own, whose <paramref name="Spec"/> says.</param>
 /// <param name="ShaderDoubleSided">Whether a material running a shader is drawn from both sides; false for Bevy's own, whose <paramref name="Spec"/> says.</param>
 public sealed record MaterialSnapshot(
     MaterialId Id,
@@ -206,7 +206,7 @@ public sealed record MaterialSnapshot(
     string? Shader = null,
     IReadOnlyList<ShaderValueSnapshot>? Values = null,
     string? Problem = null,
-    AlphaKind ShaderTransparency = AlphaKind.Opaque,
+    AlphaMode ShaderAlphaMode = AlphaMode.Opaque,
     bool ShaderDoubleSided = false)
 {
     /// <summary>What to call it: the file it came from, or its id.</summary>
@@ -415,6 +415,6 @@ public sealed record ShaderValueEdit(MaterialId Material, string Name, IReadOnly
 
 /// <summary>How a material running a shader is drawn, as a person picked it: over what is behind it, and from which sides.</summary>
 /// <param name="Material">Which material.</param>
-/// <param name="Transparency">How it is drawn over what is behind it from now on.</param>
+/// <param name="AlphaMode">How it is drawn over what is behind it from now on.</param>
 /// <param name="DoubleSided">Whether its back faces are drawn too from now on.</param>
-public sealed record ShaderDrawEdit(MaterialId Material, AlphaKind Transparency, bool DoubleSided);
+public sealed record ShaderDrawEdit(MaterialId Material, AlphaMode AlphaMode, bool DoubleSided);

@@ -64,7 +64,7 @@ public sealed class TextureViewModel
 /// <para>
 /// The numbers use the same rows as a component's, down to the byte offsets:
 /// <see cref="FieldViewModel"/> groups, labels and holds them, and <see cref="MaterialSpec.Fields"/>
-/// gives each one's place. The rest (three flags, the transparency mode, five texture slots) is named
+/// gives each one's place. The rest (the switches, the alpha mode, five texture slots) is named
 /// here, which a single material type allows. What goes back is the whole description, since a
 /// material is rebuilt from a spec.
 /// </para>
@@ -81,7 +81,7 @@ public sealed class MaterialViewModel : IFieldOwner
     /// </remarks>
     public const int Patience = 30;
 
-    private static readonly AlphaKind[] Rules = Enum.GetValues<AlphaKind>();
+    private static readonly AlphaMode[] Rules = Enum.GetValues<AlphaMode>();
 
     private readonly InspectorViewModel _inspector;
     private readonly ObservableCollection<FieldViewModel> _fields = [];
@@ -149,15 +149,15 @@ public sealed class MaterialViewModel : IFieldOwner
     /// <param name="field">The row's name.</param>
     public ColorViewModel? ColorOf(string field) => _colors.GetValueOrDefault(field);
 
-    /// <summary>The transparency rules a person can choose between.</summary>
+    /// <summary>The alpha modes a person can choose between.</summary>
     /// <remarks>
     /// <b>The one enum in the inspector that is shown as an enum.</b> Every other one shows as its
     /// underlying integer, because the engine's field tables carry eight primitive kinds and none
     /// of them is "a choice from a list". This one can be named because the engine names it too -
-    /// <see cref="AlphaKind"/> is the engine's own enum with explicit values, matched one for one
+    /// <see cref="AlphaMode"/> is the engine's own enum with explicit values, matched one for one
     /// on both sides - rather than because the panel guessed at a Bevy discriminant.
     /// </remarks>
-    public IReadOnlyList<AlphaKind> TransparencyOptions => Rules;
+    public IReadOnlyList<AlphaMode> AlphaModeOptions => Rules;
 
     /// <summary>What to call it: the file it came from, or its id.</summary>
     public string Name => _path.Length > 0 ? _path : Id.ToString();
@@ -250,11 +250,11 @@ public sealed class MaterialViewModel : IFieldOwner
         set => Post(_spec with { VertexColors = value }, "vertex colors");
     }
 
-    /// <summary>Which transparency rule the surface is drawn under.</summary>
-    public AlphaKind Transparency
+    /// <summary>How the surface is drawn over what is behind it.</summary>
+    public AlphaMode AlphaMode
     {
-        get => _spec.Transparency;
-        set => Post(_spec with { Transparency = value }, "transparency");
+        get => _spec.AlphaMode;
+        set => Post(_spec with { AlphaMode = value }, "alpha mode");
     }
 
     /// <summary>The textures laid by the mesh's second UV set rather than its first.</summary>

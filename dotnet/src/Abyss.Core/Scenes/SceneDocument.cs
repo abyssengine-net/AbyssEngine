@@ -216,7 +216,7 @@ public sealed record SceneMaterial
     /// <summary>How much light a non-metal reflects head on.</summary>
     public float Reflectance { get; init; } = 0.5f;
 
-    /// <summary>The threshold <see cref="AlphaKind.Mask"/> compares against.</summary>
+    /// <summary>The threshold <see cref="AlphaMode.Mask"/> compares against.</summary>
     public float AlphaCutoff { get; init; } = 0.5f;
 
     /// <summary>How many times every texture repeats across the mesh along U; 1 lays it once.</summary>
@@ -243,8 +243,8 @@ public sealed record SceneMaterial
     /// <summary>Whether its color is multiplied by the vertex colors of a mesh drawn with it.</summary>
     public bool VertexColors { get; init; }
 
-    /// <summary>Which transparency rule the surface is drawn under.</summary>
-    public AlphaKind Transparency { get; init; } = AlphaKind.Opaque;
+    /// <summary>How the surface is drawn over what is behind it.</summary>
+    public AlphaMode AlphaMode { get; init; } = AlphaMode.Opaque;
 
     /// <summary>
     /// The key of the image asset to tint by, or <c>null</c> for an untextured surface: a key, so materials

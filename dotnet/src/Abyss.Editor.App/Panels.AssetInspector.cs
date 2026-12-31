@@ -1086,7 +1086,7 @@ internal sealed partial class Panels
                     Placed(_inspectorPlaces, "part-color");
                     Fact("Metallic", "0 for a dielectric, 1 for a metal", facts.Metallic.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
                     Fact("Roughness", "0 for a mirror, 1 for chalk", facts.Roughness.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-                    Fact("Transparency", "How it is drawn over what is behind it", facts.Transparency.ToString());
+                    Fact("Alpha Mode", "How it is drawn over what is behind it", facts.AlphaMode.ToString());
                     Fact("Double Sided", "Whether both faces of each triangle are drawn", facts.DoubleSided ? "Yes" : "No");
                     Fact("Unlit", "Whether it ignores lighting", facts.Unlit ? "Yes" : "No");
                     Fact("Vertex Colors", "Whether its meshes' vertex colors tint it", facts.VertexColors ? "Yes" : "No");

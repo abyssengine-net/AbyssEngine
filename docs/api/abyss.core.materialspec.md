@@ -10,7 +10,7 @@ public struct MaterialSpec
 
 ## Remarks
 
-Only numbers, switches and asset ids, so a file holds a material in full; wide enough for what a glTF material says: two colors, the metal and roughness scalars, the transparency rule, five texture slots, where they are laid and by which of a mesh's two UV sets. Clearcoat, transmission, index of refraction, anisotropy and turned UVs are left out until a file can round-trip them.
+Only numbers, switches and asset ids, so a file holds a material in full; wide enough for what a glTF material says: two colors, the metal and roughness scalars, the alpha mode, five texture slots, where they are laid and by which of a mesh's two UV sets. Clearcoat, transmission, index of refraction, anisotropy and turned UVs are left out until a file can round-trip them.
 
 Start from [`MaterialSpec.Default`](abyss.core.materialspec.md#default), not `default`, which is black and fully transparent.
 
@@ -155,7 +155,7 @@ How much light a non-metal reflects head on. Bevy's default of 0.5 is about 4%.
 public float AlphaCutoff
 ```
 
-The threshold [`AlphaKind.Mask`](abyss.core.alphakind.md) compares against; ignored by every other rule.
+The threshold [`AlphaMode.Mask`](abyss.core.alphamode.md) compares against; ignored by every other mode.
 
 ### TilingX
 
@@ -221,13 +221,13 @@ public bool VertexColors
 
 Whether to multiply its color by the vertex colors of a mesh drawn with it, where the mesh has them - a block world's corner shading, a model painted per corner. A model's material has it where the model's meshes have colors.
 
-### Transparency
+### AlphaMode
 
 ```csharp
-public AlphaKind Transparency
+public AlphaMode AlphaMode
 ```
 
-Which transparency rule this surface is drawn under.
+How this surface is drawn over what is behind it.
 
 ### BaseColorTexture
 

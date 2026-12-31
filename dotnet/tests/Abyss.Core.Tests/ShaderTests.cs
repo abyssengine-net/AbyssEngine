@@ -315,22 +315,22 @@ public sealed class ShaderTests : IDisposable
     {
         using World world = Project();
         MaterialId material = world.CreateMaterial(world.LoadShader("glow.wgsl"));
-        Assert.Equal(AlphaKind.Opaque, world.AlphaModeOf(material));
+        Assert.Equal(AlphaMode.Opaque, world.AlphaModeOf(material));
 
-        world.SetAlphaMode(material, AlphaKind.Mask);
-        Assert.Equal(AlphaKind.Mask, world.AlphaModeOf(material));
-        world.SetAlphaMode(material, AlphaKind.Blend);
-        Assert.Equal(AlphaKind.Blend, world.AlphaModeOf(material));
+        world.SetAlphaMode(material, AlphaMode.Mask);
+        Assert.Equal(AlphaMode.Mask, world.AlphaModeOf(material));
+        world.SetAlphaMode(material, AlphaMode.Blend);
+        Assert.Equal(AlphaMode.Blend, world.AlphaModeOf(material));
 
-        Assert.Throws<AbyssException>(() => world.SetAlphaMode(material, (AlphaKind)99));
-        Assert.Equal(AlphaKind.Blend, world.AlphaModeOf(material));
+        Assert.Throws<AbyssException>(() => world.SetAlphaMode(material, (AlphaMode)99));
+        Assert.Equal(AlphaMode.Blend, world.AlphaModeOf(material));
 
         Assert.False(world.IsDoubleSided(material));
         world.SetDoubleSided(material, true);
         Assert.True(world.IsDoubleSided(material));
 
         MaterialId standard = world.CreateMaterial(MaterialSpec.Default);
-        Assert.Throws<AbyssException>(() => world.SetAlphaMode(standard, AlphaKind.Blend));
+        Assert.Throws<AbyssException>(() => world.SetAlphaMode(standard, AlphaMode.Blend));
         Assert.Throws<AbyssException>(() => world.AlphaModeOf(standard));
         Assert.Throws<AbyssException>(() => world.SetDoubleSided(standard, true));
         Assert.Throws<AbyssException>(() => world.IsDoubleSided(standard));
