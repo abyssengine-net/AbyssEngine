@@ -94,6 +94,7 @@ use crate::shading::variants::{
     CompiledVariants, Compiler, Device, DrawnVariants, Target, Variant,
 };
 use crate::shading::{ShaderLayout, ShaderMaterial, ShaderVariants};
+use crate::surface::{SurfaceMaterial, surface};
 use held::Held;
 use index::AssetIndex;
 use material_file::MaterialFile;
@@ -118,8 +119,9 @@ pub struct MeshData<'a> {
 }
 
 /// A mesh's vertex colors as the caller gives them, one per vertex, linear: what a block world's
-/// corner shading and light levels are. Every material multiplies its color by them, as Bevy's
-/// standard material does with `Mesh::ATTRIBUTE_COLOR`, the attribute they become.
+/// corner shading and light levels are. They become `Mesh::ATTRIBUTE_COLOR`, which a material
+/// that asks ([`MaterialSpec::vertex_colors`]) multiplies its color by, and a game's shader
+/// reads as it likes.
 #[derive(Debug, Clone, Copy)]
 pub enum MeshColors<'a> {
     /// Red, green, blue and alpha, each from 0 to 1.
@@ -369,8 +371,10 @@ pub struct MaterialSpec {
     /// metallic-roughness 4, normal map 8, occlusion 16. A mesh with no second set lays them by its
     /// first (bevy_pbr 0.20.1, `src/render/pbr_fragment.wesl:134`).
     pub uv1_textures: u32,
-    /// Zero, so the struct has no padding: C# compares two specs by their bytes.
-    pub padding: u32,
+    /// Non-zero to multiply its color by the vertex colors of a mesh drawn with it, where the mesh
+    /// has them: a block world's corner shading, a model painted per corner. Last, where a
+    /// switch fits without padding: C# compares two specs by their bytes.
+    pub vertex_colors: u32,
 }
 
 impl Default for MaterialSpec {
@@ -397,7 +401,7 @@ impl Default for MaterialSpec {
             normal_map_texture: NO_ASSET,
             occlusion_texture: NO_ASSET,
             uv1_textures: 0,
-            padding: 0,
+            vertex_colors: 0,
         }
     }
 }
@@ -423,13 +427,13 @@ pub struct MaterialTextures {
 }
 
 impl MaterialSpec {
-    /// The Bevy material this spec and these textures amount to.
+    /// The material this spec and these textures amount to.
     ///
     /// # Errors
     ///
     /// [`AbyssError::InvalidMaterial`] if [`MaterialSpec::alpha_mode`] is not a rule this build
     /// names.
-    pub fn build(&self, textures: MaterialTextures) -> AbyssResult<StandardMaterial> {
+    pub fn build(&self, textures: MaterialTextures) -> AbyssResult<SurfaceMaterial> {
         let [r, g, b, a] = self.base_color;
         let [er, eg, eb, ea] = self.emissive;
         let linear = crate::material_values::srgb_to_linear;
@@ -439,7 +443,7 @@ impl MaterialSpec {
             if self.uv1_textures & (1 << slot) != 0 { UvChannel::Uv1 } else { UvChannel::Uv0 }
         };
 
-        Ok(StandardMaterial {
+        let base = StandardMaterial {
             base_color: Color::linear_rgba(linear(r), linear(g), linear(b), a),
             emissive: LinearRgba::new(linear(er), linear(eg), linear(eb), ea),
             metallic: self.metallic,
@@ -473,7 +477,8 @@ impl MaterialSpec {
             normal_map_channel: channel(3),
             occlusion_channel: channel(4),
             ..Default::default()
-        })
+        };
+        Ok(surface(base, self.vertex_colors != 0))
     }
 }
 
@@ -752,7 +757,7 @@ pub struct AssetRegistry {
     /// Each kind's handles by id, with the reverse map that reports a component's handle as the
     /// id C# knows - which an inspector, and a test, needs to ask what an entity is drawn with.
     meshes: Held<Mesh>,
-    materials: Held<StandardMaterial>,
+    materials: Held<SurfaceMaterial>,
     images: Held<Image>,
     /// How each image made from pixels was told to be drawn, by its id: what its new pixels are
     /// drawn as again. See [`AssetRegistry::set_image_sampling`].
@@ -1056,7 +1061,7 @@ impl Default for AssetRegistry {
 #[derive(Debug)]
 pub struct AssetHolds {
     meshes: Vec<(u64, Handle<Mesh>, u32)>,
-    materials: Vec<(u64, Handle<StandardMaterial>, u32)>,
+    materials: Vec<(u64, Handle<SurfaceMaterial>, u32)>,
     images: Vec<(u64, Handle<Image>, u32)>,
     shaders: Vec<(u64, Handle<Shader>, u32)>,
     shaded: Vec<(u64, Handle<ShaderMaterial>, u32)>,
@@ -1070,8 +1075,8 @@ pub struct AssetHolds {
 /// is drawn with one or the other, and giving it either takes the other away.
 #[derive(Debug, Clone)]
 pub enum AnyMaterial {
-    /// A `StandardMaterial`, a material id of [`AssetKind::Material`].
-    Standard(Handle<StandardMaterial>),
+    /// A [`SurfaceMaterial`], a material id of [`AssetKind::Material`].
+    Standard(Handle<SurfaceMaterial>),
     /// A [`ShaderMaterial`], a material id of [`AssetKind::ShaderMaterial`].
     Shaded(Handle<ShaderMaterial>),
 }
@@ -1107,7 +1112,7 @@ fn source_loading<A: bevy_asset::Asset>(world: &World, handle: &Handle<A>) -> bo
 /// [`AssetRegistry::follow_replaced`] looks for on entities.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum ReplacedMaterial {
-    Standard(bevy_asset::AssetId<StandardMaterial>),
+    Standard(bevy_asset::AssetId<SurfaceMaterial>),
     Shaded(bevy_asset::AssetId<ShaderMaterial>),
 }
 
@@ -1230,7 +1235,7 @@ fn give(entity: &mut bevy_ecs::world::EntityWorldMut, material: AnyMaterial) {
             entity.insert(bevy_pbr::MeshMaterial3d(material));
         }
         AnyMaterial::Shaded(material) => {
-            entity.remove::<bevy_pbr::MeshMaterial3d<StandardMaterial>>();
+            entity.remove::<bevy_pbr::MeshMaterial3d<SurfaceMaterial>>();
             entity.insert(bevy_pbr::MeshMaterial3d(material));
         }
     }
@@ -1364,7 +1369,7 @@ pub fn material_of(
 /// The id of the material an entity carries, of whichever type: a mesh's, a UI element's or a
 /// sprite's.
 fn drawn_with(entity: &bevy_ecs::world::EntityRef, registry: &AssetRegistry) -> Option<u64> {
-    if let Some(material) = entity.get::<bevy_pbr::MeshMaterial3d<StandardMaterial>>() {
+    if let Some(material) = entity.get::<bevy_pbr::MeshMaterial3d<SurfaceMaterial>>() {
         return registry.material_id(&material.0);
     }
     #[cfg(feature = "ui")]

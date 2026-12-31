@@ -39,7 +39,7 @@ fn a_file_says_bevy_s_surface_by_its_names() {
              "values": { "base_color": [0.5, 0.25, 0, 1], "perceptual_roughness": 0.75,
                          "unlit": true, "alpha_mode": "mask", "alpha_cutoff": 0.25,
                          "tiling": [4, 2], "offset": [0.5, 0.25],
-                         "uv1_textures": ["occlusion", "base_color"] },
+                         "uv1_textures": ["occlusion", "base_color"], "vertex_colors": true },
              "textures": { "base_color": "textures/wall.png", "normal_map": "textures/bumps.png" } }"#,
     )
     .unwrap();
@@ -52,6 +52,7 @@ fn a_file_says_bevy_s_surface_by_its_names() {
     assert_eq!(spec.alpha_cutoff, 0.25);
     assert_eq!((spec.tiling, spec.offset), ([4.0, 2.0], [0.5, 0.25]));
     assert_eq!(spec.uv1_textures, 0b10001, "its base color's and its occlusion's bits");
+    assert_eq!(spec.vertex_colors, 1);
     assert_eq!(
         spec.metallic,
         MaterialSpec::default().metallic,
@@ -86,7 +87,8 @@ fn a_file_says_bevy_s_surface_by_its_names() {
     "reflectance": 0.5,
     "tiling": [4, 2],
     "unlit": true,
-    "uv1_textures": ["base_color", "occlusion"]
+    "uv1_textures": ["base_color", "occlusion"],
+    "vertex_colors": true
   }
 }
 "#

@@ -63,13 +63,14 @@ use bevy_image::Image;
 use bevy_light::{AmbientLight, DirectionalLight};
 use bevy_math::Vec3;
 use bevy_mesh::{Mesh, Mesh3d};
-use bevy_pbr::{MeshMaterial3d, StandardMaterial};
+use bevy_pbr::MeshMaterial3d;
 use bevy_render::render_resource::TextureFormat;
 use bevy_render::view::screenshot::{Screenshot, ScreenshotCaptured};
 use bevy_transform::components::Transform;
 
 use crate::error::{AbyssError, AbyssResult};
 use crate::shading::ShaderMaterial;
+use crate::surface::SurfaceMaterial;
 
 /// The render layer the thumbnails' camera and light, and the spheres they draw, are on, and
 /// nothing else is; see [`crate::render_layers::THUMBNAIL`]. No camera of the editor's sees it, so
@@ -438,10 +439,11 @@ pub(crate) fn loaded(world: &World, root: Entity) -> bool {
         {
             return false;
         }
-        if let Some(material) = world.get::<MeshMaterial3d<StandardMaterial>>(entity)
-            && !material_loaded(world, material.id(), |standard, read| {
-                // Each image it has, as its fields say it depends on them.
-                bevy_asset::VisitAssetDependencies::visit_dependencies(standard, &mut |id| {
+        if let Some(material) = world.get::<MeshMaterial3d<SurfaceMaterial>>(entity)
+            && !material_loaded(world, material.id(), |surface, read| {
+                // Each image its base has, as its fields say it depends on them: Bevy's
+                // `ExtendedMaterial` names none of its own (bevy_pbr extended_material.rs:148).
+                bevy_asset::VisitAssetDependencies::visit_dependencies(&surface.base, &mut |id| {
                     if let Ok(image) = id.try_typed::<Image>() {
                         read(image);
                     }

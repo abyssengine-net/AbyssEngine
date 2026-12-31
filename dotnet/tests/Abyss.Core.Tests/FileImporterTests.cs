@@ -130,7 +130,8 @@ public sealed class ToneImporter : FileImporter
 /// <summary>
 /// An importer of a test's rocks: a quad made a mesh with its normals worked out and its corners
 /// colored; a triangle given its own normals; a stone material of the standard surface, its color
-/// and roughness set and its color texture an image beside it; and a material running a game's shader.
+/// and roughness set, its color texture an image beside it and tinted by vertex colors; and a
+/// material running a game's shader.
 /// </summary>
 [Imports(".rocks", Title = "Rocks")]
 public sealed class RockImporter : FileImporter
@@ -144,7 +145,7 @@ public sealed class RockImporter : FileImporter
         Vector3[] quad = [new(0, 0, 0), new(1, 0, 0), new(1, 1, 0), new(0, 1, 0)];
         context.AddMesh("Slab", new ImportedMeshData(quad, [0, 1, 2, 0, 2, 3]) { Colors = [Vector4.One, Vector4.One, Vector4.One, Vector4.One] });
         context.AddMesh("Shard", new ImportedMeshData(quad[..3], [0, 1, 2]) { Normals = [Vector3.UnitZ, Vector3.UnitZ, Vector3.UnitZ], Uvs = [Vector2.Zero, Vector2.UnitX, Vector2.One] });
-        var stone = new ImportedMaterial();
+        var stone = new ImportedMaterial { VertexColors = true };
         stone.Set(Shaders.Standard.Color, new Color(0.5f, 0.25f, 0f));
         stone.Set(Shaders.Standard.Roughness, 0.75f);
         stone.SetTexture(StandardTexture.Color, "textures/stone.png");
@@ -426,6 +427,7 @@ public sealed class FileImporterTests : IDisposable
             Assert.Equal([0.5, 0.25, 0, 1], root.GetProperty("values").GetProperty("base_color").EnumerateArray().Select(part => part.GetDouble()));
             Assert.Equal(0.75, root.GetProperty("values").GetProperty("perceptual_roughness").GetDouble());
             Assert.Equal("textures/stone.png", root.GetProperty("textures").GetProperty("base_color").GetString());
+            Assert.True(root.GetProperty("values").GetProperty("vertex_colors").GetBoolean());
         }
 
         using (JsonDocument glow = JsonDocument.Parse(File.ReadAllText(Path.Combine(cache, "stem.Glow.mat"))))
@@ -437,7 +439,7 @@ public sealed class FileImporterTests : IDisposable
         }
     }
 
-    /// <summary>A mesh is refused no corners, indices that are not whole triangles or that name no corner, and normals, texture coordinates or colors not one for each corner; a material running a shader refuses the standard surface's textures.</summary>
+    /// <summary>A mesh is refused no corners, indices that are not whole triangles or that name no corner, and normals, texture coordinates or colors not one for each corner; a material running a shader refuses the standard surface's textures and its vertex colors switch.</summary>
     [Fact]
     public void AMeshAndAMaterialAnImporterMakesAreRefusedWhatTheyCannotBe()
     {
@@ -447,6 +449,7 @@ public sealed class FileImporterTests : IDisposable
         var uneven = new ImportedMeshData([Vector3.Zero, Vector3.UnitX, Vector3.UnitY], [0, 1, 2]) { Uvs = [Vector2.Zero] };
         Assert.Throws<ArgumentException>(() => uneven.Write("Uneven", Path.Combine(_root, "uneven.abymesh")));
         Assert.Throws<InvalidOperationException>(() => new ImportedMaterial(RockImporter.Glow).SetTexture(StandardTexture.Color, "textures/stone.png"));
+        Assert.Throws<InvalidOperationException>(() => new ImportedMaterial(RockImporter.Glow) { VertexColors = true });
     }
 
     /// <summary>

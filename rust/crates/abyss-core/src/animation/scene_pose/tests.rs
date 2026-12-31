@@ -9,11 +9,12 @@ use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::name::Name;
 use bevy_ecs::prelude::{Query, ResMut, Resource, With};
 use bevy_math::{Quat, Vec3};
-use bevy_pbr::{MeshMaterial3d, StandardMaterial};
+use bevy_pbr::MeshMaterial3d;
 use bevy_transform::components::{GlobalTransform, Transform};
 
 use crate::animation::Animator;
 use crate::animation::rotation::from_degrees;
+use crate::surface::SurfaceMaterial;
 use crate::world::{AbyssWorld, WorldSetup};
 
 /// What the editor's frame, in `Update`, read of the lid's place: its last.
@@ -127,7 +128,7 @@ fn nothing_is_posed_while_the_game_plays() {
 
 /// What the editor's frame, in `Update`, found the lid drawn with: its material's asset.
 #[derive(Resource, Default)]
-struct ReadMaterial(Option<bevy_asset::AssetId<StandardMaterial>>);
+struct ReadMaterial(Option<bevy_asset::AssetId<SurfaceMaterial>>);
 
 /// A clip keying a value of the lid's material is shown on the lid alone: drawn with a copy holding
 /// the clip's value, the same frame after frame, while the editor's frame finds it drawn with the
@@ -156,7 +157,7 @@ fn a_materials_value_is_posed_on_its_object_alone() {
     bevy.init_resource::<ReadMaterial>();
     bevy.resource_mut::<bevy_ecs::schedule::Schedules>().add_systems(
         Update,
-        |lids: Query<&MeshMaterial3d<StandardMaterial>, With<Lid>>,
+        |lids: Query<&MeshMaterial3d<SurfaceMaterial>, With<Lid>>,
          mut read: ResMut<ReadMaterial>| {
             read.0 = lids.iter().next().map(|drawn| drawn.0.id());
         },
@@ -166,10 +167,16 @@ fn a_materials_value_is_posed_on_its_object_alone() {
         bevy.spawn((Name::new("Lid"), Lid, MeshMaterial3d(scene.clone()), ChildOf(animator))).id();
     let base = bevy.spawn((Name::new("Base"), MeshMaterial3d(scene.clone()))).id();
     let drawn_with = |world: &AbyssWorld, entity: Entity| {
-        world.bevy_world().get::<MeshMaterial3d<StandardMaterial>>(entity).unwrap().0.id()
+        world.bevy_world().get::<MeshMaterial3d<SurfaceMaterial>>(entity).unwrap().0.id()
     };
     let metallic = |world: &AbyssWorld, material| {
-        world.bevy_world().resource::<Assets<StandardMaterial>>().get(material).unwrap().metallic
+        world
+            .bevy_world()
+            .resource::<Assets<SurfaceMaterial>>()
+            .get(material)
+            .unwrap()
+            .base
+            .metallic
     };
 
     world.pose_scene(animator.to_bits(), clip, 0.5).unwrap();

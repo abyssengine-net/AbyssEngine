@@ -8,6 +8,7 @@ use serde_json::json;
 
 use super::{AssetState, MaterialSpec, NO_ASSET};
 use crate::import::{ImportCompression, ImportSettings};
+use crate::surface::SurfaceMaterial;
 use crate::world::{AbyssWorld, WorldSetup};
 
 /// A world reading a project folder of its own, with `textures/brick.png` in it and the face's
@@ -56,10 +57,10 @@ fn until(world: &mut AbyssWorld, done: impl Fn(&mut AbyssWorld) -> bool) {
     assert!(done(world), "not in ten seconds");
 }
 
-/// What Bevy draws a material with.
+/// The standard material Bevy draws a material with.
 fn drawn(world: &AbyssWorld, material: u64) -> StandardMaterial {
     let handle = world.assets().material(material).unwrap();
-    world.bevy_world().resource::<Assets<StandardMaterial>>().get(&handle).unwrap().clone()
+    world.bevy_world().resource::<Assets<SurfaceMaterial>>().get(&handle).unwrap().base.clone()
 }
 
 /// The image a material file names for its base color, by the id the world knows it by.

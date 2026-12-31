@@ -48,8 +48,8 @@
 //! the first test. So a posed character is selected where it stands, not where it was bound.
 //!
 //! Only what is drawn can be hit. A face its material does not draw is passed through: the back of
-//! a surface, since Bevy's [`StandardMaterial`] draws only the front by default (bevy_pbr 0.20.1,
-//! `src/pbr_material.rs:671` and `:933`), unless double-sided. The front is the winding the screen
+//! a surface, since Bevy's standard material, which a [`SurfaceMaterial`] is, draws only the front
+//! by default (bevy_pbr 0.20.1, `src/pbr_material.rs:671` and `:933`), unless double-sided. The front is the winding the screen
 //! sees, counter-clockwise, wgpu's default, which no Bevy 0.20.1 pipeline overrides. A mirroring
 //! transform turns that winding over, and the renderer culls the other face of a mesh it mirrors
 //! (see [`crate::mirror`]), so such a mesh's outside is hit, as it is drawn. A mesh drawn with
@@ -72,12 +72,14 @@ use bevy_ecs::world::World;
 use bevy_math::{Dir3, Mat4, Vec3};
 use bevy_mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
 use bevy_mesh::{Mesh, Mesh3d, MeshAccessError, PrimitiveTopology, VertexAttributeValues};
-use bevy_pbr::{MeshMaterial3d, StandardMaterial};
+use bevy_pbr::MeshMaterial3d;
 use bevy_render::render_resource::Face;
 use bevy_shape::Ray3d;
 use bevy_shape::{Aabb3d, RayCast3d};
 use bevy_sprite::Sprite;
 use bevy_transform::components::GlobalTransform;
+
+use crate::surface::SurfaceMaterial;
 
 /// One entity a ray passed through. `#[repr(C)]`, 24 bytes, mirrored in C#.
 #[repr(C)]
@@ -150,7 +152,7 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
         &GlobalTransform,
         Option<&RenderLayers>,
         Option<&Aabb>,
-        Option<&MeshMaterial3d<StandardMaterial>>,
+        Option<&MeshMaterial3d<SurfaceMaterial>>,
         Option<&crate::ui::PanelSurface>,
     ), bevy_ecs::query::Without<crate::terrain::TerrainPatch>>();
     // Not a stand-in drawing a sprite's frame for the editor (`crate::sprite::preview`), which is
@@ -195,7 +197,7 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
     let unlayered = RenderLayers::default();
 
     let meshes = world.get_resource::<Assets<Mesh>>();
-    let materials = world.get_resource::<Assets<StandardMaterial>>();
+    let materials = world.get_resource::<Assets<SurfaceMaterial>>();
 
     let mut hits = Vec::new();
     for (entity, mesh, transform, layers, bounds, material, surface) in query.iter(world) {
@@ -213,7 +215,7 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
             None => material
                 .and_then(|material| materials?.get(&material.0))
                 .map_or(Sides::Both, |material| {
-                    Sides::drawn_through(material.cull_mode, transform)
+                    Sides::drawn_through(material.base.cull_mode, transform)
                 }),
         };
         let hit = match skinned(world, entity, mesh) {
@@ -591,15 +593,18 @@ mod tests {
     use bevy_mesh::Indices;
     use bevy_transform::components::Transform;
 
+    use bevy_pbr::StandardMaterial;
+
     use super::*;
     use crate::primitive::Primitive;
     use crate::render::EngineCamera;
+    use crate::surface::surface;
 
     /// A world with meshes and materials to hold, and nothing else: no renderer, no camera.
     fn world() -> World {
         let mut world = World::new();
         world.insert_resource(Assets::<Mesh>::default());
-        world.insert_resource(Assets::<StandardMaterial>::default());
+        world.insert_resource(Assets::<SurfaceMaterial>::default());
         world
     }
 
@@ -620,9 +625,10 @@ mod tests {
         transform: Transform,
         cull: Option<Face>,
     ) -> Entity {
-        let material = world
-            .resource_mut::<Assets<StandardMaterial>>()
-            .add(StandardMaterial { cull_mode: cull, ..StandardMaterial::default() });
+        let material = world.resource_mut::<Assets<SurfaceMaterial>>().add(surface(
+            StandardMaterial { cull_mode: cull, ..StandardMaterial::default() },
+            false,
+        ));
         let entity = put(world, primitive, transform);
         world.entity_mut(entity).insert(MeshMaterial3d(material));
         entity
@@ -890,9 +896,10 @@ mod tests {
         assert!(near(found.distance, 5.0, 1e-4), "{found:?}");
 
         // Its front where it was before it was bent, culled behind as its material says.
-        let material = world
-            .resource_mut::<Assets<StandardMaterial>>()
-            .add(StandardMaterial { cull_mode: Some(Face::Back), ..StandardMaterial::default() });
+        let material = world.resource_mut::<Assets<SurfaceMaterial>>().add(surface(
+            StandardMaterial { cull_mode: Some(Face::Back), ..StandardMaterial::default() },
+            false,
+        ));
         world.entity_mut(quad).insert(MeshMaterial3d(material));
         assert_eq!(hit(&mut world, Vec3::new(0.25, 1.5, 5.0), FORWARD), [quad], "from in front");
         assert!(hit(&mut world, Vec3::new(0.25, 1.5, -5.0), Vec3::Z).is_empty(), "from behind");

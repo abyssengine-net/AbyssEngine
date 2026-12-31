@@ -278,3 +278,11 @@ public StandardTextures Uv1Textures
 ```
 
 The texture slots laid by the mesh's second UV set rather than its first; a mesh with no second set lays them by its first.
+
+### VertexColors
+
+```csharp
+public uint VertexColors
+```
+
+Non-zero to multiply its color by the vertex colors of a mesh drawn with it, where the mesh has them - a block world's corner shading, a model painted per corner. A model's material has it where the model's meshes have colors.

@@ -143,6 +143,10 @@ public sealed class ModelPrefabTests
         Assert.Equal(["Paint0", "Paint1", "DefaultMaterial"], parts.Select(part => part.Material));
         Assert.Equal(new SceneMaterial(), Asset(prefab, "DefaultMaterial").Material);
 
+        // Primitives with no material of their own and with vertex colors are tinted by them.
+        SceneDocument colored = Build(Describe([0], [Node("Body", 0)], [Mesh(0, (int?)null)]) with { DefaultVertexColors = true });
+        Assert.Equal(new SceneMaterial { VertexColors = true }, Asset(colored, "DefaultMaterial").Material);
+
         Assert.Equal(2, prefab.Entities.Count(entity => entity.Name == "Leg"));
         Assert.Equal(prefab.Entities.Count, prefab.Entities.Select(entity => entity.Id).Distinct().Count());
     }
@@ -191,10 +195,10 @@ public sealed class ModelPrefabTests
              "meshes":[{"name":"Crate","primitives":[{"label":"Mesh0/Primitive0","name":"Crate.Wood","material":0}]}],
              "materials":[{"name":"Wood","label":"Material0","baseColor":[0.5,0.25,0.125,0.75],"baseColorTexture":0,"metallic":1,"roughness":0.5,
                            "metallicRoughnessTexture":null,"normalTexture":1,"occlusionTexture":null,"emissive":[4,2,0],"emissiveTexture":null,
-                           "alpha":"mask","alphaCutoff":0.25,"doubleSided":true,"unlit":false,"uv1Textures":24}],
+                           "alpha":"mask","alphaCutoff":0.25,"doubleSided":true,"unlit":false,"vertexColors":true,"uv1Textures":24}],
              "textures":[{"label":"Texture0","file":null,"color":0,"filter":1,"wrap":1,"wrapV":2,"textureType":0,"problem":null},
                          {"label":"Texture1","file":"bump.png","color":2,"filter":3,"wrap":3,"wrapV":0,"textureType":1,"problem":"no"}],
-             "clips":[],"takes":[],"skins":[],"morphChannels":0,"paths":[],"rootBone":null}
+             "clips":[],"takes":[],"skins":[],"morphChannels":0,"defaultVertexColors":true,"paths":[],"rootBone":null}
             """;
 
         ModelDescription read = ModelDescription.Parse(written);
@@ -211,6 +215,8 @@ public sealed class ModelPrefabTests
         Assert.Equal((AlphaKind.Mask, 0.25f, true, false), (wood.Surface.Transparency, wood.Surface.AlphaCutoff, wood.Surface.DoubleSided, wood.Surface.Unlit));
         Assert.Equal((0, 1, (int?)null), (wood.BaseColorTexture, wood.NormalTexture, wood.OcclusionTexture));
         Assert.Equal(StandardTextures.Normal | StandardTextures.Occlusion, wood.Surface.Uv1Textures);
+        Assert.True(wood.Surface.VertexColors);
+        Assert.True(read.DefaultVertexColors);
 
         ModelTexture bump = read.Textures[1];
         Assert.Equal(("bump.png", "no"), (bump.File, bump.Problem));

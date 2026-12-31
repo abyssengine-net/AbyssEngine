@@ -30,7 +30,7 @@
 //!   when no mirrored mesh is drawn with it. And it has each mirrored mesh drawn with the copy
 //!   (`RenderMaterialInstances`, bevy_pbr 0.20.1, `src/material.rs:648-658`).
 //!
-//! A [`StandardMaterial`]'s copy culls the other face; a [`ShaderMaterial`]'s is marked
+//! A [`SurfaceMaterial`]'s copy culls the other face; a [`ShaderMaterial`]'s is marked
 //! [`ShaderMaterial::mirrored`], which [`crate::shading`] culls the other face of. A double-sided
 //! material culls neither, and neither does its copy. What the engine draws with materials of its
 //! own - a panel's surface, particles, a Terrain - is drawn as it was.
@@ -55,6 +55,7 @@ use bevy_render::sync_world::MainEntity;
 use bevy_transform::components::GlobalTransform;
 
 use crate::shading::ShaderMaterial;
+use crate::surface::SurfaceMaterial;
 
 /// Whether `transform` mirrors what it draws: turns it inside out, as a negative scale on one axis
 /// or on all three does.
@@ -79,9 +80,10 @@ pub(crate) trait Mirrorable:
     fn mirrored(&self) -> Self;
 }
 
-impl Mirrorable for StandardMaterial {
+impl Mirrorable for SurfaceMaterial {
     fn mirrored(&self) -> Self {
-        Self { cull_mode: turned(self.cull_mode), ..self.clone() }
+        let base = StandardMaterial { cull_mode: turned(self.base.cull_mode), ..self.base.clone() };
+        Self { base, extension: self.extension }
     }
 }
 
@@ -122,10 +124,10 @@ impl<M: Asset> Default for Copies<M> {
 /// What a copy's id starts with, so no id a game or Bevy gives a material is a copy's.
 const COPY_IDS: u64 = 0x6d69_7272_6f72_6564;
 
-/// Has each mesh drawn with a [`StandardMaterial`] or a [`ShaderMaterial`] that its transform
+/// Has each mesh drawn with a [`SurfaceMaterial`] or a [`ShaderMaterial`] that its transform
 /// mirrors drawn from the side it shows; see the module docs.
 pub fn install_rendering(app: &mut bevy_app::App) {
-    mirror::<StandardMaterial>(app);
+    mirror::<SurfaceMaterial>(app);
     mirror::<ShaderMaterial>(app);
 }
 

@@ -119,7 +119,9 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
 
     // Registering the asset type is not the same as installing the pipeline that draws it.
     // `MaterialPlugin` does both and needs a GPU; this half needs neither, which is what lets a
-    // headless world hold a material.
+    // headless world hold a material. A game's are surface materials; the engine draws with Bevy's
+    // own too. See `crate::surface`.
+    app.init_asset::<crate::surface::SurfaceMaterial>();
     app.init_asset::<bevy_pbr::StandardMaterial>();
 
     // And a material drawn without an image that could not be read, rather than not at all; see
@@ -130,6 +132,7 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     // describes it (bevy_pbr 0.20.1, `src/material.rs:448`). Bevy registers types for reflection by
     // itself only when they are not generic, and this one is, so without it a headless world holds
     // the component and cannot copy it - which a snapshot has to (see `crate::snapshot`).
+    app.register_type::<bevy_pbr::MeshMaterial3d<crate::surface::SurfaceMaterial>>();
     app.register_type::<bevy_pbr::MeshMaterial3d<bevy_pbr::StandardMaterial>>();
 
     // And the material a game's own shaders run as, with the shader asset type it needs - which a
@@ -374,6 +377,9 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // `crate::shading`.
     #[cfg(feature = "3d")]
     app.add_plugins(bevy_pbr::MaterialPlugin::<crate::shading::ShaderMaterial>::default());
+    // And a game's standard materials, its vertex colors only where it asks; see `crate::surface`.
+    #[cfg(feature = "3d")]
+    app.add_plugins(bevy_pbr::MaterialPlugin::<crate::surface::SurfaceMaterial>::default());
     // A mesh its transform mirrors drawn from the side it shows, with a copy of its material that
     // culls the other face; see `crate::mirror`.
     #[cfg(feature = "3d")]
@@ -1820,7 +1826,9 @@ mod tests {
 
         assert!(app.world().get_resource::<bevy_asset::Assets<bevy_mesh::Mesh>>().is_some());
         assert!(
-            app.world().get_resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>().is_some()
+            app.world()
+                .get_resource::<bevy_asset::Assets<crate::surface::SurfaceMaterial>>()
+                .is_some()
         );
     }
 

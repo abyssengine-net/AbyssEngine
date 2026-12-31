@@ -50,7 +50,7 @@ pub const EXTENSION: &str = "abymat";
 
 const HEADER: usize = 32;
 /// How many numbers Bevy's own surface is kept as.
-const STANDARD_NUMBERS: usize = 21;
+const STANDARD_NUMBERS: usize = 22;
 const STANDARD_BODY: usize = STANDARD_NUMBERS * 4;
 const SHADER_BODY: usize = 16 + PARAMS_BYTES as usize;
 const REFERENCE: usize = 32;
@@ -406,6 +406,7 @@ fn spec_numbers(spec: &MaterialSpec) -> [u32; STANDARD_NUMBERS] {
         spec.flip_normal_map_y,
         spec.alpha_mode,
         spec.uv1_textures,
+        spec.vertex_colors,
     ]
 }
 
@@ -425,6 +426,7 @@ fn spec_of(numbers: &[u32]) -> MaterialSpec {
         flip_normal_map_y: numbers[18],
         alpha_mode: numbers[19],
         uv1_textures: numbers[20],
+        vertex_colors: numbers[21],
         ..MaterialSpec::default()
     }
 }

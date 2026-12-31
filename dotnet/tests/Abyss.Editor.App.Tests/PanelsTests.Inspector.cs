@@ -1522,9 +1522,9 @@ public sealed partial class PanelsTests
         (float left, _) = InspectorEdges(panels);
         IEnumerable<Vector2> Tops(char letter) => AtlasGlyph.Of(face, letter)!.Value.Places().Where(place => InInspector(place, left)).Select(place => place.TopLeft);
 
-        // The V of UV1 Textures, the last row, the only V; above it the x of Base Color Texture, the slot;
-        // the g of Tiling below it, lower than Roughness's; the s of Offset lower still.
-        float uv1 = Tops('V').Single().Y;
+        // The V of UV1 Textures, the last row, the lower V of it and Vertex Colors; above it the x of Base
+        // Color Texture, the slot; the g of Tiling below it, lower than Roughness's; the s of Offset lower still.
+        float uv1 = Tops('V').Max(top => top.Y);
         float Lowest(char letter) => Tops(letter).Where(top => top.Y < uv1).Max(top => top.Y);
         Assert.True(Lowest('g') > Lowest('x'), "Tiling under the slot");
         Assert.True(Lowest('s') > Lowest('g'), "Offset under Tiling");
@@ -1567,13 +1567,13 @@ public sealed partial class PanelsTests
         List<(Vector2 TopLeft, Vector2 BottomRight)> Inspected(char letter) =>
             [.. AtlasGlyph.Of(face, letter)?.Places().Where(place => InInspector(place, left)) ?? []];
 
-        // perceptual_roughness is Perceptual Roughness, and the slot Base Color Texture, the higher of
-        // its x and UV1 Textures'.
+        // perceptual_roughness is Perceptual Roughness, and the slot Base Color Texture, the middle of its
+        // x, Vertex Colors' above it and UV1 Textures' below.
         Assert.Empty(Inspected('_'));
         Assert.Single(Inspected('P'));
 
-        Assert.Equal(2, Inspected('x').Count);
-        (Vector2 x, Vector2 xEnd) = Inspected('x').MinBy(place => place.TopLeft.Y);
+        Assert.Equal(3, Inspected('x').Count);
+        (Vector2 x, Vector2 xEnd) = Inspected('x').OrderBy(place => place.TopLeft.Y).ElementAt(1);
         Idle(gui, panels, (x.X + xEnd.X) / 2f, (x.Y + xEnd.Y) / 2f);
         Assert.Equal(2, AtlasGlyph.Of(face, '_')!.Value.Places().Count);
     }

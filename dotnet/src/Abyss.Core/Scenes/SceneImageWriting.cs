@@ -138,7 +138,7 @@ public static partial class SceneFile
                     writer.Write(material.TilingY);
                     writer.Write(material.OffsetX);
                     writer.Write(material.OffsetY);
-                    writer.Write((material.Unlit ? 1u : 0u) | (material.DoubleSided ? 2u : 0u) | (material.FlipNormalMapY ? 4u : 0u));
+                    writer.Write((material.Unlit ? 1u : 0u) | (material.DoubleSided ? 2u : 0u) | (material.FlipNormalMapY ? 4u : 0u) | (material.VertexColors ? 8u : 0u));
                     writer.Write((uint)material.Transparency);
                     writer.Write(Ref(material.Texture));
                     writer.Write(Ref(material.EmissiveTexture));

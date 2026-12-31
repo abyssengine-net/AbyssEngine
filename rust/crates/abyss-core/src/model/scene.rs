@@ -35,6 +35,10 @@ pub struct Description {
     pub meshes: Vec<MeshEntry>,
     /// Every material of the file, in its order.
     pub materials: Vec<Material>,
+    /// Whether a primitive the file gives no material has vertex colors, which the default
+    /// material it is drawn with is then multiplied by, as [`Material::vertex_colors`] says of
+    /// each of [`Self::materials`].
+    pub default_vertex_colors: bool,
     /// Every texture of the file, in its order.
     pub textures: Vec<Texture>,
     /// Its clips, once the import has read them; see [`super::animation`].
@@ -215,6 +219,9 @@ pub struct Material {
     pub double_sided: bool,
     /// Whether it ignores lighting.
     pub unlit: bool,
+    /// Whether a primitive drawn with it has vertex colors, which glTF multiplies a material's
+    /// color by: the import ticks its Vertex Colors for them.
+    pub vertex_colors: bool,
     /// How many times its textures repeat along U and V, as its file lays them; 1 and 1 where it
     /// says nothing ([`Placement`]).
     pub tiling: [f32; 2],
@@ -368,6 +375,7 @@ impl Description {
                     "alphaCutoff": material.alpha_cutoff,
                     "doubleSided": material.double_sided,
                     "unlit": material.unlit,
+                    "vertexColors": material.vertex_colors,
                 });
                 // Only where the file moves its textures, as a scene writes what a material changes.
                 if (material.tiling, material.offset)
@@ -435,6 +443,7 @@ impl Description {
             "nodes": nodes,
             "meshes": meshes,
             "materials": materials,
+            "defaultVertexColors": self.default_vertex_colors,
             "textures": textures,
             "clips": clips,
             "takes": self
@@ -568,6 +577,7 @@ impl Description {
                     alpha_cutoff: material["alphaCutoff"].as_f64()? as f32,
                     double_sided: material["doubleSided"].as_bool()?,
                     unlit: material["unlit"].as_bool()?,
+                    vertex_colors: material["vertexColors"].as_bool()?,
                     // Said only where the file moves its textures.
                     tiling: two(&material["tiling"]).unwrap_or(Placement::NONE.tiling),
                     offset: two(&material["offset"]).unwrap_or(Placement::NONE.offset),
@@ -635,6 +645,7 @@ impl Description {
             nodes,
             meshes,
             materials,
+            default_vertex_colors: value["defaultVertexColors"].as_bool()?,
             textures,
             clips,
             skins,

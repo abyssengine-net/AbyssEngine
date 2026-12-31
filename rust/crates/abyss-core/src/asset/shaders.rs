@@ -570,7 +570,7 @@ impl AssetRegistry {
             }
             MaterialValue::Standard { .. } => {
                 let numbers: Vec<f32> = words.iter().map(|&word| f32::from_bits(word)).collect();
-                if !world.contains_resource::<Assets<StandardMaterial>>() {
+                if !world.contains_resource::<Assets<SurfaceMaterial>>() {
                     return Err(AbyssError::AssetsNotEnabled);
                 }
                 if !value.write(world, &numbers) {

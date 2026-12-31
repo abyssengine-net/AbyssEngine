@@ -196,7 +196,7 @@ public sealed class SoundBankImporter : FileImporter
 
 A sound `Jump` of `sfx/ui.bank` is then `Addresses.Sfx.Ui.Sounds.Jump`, an `AudioAddress`. The Inspector shows how long each sound is, its sample rate and channels, and how it's kept, but has no settings of its own.
 
-**Meshes and materials.** An `ImportedMeshData` is a mesh's corners and the triangles between them, with a normal, a texture coordinate and a color for each corner if you have them. Normals you don't give are worked out, smoothed across edges flatter than 60 degrees. Each mesh is drawn with one material, as a model's mesh is, and an entity's Mesh slot offers it under **Imported**. An `ImportedMaterial` is whatever a material file can be: the standard material, its values set by `Shaders.Standard` keys, or one running your shader, by its key. Its textures name images by path, including images the same import made. An entity's Material slot offers it.
+**Meshes and materials.** An `ImportedMeshData` is a mesh's corners and the triangles between them, with a normal, a texture coordinate and a color for each corner if you have them. Normals you don't give are worked out, smoothed across edges flatter than 60 degrees. Each mesh is drawn with one material, as a model's mesh is, and an entity's Mesh slot offers it under **Imported**. An `ImportedMaterial` is whatever a material file can be: the standard material, its values set by `Shaders.Standard` keys, or one running your shader, by its key. A standard one multiplies its color by a mesh's colors only with `VertexColors` set. Its textures name images by path, including images the same import made. An entity's Material slot offers it.
 
 ```csharp
 [Imports(".vox", Title = "Voxel Model")]
@@ -207,7 +207,7 @@ public sealed class VoxelImporter : FileImporter
         (Vector3[] corners, uint[] triangles, Vector4[] colors) = Cubes(context.ReadBytes());
         context.AddMesh("Model", new ImportedMeshData(corners, triangles) { Colors = colors });
 
-        var paint = new ImportedMaterial();
+        var paint = new ImportedMaterial { VertexColors = true };
         paint.Set(Shaders.Standard.Roughness, 0.9f);
         context.AddMaterial("Paint", paint);
     }

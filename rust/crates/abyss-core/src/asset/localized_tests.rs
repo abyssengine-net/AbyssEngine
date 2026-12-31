@@ -7,13 +7,13 @@ use std::time::Duration;
 use bevy_asset::{AssetEvent, AssetServer, Assets, Handle};
 use bevy_ecs::message::Messages;
 use bevy_image::Image;
-use bevy_pbr::StandardMaterial;
 use bevy_text::{Font, FontCx};
 
 use super::localized::{default_in, is_localized};
 use crate::asset::{AssetState, MaterialSpec};
 use crate::error::AbyssError;
 use crate::import::{ImportCompression, ImportSettings};
+use crate::surface::SurfaceMaterial;
 use crate::world::{AbyssWorld, WorldSetup};
 
 const FLAG: &str =
@@ -174,13 +174,13 @@ fn a_material_with_a_localized_image_is_bound_again_as_it_changes() {
         .unwrap();
     let handle = world.assets().material(material).unwrap();
     world.update_bevy().unwrap();
-    world.bevy_world_mut().resource_mut::<Messages<AssetEvent<StandardMaterial>>>().clear();
+    world.bevy_world_mut().resource_mut::<Messages<AssetEvent<SurfaceMaterial>>>().clear();
 
     world.use_localized("ui/flag.localized", Some("ui/flag-ru.png")).unwrap();
     world.update_bevy().unwrap();
     let changed = world
         .bevy_world()
-        .resource::<Messages<AssetEvent<StandardMaterial>>>()
+        .resource::<Messages<AssetEvent<SurfaceMaterial>>>()
         .iter_current_update_messages()
         .any(|event| *event == AssetEvent::Modified { id: handle.id() });
     assert!(changed, "the material marked changed");

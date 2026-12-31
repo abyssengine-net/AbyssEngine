@@ -70,7 +70,7 @@ use bevy_light::{DirectionalLight, PointLight, SpotLight};
 use bevy_math::{Quat, Vec2, Vec3, Vec4};
 use bevy_mesh::skinning::SkinnedMesh;
 use bevy_mesh::{Mesh, Mesh3d};
-use bevy_pbr::{MeshMaterial3d, StandardMaterial};
+use bevy_pbr::MeshMaterial3d;
 use bevy_sprite::Sprite;
 use bevy_transform::components::GlobalTransform;
 
@@ -78,6 +78,7 @@ use crate::audio::AudioSource;
 use crate::camera_shots::{CameraDirector, CameraShot};
 use crate::engine::EngineOwned;
 use crate::pick::Sides;
+use crate::surface::SurfaceMaterial;
 use crate::ui::panel::UiPanel;
 
 /// [`SceneMarker::kind`] of a directional light.
@@ -679,7 +680,7 @@ pub fn outline(world: &World, picked: &[Entity], lens: &Lens) -> Vec<OutlineEdge
     };
 
     let meshes = world.get_resource::<Assets<Mesh>>();
-    let materials = world.get_resource::<Assets<StandardMaterial>>();
+    let materials = world.get_resource::<Assets<SurfaceMaterial>>();
 
     let (parents, children) = outlined(world, picked);
     let mut picture = Picture::new(view.size);
@@ -713,10 +714,10 @@ pub fn outline(world: &World, picked: &[Entity], lens: &Lens) -> Vec<OutlineEdge
             };
 
             let sides = world
-                .get::<MeshMaterial3d<StandardMaterial>>(entity)
+                .get::<MeshMaterial3d<SurfaceMaterial>>(entity)
                 .and_then(|material| materials?.get(&material.0))
                 .map_or(Sides::Both, |material| {
-                    Sides::drawn_through(material.cull_mode, transform)
+                    Sides::drawn_through(material.base.cull_mode, transform)
                 });
 
             let Some(triangles) = crate::pick::world_triangles(world, entity, mesh, transform)

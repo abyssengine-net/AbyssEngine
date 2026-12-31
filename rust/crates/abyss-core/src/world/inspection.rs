@@ -447,7 +447,9 @@ impl AbyssWorld {
     /// Bevy's and every plugin's component types the registry can make a value of, whether or not
     /// this world has registered them yet, and every component declared from C#, whose values are
     /// plain data and start at zero. Not what Bevy works out for itself ([`crate::computed`]),
-    /// which nobody adds, and not a type the registry cannot make. Sorted by name.
+    /// which nobody adds, not Bevy's own standard material's component, which only the engine's
+    /// drawings carry (a game's is a [`crate::surface::SurfaceMaterial`]'s), and not a type the
+    /// registry cannot make. Sorted by name.
     ///
     /// # Errors
     ///
@@ -457,7 +459,11 @@ impl AbyssWorld {
         let mut found: Vec<(String, String)> = Vec::new();
 
         for makeable in crate::reflect::makeable(world) {
-            if crate::computed::is_computed_type(world, makeable.type_id) {
+            if crate::computed::is_computed_type(world, makeable.type_id)
+                || makeable.type_id
+                    == std::any::TypeId::of::<bevy_pbr::MeshMaterial3d<bevy_pbr::StandardMaterial>>(
+                    )
+            {
                 continue;
             }
 

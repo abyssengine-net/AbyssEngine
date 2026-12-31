@@ -114,6 +114,14 @@ public bool FlipNormalMapY { get; init; }
 
 Whether the normal map's green channel points the other way.
 
+### VertexColors
+
+```csharp
+public bool VertexColors { get; init; }
+```
+
+Whether its color is multiplied by the vertex colors of a mesh drawn with it.
+
 ### Transparency
 
 ```csharp

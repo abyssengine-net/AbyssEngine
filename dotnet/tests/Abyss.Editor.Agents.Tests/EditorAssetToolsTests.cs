@@ -520,7 +520,7 @@ public sealed class EditorAssetToolsTests : IDisposable
         const string Path = "assets/materials/stone.mat";
 
         await Refused(
-            "Bevy's own surface takes no value speed: it takes base_color, emissive, metallic, perceptual_roughness, reflectance, alpha_cutoff, tiling, offset, unlit, double_sided, flip_normal_map_y, alpha_mode, uv1_textures",
+            "Bevy's own surface takes no value speed: it takes base_color, emissive, metallic, perceptual_roughness, reflectance, alpha_cutoff, tiling, offset, unlit, double_sided, flip_normal_map_y, vertex_colors, alpha_mode, uv1_textures",
             tools.SetAsset(Path, material: Json("""{ "values": { "speed": 4 } }""")));
         await Refused("metallic is between 0 and 1, not 2", tools.SetAsset(Path, material: Json("""{ "values": { "metallic": 2 } }""")));
         await Refused(

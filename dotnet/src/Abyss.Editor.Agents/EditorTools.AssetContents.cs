@@ -33,6 +33,7 @@ public sealed partial class EditorTools
             new MaterialValue("unlit", FieldKind.Bool, 1),
             new MaterialValue("double_sided", FieldKind.Bool, 1),
             new MaterialValue("flip_normal_map_y", FieldKind.Bool, 1),
+            new MaterialValue("vertex_colors", FieldKind.Bool, 1),
             new MaterialValue("alpha_mode", FieldKind.U32, 1, Words: AlphaRules),
             new MaterialValue("uv1_textures", FieldKind.U32, 1, Words: StandardSlots, List: true),
         ],

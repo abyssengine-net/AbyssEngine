@@ -373,6 +373,12 @@ internal sealed partial class Panels
             material.FlipNormalMapY = flip;
         }
 
+        bool vertexColors = material.VertexColors;
+        if (Switch("Vertex Colors", ref vertexColors))
+        {
+            material.VertexColors = vertexColors;
+        }
+
         Choose("Transparency", material.TransparencyOptions, material.Transparency, chosen => material.Transparency = chosen);
 
         foreach (FieldViewModel field in material.Fields)

@@ -45,6 +45,7 @@ public sealed class SceneJsonTests
                 Unlit = true,
                 DoubleSided = true,
                 FlipNormalMapY = true,
+                VertexColors = true,
                 Transparency = AlphaKind.Mask,
                 Texture = "textures/checker.png",
                 EmissiveTexture = "textures/checker.png",

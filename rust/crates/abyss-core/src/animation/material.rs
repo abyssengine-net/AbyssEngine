@@ -38,12 +38,13 @@ use bevy_asset::{Assets, Handle, UntypedAssetId};
 use bevy_ecs::entity::Entity;
 use bevy_ecs::resource::Resource;
 use bevy_ecs::world::World;
-use bevy_pbr::{MeshMaterial3d, StandardMaterial};
+use bevy_pbr::MeshMaterial3d;
 use bevy_platform::collections::{HashMap, HashSet};
 
 use crate::asset::AssetRegistry;
 use crate::material_values::{MaterialValue, StandardValue};
 use crate::shading::ShaderMaterial;
+use crate::surface::SurfaceMaterial;
 
 /// What a curve's field starts with where it keys a value of the material its object is drawn
 /// with: `Material.speed`.
@@ -79,7 +80,7 @@ fn part_of(name: &str) -> Option<usize> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Drawn {
     /// A mesh's, of Bevy's own surface.
-    Standard(Handle<StandardMaterial>),
+    Standard(Handle<SurfaceMaterial>),
     /// A mesh's, running a game's shader.
     Mesh(Handle<ShaderMaterial>),
     /// A sprite's.
@@ -143,7 +144,7 @@ impl Drawn {
 /// a mesh's, a UI element's or a sprite's.
 pub(crate) fn drawn(world: &World, entity: Entity) -> Option<Drawn> {
     let found = world.get_entity(entity).ok()?;
-    if let Some(material) = found.get::<MeshMaterial3d<StandardMaterial>>() {
+    if let Some(material) = found.get::<MeshMaterial3d<SurfaceMaterial>>() {
         return Some(Drawn::Standard(material.0.clone()));
     }
     #[cfg(feature = "ui")]
@@ -162,7 +163,7 @@ pub(crate) fn drawn(world: &World, entity: Entity) -> Option<Drawn> {
 /// A copy of the material `drawn` is, drawn as it is; none once the material is gone.
 pub(crate) fn copy(world: &mut World, drawn: &Drawn) -> Option<Drawn> {
     if let Drawn::Standard(material) = drawn {
-        let mut materials = world.get_resource_mut::<Assets<StandardMaterial>>()?;
+        let mut materials = world.get_resource_mut::<Assets<SurfaceMaterial>>()?;
         let copy = materials.get(material)?.clone();
         return Some(Drawn::Standard(materials.add(copy)));
     }
@@ -177,7 +178,7 @@ pub(crate) fn copy(world: &mut World, drawn: &Drawn) -> Option<Drawn> {
 #[cfg_attr(not(feature = "editor"), allow(dead_code, reason = "only the editor poses a clip"))]
 pub(crate) fn refresh(world: &mut World, of: &Drawn, copy: &Drawn) -> bool {
     if let (Drawn::Standard(of), Drawn::Standard(copy)) = (of, copy) {
-        let Some(mut materials) = world.get_resource_mut::<Assets<StandardMaterial>>() else {
+        let Some(mut materials) = world.get_resource_mut::<Assets<SurfaceMaterial>>() else {
             return false;
         };
         let Some(now) = materials.get(of).cloned() else {
@@ -204,7 +205,7 @@ pub(crate) fn put(world: &mut World, entity: Entity, drawn: &Drawn) {
     };
     match drawn {
         Drawn::Standard(material) => {
-            if let Some(mut held) = found.get_mut::<MeshMaterial3d<StandardMaterial>>() {
+            if let Some(mut held) = found.get_mut::<MeshMaterial3d<SurfaceMaterial>>() {
                 held.0 = material.clone();
             }
         }

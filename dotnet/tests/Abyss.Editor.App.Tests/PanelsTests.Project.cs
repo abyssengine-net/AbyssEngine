@@ -996,7 +996,7 @@ public sealed partial class PanelsTests
 
         List<EntitySnapshot> tree = Tree();
         ComponentSnapshot[] carried = asTheEntitys
-            ? [new ComponentSnapshot(new ComponentId(11), "MeshMaterial3d<StandardMaterial>", 24, false, true, [])]
+            ? [new ComponentSnapshot(new ComponentId(11), MeshMaterialEditor.Standard, 24, false, true, [])]
             : [];
         editor.Apply(new InspectionSnapshot(
             2, selected, tree.Count, 0, tree, carried, asTheEntitys ? red : null, File: asTheEntitys ? null : red));

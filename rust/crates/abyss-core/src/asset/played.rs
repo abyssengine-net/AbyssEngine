@@ -15,7 +15,7 @@ use super::*;
 /// Every material a world held as a game began to play, as each was.
 #[derive(Default)]
 pub struct MaterialCopies {
-    standard: Vec<(u64, StandardMaterial)>,
+    standard: Vec<(u64, SurfaceMaterial)>,
     shaded: Vec<(u64, ShaderMaterial)>,
 }
 
@@ -37,7 +37,7 @@ impl AssetRegistry {
     /// A copy of every material the registry holds, as each is in `world` now.
     pub fn material_copies(&self, world: &World) -> MaterialCopies {
         let mut copies = MaterialCopies::default();
-        if let Some(assets) = world.get_resource::<Assets<StandardMaterial>>() {
+        if let Some(assets) = world.get_resource::<Assets<SurfaceMaterial>>() {
             for (id, handle, _) in self.materials.holds() {
                 if let Some(material) = assets.get(&handle) {
                     copies.standard.push((id, material.clone()));
@@ -64,7 +64,7 @@ impl AssetRegistry {
             let Ok(handle) = self.materials.handle(*id) else {
                 continue;
             };
-            let Some(mut assets) = world.get_resource_mut::<Assets<StandardMaterial>>() else {
+            let Some(mut assets) = world.get_resource_mut::<Assets<SurfaceMaterial>>() else {
                 break;
             };
             if assets.get(&handle).is_none_or(|now| copy.reflect_partial_eq(now) == Some(true)) {
@@ -121,7 +121,7 @@ impl AssetRegistry {
     fn put_back_copy(&self, world: &mut World, id: u64, copies: &MaterialCopies) {
         if let Some((_, copy)) = copies.standard.iter().find(|(kept, _)| *kept == id)
             && let Ok(handle) = self.materials.handle(id)
-            && let Some(mut assets) = world.get_resource_mut::<Assets<StandardMaterial>>()
+            && let Some(mut assets) = world.get_resource_mut::<Assets<SurfaceMaterial>>()
             && let Some(mut slot) = assets.get_mut(&handle)
         {
             *slot = copy.clone();

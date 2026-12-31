@@ -1127,6 +1127,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             surface.Transparency,
             surface.DoubleSided,
             surface.Unlit,
+            surface.VertexColors,
             images);
     }
 
@@ -1972,6 +1973,7 @@ public sealed record ClipBone(string Bone, string? LandsOn);
 /// <param name="Transparency">How it is drawn over what is behind it.</param>
 /// <param name="DoubleSided">Whether both faces of each triangle are drawn.</param>
 /// <param name="Unlit">Whether it ignores lighting.</param>
+/// <param name="VertexColors">Whether its color is multiplied by its meshes' vertex colors, which the import says where they have them.</param>
 /// <param name="Images">Each image it names, by its slot, and the image by its path in the project or as the model carries it.</param>
 public sealed record ModelMaterialFacts(
     string Name,
@@ -1981,4 +1983,5 @@ public sealed record ModelMaterialFacts(
     AlphaKind Transparency,
     bool DoubleSided,
     bool Unlit,
+    bool VertexColors,
     IReadOnlyList<(string Slot, string Image)> Images);

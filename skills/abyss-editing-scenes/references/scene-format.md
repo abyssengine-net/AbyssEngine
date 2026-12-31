@@ -124,7 +124,7 @@ Read only for a material with no `path`. Every key is optional; what is left out
 | `reflectance` | number | 0.5 |
 | `alphaMode` | `opaque`, `mask`, `blend`, `premultiplied`, `alphaToCoverage`, `add` or `multiply` | `opaque` |
 | `alphaCutoff` | number, read by `mask` | 0.5 |
-| `unlit`, `doubleSided`, `flipNormalMapY` | JSON `true`; anything else is false | false |
+| `unlit`, `doubleSided`, `flipNormalMapY`, `vertexColors` | JSON `true`; anything else is false | false |
 | `texture`, `emissiveTexture`, `metallicRoughnessTexture`, `normalMapTexture`, `occlusionTexture` | the `name` of an `image` entry in this file | none |
 | `tiling`, `offset` | `[u, v]`: how many times every texture repeats, and how far it moves in whole textures; exactly two | `[1, 1]`, `[0, 0]` |
 | `uv1Textures` | the textures laid by the mesh's second UV set: a list of `color`, `emissive`, `metallicRoughness`, `normal`, `occlusion` | none |

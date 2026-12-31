@@ -154,6 +154,12 @@ public sealed record ModelDescription(
     public int MorphChannels { get; init; }
 
     /// <summary>
+    /// Whether a primitive its file gives no material has vertex colors, which the default material it is drawn with is
+    /// then multiplied by, as each of <see cref="Materials"/> says of its own in <see cref="SceneMaterial.VertexColors"/>.
+    /// </summary>
+    public bool DefaultVertexColors { get; init; }
+
+    /// <summary>
     /// Each node's path of names below its prefab's root, by its place in <see cref="Nodes"/>: what a
     /// clip names it by, the root's empty. Empty from an older import.
     /// </summary>
@@ -216,6 +222,7 @@ public sealed record ModelDescription(
                     skin.GetProperty("joints").GetInt32(),
                     [.. skin.GetProperty("meshes").EnumerateArray().Select(mesh => mesh.GetString() ?? string.Empty)]))],
                 MorphChannels = root.GetProperty("morphChannels").GetInt32(),
+                DefaultVertexColors = root.GetProperty("defaultVertexColors").GetBoolean(),
                 Paths = PathsOf(root.GetProperty("paths")),
                 Takes = [.. root.GetProperty("takes").EnumerateArray().Select(take => new ModelTake(take.GetProperty("name").GetString() ?? string.Empty, take.GetProperty("duration").GetSingle(), take.GetProperty("rate").GetSingle()))],
                 RootBone = root.TryGetProperty("rootBone", out JsonElement bone) && bone.ValueKind == JsonValueKind.Array
@@ -305,6 +312,7 @@ public sealed record ModelDescription(
                 OffsetY = moved ? offset[1].GetSingle() : plain.OffsetY,
                 Unlit = material.GetProperty("unlit").GetBoolean(),
                 DoubleSided = material.GetProperty("doubleSided").GetBoolean(),
+                VertexColors = material.GetProperty("vertexColors").GetBoolean(),
                 Transparency = material.GetProperty("alpha").GetString() switch
                 {
                     "mask" => AlphaKind.Mask,
@@ -853,7 +861,7 @@ public static class ModelPrefab
             {
                 Name = _default,
                 Kind = SceneAssetKind.Material,
-                Material = new SceneMaterial(),
+                Material = new SceneMaterial { VertexColors = model.DefaultVertexColors },
             });
 
             return _default;

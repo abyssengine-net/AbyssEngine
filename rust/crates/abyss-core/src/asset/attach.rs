@@ -104,8 +104,8 @@ pub fn attach_meshes(
                 }
             }
             AnyMaterial::Shaded(_) => {
-                if held.contains::<bevy_pbr::MeshMaterial3d<StandardMaterial>>() {
-                    held.remove::<bevy_pbr::MeshMaterial3d<StandardMaterial>>();
+                if held.contains::<bevy_pbr::MeshMaterial3d<SurfaceMaterial>>() {
+                    held.remove::<bevy_pbr::MeshMaterial3d<SurfaceMaterial>>();
                 }
             }
         }
@@ -266,7 +266,7 @@ pub fn attach_material(
                 return Err(crate::ui::material::drawn_by_surface(&named(registry)));
             };
             entity.remove::<(
-                bevy_pbr::MeshMaterial3d<StandardMaterial>,
+                bevy_pbr::MeshMaterial3d<SurfaceMaterial>,
                 bevy_pbr::MeshMaterial3d<ShaderMaterial>,
             )>();
             entity.insert(bevy_ui_render::ui_material::MaterialNode(handle));

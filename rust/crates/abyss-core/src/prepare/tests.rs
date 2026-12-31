@@ -15,6 +15,7 @@ use crate::engine::EngineOwned;
 use crate::error::AbyssError;
 use crate::game::GameMode;
 use crate::particles::ParticleEmitter;
+use crate::surface::SurfaceMaterial;
 use crate::world::{AbyssWorld, WorldSetup};
 
 /// A world with assets whose frames each take a tenth of a second.
@@ -173,9 +174,9 @@ fn a_batch_waits_for_its_emitters_files() {
     use crate::particles::EmitterMaterial;
 
     let mut world = world();
-    let file: bevy_asset::Handle<bevy_pbr::StandardMaterial> =
+    let file: bevy_asset::Handle<SurfaceMaterial> =
         bevy_asset::Handle::from(bevy_asset::uuid::Uuid::from_u128(7));
-    let never: bevy_asset::Handle<bevy_pbr::StandardMaterial> =
+    let never: bevy_asset::Handle<SurfaceMaterial> =
         bevy_asset::Handle::from(bevy_asset::uuid::Uuid::from_u128(8));
     let emitter = |material| ParticleEmitter { material, ..Default::default() };
     let bevy = world.bevy_world_mut();
@@ -190,8 +191,8 @@ fn a_batch_waits_for_its_emitters_files() {
 
     world
         .bevy_world_mut()
-        .resource_mut::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>()
-        .insert(file.id(), bevy_pbr::StandardMaterial::default())
+        .resource_mut::<bevy_asset::Assets<SurfaceMaterial>>()
+        .insert(file.id(), SurfaceMaterial::default())
         .unwrap();
     frames(&mut world, FRAMES);
     assert!(done(world.bevy_world(), waits));

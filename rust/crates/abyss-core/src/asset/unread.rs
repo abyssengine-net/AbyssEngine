@@ -21,6 +21,7 @@ use bevy_pbr::StandardMaterial;
 use bevy_platform::collections::HashSet;
 
 use crate::shading::ShaderMaterial;
+use crate::surface::SurfaceMaterial;
 
 /// Draws a material without an image that could not be read: after `PostUpdate`, where Bevy says
 /// what loaded, failed and changed (bevy_asset 0.20.1, `src/lib.rs:678-683`).
@@ -36,7 +37,7 @@ pub(crate) struct UnreadImages {
     taken: Vec<Taken>,
     failed: MessageCursor<AssetLoadFailedEvent<Image>>,
     images: MessageCursor<AssetEvent<Image>>,
-    standard: MessageCursor<AssetEvent<StandardMaterial>>,
+    standard: MessageCursor<AssetEvent<SurfaceMaterial>>,
     shaded: MessageCursor<AssetEvent<ShaderMaterial>>,
 }
 
@@ -50,13 +51,13 @@ struct Taken {
 /// A material of either kind the engine draws with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Drawn {
-    Standard(AssetId<StandardMaterial>),
+    Standard(AssetId<SurfaceMaterial>),
     Shaded(AssetId<ShaderMaterial>),
 }
 
 /// The materials of both kinds the world has.
 struct Materials<'a> {
-    standard: Option<ResMut<'a, Assets<StandardMaterial>>>,
+    standard: Option<ResMut<'a, Assets<SurfaceMaterial>>>,
     shaded: Option<ResMut<'a, Assets<ShaderMaterial>>>,
 }
 
@@ -64,9 +65,9 @@ struct Materials<'a> {
 fn draw_without_unread(
     failed_loads: Option<Res<Messages<AssetLoadFailedEvent<Image>>>>,
     image_events: Option<Res<Messages<AssetEvent<Image>>>>,
-    standard_events: Option<Res<Messages<AssetEvent<StandardMaterial>>>>,
+    standard_events: Option<Res<Messages<AssetEvent<SurfaceMaterial>>>>,
     shaded_events: Option<Res<Messages<AssetEvent<ShaderMaterial>>>>,
-    standard: Option<ResMut<Assets<StandardMaterial>>>,
+    standard: Option<ResMut<Assets<SurfaceMaterial>>>,
     shaded: Option<ResMut<Assets<ShaderMaterial>>>,
     mut state: ResMut<UnreadImages>,
 ) {
@@ -163,7 +164,7 @@ fn take_out(materials: &mut Materials, state: &mut UnreadImages, changed: &[Draw
     if let Some(assets) = materials.standard.as_deref() {
         for (id, material) in assets.iter() {
             if all || changed.contains(&Drawn::Standard(id)) {
-                for (slot, held) in standard_slots(material).into_iter().enumerate() {
+                for (slot, held) in standard_slots(&material.base).into_iter().enumerate() {
                     if let Some(image) = unread(held) {
                         found.push(Taken { material: Drawn::Standard(id), slot, image });
                     }
@@ -208,7 +209,9 @@ fn slot_empty(materials: &Materials, material: Drawn, slot: usize) -> bool {
     match material {
         Drawn::Standard(id) => {
             materials.standard.as_deref().and_then(|assets| assets.get(id)).is_some_and(
-                |material| standard_slots(material).get(slot).is_some_and(|held| held.is_none()),
+                |material| {
+                    standard_slots(&material.base).get(slot).is_some_and(|held| held.is_none())
+                },
             )
         }
         Drawn::Shaded(id) => {
@@ -234,11 +237,11 @@ fn write_slot(
                 return;
             };
             let held = match slot {
-                0 => &mut material.base_color_texture,
-                1 => &mut material.emissive_texture,
-                2 => &mut material.metallic_roughness_texture,
-                3 => &mut material.normal_map_texture,
-                4 => &mut material.occlusion_texture,
+                0 => &mut material.base.base_color_texture,
+                1 => &mut material.base.emissive_texture,
+                2 => &mut material.base.metallic_roughness_texture,
+                3 => &mut material.base.normal_map_texture,
+                4 => &mut material.base.occlusion_texture,
                 _ => return,
             };
             *held = image;

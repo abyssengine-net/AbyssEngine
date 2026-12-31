@@ -97,7 +97,7 @@ public sealed class SceneImageTests : IDisposable
           "abyssScene": 1,
           "assets": [
             { "name": "Cube", "kind": "mesh" },
-            { "name": "red", "kind": "material", "color": [1, 0, 0, 1], "roughness": 0.25, "tiling": [4, 2], "offset": [0.5, 0.25], "uv1Textures": ["normal", "occlusion"] }
+            { "name": "red", "kind": "material", "color": [1, 0, 0, 1], "roughness": 0.25, "tiling": [4, 2], "offset": [0.5, 0.25], "uv1Textures": ["normal", "occlusion"], "vertexColors": true }
           ],
           "entities": [
             { "id": 101, "name": "Root", "visibility": "Inherited", "transform": { "translation.y": 1.5 } },
@@ -195,6 +195,7 @@ public sealed class SceneImageTests : IDisposable
         Assert.Contains("\"tiling\": [4, 2]", Written(fromImage, built.Scene), StringComparison.Ordinal);
         Assert.Contains("\"offset\": [0.5, 0.25]", Written(fromImage, built.Scene), StringComparison.Ordinal);
         Assert.Contains("\"uv1Textures\": [\"normal\", \"occlusion\"]", Written(fromImage, built.Scene), StringComparison.Ordinal);
+        Assert.Contains("\"vertexColors\": true", Written(fromImage, built.Scene), StringComparison.Ordinal);
 
         // A mesh saved hidden stays hidden, its mesh given after its visibility was set.
         ComponentId visibility = fromImage.ComponentByName("Visibility")!.Value;

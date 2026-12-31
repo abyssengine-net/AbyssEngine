@@ -208,6 +208,11 @@ public static class MaterialExtraction
             values["unlit"] = true;
         }
 
+        if (surface.VertexColors)
+        {
+            values["vertex_colors"] = true;
+        }
+
         // Where the model's file moves its textures, KHR_texture_transform or an FBX texture's UV transform.
         var plain = new SceneMaterial();
         if (surface.TilingX != plain.TilingX || surface.TilingY != plain.TilingY)

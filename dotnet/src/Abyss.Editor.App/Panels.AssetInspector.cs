@@ -1089,6 +1089,7 @@ internal sealed partial class Panels
                     Fact("Transparency", "How it is drawn over what is behind it", facts.Transparency.ToString());
                     Fact("Double Sided", "Whether both faces of each triangle are drawn", facts.DoubleSided ? "Yes" : "No");
                     Fact("Unlit", "Whether it ignores lighting", facts.Unlit ? "Yes" : "No");
+                    Fact("Vertex Colors", "Whether its meshes' vertex colors tint it", facts.VertexColors ? "Yes" : "No");
                     foreach ((string slotName, string image) in facts.Images)
                     {
                         Fact(slotName, "An image it is drawn with", image);

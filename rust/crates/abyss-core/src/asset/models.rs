@@ -268,9 +268,9 @@ impl AssetRegistry {
         // The placeholder is Bevy's default material rather than anything of the engine's, so a
         // surface that is still loading looks like an unset surface rather than like a mistake.
         let handle = world
-            .get_resource_mut::<Assets<StandardMaterial>>()
+            .get_resource_mut::<Assets<SurfaceMaterial>>()
             .ok_or(AbyssError::AssetsNotEnabled)?
-            .add(StandardMaterial::default());
+            .add(SurfaceMaterial::default());
         let id = self.materials.insert(handle);
 
         self.loaded_materials.insert(path.to_owned(), id);
@@ -323,7 +323,8 @@ impl AssetRegistry {
         let spec = self.model_description(&model).and_then(|described| {
             // What a primitive the file gives no material is drawn with, as the prefab draws it.
             if label == "DefaultMaterial" {
-                return Some(MaterialSpec::default());
+                let vertex_colors = u32::from(described.default_vertex_colors);
+                return Some(MaterialSpec { vertex_colors, ..MaterialSpec::default() });
             }
             let material = described.materials.iter().find(|material| material.label == label)?;
             Some(self.imported_spec(world, &model, &described, material))
@@ -333,8 +334,7 @@ impl AssetRegistry {
             Some((spec, Ok(textures))) => {
                 if let Ok(built) = spec.build(textures)
                     && let Ok(handle) = self.material(id)
-                    && let Some(mut materials) =
-                        world.get_resource_mut::<Assets<StandardMaterial>>()
+                    && let Some(mut materials) = world.get_resource_mut::<Assets<SurfaceMaterial>>()
                     && let Some(mut slot) = materials.get_mut(&handle)
                 {
                     *slot = built;
@@ -441,6 +441,7 @@ impl AssetRegistry {
             normal_map_texture: texture(material.normal_texture),
             occlusion_texture: texture(material.occlusion_texture),
             uv1_textures: material.uv1_textures,
+            vertex_colors: u32::from(material.vertex_colors),
             ..MaterialSpec::default()
         }
     }

@@ -307,7 +307,7 @@ fn step(
     mut preparing: ResMut<Preparing>,
     compiling: Option<Res<Compiling>>,
     emitters: Query<&crate::particles::ParticleEmitter>,
-    standard: Option<Res<Assets<bevy_pbr::StandardMaterial>>>,
+    standard: Option<Res<Assets<crate::surface::SurfaceMaterial>>>,
     shaded: Option<Res<Assets<crate::shading::ShaderMaterial>>>,
 ) {
     if preparing.batches.is_empty() {

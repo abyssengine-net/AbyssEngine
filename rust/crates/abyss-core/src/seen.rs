@@ -34,12 +34,13 @@ use bevy_ecs::query::With;
 use bevy_ecs::world::World;
 use bevy_math::{Vec2, Vec3};
 use bevy_mesh::{Mesh, Mesh3d};
-use bevy_pbr::{MeshMaterial3d, StandardMaterial};
+use bevy_pbr::MeshMaterial3d;
 use bevy_sprite::Sprite;
 use bevy_transform::components::GlobalTransform;
 
 use crate::gizmo::{Lens, View, clip_near, drawn, span};
 use crate::pick::Sides;
+use crate::surface::SurfaceMaterial;
 
 /// The entities seen in the rectangle from `from` to `to`, two of its opposite corners, from the
 /// view's top-left corner in the lens's units, through `lens`: each once, as [`Entity::to_bits`]
@@ -60,7 +61,7 @@ pub fn seen_in(world: &mut World, lens: &Lens, from: Vec2, to: Vec2) -> Vec<u64>
         &Mesh3d,
         &GlobalTransform,
         Option<&RenderLayers>,
-        Option<&MeshMaterial3d<StandardMaterial>>,
+        Option<&MeshMaterial3d<SurfaceMaterial>>,
         Option<&crate::ui::PanelSurface>,
     ), bevy_ecs::query::Without<crate::terrain::TerrainPatch>>();
     let mut sprites =
@@ -84,7 +85,7 @@ pub fn seen_in(world: &mut World, lens: &Lens, from: Vec2, to: Vec2) -> Vec<u64>
     let unlayered = RenderLayers::default();
 
     let meshes = world.get_resource::<Assets<Mesh>>();
-    let materials = world.get_resource::<Assets<StandardMaterial>>();
+    let materials = world.get_resource::<Assets<SurfaceMaterial>>();
 
     let mut entities = Vec::new();
     for (entity, mesh, transform, layers, material, surface) in query.iter(world) {
@@ -105,7 +106,7 @@ pub fn seen_in(world: &mut World, lens: &Lens, from: Vec2, to: Vec2) -> Vec<u64>
             None => material
                 .and_then(|material| materials?.get(&material.0))
                 .map_or(Sides::Both, |material| {
-                    Sides::drawn_through(material.cull_mode, transform)
+                    Sides::drawn_through(material.base.cull_mode, transform)
                 }),
         };
 

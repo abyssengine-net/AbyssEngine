@@ -321,8 +321,11 @@ public struct MaterialSpec
     /// <summary>The texture slots laid by the mesh's second UV set rather than its first; a mesh with no second set lays them by its first.</summary>
     public StandardTextures Uv1Textures;
 
-    // Zero, so the struct has no padding: Matches compares two specs by their bytes.
-    private readonly uint _padding;
+    /// <summary>
+    /// Non-zero to multiply its color by the vertex colors of a mesh drawn with it, where the mesh has them - a block world's
+    /// corner shading, a model painted per corner. A model's material has it where the model's meshes have colors.
+    /// </summary>
+    public uint VertexColors;
 
     /// <summary>White, dielectric, fairly rough - Bevy's own default material.</summary>
     public static MaterialSpec Default => new()
@@ -483,8 +486,9 @@ public readonly ref struct MeshData
 
     /// <summary>
     /// One color per vertex, as r, g, b, a quadruples from 0 to 1, linear, or empty: what a block
-    /// world's corner shading and light levels are. Every material multiplies its color by them, as
-    /// one does an imported model's. Given here or as <see cref="Colors32"/>, not both.
+    /// world's corner shading and light levels are. A material with <see cref="MaterialSpec.VertexColors"/>
+    /// multiplies its color by them, and a shader reads them as it likes. Given here or as
+    /// <see cref="Colors32"/>, not both.
     /// </summary>
     public ReadOnlySpan<float> Colors { get; init; }
 

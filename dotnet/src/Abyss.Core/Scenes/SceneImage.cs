@@ -433,6 +433,7 @@ public sealed class SceneImage
                         Unlit = (flags & 1) != 0,
                         DoubleSided = (flags & 2) != 0,
                         FlipNormalMapY = (flags & 4) != 0,
+                        VertexColors = (flags & 8) != 0,
                         Transparency = (AlphaKind)alpha,
                         Texture = Text(UInt(at + 72)),
                         EmissiveTexture = Text(UInt(at + 76)),

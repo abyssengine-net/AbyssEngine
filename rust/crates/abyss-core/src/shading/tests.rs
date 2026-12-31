@@ -2,7 +2,7 @@
 //! to an entity, read again as the file changes, and let go of.
 
 use bevy_asset::Assets;
-use bevy_pbr::{MeshMaterial3d, StandardMaterial};
+use bevy_pbr::MeshMaterial3d;
 use bevy_render::render_resource::{FragmentState, RenderPipelineDescriptor};
 
 use super::layout::{self, PARAMS_BYTES};
@@ -15,6 +15,7 @@ use crate::asset::{AlphaKind, AssetKind, MaterialSpec, NO_ASSET};
 use crate::command::{CommandHeader, apply};
 use crate::error::AbyssError;
 use crate::layout::FieldKind;
+use crate::surface::SurfaceMaterial;
 use crate::world::{AbyssWorld, WorldSetup};
 
 const GLOW: &str = "import bevy_pbr::render::forward_io::VertexOutput;
@@ -772,7 +773,7 @@ fn a_ui_element_is_drawn_with_a_shader_s_material() {
         .spawn((
             bevy_ui::Node::default(),
             bevy_ecs::name::Name::new("Fill"),
-            MeshMaterial3d::<StandardMaterial>::default(),
+            MeshMaterial3d::<SurfaceMaterial>::default(),
         ))
         .id();
     let give = |world: &mut AbyssWorld, entity: bevy_ecs::entity::Entity, material: u64| {
@@ -801,7 +802,7 @@ fn a_ui_element_is_drawn_with_a_shader_s_material() {
     assert_eq!(world.assets().shaded_id(&node), Some(shaded));
     assert_eq!(world.material_of(element), Some(shaded));
     assert!(world.bevy_world().get::<MeshMaterial3d<ShaderMaterial>>(element).is_none());
-    assert!(world.bevy_world().get::<MeshMaterial3d<StandardMaterial>>(element).is_none());
+    assert!(world.bevy_world().get::<MeshMaterial3d<SurfaceMaterial>>(element).is_none());
     let made = world.bevy_world().resource::<bevy_asset::Assets<ShaderMaterial>>();
     assert_eq!(made.get(&node).map(|material| material.kind), Some(ShaderKind::Ui));
     let said = said_since(quiet);
@@ -1124,7 +1125,7 @@ fn an_entity_is_drawn_with_one_material_or_the_other() {
 
     give(&mut world, 6, &[mesh, shaded]);
     assert_eq!(world.mesh_of(entity), Some((mesh, shaded)));
-    assert!(world.bevy_world().get::<MeshMaterial3d<StandardMaterial>>(entity).is_none());
+    assert!(world.bevy_world().get::<MeshMaterial3d<SurfaceMaterial>>(entity).is_none());
 
     give(&mut world, 7, &[standard]);
     assert_eq!(world.material_of(entity), Some(standard));
@@ -1135,7 +1136,7 @@ fn an_entity_is_drawn_with_one_material_or_the_other() {
 
     give(&mut world, 7, &[shaded]);
     assert_eq!(world.material_of(entity), Some(shaded));
-    assert!(world.bevy_world().get::<MeshMaterial3d<StandardMaterial>>(entity).is_none());
+    assert!(world.bevy_world().get::<MeshMaterial3d<SurfaceMaterial>>(entity).is_none());
 
     // Given again with its mesh, a material of the other kind takes the one it had away, either way.
     give(&mut world, 6, &[mesh, standard]);
@@ -1144,7 +1145,7 @@ fn an_entity_is_drawn_with_one_material_or_the_other() {
 
     give(&mut world, 6, &[mesh, shaded]);
     assert_eq!(world.mesh_of(entity), Some((mesh, shaded)));
-    assert!(world.bevy_world().get::<MeshMaterial3d<StandardMaterial>>(entity).is_none());
+    assert!(world.bevy_world().get::<MeshMaterial3d<SurfaceMaterial>>(entity).is_none());
 }
 
 /// A copy of a shader's material runs the same shader and keeps values of its own.

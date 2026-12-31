@@ -8,14 +8,17 @@ use bevy_math::Rect;
 use bevy_render::render_resource::Face;
 use bevy_transform::components::Transform;
 
+use bevy_pbr::StandardMaterial;
+
 use super::*;
 use crate::primitive::Primitive;
+use crate::surface::surface;
 
 /// A world with meshes and materials to hold, and nothing else: no renderer, no camera.
 fn world() -> World {
     let mut world = World::new();
     world.insert_resource(Assets::<Mesh>::default());
-    world.insert_resource(Assets::<StandardMaterial>::default());
+    world.insert_resource(Assets::<SurfaceMaterial>::default());
     world
 }
 
@@ -38,8 +41,8 @@ fn put_drawn(
 ) -> Entity {
     let handle = mesh(world, primitive.mesh());
     let material = world
-        .resource_mut::<Assets<StandardMaterial>>()
-        .add(StandardMaterial { cull_mode: cull, ..StandardMaterial::default() });
+        .resource_mut::<Assets<SurfaceMaterial>>()
+        .add(surface(StandardMaterial { cull_mode: cull, ..StandardMaterial::default() }, false));
     world.spawn((Mesh3d(handle), MeshMaterial3d(material), GlobalTransform::from(transform))).id()
 }
 

@@ -51,6 +51,7 @@ The preview at the foot of the Inspector shows the material as you edit it. The 
 | **Unlit** | Ignores lights and draws its color as is. |
 | **Double Sided** | Draws the back faces of triangles too. |
 | **Flip Normal Map Y** | Reads the normal map's green channel upside down. |
+| **Vertex Colors** | Multiplies its color by the mesh's vertex colors. See [Vertex colors](#vertex-colors). |
 | **Transparency** | How it draws over what's behind it. See [Transparency](#transparency). |
 | **Base Color** | Its color, with alpha. Multiplies the base color texture. |
 | **Emissive** | Light it gives out. Multiplies the emissive texture. |
@@ -163,7 +164,7 @@ context.Assets.UpdateMesh(chunk, new MeshData { Positions = positions, Normals =
 
 ### Vertex colors
 
-A mesh can have a linear color per vertex, which the Standard material multiplies its color by. Pass `Colors`, four floats per vertex, or `Colors32`, four bytes per vertex with red first. A shader reads them as `in.color` when `VERTEX_COLORS` is defined.
+A mesh can have a linear color per vertex. Pass `Colors`, four floats per vertex, or `Colors32`, four bytes per vertex with red first. A Standard material multiplies its color by them only with **Vertex Colors** on, `MaterialSpec.VertexColors` in code. A model's material has it on where the model's meshes have colors. A shader reads them as `in.color` when `VERTEX_COLORS` is defined.
 
 ## Notes
 

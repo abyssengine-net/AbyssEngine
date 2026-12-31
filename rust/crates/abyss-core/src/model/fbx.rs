@@ -309,8 +309,25 @@ fn describe(
         })
         .collect();
 
-    let mut materials: Vec<Material> =
-        scene.materials.iter().map(|material| describe_material(material)).collect();
+    // The materials drawing a part of a mesh with vertex colors, by index, and none for the
+    // default.
+    let colored: std::collections::HashSet<Option<usize>> = scene
+        .meshes
+        .iter()
+        .filter(|mesh| mesh.vertex_color.exists)
+        .flat_map(|mesh| {
+            parts(mesh)
+                .map(|(_, material)| material.map(|material| material.element.typed_id as usize))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let mut materials: Vec<Material> = scene
+        .materials
+        .iter()
+        .map(|material| {
+            describe_material(material, colored.contains(&Some(material.element.typed_id as usize)))
+        })
+        .collect();
 
     // What each texture is used as, which is what it is read as.
     let mut normal = std::collections::HashSet::<u32>::new();
@@ -380,6 +397,7 @@ fn describe(
         nodes,
         meshes,
         materials,
+        default_vertex_colors: colored.contains(&None),
         textures,
         clips: Vec::new(),
         paths: Vec::new(),
@@ -425,7 +443,7 @@ fn parts(mesh: &ufbx::Mesh) -> impl Iterator<Item = (usize, Option<&ufbx::Materi
 }
 
 /// One material's numbers, as ufbx makes a physically based material of it.
-fn describe_material(material: &ufbx::Material) -> Material {
+fn describe_material(material: &ufbx::Material, vertex_colors: bool) -> Material {
     let pbr = &material.pbr;
     let value = |map: &ufbx::MaterialMap, otherwise: f32| {
         if map.has_value { map.value_vec4.x as f32 } else { otherwise }
@@ -502,6 +520,7 @@ fn describe_material(material: &ufbx::Material) -> Material {
         alpha_cutoff: 0.5,
         double_sided: material.features.double_sided.enabled,
         unlit: material.features.unlit.enabled,
+        vertex_colors,
         tiling: placement.tiling,
         offset: placement.offset,
         // An FBX mesh's first UV set is the one read.

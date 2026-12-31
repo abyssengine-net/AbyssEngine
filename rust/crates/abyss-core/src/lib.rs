@@ -165,6 +165,7 @@ pub mod snapshot;
 pub mod spline;
 pub mod sprite;
 pub mod sun;
+pub mod surface;
 pub mod system;
 pub mod terrain;
 pub mod text;

@@ -5,6 +5,7 @@ use bevy_pbr::StandardMaterial;
 
 use super::{MaterialValue, StandardValue, linear_to_srgb, number, srgb_to_linear, word};
 use crate::layout::FieldKind;
+use crate::surface::SurfaceMaterial;
 
 /// Each of the surface's values reads back what was written, by the name game code gives it, and
 /// tiling and offset each keep the other.
@@ -68,8 +69,8 @@ fn a_shaders_integer_is_written_as_the_nearest_one() {
 #[test]
 fn a_value_is_read_and_written_until_its_material_goes() {
     let mut world = World::new();
-    world.init_resource::<Assets<StandardMaterial>>();
-    let handle = world.resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial::default());
+    world.init_resource::<Assets<SurfaceMaterial>>();
+    let handle = world.resource_mut::<Assets<SurfaceMaterial>>().add(SurfaceMaterial::default());
     let metallic =
         MaterialValue::Standard { material: handle.id(), value: StandardValue::Metallic };
 
@@ -78,7 +79,7 @@ fn a_value_is_read_and_written_until_its_material_goes() {
     assert_eq!(metallic.count(), 1);
     assert!(!metallic.whole());
 
-    world.resource_mut::<Assets<StandardMaterial>>().remove(handle.id());
+    world.resource_mut::<Assets<SurfaceMaterial>>().remove(handle.id());
     assert_eq!(metallic.read(&world), None);
     assert!(!metallic.write(&mut world, &[0.1]));
 }

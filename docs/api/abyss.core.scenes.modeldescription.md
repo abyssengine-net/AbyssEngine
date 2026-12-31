@@ -101,6 +101,14 @@ public int MorphChannels { get; init; }
 
 How many of its animations' channels moved a morph target's weights, which are not imported.
 
+### DefaultVertexColors
+
+```csharp
+public bool DefaultVertexColors { get; init; }
+```
+
+Whether a primitive its file gives no material has vertex colors, which the default material it is drawn with is then multiplied by, as each of [`ModelDescription.Materials`](abyss.core.scenes.modeldescription.md#materials) says of its own in [`SceneMaterial.VertexColors`](abyss.core.scenes.scenematerial.md#vertexcolors).
+
 ### Paths
 
 ```csharp

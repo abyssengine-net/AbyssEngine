@@ -44,7 +44,7 @@ One texture coordinate per vertex, as u, v pairs, or empty.
 public ReadOnlySpan<float> Colors { get; init; }
 ```
 
-One color per vertex, as r, g, b, a quadruples from 0 to 1, linear, or empty: what a block world's corner shading and light levels are. Every material multiplies its color by them, as one does an imported model's. Given here or as [`MeshData.Colors32`](abyss.core.meshdata.md#colors32), not both.
+One color per vertex, as r, g, b, a quadruples from 0 to 1, linear, or empty: what a block world's corner shading and light levels are. A material with [`MaterialSpec.VertexColors`](abyss.core.materialspec.md#vertexcolors) multiplies its color by them, and a shader reads them as it likes. Given here or as [`MeshData.Colors32`](abyss.core.meshdata.md#colors32), not both.
 
 ### Colors32
 

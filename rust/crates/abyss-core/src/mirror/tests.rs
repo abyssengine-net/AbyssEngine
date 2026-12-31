@@ -10,13 +10,13 @@ use bevy_pbr::RenderMaterialInstance;
 use super::*;
 
 /// The materials of Bevy's own kind that Bevy extracts on a frame.
-type Extracted = ExtractedAssets<MeshMaterial3d<StandardMaterial>>;
+type Extracted = ExtractedAssets<MeshMaterial3d<SurfaceMaterial>>;
 
 /// A world following which meshes their transforms mirror, and nothing else: no renderer.
 fn followed() -> App {
     let mut app = App::new();
-    app.init_resource::<Mirrored<StandardMaterial>>();
-    app.add_systems(Update, follow::<StandardMaterial>);
+    app.init_resource::<Mirrored<SurfaceMaterial>>();
+    app.add_systems(Update, follow::<SurfaceMaterial>);
     app
 }
 
@@ -25,7 +25,7 @@ fn put(app: &mut App, scale: Vec3) -> Entity {
     app.world_mut()
         .spawn((
             Mesh3d(Handle::default()),
-            MeshMaterial3d::<StandardMaterial>(Handle::default()),
+            MeshMaterial3d::<SurfaceMaterial>(Handle::default()),
             GlobalTransform::from_scale(scale),
         ))
         .id()
@@ -33,15 +33,15 @@ fn put(app: &mut App, scale: Vec3) -> Entity {
 
 /// When an entity's material was last marked changed.
 fn marked(app: &App, entity: Entity) -> Tick {
-    app.world().entity(entity).get_ref::<MeshMaterial3d<StandardMaterial>>().unwrap().last_changed()
+    app.world().entity(entity).get_ref::<MeshMaterial3d<SurfaceMaterial>>().unwrap().last_changed()
 }
 
 fn is_mirrored(app: &App, entity: Entity) -> bool {
-    app.world().resource::<Mirrored<StandardMaterial>>().entities.contains(&entity)
+    app.world().resource::<Mirrored<SurfaceMaterial>>().entities.contains(&entity)
 }
 
 /// The copy culls the face the material culls the other of, and none where it culls none; the rest
-/// is the material's.
+/// is the material's, whether vertex colors tint it among them.
 #[test]
 fn a_copy_culls_the_other_face() {
     for (cull, copied) in
@@ -49,9 +49,10 @@ fn a_copy_culls_the_other_face() {
     {
         let red = Color::srgb(1.0, 0.0, 0.0);
         let material = StandardMaterial { base_color: red, cull_mode: cull, ..Default::default() };
-        let copy = material.mirrored();
-        assert_eq!(copy.cull_mode, copied, "{cull:?}");
-        assert_eq!(copy.base_color, red);
+        let copy = crate::surface::surface(material, true).mirrored();
+        assert_eq!(copy.base.cull_mode, copied, "{cull:?}");
+        assert_eq!(copy.base.base_color, red);
+        assert!(copy.extension.vertex_colors);
     }
 
     let material = ShaderMaterial::new(Handle::default(), &crate::shading::ShaderLayout::default());
@@ -117,7 +118,7 @@ fn a_mesh_that_loses_what_draws_it_is_let_go() {
     app.update();
 
     let world = app.world_mut();
-    world.entity_mut(unmade).remove::<MeshMaterial3d<StandardMaterial>>();
+    world.entity_mut(unmade).remove::<MeshMaterial3d<SurfaceMaterial>>();
     world.entity_mut(unmeshed).remove::<Mesh3d>();
     world.entity_mut(gone).despawn();
     app.update();
@@ -132,15 +133,15 @@ fn a_mesh_that_loses_what_draws_it_is_let_go() {
 
 /// A render world whose main world draws `material` with each of `entities`, all mirrored, each
 /// with the material Bevy noted it is drawn with.
-fn rendering(material: &Handle<StandardMaterial>, entities: usize) -> (World, Vec<Entity>) {
+fn rendering(material: &Handle<SurfaceMaterial>, entities: usize) -> (World, Vec<Entity>) {
     let mut main = World::new();
-    main.init_resource::<Mirrored<StandardMaterial>>();
+    main.init_resource::<Mirrored<SurfaceMaterial>>();
     let drawn: Vec<Entity> =
         (0..entities).map(|_| main.spawn(MeshMaterial3d(material.clone())).id()).collect();
-    main.resource_mut::<Mirrored<StandardMaterial>>().entities.extend(drawn.iter().copied());
+    main.resource_mut::<Mirrored<SurfaceMaterial>>().entities.extend(drawn.iter().copied());
 
     let mut render = World::new();
-    render.init_resource::<Copies<StandardMaterial>>();
+    render.init_resource::<Copies<SurfaceMaterial>>();
     render.init_resource::<Extracted>();
     let mut instances = RenderMaterialInstances::default();
     for &entity in &drawn {
@@ -176,8 +177,9 @@ fn drawn_with(render: &World, entity: Entity) -> UntypedAssetId {
     render.resource::<RenderMaterialInstances>().instances[&MainEntity::from(entity)].asset_id
 }
 
-fn red() -> StandardMaterial {
-    StandardMaterial { base_color: Color::srgb(1.0, 0.0, 0.0), ..Default::default() }
+fn red() -> SurfaceMaterial {
+    let red = StandardMaterial { base_color: Color::srgb(1.0, 0.0, 0.0), ..Default::default() };
+    crate::surface::surface(red, false)
 }
 
 /// Mirrored meshes drawing one material are drawn with one copy of it, culling the other face,
@@ -185,11 +187,11 @@ fn red() -> StandardMaterial {
 /// again; and let go once no mirrored mesh draws it.
 #[test]
 fn mirrored_meshes_are_drawn_with_one_copy_of_their_material() {
-    let mut assets = Assets::<StandardMaterial>::default();
+    let mut assets = Assets::<SurfaceMaterial>::default();
     let material = assets.add(red());
     let (mut render, drawn) = rendering(&material, 2);
     main_world(&mut render).insert_resource(assets);
-    let copy = render.register_system(copy::<StandardMaterial>);
+    let copy = render.register_system(copy::<SurfaceMaterial>);
 
     extracted(&mut render);
     render.run_system(copy).unwrap();
@@ -199,7 +201,10 @@ fn mirrored_meshes_are_drawn_with_one_copy_of_their_material() {
     };
     let id = *id;
     assert_ne!(id, material.id());
-    assert_eq!((made.cull_mode, made.base_color), (Some(Face::Front), red().base_color));
+    assert_eq!(
+        (made.base.cull_mode, made.base.base_color),
+        (Some(Face::Front), red().base.base_color)
+    );
     assert!(found.added.contains(&id));
     for &entity in &drawn {
         assert_eq!(drawn_with(&render, entity), id.untyped(), "{entity}");
@@ -210,7 +215,8 @@ fn mirrored_meshes_are_drawn_with_one_copy_of_their_material() {
     assert!(render.resource::<Extracted>().extracted.is_empty(), "made once");
 
     // Changed in the world, which Bevy extracts again.
-    let blue = StandardMaterial { base_color: Color::srgb(0.0, 0.0, 1.0), ..red() };
+    let mut blue = red();
+    blue.base.base_color = Color::srgb(0.0, 0.0, 1.0);
     let mut again = extracted(&mut render);
     again.extracted.push((material.id(), blue.clone()));
     again.added.insert(material.id());
@@ -218,35 +224,38 @@ fn mirrored_meshes_are_drawn_with_one_copy_of_their_material() {
     render.run_system(copy).unwrap();
     let found = render.resource::<Extracted>();
     let made = found.extracted.iter().find(|(made, _)| *made == id).expect("made again");
-    assert_eq!((made.1.cull_mode, made.1.base_color), (Some(Face::Front), blue.base_color));
+    assert_eq!(
+        (made.1.base.cull_mode, made.1.base.base_color),
+        (Some(Face::Front), blue.base.base_color)
+    );
     assert!(found.added.contains(&id) && found.modified.contains(&id));
 
     // One mirrored no more is drawn with the material, which Bevy notes when its material is
     // marked; the copy stays for the other.
     let main = main_world(&mut render);
-    main.resource_mut::<Mirrored<StandardMaterial>>().entities.remove(&drawn[0]);
+    main.resource_mut::<Mirrored<SurfaceMaterial>>().entities.remove(&drawn[0]);
     extracted(&mut render);
     render.run_system(copy).unwrap();
     assert!(render.resource::<Extracted>().removed.is_empty(), "still drawn");
 
     let main = main_world(&mut render);
-    main.resource_mut::<Mirrored<StandardMaterial>>().entities.clear();
+    main.resource_mut::<Mirrored<SurfaceMaterial>>().entities.clear();
     extracted(&mut render);
     render.run_system(copy).unwrap();
     let found = render.resource::<Extracted>();
     assert!(found.removed.contains(&id), "let go");
-    assert!(render.resource::<Copies<StandardMaterial>>().of.is_empty());
+    assert!(render.resource::<Copies<SurfaceMaterial>>().of.is_empty());
 }
 
 /// A material still loading has its copy made once it is in the world; and a material that is gone
 /// takes its copy with it.
 #[test]
 fn a_copy_is_made_once_its_material_is_there_and_goes_with_it() {
-    let assets = Assets::<StandardMaterial>::default();
+    let assets = Assets::<SurfaceMaterial>::default();
     let material = assets.reserve_handle();
     let (mut render, drawn) = rendering(&material, 1);
     main_world(&mut render).insert_resource(assets);
-    let copy = render.register_system(copy::<StandardMaterial>);
+    let copy = render.register_system(copy::<SurfaceMaterial>);
 
     extracted(&mut render);
     render.run_system(copy).unwrap();
@@ -254,7 +263,7 @@ fn a_copy_is_made_once_its_material_is_there_and_goes_with_it() {
     assert_eq!(drawn_with(&render, drawn[0]), material.id().untyped());
 
     let main = main_world(&mut render);
-    main.resource_mut::<Assets<StandardMaterial>>().insert(&material, red()).unwrap();
+    main.resource_mut::<Assets<SurfaceMaterial>>().insert(&material, red()).unwrap();
     extracted(&mut render);
     render.run_system(copy).unwrap();
     let found = render.resource::<Extracted>();

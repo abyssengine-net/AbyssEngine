@@ -1684,6 +1684,7 @@ public static partial class SceneFile
                     Unlit = spec.Unlit != 0,
                     DoubleSided = spec.DoubleSided != 0,
                     FlipNormalMapY = spec.FlipNormalMapY != 0,
+                    VertexColors = spec.VertexColors != 0,
                     Transparency = spec.Transparency,
                     Texture = Slot(spec.BaseColorTexture),
                     EmissiveTexture = Slot(spec.EmissiveTexture),

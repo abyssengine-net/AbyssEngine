@@ -67,7 +67,7 @@ Each corner's texture coordinate, as many as the corners; null for none.
 public Vector4[]? Colors { get; set; }
 ```
 
-Each corner's color, red, green, blue and alpha from 0 to 1, linear, as many as the corners; null for none. A material multiplies its color by it.
+Each corner's color, red, green, blue and alpha from 0 to 1, linear, as many as the corners; null for none. A material with [`ImportedMaterial.VertexColors`](abyss.core.importedmaterial.md#vertexcolors) multiplies its color by it.
 
 ### Triangles
 

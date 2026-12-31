@@ -2,6 +2,41 @@
 
 use super::*;
 
+/// Marks every material of type `M` whose standard material (`base` of it) has a texture `uses`
+/// names changed.
+fn touch_standard<M: bevy_asset::Asset>(
+    world: &mut World,
+    uses: &impl Fn(Option<&Handle<Image>>) -> bool,
+    base: fn(&M) -> &StandardMaterial,
+) {
+    let Some(mut materials) = world.get_resource_mut::<Assets<M>>() else {
+        return;
+    };
+    let using: Vec<_> = materials
+        .iter()
+        .filter(|(_, material)| {
+            let material = base(material);
+            [
+                &material.base_color_texture,
+                &material.emissive_texture,
+                &material.metallic_roughness_texture,
+                &material.normal_map_texture,
+                &material.occlusion_texture,
+            ]
+            .into_iter()
+            .any(|texture| uses(texture.as_ref()))
+        })
+        .map(|(id, _)| id)
+        .collect();
+
+    for id in using {
+        if let Some(mut touched) = materials.get_mut(id) {
+            // Written through, which is what marks it: only a mutable borrow says it changed.
+            let _: &mut M = &mut touched;
+        }
+    }
+}
+
 /// Marks every material drawn with `image` changed, so each is bound again to the texture the
 /// image is now; see [`AssetRegistry::use_imported`]. A sliced or tiled sprite is drawn with a
 /// material of Bevy's own made from it (bevy_sprite_render 0.20.1,
@@ -61,30 +96,10 @@ pub(crate) fn rebind_users(world: &mut World, image: bevy_asset::AssetId<Image>)
         }
     }
 
-    if let Some(mut materials) = world.get_resource_mut::<Assets<StandardMaterial>>() {
-        let using: Vec<_> = materials
-            .iter()
-            .filter(|(_, material)| {
-                [
-                    &material.base_color_texture,
-                    &material.emissive_texture,
-                    &material.metallic_roughness_texture,
-                    &material.normal_map_texture,
-                    &material.occlusion_texture,
-                ]
-                .into_iter()
-                .any(|texture| uses(texture.as_ref()))
-            })
-            .map(|(id, _)| id)
-            .collect();
-
-        for id in using {
-            if let Some(mut touched) = materials.get_mut(id) {
-                // Written through, which is what marks it: only a mutable borrow says it changed.
-                let _: &mut StandardMaterial = &mut touched;
-            }
-        }
-    }
+    // A game's surfaces, and what the engine draws with Bevy's own: the interface painted into the
+    // scene shows a game's images too.
+    touch_standard::<SurfaceMaterial>(world, &uses, |material| &material.base);
+    touch_standard::<StandardMaterial>(world, &uses, |material| material);
 
     if let Some(mut materials) = world.get_resource_mut::<Assets<ShaderMaterial>>() {
         let using: Vec<_> = materials
@@ -155,7 +170,7 @@ pub(super) fn repoint_from(world: &mut World, from: ReplacedMaterial, to: &AnyMa
         .iter_entities()
         .filter(|entity| match from {
             ReplacedMaterial::Standard(was) => entity
-                .get::<bevy_pbr::MeshMaterial3d<StandardMaterial>>()
+                .get::<bevy_pbr::MeshMaterial3d<SurfaceMaterial>>()
                 .is_some_and(|material| material.0.id() == was),
             ReplacedMaterial::Shaded(was) => entity
                 .get::<bevy_pbr::MeshMaterial3d<ShaderMaterial>>()

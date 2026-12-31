@@ -59,8 +59,8 @@ public sealed class MeshEditor : ComponentEditor
 /// </remarks>
 public sealed class MeshMaterialEditor : ComponentEditor
 {
-    /// <summary>The engine's name for the component holding Bevy's own surface.</summary>
-    public const string Standard = "MeshMaterial3d<StandardMaterial>";
+    /// <summary>The engine's name for the component holding Bevy's own surface, as a game's material extends it.</summary>
+    public const string Standard = "MeshMaterial3d<ExtendedMaterial<StandardMaterial, SurfaceExtension>>";
 
     /// <summary>The engine's name for the component holding a material running a game's shader.</summary>
     public const string Shaded = "MeshMaterial3d<ShaderMaterial>";

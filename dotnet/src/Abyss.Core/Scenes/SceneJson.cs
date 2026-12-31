@@ -167,6 +167,11 @@ public static class SceneJson
             writer.WriteBoolean("doubleSided", true);
         }
 
+        if (material.VertexColors)
+        {
+            writer.WriteBoolean("vertexColors", true);
+        }
+
         if (material.Transparency != plain.Transparency)
         {
             writer.WriteString("alphaMode", Name(material.Transparency));
@@ -819,6 +824,7 @@ public static class SceneJson
             Unlit = OptionalBoolean(element, "unlit"),
             DoubleSided = OptionalBoolean(element, "doubleSided"),
             FlipNormalMapY = OptionalBoolean(element, "flipNormalMapY"),
+            VertexColors = OptionalBoolean(element, "vertexColors"),
             Transparency = ReadTransparency(element, name),
             Texture = OptionalString(element, "texture"),
             EmissiveTexture = OptionalString(element, "emissiveTexture"),

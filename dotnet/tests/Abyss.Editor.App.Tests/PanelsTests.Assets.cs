@@ -910,6 +910,7 @@ public sealed partial class PanelsTests
             return count;
         }
 
+        ScrolledTo(gui, panels, "emissive_texture");
         Assert.True(Warned("base_color_texture") > 0, "the missing image's slot");
         Assert.Equal(0, Warned("emissive_texture"));
 
@@ -918,6 +919,29 @@ public sealed partial class PanelsTests
         editor.Project.Database.Refresh();
         Settle(gui, panels);
         Assert.Equal(0, Warned("base_color_texture"));
+    }
+
+    /// <summary>
+    /// Where a material's item is once the Inspector is scrolled down to it with the wheel, a line at a time, as a
+    /// person reaches a row under the fold: drawn whole, above the preview at the Inspector's foot, which stays in
+    /// sight as the rows scroll.
+    /// </summary>
+    private static (Vector2 Min, Vector2 Max) ScrolledTo(GuiRuntime gui, Panels panels, string key)
+    {
+        (float left, float right) = InspectorEdges(panels);
+        for (int line = 0; line < 40; line++)
+        {
+            float foot = panels.PlaceOfMaterialItem("preview-fold")?.Min.Y ?? Height - 26f;
+            if (panels.PlaceOfMaterialItem(key) is { } place && place.Max.Y < foot)
+            {
+                return place;
+            }
+
+            Frame(gui, panels, GuiInputProbe.Scrolled(GuiInputProbe.At((left + right) / 2f, Height / 2f), -1f));
+            Settle(gui, panels);
+        }
+
+        throw new Xunit.Sdk.XunitException($"the Inspector scrolled to its end shows no {key}");
     }
 
     /// <summary>
@@ -953,7 +977,7 @@ public sealed partial class PanelsTests
         Captured();
         MaterialId id = Assert.IsType<MaterialFileViewModel>(editor.Inspector.File).Material!.Id;
 
-        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("uv1-textures"))));
+        Click(gui, panels, Center(ScrolledTo(gui, panels, "uv1-textures")));
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("uv1-textures:Occlusion"))));
         Captured();
         Assert.Equal(StandardTextures.Occlusion, world.SpecOf(id).Uv1Textures);
@@ -1010,10 +1034,10 @@ public sealed partial class PanelsTests
         ColorViewModel? color = red.Material.ColorOf("base_color");
         Assert.NotNull(color);
 
-        // Base Color is the fifth row under Shader, after the switches and Transparency.
+        // Base Color is the sixth row under Shader, after the four switches and Transparency.
         (Vector2 Min, Vector2 Max) shader = Assert.NotNull(panels.PlaceOfMaterialItem("shader"));
         float pitch = Assert.NotNull(panels.PlaceOfMaterialItem("emissive_texture")).Min.Y - Assert.NotNull(panels.PlaceOfMaterialItem("base_color_texture")).Min.Y;
-        Click(gui, panels, new Vector2(Center(shader).X, Center(shader).Y + (5 * pitch)));
+        Click(gui, panels, new Vector2(Center(shader).X, Center(shader).Y + (6 * pitch)));
         Assert.Same(color, Assert.IsType<ColorPickerViewModel>(panels.Picking).Color);
 
         Panels.PickerDrawing drawn = Assert.IsType<Panels.PickerDrawing>(panels.PickerDrawn);

@@ -243,6 +243,13 @@ public sealed class MaterialViewModel : IFieldOwner
         set => Post(_spec with { FlipNormalMapY = value ? 1u : 0u }, "flip normal y");
     }
 
+    /// <summary>Multiply its color by the vertex colors of a mesh drawn with it, where the mesh has them.</summary>
+    public bool VertexColors
+    {
+        get => _spec.VertexColors != 0;
+        set => Post(_spec with { VertexColors = value ? 1u : 0u }, "vertex colors");
+    }
+
     /// <summary>Which transparency rule the surface is drawn under.</summary>
     public AlphaKind Transparency
     {

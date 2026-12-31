@@ -25,6 +25,7 @@ use bevy_pbr::StandardMaterial;
 
 use crate::layout::FieldKind;
 use crate::shading::{ShaderMaterial, ShaderParam};
+use crate::surface::SurfaceMaterial;
 
 /// A value of Bevy's own surface, by the name game code gives it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,7 +161,7 @@ pub enum MaterialValue {
     /// A value of Bevy's own surface.
     Standard {
         /// The material's asset.
-        material: AssetId<StandardMaterial>,
+        material: AssetId<SurfaceMaterial>,
         /// Which of the surface's values it is.
         value: StandardValue,
     },
@@ -215,8 +216,8 @@ impl MaterialValue {
                 Some(running.read(param).into_iter().map(|word| number(param.kind, word)).collect())
             }
             Self::Standard { material, value } => {
-                let surface = world.get_resource::<Assets<StandardMaterial>>()?.get(*material)?;
-                Some(value.read(surface)[..value.count()].to_vec())
+                let surface = world.get_resource::<Assets<SurfaceMaterial>>()?.get(*material)?;
+                Some(value.read(&surface.base)[..value.count()].to_vec())
             }
         }
     }
@@ -240,14 +241,14 @@ impl MaterialValue {
                 true
             }
             Self::Standard { material, value } => {
-                let Some(mut materials) = world.get_resource_mut::<Assets<StandardMaterial>>()
+                let Some(mut materials) = world.get_resource_mut::<Assets<SurfaceMaterial>>()
                 else {
                     return false;
                 };
                 let Some(mut surface) = materials.get_mut(*material) else {
                     return false;
                 };
-                value.write(&mut surface, numbers);
+                value.write(&mut surface.base, numbers);
                 true
             }
         }

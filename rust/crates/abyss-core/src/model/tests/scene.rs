@@ -5,7 +5,7 @@ use std::path::Path;
 
 use bevy_math::{Quat, Vec3};
 
-use super::{PYRAMID, folder, import, square, write_gltf};
+use super::{PYRAMID, Part, folder, import, square, write_gltf};
 use crate::error::AbyssResult;
 use crate::import::{
     ImportAxes, ImportColor, ImportFilter, ImportSettings, ImportTextureType, ImportWrap,
@@ -349,6 +349,44 @@ fn a_texture_laid_by_the_second_uv_set_is_said_so() {
     assert_eq!(said["materials"][0]["uv1Textures"], 24);
     assert!(said["materials"][1].get("uv1Textures").is_none());
     assert_eq!(Description::from_json(&json).unwrap().materials, described.materials);
+}
+
+/// A material drawing a primitive with vertex colors is said to be tinted by them, and the
+/// default material so too when a primitive with none of its own has them; a material drawing
+/// only primitives without them is not, nor the default of a model with no colors.
+#[test]
+fn a_material_drawing_vertex_colors_is_said_to_be_tinted_by_them() {
+    let root = folder("describe-vertex-colors");
+    let colored = Part { colors: Some(vec![[1.0, 0.5, 0.25, 1.0]; 4]), ..square() };
+    let source = root.join("kit.gltf");
+    write_gltf(&source, &[("Floor", vec![colored.clone(), square(), colored])], false);
+    patch(&source, |document| {
+        document["meshes"][0]["primitives"][0]["material"] = 0.into();
+        document["meshes"][0]["primitives"][1]["material"] = 1.into();
+        document["materials"] = serde_json::json!([{ "name": "Painted" }, { "name": "Plain" }]);
+    });
+
+    let described = described(&source, &ImportSettings::default()).unwrap();
+    assert!(described.materials[0].vertex_colors);
+    assert!(!described.materials[1].vertex_colors);
+    assert!(described.default_vertex_colors, "its third primitive has colors and no material");
+
+    let json = described.to_json();
+    let said: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(said["materials"][0]["vertexColors"], true);
+    assert_eq!(said["materials"][1]["vertexColors"], false);
+    assert_eq!(said["defaultVertexColors"], true);
+    let read = Description::from_json(&json).unwrap();
+    assert_eq!((read.materials, read.default_vertex_colors), (described.materials, true));
+
+    let plain = root.join("plain.gltf");
+    write_gltf(&plain, &[("Floor", vec![square()])], false);
+    assert!(!described_default(&plain));
+}
+
+/// Whether the default material of the model in `source` is said to be tinted by vertex colors.
+fn described_default(source: &Path) -> bool {
+    described(source, &ImportSettings::default()).unwrap().default_vertex_colors
 }
 
 /// An import writes the description beside its meshes and imports each texture the model carries -

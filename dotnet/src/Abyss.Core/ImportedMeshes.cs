@@ -57,7 +57,7 @@ public sealed class ImportedMeshData
     /// <summary>Each corner's texture coordinate, as many as the corners; null for none.</summary>
     public Vector2[]? Uvs { get; set; }
 
-    /// <summary>Each corner's color, red, green, blue and alpha from 0 to 1, linear, as many as the corners; null for none. A material multiplies its color by it.</summary>
+    /// <summary>Each corner's color, red, green, blue and alpha from 0 to 1, linear, as many as the corners; null for none. A material with <see cref="ImportedMaterial.VertexColors"/> multiplies its color by it.</summary>
     public Vector4[]? Colors { get; set; }
 
     /// <summary>How many triangles it has.</summary>
@@ -208,6 +208,25 @@ public sealed class ImportedMaterial
     /// <summary>The shader it runs, as a material file names it: <c>standard</c>, or <c>shaders/voxel.wesl</c>.</summary>
     public string Shader { get; }
 
+    /// <summary>
+    /// Whether the standard material's color is multiplied by the vertex colors of a mesh drawn with it - an
+    /// <see cref="ImportedMeshData"/>'s <see cref="ImportedMeshData.Colors"/>. False as it starts.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Set on one running a shader of its own, which reads a mesh's colors as its shader says.</exception>
+    public bool VertexColors
+    {
+        get;
+        set
+        {
+            if (Shader != MaterialFiles.Standard)
+            {
+                throw new InvalidOperationException($"a material running {Shader} reads a mesh's colors as its shader says");
+            }
+
+            field = value;
+        }
+    }
+
     /// <summary>Sets one of its values: <c>Shaders.Standard.Color</c> of the standard material, or one of its shader's, <c>Shaders.Voxel.Tint</c>.</summary>
     /// <typeparam name="T">What it holds: a <see cref="float"/>, <see cref="int"/>, <see cref="uint"/>, a <see cref="Vector2"/>, <see cref="Vector3"/> or <see cref="Vector4"/> of floats, or a <see cref="Color"/>.</typeparam>
     /// <param name="value">Its key.</param>
@@ -287,9 +306,14 @@ public sealed class ImportedMaterial
             writer.WriteEndObject();
         }
 
-        if (_values.Count > 0)
+        if (_values.Count > 0 || VertexColors)
         {
             writer.WriteStartObject("values");
+            if (VertexColors)
+            {
+                writer.WriteBoolean("vertex_colors", true);
+            }
+
             foreach ((string name, double[] value) in _values)
             {
                 // One number as a number, several as an array, as a material file keeps them.

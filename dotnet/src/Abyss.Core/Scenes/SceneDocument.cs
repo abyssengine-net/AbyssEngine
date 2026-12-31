@@ -240,6 +240,9 @@ public sealed record SceneMaterial
     /// <summary>Whether the normal map's green channel points the other way.</summary>
     public bool FlipNormalMapY { get; init; }
 
+    /// <summary>Whether its color is multiplied by the vertex colors of a mesh drawn with it.</summary>
+    public bool VertexColors { get; init; }
+
     /// <summary>Which transparency rule the surface is drawn under.</summary>
     public AlphaKind Transparency { get; init; } = AlphaKind.Opaque;
 

@@ -347,7 +347,19 @@ pub(crate) fn describe(source: &Path, opened: &Opened) -> AbyssResult<Descriptio
         })
         .collect();
 
-    let materials = gltf.materials().map(|material| describe_material(&material)).collect();
+    // The materials drawing a primitive with vertex colors, by index, and none for the default:
+    // glTF multiplies a material's color by them (Bevy reads the first set,
+    // `Mesh::ATTRIBUTE_COLOR`; bevy_gltf 0.20.1, `src/vertex_attributes.rs:280`).
+    let colored: HashSet<Option<usize>> = gltf
+        .meshes()
+        .flat_map(|mesh| mesh.primitives().collect::<Vec<_>>())
+        .filter(|primitive| primitive.get(&gltf::Semantic::Colors(0)).is_some())
+        .map(|primitive| primitive.material().index())
+        .collect();
+    let materials = gltf
+        .materials()
+        .map(|material| describe_material(&material, colored.contains(&material.index())))
+        .collect();
 
     // What each texture is used as, which is what it is read as.
     let mut normal = HashSet::<usize>::default();
@@ -408,6 +420,7 @@ pub(crate) fn describe(source: &Path, opened: &Opened) -> AbyssResult<Descriptio
         nodes,
         meshes,
         materials,
+        default_vertex_colors: colored.contains(&None),
         textures,
         clips: Vec::new(),
         paths: Vec::new(),
@@ -434,7 +447,7 @@ fn transform(node: &gltf::Node<'_>) -> ([f32; 3], [f32; 4], [f32; 3]) {
 }
 
 /// One material's numbers, as Bevy's loader turns them into its own.
-fn describe_material(material: &gltf::Material<'_>) -> Material {
+fn describe_material(material: &gltf::Material<'_>, vertex_colors: bool) -> Material {
     let pbr = material.pbr_metallic_roughness();
     let strength = material.emissive_strength().unwrap_or(1.0);
     let label = match material.index() {
@@ -501,6 +514,7 @@ fn describe_material(material: &gltf::Material<'_>) -> Material {
         alpha_cutoff: material.alpha_cutoff().unwrap_or(0.5),
         double_sided: material.double_sided(),
         unlit: material.unlit(),
+        vertex_colors,
         tiling: placement.tiling,
         offset: placement.offset,
         uv1_textures,

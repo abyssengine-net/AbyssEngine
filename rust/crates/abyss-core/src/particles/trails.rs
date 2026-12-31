@@ -170,7 +170,7 @@ pub enum TrailMaterial {
     /// What the emitter's particles are drawn with.
     SameAsParticles,
     /// A material of Bevy's own surface.
-    Standard(bevy_asset::Handle<bevy_pbr::StandardMaterial>),
+    Standard(bevy_asset::Handle<crate::surface::SurfaceMaterial>),
     /// A material running a game's shader.
     Shaded(bevy_asset::Handle<crate::shading::ShaderMaterial>),
 }

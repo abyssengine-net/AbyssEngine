@@ -99,7 +99,7 @@ impl AssetRegistry {
         let built = spec.build(textures)?;
 
         let mut materials = world
-            .get_resource_mut::<Assets<StandardMaterial>>()
+            .get_resource_mut::<Assets<SurfaceMaterial>>()
             .ok_or(AbyssError::AssetsNotEnabled)?;
 
         let id = self.materials.insert(materials.add(built));
@@ -142,7 +142,7 @@ impl AssetRegistry {
             self.material_sources.get(&id).cloned().ok_or(AbyssError::AssetNotFound(id))?;
 
         let mut materials = world
-            .get_resource_mut::<Assets<StandardMaterial>>()
+            .get_resource_mut::<Assets<SurfaceMaterial>>()
             .ok_or(AbyssError::AssetsNotEnabled)?;
 
         let now = materials.get(&original).cloned().ok_or(AbyssError::AssetNotFound(id))?;
@@ -168,8 +168,8 @@ impl AssetRegistry {
     /// with what is drawn with it. Nothing for a copy of a material with no id.
     pub(crate) fn take_in_copy(
         &mut self,
-        original: &Handle<StandardMaterial>,
-        copy: Handle<StandardMaterial>,
+        original: &Handle<SurfaceMaterial>,
+        copy: Handle<SurfaceMaterial>,
     ) {
         let Some(id) = self.material_id(original) else {
             return;
@@ -241,7 +241,7 @@ impl AssetRegistry {
 
         {
             let mut materials = world
-                .get_resource_mut::<Assets<StandardMaterial>>()
+                .get_resource_mut::<Assets<SurfaceMaterial>>()
                 .ok_or(AbyssError::AssetsNotEnabled)?;
 
             // `get_mut` rather than `insert`: the handle has to keep naming the same asset,
@@ -294,7 +294,7 @@ impl AssetRegistry {
     }
 
     /// The handle a material id names.
-    pub fn material(&self, id: u64) -> AbyssResult<Handle<StandardMaterial>> {
+    pub fn material(&self, id: u64) -> AbyssResult<Handle<SurfaceMaterial>> {
         self.not_shaded(id)?;
         self.materials.handle(id)
     }
@@ -319,7 +319,7 @@ impl AssetRegistry {
     }
 
     /// The id a material handle is known by, if the engine created it.
-    pub fn material_id(&self, handle: &Handle<StandardMaterial>) -> Option<u64> {
+    pub fn material_id(&self, handle: &Handle<SurfaceMaterial>) -> Option<u64> {
         self.materials.id_of(handle.id())
     }
 

@@ -21,13 +21,14 @@ use super::{
     picture, take, take_finished, waiting,
 };
 use crate::engine::EngineOwned;
+use crate::surface::{SurfaceMaterial, surface};
 
 /// A world keeping images, meshes and materials, as one that draws does.
 fn world() -> World {
     let mut world = World::new();
     world.init_resource::<Assets<Image>>();
     world.init_resource::<Assets<Mesh>>();
-    world.init_resource::<Assets<StandardMaterial>>();
+    world.init_resource::<Assets<SurfaceMaterial>>();
     world
 }
 
@@ -39,9 +40,10 @@ fn sphere(world: &mut World, kept: bool) -> (bevy_ecs::entity::Entity, Handle<Im
     } else {
         Handle::<Image>::Uuid(bevy_asset::uuid::Uuid::from_u128(7), std::marker::PhantomData)
     };
-    let material = world
-        .resource_mut::<Assets<StandardMaterial>>()
-        .add(StandardMaterial { base_color_texture: Some(image.clone()), ..Default::default() });
+    let material = world.resource_mut::<Assets<SurfaceMaterial>>().add(surface(
+        StandardMaterial { base_color_texture: Some(image.clone()), ..Default::default() },
+        false,
+    ));
     let mesh = world.resource_mut::<Assets<Mesh>>().add(Mesh::from(bevy_shape::Sphere::new(0.5)));
     let root = world
         .spawn((

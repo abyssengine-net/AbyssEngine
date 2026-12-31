@@ -151,13 +151,29 @@ fn a_file_beside_a_model_is_found_relative_to_it() {
 fn a_double_sided_material_culls_nothing() {
     let spec = MaterialSpec { double_sided: 1, ..Default::default() };
 
-    let built = spec.build(MaterialTextures::default()).unwrap();
+    let built = spec.build(MaterialTextures::default()).unwrap().base;
 
     assert!(built.double_sided);
     assert!(built.cull_mode.is_none());
     assert_eq!(
-        MaterialSpec::default().build(MaterialTextures::default()).unwrap().cull_mode,
+        MaterialSpec::default().build(MaterialTextures::default()).unwrap().base.cull_mode,
         Some(Face::Back),
+    );
+}
+
+/// A spec's material is tinted by a mesh's vertex colors only where it asks; one that says
+/// nothing does not ask.
+#[test]
+fn a_spec_asks_for_vertex_colors_or_not() {
+    let asks = MaterialSpec { vertex_colors: 1, ..Default::default() };
+
+    assert!(asks.build(MaterialTextures::default()).unwrap().extension.vertex_colors);
+    assert!(
+        !MaterialSpec::default()
+            .build(MaterialTextures::default())
+            .unwrap()
+            .extension
+            .vertex_colors
     );
 }
 
@@ -167,13 +183,13 @@ fn a_double_sided_material_culls_nothing() {
 fn a_tiling_and_an_offset_move_where_a_texture_is_read() {
     let spec = MaterialSpec { tiling: [4.0, 2.0], offset: [0.5, 0.25], ..Default::default() };
 
-    let built = spec.build(MaterialTextures::default()).unwrap();
+    let built = spec.build(MaterialTextures::default()).unwrap().base;
 
     let read = |u: f32, v: f32| built.uv_transform.transform_point2(Vec2::new(u, v));
     assert_eq!(read(0.0, 0.0), Vec2::new(0.5, 0.25));
     assert_eq!(read(1.0, 1.0), Vec2::new(4.5, 2.25));
     assert_eq!(
-        MaterialSpec::default().build(MaterialTextures::default()).unwrap().uv_transform,
+        MaterialSpec::default().build(MaterialTextures::default()).unwrap().base.uv_transform,
         StandardMaterial::default().uv_transform,
     );
 }
@@ -184,7 +200,8 @@ fn a_tiling_and_an_offset_move_where_a_texture_is_read() {
 fn each_texture_is_laid_by_the_uv_set_it_says() {
     let built = MaterialSpec { uv1_textures: 0b10010, ..Default::default() }
         .build(MaterialTextures::default())
-        .unwrap();
+        .unwrap()
+        .base;
 
     assert_eq!(
         [
@@ -196,7 +213,7 @@ fn each_texture_is_laid_by_the_uv_set_it_says() {
         ],
         [UvChannel::Uv0, UvChannel::Uv1, UvChannel::Uv0, UvChannel::Uv0, UvChannel::Uv1]
     );
-    let plain = MaterialSpec::default().build(MaterialTextures::default()).unwrap();
+    let plain = MaterialSpec::default().build(MaterialTextures::default()).unwrap().base;
     assert_eq!(plain.occlusion_channel, StandardMaterial::default().occlusion_channel);
 }
 

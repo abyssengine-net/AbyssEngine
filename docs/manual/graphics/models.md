@@ -12,7 +12,7 @@ Put model files anywhere in your project's `assets/` folder. Every model imports
 | FBX | `.fbx`. A file in centimeters with +Z up, as Blender and 3ds Max write it, arrives upright and in meters. |
 | OBJ | `.obj`, with its `.mtl`. An OBJ has no units, so set its **Scale Factor** if it wasn't made in meters. |
 
-FBX and OBJ materials become Standard materials.
+FBX and OBJ materials become Standard materials. In any model, a material drawing a mesh with vertex colors has **Vertex Colors** on.
 
 Where a file moves or repeats a texture (glTF's `KHR_texture_transform`, or an FBX texture's UV scale and translation), the material's **Tiling** and **Offset** come from it (see [Meshes and materials](meshes-and-materials.md#standard)). A material has one Tiling and Offset for all its textures, so the base color texture's is used. A texture turned in UV space is drawn unturned, and the **Logs** panel says so. A glTF texture that uses the mesh's second set of texture coordinates is drawn by it, ticked in the material's **UV1 Textures**. One that uses a third set or later is drawn by the first, and the **Logs** panel says so.
 

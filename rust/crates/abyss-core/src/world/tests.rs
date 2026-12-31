@@ -7,6 +7,7 @@ use bevy_ecs::reflect::{ReflectComponent, ReflectResource};
 use bevy_reflect::std_traits::ReflectDefault;
 
 use crate::computed::ReflectComputed;
+use crate::surface::SurfaceMaterial;
 
 /// Pins the observation that `World::new()` is not entity-free, so that a Bevy upgrade which
 /// changes the number of internal entities is caught here rather than as an off-by-N in a
@@ -1897,17 +1898,17 @@ fn a_loaded_material_stops_being_the_placeholder() {
         world.tick();
     }
     assert_eq!(world.asset_state(material).unwrap(), crate::asset::AssetState::Loading);
-    let built = world.bevy_world().resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>();
-    assert_eq!(built.get(&handle).unwrap().base_color, bevy_color::Color::WHITE);
+    let built = world.bevy_world().resource::<bevy_asset::Assets<SurfaceMaterial>>();
+    assert_eq!(built.get(&handle).unwrap().base.base_color, bevy_color::Color::WHITE);
 
     crate::model::import_for_test(&mut world, &root, "models/pyramid.gltf", &Default::default());
     wait_for(&mut world, material, crate::asset::AssetState::Loaded);
 
-    let built = world.bevy_world().resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>();
+    let built = world.bevy_world().resource::<bevy_asset::Assets<SurfaceMaterial>>();
     let drawn = built.get(&handle).expect("the material the entity is drawn with");
 
-    near_linear(drawn.base_color, [0.82, 0.80, 0.76, 1.0]);
-    assert!((drawn.perceptual_roughness - 0.75).abs() < 1e-5);
+    near_linear(drawn.base.base_color, [0.82, 0.80, 0.76, 1.0]);
+    assert!((drawn.base.perceptual_roughness - 0.75).abs() < 1e-5);
 }
 
 /// A loaded material's texture is an image id, named as the model's prefab names it, which is
@@ -1968,11 +1969,11 @@ fn a_material_can_be_changed_after_it_is_made() {
     // The same handle, which is the whole point: nothing re-attached anything.
     assert_eq!(world.assets().material(material).unwrap(), handle);
 
-    let built = world.bevy_world().resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>();
+    let built = world.bevy_world().resource::<bevy_asset::Assets<SurfaceMaterial>>();
     let drawn = built.get(&handle).expect("the material entities are drawn with");
 
-    assert_eq!(drawn.base_color, drawn_as(0.0, 0.5, 1.0, 1.0));
-    assert_eq!(drawn.metallic, 1.0);
+    assert_eq!(drawn.base.base_color, drawn_as(0.0, 0.5, 1.0, 1.0));
+    assert_eq!(drawn.base.metallic, 1.0);
 
     // And the description follows, so a scene written afterwards records what it is now.
     assert_eq!(world.material_spec(material).unwrap(), wanted);
@@ -2019,13 +2020,11 @@ fn changing_a_material_reaches_every_entity_drawn_with_it() {
     // Neither entity was named by the edit and neither was touched by it. What they carry is
     // a `MeshMaterial3d` holding the handle, and the handle now names a red surface.
     for entity in &entities {
-        let stored = world
-            .bevy_world()
-            .get::<bevy_pbr::MeshMaterial3d<bevy_pbr::StandardMaterial>>(*entity)
-            .unwrap();
-        let built = world.bevy_world().resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>();
+        let stored =
+            world.bevy_world().get::<bevy_pbr::MeshMaterial3d<SurfaceMaterial>>(*entity).unwrap();
+        let built = world.bevy_world().resource::<bevy_asset::Assets<SurfaceMaterial>>();
         let drawn = built.get(&stored.0).expect("its material");
-        assert_eq!(drawn.base_color, drawn_as(1.0, 0.0, 0.0, 1.0));
+        assert_eq!(drawn.base.base_color, drawn_as(1.0, 0.0, 0.0, 1.0));
     }
 }
 
@@ -2125,10 +2124,10 @@ fn an_edit_beats_a_file_that_has_not_landed_yet() {
         world.tick();
     }
 
-    let built = world.bevy_world().resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>();
+    let built = world.bevy_world().resource::<bevy_asset::Assets<SurfaceMaterial>>();
     let drawn = built.get(&handle).expect("the material the entity is drawn with");
 
-    assert_eq!(drawn.base_color, drawn_as(0.0, 1.0, 0.0, 1.0));
+    assert_eq!(drawn.base.base_color, drawn_as(0.0, 1.0, 0.0, 1.0));
     assert_eq!(world.material_spec(material).unwrap(), wanted);
 }
 
@@ -2201,8 +2200,8 @@ fn a_models_material_follows_each_import_of_it() {
     let red = world.material_spec(material).unwrap().base_color[0];
     assert!((red - srgb([0.25, 0.0, 0.0, 1.0])[0]).abs() < 1e-6, "{red}");
     assert_eq!(world.assets().material(material).unwrap(), handle, "the same handle");
-    let built = world.bevy_world().resource::<bevy_asset::Assets<bevy_pbr::StandardMaterial>>();
-    near_linear(built.get(&handle).unwrap().base_color, [0.25, 0.8, 0.76, 1.0]);
+    let built = world.bevy_world().resource::<bevy_asset::Assets<SurfaceMaterial>>();
+    near_linear(built.get(&handle).unwrap().base.base_color, [0.25, 0.8, 0.76, 1.0]);
     assert_eq!(world.material_spec(changed).unwrap(), MaterialSpec::default(), "the caller's");
     let red = world.material_spec(other).unwrap().base_color[0];
     assert!((red - srgb([0.82, 0.0, 0.0, 1.0])[0]).abs() < 1e-6, "{red}");

@@ -97,6 +97,7 @@ use crate::engine::EngineOwned;
 use crate::prepare::GamesOrPrepared;
 use crate::shading::ShaderMaterial;
 use crate::sprite::SortingOrder;
+use crate::surface::SurfaceMaterial;
 use meshes::{facing_mesh, flat_mesh, mesh_particles};
 
 /// Where a particle's corner is from its middle: how far right and how far up, as the camera
@@ -613,7 +614,7 @@ enum Look {
     /// A copy, with the particles' vertex stage, of a material file of Bevy's own surface.
     Standard {
         /// The file's material, which the copy is made again from as it changes.
-        source: bevy_asset::AssetId<StandardMaterial>,
+        source: bevy_asset::AssetId<SurfaceMaterial>,
         /// The copy.
         drawn: Handle<StandardParticleMaterial>,
     },
@@ -1208,17 +1209,17 @@ pub fn drawing_of(emitter: &ParticleEmitter) -> [f32; 4] {
 /// files change.
 #[derive(bevy_ecs::system::SystemParam)]
 struct MaterialFiles<'w, 's> {
-    standard: ResMut<'w, Assets<StandardMaterial>>,
+    standard: ResMut<'w, Assets<SurfaceMaterial>>,
     standard_drawn: ResMut<'w, Assets<StandardParticleMaterial>>,
     shaded: ResMut<'w, Assets<ShaderMaterial>>,
-    standard_changes: MessageReader<'w, 's, bevy_asset::AssetEvent<StandardMaterial>>,
+    standard_changes: MessageReader<'w, 's, bevy_asset::AssetEvent<SurfaceMaterial>>,
     shaded_changes: MessageReader<'w, 's, bevy_asset::AssetEvent<ShaderMaterial>>,
 }
 
 /// The files that changed since the last frame, by their materials.
 #[derive(Default)]
 struct Changed {
-    standard: Vec<bevy_asset::AssetId<StandardMaterial>>,
+    standard: Vec<bevy_asset::AssetId<SurfaceMaterial>>,
     shaded: Vec<bevy_asset::AssetId<ShaderMaterial>>,
 }
 
@@ -1265,9 +1266,10 @@ impl MaterialFiles<'_, '_> {
             (Look::Standard { source, drawn }, EmitterMaterial::Standard(file))
                 if *source == file.id() =>
             {
-                if let (Some(base), Some(mut copy)) =
-                    (self.standard.get(file).cloned(), self.standard_drawn.get_mut(drawn))
-                {
+                if let (Some(base), Some(mut copy)) = (
+                    self.standard.get(file).map(|file| file.base.clone()),
+                    self.standard_drawn.get_mut(drawn),
+                ) {
                     copy.base = base;
                 }
                 return;
@@ -1293,16 +1295,18 @@ impl MaterialFiles<'_, '_> {
             MeshMaterial3d<ShaderMaterial>,
         )>();
         surface.look = match material {
-            EmitterMaterial::Standard(file) => match self.standard.get(file).cloned() {
-                Some(base) => {
-                    let drawn = self
-                        .standard_drawn
-                        .add(ExtendedMaterial { base, extension: ParticleExtension {} });
-                    entity.insert(MeshMaterial3d(drawn.clone()));
-                    Look::Standard { source: file.id(), drawn }
+            EmitterMaterial::Standard(file) => {
+                match self.standard.get(file).map(|file| file.base.clone()) {
+                    Some(base) => {
+                        let drawn = self
+                            .standard_drawn
+                            .add(ExtendedMaterial { base, extension: ParticleExtension {} });
+                        entity.insert(MeshMaterial3d(drawn.clone()));
+                        Look::Standard { source: file.id(), drawn }
+                    }
+                    None => Look::Texture,
                 }
-                None => Look::Texture,
-            },
+            }
             EmitterMaterial::Shaded(file) => match self.shaded.get(file).cloned() {
                 Some(read) => {
                     let drawn = self.shaded.add(ShaderMaterial { particle: true, ..read });

@@ -27,6 +27,7 @@ use bevy_transform::components::Transform;
 use super::*;
 use crate::primitive::Primitive;
 use crate::render::RenderSpec;
+use crate::surface::surface;
 use crate::world::{AbyssWorld, AssetSpec, WorldSetup};
 
 /// How many pixels across and down the picture is.
@@ -81,7 +82,7 @@ fn drawn(quads: &[Transform]) -> Vec<[u8; 4]> {
             unlit: true,
             ..StandardMaterial::default()
         };
-        let material = bevy.resource_mut::<Assets<StandardMaterial>>().add(red);
+        let material = bevy.resource_mut::<Assets<SurfaceMaterial>>().add(surface(red, false));
         for &quad in quads {
             bevy.spawn((Mesh3d(mesh.clone()), MeshMaterial3d(material.clone()), quad));
         }

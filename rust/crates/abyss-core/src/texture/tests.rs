@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 use bevy_asset::{AssetEvent, Assets};
 use bevy_ecs::message::Messages;
 use bevy_image::{CompressedImageFormats, Image, ImageAddressMode, ImageFilterMode, ImageSampler};
-use bevy_pbr::StandardMaterial;
 use bevy_render::render_resource::{TextureDimension, TextureFormat, TextureUsages};
 
 use super::resample::{Edges, Filter, Linear, Sides};
@@ -20,6 +19,7 @@ use crate::import::{
     ImportColor, ImportCompression, ImportFilter, ImportFormat, ImportGpu, ImportMipFilter,
     ImportMipmaps, ImportSettings, ImportTarget, ImportTextureType, ImportWrap,
 };
+use crate::surface::SurfaceMaterial;
 use crate::world::{AbyssWorld, WorldSetup};
 
 /// A folder of its own for one test, empty.
@@ -1339,7 +1339,7 @@ fn an_import_landing_swaps_the_image_in_place() {
         .unwrap();
     let other = world.create_material(&MaterialSpec::default()).unwrap();
     world.update_bevy().unwrap();
-    world.bevy_world_mut().resource_mut::<Messages<AssetEvent<StandardMaterial>>>().clear();
+    world.bevy_world_mut().resource_mut::<Messages<AssetEvent<SurfaceMaterial>>>().clear();
 
     let artifact = root.join("cache/a.ktx2");
     import(&root.join("assets/textures/a.png"), &settings(), &artifact).unwrap();
@@ -1352,7 +1352,7 @@ fn an_import_landing_swaps_the_image_in_place() {
     world.update_bevy().unwrap();
     let changed: Vec<_> = world
         .bevy_world()
-        .resource::<Messages<AssetEvent<StandardMaterial>>>()
+        .resource::<Messages<AssetEvent<SurfaceMaterial>>>()
         .iter_current_update_messages()
         .filter_map(|event| match event {
             AssetEvent::Modified { id } => Some(*id),

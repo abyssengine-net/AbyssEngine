@@ -450,7 +450,7 @@ pub enum EmitterMaterial {
     #[default]
     None,
     /// A material of Bevy's own surface, drawn lit or not by its alpha mode, as a mesh is.
-    Standard(bevy_asset::Handle<bevy_pbr::StandardMaterial>),
+    Standard(bevy_asset::Handle<crate::surface::SurfaceMaterial>),
     /// A material running a game's shader, blended premultiplied: its shader says how opaque each
     /// pixel is, and adds where it gives no opacity.
     Shaded(bevy_asset::Handle<crate::shading::ShaderMaterial>),

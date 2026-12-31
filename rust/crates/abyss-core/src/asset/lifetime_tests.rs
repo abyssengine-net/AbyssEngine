@@ -3,11 +3,12 @@
 
 use bevy_asset::Assets;
 use bevy_image::Image;
-use bevy_pbr::{MeshMaterial3d, StandardMaterial};
+use bevy_pbr::MeshMaterial3d;
 
 use super::{AssetKind, AssetState, ImageColor, ImageSampling, MaterialSpec, NO_ASSET};
 use crate::command::{CommandHeader, apply};
 use crate::error::AbyssError;
+use crate::surface::SurfaceMaterial;
 use crate::world::{AbyssWorld, WorldSetup};
 
 fn assets() -> AbyssWorld {
@@ -25,8 +26,8 @@ fn drawn_with(world: &mut AbyssWorld, material: u64) -> bevy_ecs::entity::Entity
 }
 
 /// Whether Bevy still has a material, which is the asset rather than the id.
-fn bevy_has(world: &AbyssWorld, asset: bevy_asset::AssetId<StandardMaterial>) -> bool {
-    world.bevy_world().resource::<Assets<StandardMaterial>>().contains(asset)
+fn bevy_has(world: &AbyssWorld, asset: bevy_asset::AssetId<SurfaceMaterial>) -> bool {
+    world.bevy_world().resource::<Assets<SurfaceMaterial>>().contains(asset)
 }
 
 /// The model the sample is drawn with, and its checkerboard; both this repository's own.
@@ -241,10 +242,10 @@ fn a_copy_is_a_material_of_its_own() {
     assert_ne!(copy, original);
     assert_eq!(world.material_spec(copy).unwrap(), colored(1.0, 0.0, 0.0), "starts as it was");
 
-    let materials = world.bevy_world().resource::<Assets<StandardMaterial>>();
+    let materials = world.bevy_world().resource::<Assets<SurfaceMaterial>>();
     let drawn = materials.get(&world.assets().material(copy).unwrap()).unwrap();
     assert_eq!(
-        drawn.base_color,
+        drawn.base.base_color,
         bevy_color::Color::linear_rgba(1.0, 0.0, 0.0, 1.0),
         "drawn as it was"
     );
@@ -255,8 +256,8 @@ fn a_copy_is_a_material_of_its_own() {
     assert_eq!(world.material_of(shared), Some(original));
 
     // What Bevy draws, not only what the engine says.
-    let materials = world.bevy_world().resource::<Assets<StandardMaterial>>();
-    let drawn = |id| materials.get(&world.assets().material(id).unwrap()).unwrap().base_color;
+    let materials = world.bevy_world().resource::<Assets<SurfaceMaterial>>();
+    let drawn = |id| materials.get(&world.assets().material(id).unwrap()).unwrap().base.base_color;
     assert_eq!(drawn(original), bevy_color::Color::linear_rgba(1.0, 0.0, 0.0, 1.0));
     assert_eq!(drawn(copy), bevy_color::Color::linear_rgba(0.0, 0.0, 1.0, 1.0));
 }
@@ -296,10 +297,10 @@ fn a_copy_of_a_file_s_material_waits_for_the_file_and_keeps_its_path_until_chang
     assert_eq!(world.material_spec(copy).unwrap(), file);
 
     // What Bevy draws the copy with is what the file says, not the placeholder it was copied from.
-    let materials = world.bevy_world().resource::<Assets<StandardMaterial>>();
+    let materials = world.bevy_world().resource::<Assets<SurfaceMaterial>>();
     let drawn = materials.get(&world.assets().material(copy).unwrap()).unwrap();
-    assert!((drawn.perceptual_roughness - file.perceptual_roughness).abs() < 1e-6);
-    assert!(drawn.base_color_texture.is_some(), "with the file's checkerboard");
+    assert!((drawn.base.perceptual_roughness - file.perceptual_roughness).abs() < 1e-6);
+    assert!(drawn.base.base_color_texture.is_some(), "with the file's checkerboard");
 
     world.update_material(copy, &colored(0.0, 0.0, 1.0)).unwrap();
 
@@ -585,11 +586,11 @@ fn every_material_using_an_image_draws_its_new_pixels() {
         .create_material(&MaterialSpec { base_color_texture: image, ..Default::default() })
         .unwrap();
     let other = world.create_material(&MaterialSpec::default()).unwrap();
-    let changed = |world: &mut AbyssWorld| -> Vec<bevy_asset::AssetId<StandardMaterial>> {
+    let changed = |world: &mut AbyssWorld| -> Vec<bevy_asset::AssetId<SurfaceMaterial>> {
         world.update_bevy().unwrap();
         world
             .bevy_world()
-            .resource::<Messages<AssetEvent<StandardMaterial>>>()
+            .resource::<Messages<AssetEvent<SurfaceMaterial>>>()
             .iter_current_update_messages()
             .filter_map(|event| match event {
                 AssetEvent::Modified { id } => Some(*id),

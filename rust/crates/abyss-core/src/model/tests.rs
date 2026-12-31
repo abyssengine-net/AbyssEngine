@@ -40,6 +40,8 @@ struct Part {
     normals: Option<Vec<[f32; 3]>>,
     uvs: Option<Vec<[f32; 2]>>,
     tangents: Option<Vec<[f32; 4]>>,
+    /// Its first set of vertex colors, `COLOR_0`.
+    colors: Option<Vec<[f32; 4]>>,
     indices: Option<Vec<u32>>,
     /// Its indices four bytes each in the file rather than two.
     wide: bool,
@@ -103,6 +105,13 @@ fn write_gltf(path: &Path, meshes: &[(&str, Vec<Part>)], beside: bool) {
                     "bufferView": at, "componentType": 5126, "count": tangents.len(), "type": "VEC4",
                 }));
                 attributes.insert("TANGENT".into(), (accessors.len() - 1).into());
+            }
+            if let Some(colors) = &part.colors {
+                let at = view(&mut buffer, bytemuck::cast_slice(colors));
+                accessors.push(serde_json::json!({
+                    "bufferView": at, "componentType": 5126, "count": colors.len(), "type": "VEC4",
+                }));
+                attributes.insert("COLOR_0".into(), (accessors.len() - 1).into());
             }
 
             let mut primitive = serde_json::json!({ "attributes": attributes });

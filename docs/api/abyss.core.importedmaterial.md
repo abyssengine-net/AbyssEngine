@@ -40,6 +40,18 @@ public string Shader { get; }
 
 The shader it runs, as a material file names it: `standard`, or `shaders/voxel.wesl`.
 
+### VertexColors
+
+```csharp
+public bool VertexColors { get; set; }
+```
+
+Whether the standard material's color is multiplied by the vertex colors of a mesh drawn with it - an [`ImportedMeshData`](abyss.core.importedmeshdata.md)'s [`ImportedMeshData.Colors`](abyss.core.importedmeshdata.md#colors). False as it starts.
+
+**Exceptions**
+
+- `InvalidOperationException`: Set on one running a shader of its own, which reads a mesh's colors as its shader says.
+
 ## Methods
 
 ### Set\<T\>

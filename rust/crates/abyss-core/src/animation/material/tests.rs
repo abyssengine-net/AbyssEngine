@@ -7,13 +7,14 @@ use core::time::Duration;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::name::Name;
-use bevy_pbr::{MeshMaterial3d, StandardMaterial};
+use bevy_pbr::MeshMaterial3d;
 use serde_json::{Value, json};
 
 use super::split;
 use crate::animation::Animator;
 use crate::model::animation::LengthUnit;
 use crate::shading::ShaderMaterial;
+use crate::surface::SurfaceMaterial;
 use crate::tween::{Ease, TweenTiming};
 use crate::world::{AbyssWorld, WorldSetup};
 
@@ -241,7 +242,7 @@ fn a_clip_keys_bevys_own_surfaces_values() {
     assert_eq!(floats(&world, own, "emissive")[0], linear, "keyed in sRGB, held linear");
     assert_eq!(floats(&world, own, "tiling"), [1.0, 3.0]);
     assert_eq!(floats(&world, shared, "metallic"), [0.0]);
-    let drawn = world.bevy_world().get::<MeshMaterial3d<StandardMaterial>>(lamp).unwrap();
+    let drawn = world.bevy_world().get::<MeshMaterial3d<SurfaceMaterial>>(lamp).unwrap();
     assert_eq!(world.assets().material_id(&drawn.0), Some(own));
 }
 
