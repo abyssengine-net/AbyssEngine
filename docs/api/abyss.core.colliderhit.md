@@ -37,10 +37,12 @@ The way the surface faces there, of length one.
 ### Met
 
 ```csharp
-public uint Met
+public bool Met
 ```
 
-1 where it met something, 0 where it met nothing, and the rest says nothing.
+Whether it met something.
+
+One byte, as C's `bool` is in a provider's own mirror of this struct, then three of padding.
 
 ### Entity
 

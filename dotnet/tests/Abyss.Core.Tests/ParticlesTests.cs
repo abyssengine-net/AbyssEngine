@@ -119,6 +119,18 @@ public sealed class ParticlesTests : IDisposable
         Assert.Equal(AbyssStatus.MalformedEntityId, Assert.Throws<AbyssException>(() => world.Particles.Preview([0UL], paused: false)).Status);
     }
 
+    /// <summary>A move and a hit are laid out as a provider's own mirrors of them are; Rust asserts the same numbers.</summary>
+    [Fact]
+    public unsafe void AMoveAndAHitAreLaidOutAsProvidersWriteThem()
+    {
+        ColliderHit hit = default;
+        ref byte start = ref Unsafe.As<ColliderHit, byte>(ref hit);
+
+        Assert.Equal((28, 40), (sizeof(ColliderCast), sizeof(ColliderHit)));
+        Assert.Equal(28, (int)Unsafe.ByteOffset(ref start, ref Unsafe.As<bool, byte>(ref hit.Met)));
+        Assert.Equal(32, (int)Unsafe.ByteOffset(ref start, ref Unsafe.As<ulong, byte>(ref hit.Entity)));
+    }
+
     /// <summary>The layers the floor below was last asked about.</summary>
     private static uint s_floorLayers;
 
@@ -142,7 +154,7 @@ public sealed class ParticlesTests : IDisposable
                     Fraction = along,
                     Point = Vector3.Lerp(casts[i].From, casts[i].To, along),
                     Normal = Vector3.UnitY,
-                    Met = 1,
+                    Met = true,
                 };
             }
         }

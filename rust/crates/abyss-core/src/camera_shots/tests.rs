@@ -469,7 +469,7 @@ unsafe extern "C" fn wall(
                 fraction: along,
                 point: [at(0), at(1), at(2) - 0.002],
                 normal: [0.0, 0.0, -1.0],
-                met: 1,
+                met: true,
                 entity: 9,
             };
         }

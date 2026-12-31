@@ -1984,7 +1984,7 @@ struct abyss_collider_hit
     float fraction;
     float point[3];
     float normal[3];
-    uint32_t met;
+    bool met;
     uint64_t entity;
 };
 
@@ -2120,7 +2120,7 @@ ABYSS_JOLT_API int32_t abyss_jolt_collider_cast(void *context, const abyss_colli
         out.normal[0] = normal.GetX();
         out.normal[1] = normal.GetY();
         out.normal[2] = normal.GetZ();
-        out.met = 1;
+        out.met = true;
         out.entity = met != nullptr ? met->GetUserData() : 0;
     }
 

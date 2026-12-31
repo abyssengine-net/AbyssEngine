@@ -65,8 +65,9 @@ pub struct ColliderHit {
     pub point: [f32; 3],
     /// The way the surface faces there, of length one.
     pub normal: [f32; 3],
-    /// 1 where it met something, 0 where it met nothing, and the rest says nothing.
-    pub met: u32,
+    /// Whether it met something: one byte, as C's `bool` is in a provider's own mirror of this
+    /// struct, then three of padding.
+    pub met: bool,
     /// The entity it met, as `Entity::to_bits` packs it; 0 for none known.
     pub entity: u64,
 }
@@ -240,7 +241,7 @@ pub(crate) mod tests {
                     fraction: along,
                     point: [at(0), at(1), at(2)],
                     normal: [0.0, 1.0, 0.0],
-                    met: 1,
+                    met: true,
                     entity: 7,
                 };
             }
@@ -258,7 +259,7 @@ pub(crate) mod tests {
     ) -> i32 {
         // SAFETY: as many hits as `count`.
         let hits = unsafe { std::slice::from_raw_parts_mut(hits, count as usize) };
-        hits.fill(ColliderHit { met: 1, normal: [0.0, 1.0, 0.0], ..ColliderHit::default() });
+        hits.fill(ColliderHit { met: true, normal: [0.0, 1.0, 0.0], ..ColliderHit::default() });
         -1
     }
 
@@ -327,10 +328,20 @@ pub(crate) mod tests {
         let mut hits = [ColliderHit::default(); 2];
         colliders.providers()[0].cast(&casts, 0b101, &mut hits);
         assert_eq!(asked.load(Ordering::Relaxed), 0b101);
-        assert_eq!((hits[0].met, hits[0].entity, hits[0].point), (1, 7, [1.0, 0.0, 0.0]));
-        assert_eq!(hits[1].met, 0);
+        assert_eq!((hits[0].met, hits[0].entity, hits[0].point), (true, 7, [1.0, 0.0, 0.0]));
+        assert!(!hits[1].met);
 
         colliders.providers()[1].cast(&casts, 0, &mut hits);
-        assert!(hits.iter().all(|hit| hit.met == 0), "a provider that could not cast met nothing");
+        assert!(hits.iter().all(|hit| !hit.met), "a provider that could not cast met nothing");
+    }
+
+    /// A move and a hit are laid out as a provider's own mirrors of them are: the physics
+    /// packages' C and C++ assert the same sizes, and C# the same numbers.
+    #[test]
+    fn a_move_and_a_hit_are_laid_out_as_providers_write_them() {
+        use core::mem::{offset_of, size_of};
+
+        assert_eq!((size_of::<ColliderCast>(), size_of::<ColliderHit>()), (28, 40));
+        assert_eq!((offset_of!(ColliderHit, met), offset_of!(ColliderHit, entity)), (28, 32));
     }
 }

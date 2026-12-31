@@ -837,7 +837,7 @@ typedef struct abyss_collider_hit
 	float fraction;
 	float point[3];
 	float normal[3];
-	uint32_t met;
+	bool met;
 	uint64_t entity;
 } abyss_collider_hit;
 
@@ -914,7 +914,7 @@ B2_API int32_t abyss_b2_collider_cast( void* context, const abyss_collider_cast*
 		b2Vec2 from = { cast->from[0], cast->from[1] };
 		float dx = cast->to[0] - cast->from[0];
 		float dy = cast->to[1] - cast->from[1];
-		out->met = 0;
+		out->met = false;
 		if ( dx == 0.0f && dy == 0.0f )
 		{
 			continue;
@@ -950,7 +950,7 @@ B2_API int32_t abyss_b2_collider_cast( void* context, const abyss_collider_cast*
 			out->normal[0] = hit.normal.x;
 			out->normal[1] = hit.normal.y;
 			out->normal[2] = 0.0f;
-			out->met = 1;
+			out->met = true;
 			out->entity = hit.entity;
 		}
 	}

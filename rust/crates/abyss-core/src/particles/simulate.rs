@@ -586,7 +586,7 @@ impl ParticleRun {
             provider.cast(&casts, emitter.collides_with, &mut hits);
             for (particle, hit) in self.particles.iter_mut().zip(&hits) {
                 let normal = Vec3::from_array(hit.normal);
-                if hit.met == 0 || !normal.is_finite() || normal.length_squared() < 1e-6 {
+                if !hit.met || !normal.is_finite() || normal.length_squared() < 1e-6 {
                     continue;
                 }
                 let life = (particle.age / particle.lifetime).clamp(0.0, 1.0);

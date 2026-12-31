@@ -33,8 +33,9 @@ public struct ColliderHit
     /// <summary>The way the surface faces there, of length one.</summary>
     public Vector3 Normal;
 
-    /// <summary>1 where it met something, 0 where it met nothing, and the rest says nothing.</summary>
-    public uint Met;
+    /// <summary>Whether it met something.</summary>
+    /// <remarks>One byte, as C's <c>bool</c> is in a provider's own mirror of this struct, then three of padding.</remarks>
+    public bool Met;
 
     /// <summary>The entity it met; 0 for none known.</summary>
     public ulong Entity;

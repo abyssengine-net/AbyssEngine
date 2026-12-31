@@ -1273,7 +1273,7 @@ fn room_along(provider: &ColliderProvider, from: Vec3, by: Vec3, radius: f32, la
     let mut hit = [ColliderHit::default()];
     let cast = ColliderCast { from: from.to_array(), to: (from + by).to_array(), radius };
     provider.cast(&[cast], layers, &mut hit);
-    if hit[0].met != 1 {
+    if !hit[0].met {
         return 1.0;
     }
     // Where its middle stopped, which the provider leaves clear of the wall, rather than how far
