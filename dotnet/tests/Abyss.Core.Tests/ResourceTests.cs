@@ -66,6 +66,30 @@ public static partial class ResourceTests
         }
 
         /// <summary>
+        /// A reference <see cref="World.ResourceValue{T}"/> gave is still the value after entities and
+        /// other resources come and go and after a value is inserted over it: the value stays in place
+        /// until the resource is removed.
+        /// </summary>
+        [Fact]
+        public void AResourceStaysInPlaceUntilItIsRemoved()
+        {
+            using var world = World.Create();
+            var gravity = world.RegisterResource<Gravity>();
+            world.InsertResource(gravity);
+            ref Gravity held = ref world.ResourceValue(gravity);
+
+            world.Spawn(1000, world.RegisterComponent<Velocity>());
+            var clock = world.RegisterResource<FrameClock>();
+            world.InsertResource(clock);
+            Assert.True(world.RemoveResource(clock));
+            world.InsertResource(gravity);
+
+            Assert.True(Unsafe.AreSame(ref held, ref world.ResourceValue(gravity)));
+            held.Strength = 9.81f;
+            Assert.Equal(9.81f, world.ResourceValue(gravity).Strength);
+        }
+
+        /// <summary>
         /// A type registered again under its name is the resource it was registered as, value and all,
         /// so a plugin built at every Play keeps one resource rather than one a Play; it is found by its
         /// type; and under another name it is another resource.

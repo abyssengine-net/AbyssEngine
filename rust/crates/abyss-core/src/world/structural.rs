@@ -145,9 +145,9 @@ impl AbyssWorld {
 
     /// A raw pointer to the resource's value.
     ///
-    /// Valid until the world changes shape, the same rule chunk pointers follow. Inserting a
-    /// *different* resource is safe - each lands on its own entity - but removing and re-inserting
-    /// this one is not, which is why the version counter covers resources too.
+    /// Valid until this resource is removed, as [`crate::resource`] explains: spawning, despawning
+    /// and inserting over its value or other resources leave it where it is. Removing and
+    /// re-inserting this one may move it, which is why the version counter covers resources too.
     pub fn resource_ptr(&self, resource_id: u32) -> AbyssResult<*mut u8> {
         self.validate_resource(resource_id)?;
 

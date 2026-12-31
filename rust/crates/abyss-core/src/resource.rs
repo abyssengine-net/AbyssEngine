@@ -21,10 +21,12 @@
 //!
 //! # Pointer validity
 //!
-//! A resource pointer follows the same rule as a chunk pointer: it is valid until the world
-//! changes shape. Inserting a different resource is safe, since each lands on its own entity, but
-//! removing and reinserting one is not. So resource pointers are fetched per system run rather
-//! than cached, and the world's version counter covers them.
+//! A resource's value stays at one address until that resource is removed. Each one sits alone on
+//! its own entity, which no query can reach (point 1), so nothing else ever joins its table, and
+//! inserting over the value writes it in place. Spawning, despawning and inserting or removing
+//! other resources leave it where it is. Removing it and inserting it again may put it elsewhere,
+//! so resource pointers are still fetched per system run rather than cached, and the world's
+//! version counter covers them.
 
 use crate::chunk::Access;
 
@@ -94,6 +96,24 @@ mod tests {
         let reread = world.resource_ptr(gravity).unwrap().cast::<Gravity>();
         // SAFETY: as above.
         assert_eq!(unsafe { *reread }, Gravity { strength: 9.81 });
+    }
+
+    #[test]
+    fn a_resource_stays_in_place_until_it_is_removed() {
+        let (mut world, gravity) = world_with_gravity();
+        let before = world.resource_ptr(gravity).unwrap();
+
+        let marker = world.register_component(&ComponentSpec::new("Marker", 4, 4)).unwrap();
+        let spawned = world.spawn_batch(&[marker], 1000).unwrap();
+        for entity in spawned.into_iter().step_by(2) {
+            assert!(world.despawn(entity));
+        }
+        let health = world.register_resource(&ComponentSpec::new("Health", 4, 4)).unwrap();
+        world.insert_resource(health).unwrap();
+        assert!(world.remove_resource(health).unwrap());
+        world.insert_resource(gravity).unwrap();
+
+        assert_eq!(world.resource_ptr(gravity).unwrap(), before);
     }
 
     #[test]

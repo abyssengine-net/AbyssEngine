@@ -117,6 +117,8 @@ world.InsertResource(score);
 world.ResourceValue(score) = new Score { Lives = 3 };
 ```
 
+`ResourceValue` gives a reference to the value itself, not a copy. The value stays in one place in memory until the resource is removed: spawning entities and adding or removing other resources don't move it.
+
 Stop in the editor puts resources back to their values at Play.
 
 ## Project settings declared in code
