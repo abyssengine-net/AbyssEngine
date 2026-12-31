@@ -48,8 +48,8 @@ fn an_attribute_of_the_wrong_length_is_rejected() {
     assert!(matches!(mismatched.validate(), Err(AbyssError::InvalidMesh(_))));
 }
 
-/// A mesh's colors become Bevy's color attribute, as given in floats, and made floats from four
-/// bytes each, red first in memory; a count that is not the vertices' is refused, saying so.
+/// A mesh's colors become Bevy's color attribute, as given: in floats, or in four bytes each, red
+/// first in memory; a count that is not the vertices' is refused, saying so.
 #[test]
 fn a_mesh_carries_its_colors_as_floats_or_bytes() {
     let floats = [[1.0, 0.5, 0.25, 1.0], [0.0, 0.0, 0.0, 0.5], [0.2, 0.4, 0.6, 0.8]];
@@ -64,14 +64,14 @@ fn a_mesh_carries_its_colors_as_floats_or_bytes() {
 
     let packed = [0xFF00_FF80_u32, 0x0000_0000, 0x8040_20FF];
     let mesh = MeshData { colors: Some(MeshColors::Packed(&packed)), ..data(&[0, 1, 2]) };
-    let Some(VertexAttributeValues::Float32x4(made)) =
+    let Some(VertexAttributeValues::Unorm8x4(made)) =
         mesh.build().attribute(Mesh::ATTRIBUTE_COLOR).cloned()
     else {
-        panic!("the bytes are made the mesh's color attribute");
+        panic!("the bytes are the mesh's color attribute, still bytes");
     };
-    assert_eq!(made[0], [128.0 / 255.0, 1.0, 0.0, 1.0], "red is the first byte in memory");
-    assert_eq!(made[1], [0.0; 4]);
-    assert_eq!(made[2], [1.0, 32.0 / 255.0, 64.0 / 255.0, 128.0 / 255.0]);
+    assert_eq!(made[0], [128, 255, 0, 255], "red is the first byte in memory");
+    assert_eq!(made[1], [0; 4]);
+    assert_eq!(made[2], [255, 32, 64, 128]);
 
     let short = MeshData { colors: Some(MeshColors::Packed(&packed[..2])), ..data(&[0, 1, 2]) };
     let Err(AbyssError::InvalidMesh(message)) = short.validate() else {

@@ -41,7 +41,7 @@ struct Part {
     uvs: Option<Vec<[f32; 2]>>,
     tangents: Option<Vec<[f32; 4]>>,
     /// Its first set of vertex colors, `COLOR_0`.
-    colors: Option<Vec<[f32; 4]>>,
+    colors: Option<Colors>,
     indices: Option<Vec<u32>>,
     /// Its indices four bytes each in the file rather than two.
     wide: bool,
@@ -53,16 +53,30 @@ struct Part {
     weights: Vec<f32>,
 }
 
-/// Writes a glTF file of `meshes`, each named and made of its parts, its one buffer as base64 in
-/// the file or, `beside`, a `.bin` file next to it.
+/// A primitive's vertex colors, as its file keeps them.
+#[derive(Clone)]
+enum Colors {
+    /// Four floats a color.
+    Floats(Vec<[f32; 4]>),
+    /// Four bytes a color, each a fraction of 255.
+    Bytes(Vec<[u8; 4]>),
+    /// Three bytes a color, with no alpha: each padded to four in the file, as glTF starts every
+    /// element of a vertex attribute on a multiple of four bytes.
+    Rgb(Vec<[u8; 3]>),
+}
+
 /// A morph target: its move of every vertex, and its turn of every normal or none.
 type Target = (Vec<[f32; 3]>, Option<Vec<[f32; 3]>>);
 
+/// Writes a glTF file of `meshes`, each named and made of its parts, its one buffer as base64 in
+/// the file or, `beside`, a `.bin` file next to it.
 fn write_gltf(path: &Path, meshes: &[(&str, Vec<Part>)], beside: bool) {
     let mut buffer: Vec<u8> = Vec::new();
     let mut views = Vec::new();
     let mut accessors = Vec::new();
     let mut gltf_meshes = Vec::new();
+    // The views whose elements are four bytes apart, more than each one's size.
+    let mut padded = Vec::new();
 
     let mut view = |buffer: &mut Vec<u8>, bytes: &[u8]| {
         while !buffer.len().is_multiple_of(4) {
@@ -107,10 +121,29 @@ fn write_gltf(path: &Path, meshes: &[(&str, Vec<Part>)], beside: bool) {
                 attributes.insert("TANGENT".into(), (accessors.len() - 1).into());
             }
             if let Some(colors) = &part.colors {
-                let at = view(&mut buffer, bytemuck::cast_slice(colors));
-                accessors.push(serde_json::json!({
-                    "bufferView": at, "componentType": 5126, "count": colors.len(), "type": "VEC4",
-                }));
+                let (bytes, count, kind): (Vec<u8>, usize, &str) = match colors {
+                    Colors::Floats(colors) => {
+                        (bytemuck::cast_slice(colors).to_vec(), colors.len(), "VEC4")
+                    }
+                    Colors::Bytes(colors) => (colors.as_flattened().to_vec(), colors.len(), "VEC4"),
+                    Colors::Rgb(colors) => (
+                        colors.iter().flat_map(|&[r, g, b]| [r, g, b, 0]).collect(),
+                        colors.len(),
+                        "VEC3",
+                    ),
+                };
+                let at = view(&mut buffer, &bytes);
+                let mut accessor = serde_json::json!({
+                    "bufferView": at, "componentType": 5126, "count": count, "type": kind,
+                });
+                if !matches!(colors, Colors::Floats(_)) {
+                    accessor["componentType"] = 5121.into();
+                    accessor["normalized"] = true.into();
+                }
+                if matches!(colors, Colors::Rgb(_)) {
+                    padded.push(at);
+                }
+                accessors.push(accessor);
                 attributes.insert("COLOR_0".into(), (accessors.len() - 1).into());
             }
 
@@ -162,6 +195,9 @@ fn write_gltf(path: &Path, meshes: &[(&str, Vec<Part>)], beside: bool) {
             }
         }
         gltf_meshes.push(mesh);
+    }
+    for at in padded {
+        views[at]["byteStride"] = 4.into();
     }
 
     let uri = if beside {
@@ -252,6 +288,13 @@ fn float4(mesh: &Mesh, attribute: bevy_mesh::MeshVertexAttribute) -> Vec<[f32; 4
     match mesh.attribute(attribute) {
         Some(VertexAttributeValues::Float32x4(values)) => values.clone(),
         other => panic!("{} as four floats, not {other:?}", attribute.name),
+    }
+}
+
+fn bytes4(mesh: &Mesh, attribute: bevy_mesh::MeshVertexAttribute) -> Vec<[u8; 4]> {
+    match mesh.attribute(attribute) {
+        Some(VertexAttributeValues::Unorm8x4(values)) => values.clone(),
+        other => panic!("{} as four bytes, not {other:?}", attribute.name),
     }
 }
 
@@ -346,6 +389,39 @@ fn a_buffer_beside_the_file_is_read() {
 
     let (_, meshes) = imported(&source, &ImportSettings::default());
     assert_eq!(float3(&meshes[0].1, Mesh::ATTRIBUTE_POSITION), square().positions);
+}
+
+/// Colors a file keeps as bytes are imported as bytes, each as the file has it and with an alpha
+/// of 255 where it has none, and read back so out of the import; colors it keeps as floats stay
+/// floats.
+#[test]
+fn colors_kept_as_bytes_stay_bytes() {
+    let root = folder("byte-colors");
+    let source = root.join("painted.gltf");
+    let bytes = vec![[255, 128, 0, 255], [0, 64, 255, 128], [10, 20, 30, 40], [1, 2, 3, 4]];
+    let rgb = vec![[255, 128, 0], [0, 64, 255], [10, 20, 30], [1, 2, 3]];
+    let floats = vec![[1.0, 0.5, 0.25, 1.0], [0.0, 1.0, 0.0, 0.5], [0.1; 4], [0.9; 4]];
+    let painted = |colors| Part { colors: Some(colors), ..square() };
+    write_gltf(
+        &source,
+        &[(
+            "Painted",
+            vec![
+                painted(Colors::Bytes(bytes.clone())),
+                painted(Colors::Rgb(rgb)),
+                painted(Colors::Floats(floats.clone())),
+            ],
+        )],
+        false,
+    );
+
+    let (_, meshes) = imported(&source, &ImportSettings::default());
+    assert_eq!(bytes4(&meshes[0].1, Mesh::ATTRIBUTE_COLOR), bytes);
+    assert_eq!(
+        bytes4(&meshes[1].1, Mesh::ATTRIBUTE_COLOR),
+        [[255, 128, 0, 255], [0, 64, 255, 255], [10, 20, 30, 255], [1, 2, 3, 255]]
+    );
+    assert_eq!(float4(&meshes[2].1, Mesh::ATTRIBUTE_COLOR), floats);
 }
 
 /// The Scale Factor multiplies every position, and converting the axes turns them as Bevy's

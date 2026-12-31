@@ -494,9 +494,9 @@ public readonly ref struct MeshData
 
     /// <summary>
     /// One color per vertex in four bytes, red first in memory - <c>0xAABBGGRR</c> as a number - each
-    /// from 0 to 255, linear, or empty: a quarter of <see cref="Colors"/>' size for a game that keeps
-    /// them so. The engine makes them floats, which is what the GPU is given. Given here or as
-    /// <see cref="Colors"/>, not both.
+    /// from 0 to 255, linear, or empty: given to the GPU so, a quarter of <see cref="Colors"/>' size,
+    /// and read by a shader as four floats all the same. Given here or as <see cref="Colors"/>, not
+    /// both.
     /// </summary>
     public ReadOnlySpan<uint> Colors32 { get; init; }
 

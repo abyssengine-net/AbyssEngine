@@ -164,7 +164,7 @@ context.Assets.UpdateMesh(chunk, new MeshData { Positions = positions, Normals =
 
 ### Vertex colors
 
-A mesh can have a linear color per vertex. Pass `Colors`, four floats per vertex, or `Colors32`, four bytes per vertex with red first. A Standard material multiplies its color by them only with **Vertex Colors** on, `MaterialSpec.VertexColors` in code. A model's material has it on where the model's meshes have colors. A shader reads them as `in.color` when `VERTEX_COLORS` is defined.
+A mesh can have a linear color per vertex. Pass `Colors`, four floats per vertex, or `Colors32`, four bytes per vertex with red first. The GPU gets them as given, so `Colors32` takes a quarter of the memory; a model's colors stored as bytes stay bytes too. A shader reads either as four floats. A Standard material multiplies its color by them only with **Vertex Colors** on, `MaterialSpec.VertexColors` in code. A model's material has it on where the model's meshes have colors. A shader reads them as `in.color` when `VERTEX_COLORS` is defined.
 
 ## Notes
 

@@ -1,16 +1,29 @@
 use bevy_asset::RenderAssetUsages;
-use bevy_mesh::{MeshVertexBufferLayouts, PrimitiveTopology, VertexAttributeDescriptor};
+use bevy_mesh::{
+    MeshVertexBufferLayouts, PrimitiveTopology, VertexAttributeDescriptor, VertexAttributeValues,
+    VertexFormat,
+};
 use bevy_render::render_resource::{FragmentState, VertexState};
 
 use super::*;
+use crate::asset::MESH_COLOR_BYTES;
 
-/// A triangle with positions, normals and, where `colored`, vertex colors.
-fn triangle(colored: bool) -> Mesh {
+/// A triangle with positions, normals and, where given, vertex colors in `colors`: four floats a
+/// color, or four bytes.
+fn triangle(colors: Option<VertexFormat>) -> Mesh {
     let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default());
     mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, vec![[0.0, 0.0, 0.0]; 3]);
     mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0, 0.0, 1.0]; 3]);
-    if colored {
-        mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[1.0, 0.0, 0.0, 1.0]; 3]);
+    match colors {
+        Some(VertexFormat::Float32x4) => {
+            mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[1.0, 0.0, 0.0, 1.0]; 3]);
+        }
+        Some(VertexFormat::Unorm8x4) => mesh.insert_attribute(
+            MESH_COLOR_BYTES,
+            VertexAttributeValues::Unorm8x4(vec![[255, 0, 0, 255]; 3]),
+        ),
+        Some(other) => panic!("no colors are kept as {other:?}"),
+        None => {}
     }
     mesh
 }
@@ -52,39 +65,60 @@ fn colors_on(defs: &[ShaderDefVal]) -> bool {
 }
 
 /// A material that does not ask reads no colors, in either pass, whatever location Bevy gave
-/// them; the rest of a vertex is read as before, from the same bytes.
+/// them and whether they are floats or bytes; the rest of a vertex is read as before, from the same
+/// bytes.
 #[test]
 fn a_material_that_does_not_ask_reads_no_vertex_colors() {
-    for colors in [5, 7] {
-        let (mut descriptor, layout) = pipeline(&triangle(true), colors);
-        let stride = descriptor.vertex.buffers[0].array_stride;
-        let kept: Vec<_> = descriptor.vertex.buffers[0].attributes[..2].to_vec();
+    for format in [VertexFormat::Float32x4, VertexFormat::Unorm8x4] {
+        for colors in [5, 7] {
+            let (mut descriptor, layout) = pipeline(&triangle(Some(format)), colors);
+            let stride = descriptor.vertex.buffers[0].array_stride;
+            let kept: Vec<_> = descriptor.vertex.buffers[0].attributes[..2].to_vec();
 
-        leave_out_vertex_colors(&mut descriptor, &layout).unwrap();
+            leave_out_vertex_colors(&mut descriptor, &layout).unwrap();
 
-        assert_eq!(locations(&descriptor), [0, 1], "pass reading colors at {colors}");
-        assert_eq!(
-            descriptor.vertex.buffers[0].attributes, kept,
-            "pass reading colors at {colors}"
-        );
-        assert_eq!(
-            descriptor.vertex.buffers[0].array_stride, stride,
-            "the mesh's vertices as ever"
-        );
-        assert!(!colors_on(&descriptor.vertex.shader_defs), "pass reading colors at {colors}");
-        assert!(!colors_on(&descriptor.fragment.as_ref().unwrap().shader_defs));
-        assert_eq!(
-            descriptor.vertex.shader_defs,
-            ["VERTEX_POSITIONS".into(), "VERTEX_NORMALS".into()],
-            "every other switch kept"
-        );
+            let pass = format!("pass reading {format:?} colors at {colors}");
+            assert_eq!(locations(&descriptor), [0, 1], "{pass}");
+            assert_eq!(descriptor.vertex.buffers[0].attributes, kept, "{pass}");
+            assert_eq!(
+                descriptor.vertex.buffers[0].array_stride, stride,
+                "the mesh's vertices as ever"
+            );
+            assert!(!colors_on(&descriptor.vertex.shader_defs), "{pass}");
+            assert!(!colors_on(&descriptor.fragment.as_ref().unwrap().shader_defs));
+            assert_eq!(
+                descriptor.vertex.shader_defs,
+                ["VERTEX_POSITIONS".into(), "VERTEX_NORMALS".into()],
+                "every other switch kept"
+            );
+        }
     }
+}
+
+/// Colors kept as bytes are read as bytes, a quarter of the floats' size in every vertex, by the
+/// same attribute a shader reads floats from.
+#[test]
+fn colors_kept_as_bytes_are_read_as_bytes() {
+    let (floats, _) = pipeline(&triangle(Some(VertexFormat::Float32x4)), 5);
+    let (bytes, _) = pipeline(&triangle(Some(VertexFormat::Unorm8x4)), 5);
+
+    let read = |descriptor: &RenderPipelineDescriptor| {
+        let colors = descriptor.vertex.buffers[0].attributes.iter();
+        colors.filter(|read| read.shader_location == 5).map(|read| read.format).collect::<Vec<_>>()
+    };
+    assert_eq!(read(&floats), [VertexFormat::Float32x4]);
+    assert_eq!(read(&bytes), [VertexFormat::Unorm8x4]);
+    assert_eq!(
+        floats.vertex.buffers[0].array_stride - bytes.vertex.buffers[0].array_stride,
+        12,
+        "four bytes a color in place of sixteen"
+    );
 }
 
 /// A mesh with no colors has nothing to leave out.
 #[test]
 fn a_mesh_with_no_colors_is_drawn_as_bevy_made_it() {
-    let (mut descriptor, layout) = pipeline(&triangle(false), 5);
+    let (mut descriptor, layout) = pipeline(&triangle(None), 5);
     let made = descriptor.clone();
 
     leave_out_vertex_colors(&mut descriptor, &layout).unwrap();
@@ -100,8 +134,6 @@ fn whether_it_asks_is_what_its_pipelines_are_told_apart_by() {
     assert!(surface(StandardMaterial::default(), true).extension.vertex_colors);
 }
 
-/// Bindless where Bevy's standard material is: binding nothing, it takes nothing from the
-/// standard material's slab.
 /// The Inspector's Add Component offers a game's surface material, and not Bevy's own, which only
 /// the engine's drawings are drawn with.
 #[test]
@@ -119,6 +151,8 @@ fn a_game_is_offered_its_surface_material_and_not_bevys() {
     assert!(!offered.iter().any(|name| name == "MeshMaterial3d<StandardMaterial>"));
 }
 
+/// Bindless where Bevy's standard material is: binding nothing, it takes nothing from the
+/// standard material's slab.
 #[test]
 fn a_surface_material_is_bindless_as_the_standard_material_is() {
     use bevy_render::render_resource::AsBindGroup as _;

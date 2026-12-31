@@ -21,7 +21,7 @@ use bevy_ecs::schedule::IntoScheduleConfigs;
 use bevy_ecs::system::Res;
 use bevy_image::Image;
 use bevy_math::Vec3;
-use bevy_mesh::Mesh3d;
+use bevy_mesh::{Mesh3d, VertexAttributeValues};
 use bevy_pbr::MeshMaterial3d;
 use bevy_render::gpu_readback::{Readback, ReadbackComplete};
 use bevy_render::render_resource::{PipelineCache, TextureFormat, TextureUsages};
@@ -30,6 +30,7 @@ use bevy_render::{Render, RenderApp, RenderSystems};
 use bevy_transform::components::Transform;
 
 use super::*;
+use crate::asset::MESH_COLOR_BYTES;
 use crate::primitive::Primitive;
 use crate::render::RenderSpec;
 use crate::world::{AbyssWorld, AssetSpec, WorldSetup};
@@ -41,10 +42,10 @@ const SIZE: u32 = 64;
 /// is read.
 const FRAMES: u32 = 10;
 
-/// Two quads whose corners are green, each drawn with an unlit white surface material, the left's
-/// asking for vertex colors and the right's not, seen by a camera at `(0, 0, 5)` with a depth
-/// prepass, on black; drawn on this machine's GPU and read back, row by row from the top, each
-/// pixel its sRGB bytes.
+/// Four quads whose corners are green, each drawn with an unlit white surface material, the left
+/// ones' asking for vertex colors and the right ones' not, the top ones' colors in floats and the
+/// bottom ones' in bytes, seen by a camera at `(0, 0, 5)` with a depth prepass, on black; drawn on
+/// this machine's GPU and read back, row by row from the top, each pixel its sRGB bytes.
 fn drawn() -> Vec<[u8; 4]> {
     let folder = std::env::temp_dir().join(format!("abyss-vertex-colors-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
@@ -82,24 +83,31 @@ fn drawn() -> Vec<[u8; 4]> {
             Transform::from_xyz(0.0, 0.0, 5.0).looking_to(Vec3::NEG_Z, Vec3::Y),
         ));
 
-        let mut quad = Primitive::Quad.mesh();
-        let corners = quad.count_vertices();
-        quad.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[0.0, 1.0, 0.0, 1.0]; corners]);
-        let quad = bevy.resource_mut::<Assets<Mesh>>().add(quad);
+        let mut floats = Primitive::Quad.mesh();
+        let corners = floats.count_vertices();
+        let mut bytes = floats.clone();
+        floats.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[0.0, 1.0, 0.0, 1.0]; corners]);
+        bytes.insert_attribute(
+            MESH_COLOR_BYTES,
+            VertexAttributeValues::Unorm8x4(vec![[0, 255, 0, 255]; corners]),
+        );
         let white = StandardMaterial {
             base_color: Color::WHITE,
             unlit: true,
             ..StandardMaterial::default()
         };
-        for (x, vertex_colors) in [(-0.8, true), (0.8, false)] {
-            let material = bevy
-                .resource_mut::<Assets<SurfaceMaterial>>()
-                .add(surface(white.clone(), vertex_colors));
-            bevy.spawn((
-                Mesh3d(quad.clone()),
-                MeshMaterial3d(material),
-                Transform::from_xyz(x, 0.0, 0.0).with_scale(Vec3::splat(1.2)),
-            ));
+        for (y, quad) in [(0.8, floats), (-0.8, bytes)] {
+            let quad = bevy.resource_mut::<Assets<Mesh>>().add(quad);
+            for (x, vertex_colors) in [(-0.8, true), (0.8, false)] {
+                let material = bevy
+                    .resource_mut::<Assets<SurfaceMaterial>>()
+                    .add(surface(white.clone(), vertex_colors));
+                bevy.spawn((
+                    Mesh3d(quad.clone()),
+                    MeshMaterial3d(material),
+                    Transform::from_xyz(x, y, 0.0).with_scale(Vec3::splat(1.2)),
+                ));
+            }
         }
 
         let kept = read.clone();
@@ -132,20 +140,27 @@ fn drawn() -> Vec<[u8; 4]> {
     bytes.as_chunks::<4>().0.to_vec()
 }
 
-/// The quad that asks is drawn green, its white times its corners' green, and the one that does
-/// not is drawn white, its corners' colors left out of both its passes.
+/// The quads that ask are drawn green, their white times their corners' green, whether the GPU
+/// was given the green in floats or in bytes, and the ones that do not are drawn white, their
+/// corners' colors left out of both their passes.
 #[test]
 #[ignore = "draws on the GPU: run with --ignored"]
 fn only_a_material_that_asks_is_tinted_by_vertex_colors() {
     let picture = drawn();
-    let at = |x: u32| picture[(SIZE / 2 * SIZE + x) as usize];
+    let at = |x: u32, y: u32| picture[(y * SIZE + x) as usize];
 
-    let [r, g, b, _] = at(SIZE / 4);
-    assert!(r < 40 && g > 200 && b < 40, "the left quad, which asks, is green: {:?}", at(SIZE / 4));
-    let [r, g, b, _] = at(SIZE * 3 / 4);
-    assert!(
-        r > 200 && g > 200 && b > 200,
-        "the right one, which does not, is white: {:?}",
-        at(SIZE * 3 / 4)
-    );
+    for (y, colors) in [(SIZE / 4, "floats"), (SIZE * 3 / 4, "bytes")] {
+        let [r, g, b, _] = at(SIZE / 4, y);
+        assert!(
+            r < 40 && g > 200 && b < 40,
+            "the left quad in {colors}, which asks, is green: {:?}",
+            at(SIZE / 4, y)
+        );
+        let [r, g, b, _] = at(SIZE * 3 / 4, y);
+        assert!(
+            r > 200 && g > 200 && b > 200,
+            "the right one in {colors}, which does not, is white: {:?}",
+            at(SIZE * 3 / 4, y)
+        );
+    }
 }

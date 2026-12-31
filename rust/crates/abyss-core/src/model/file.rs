@@ -31,9 +31,9 @@
 //! per vertex, then normals, and so on) rather than interleaved: Bevy holds a mesh that way and
 //! interleaves it itself on upload (bevy_mesh 0.20.1, `src/mesh.rs:1358-1385`), so reading one is
 //! one read, from the file into the array Bevy keeps. A mesh is read without the rest of the
-//! file, since its row says where each of its streams is. A stream names its format even though
-//! every attribute currently uses Bevy's own, so a smaller one (a normal in two bytes per
-//! component) can come without a new layout.
+//! file, since its row says where each of its streams is. A stream names its format: Bevy's own
+//! for each attribute, or four bytes for colors the model gave as bytes; another smaller one (a
+//! normal in two bytes per component) can come the same way, without a new layout.
 
 use std::io::{Read, Seek, SeekFrom};
 
@@ -133,7 +133,8 @@ impl Stream {
     }
 }
 
-/// How each of a stream's values is kept: the formats Bevy's own attributes have.
+/// How each of a stream's values is kept: the formats Bevy's own attributes have, and bytes for
+/// colors.
 #[repr(u32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -145,6 +146,9 @@ pub enum Format {
     Float32x4 = 3,
     /// Four `u16`s.
     Uint16x4 = 4,
+    /// Four bytes, each a fraction of 255: colors the model gave as bytes, kept so
+    /// ([`crate::asset::MESH_COLOR_BYTES`]).
+    Unorm8x4 = 5,
 }
 
 impl Format {
@@ -155,12 +159,13 @@ impl Format {
             VertexAttributeValues::Float32x3(_) => Some(Self::Float32x3),
             VertexAttributeValues::Float32x4(_) => Some(Self::Float32x4),
             VertexAttributeValues::Uint16x4(_) => Some(Self::Uint16x4),
+            VertexAttributeValues::Unorm8x4(_) => Some(Self::Unorm8x4),
             _ => None,
         }
     }
 
     fn from_u32(value: u32) -> Option<Self> {
-        [Self::Float32x2, Self::Float32x3, Self::Float32x4, Self::Uint16x4]
+        [Self::Float32x2, Self::Float32x3, Self::Float32x4, Self::Uint16x4, Self::Unorm8x4]
             .into_iter()
             .find(|format| *format as u32 == value)
     }
@@ -168,6 +173,7 @@ impl Format {
     /// How many bytes a vertex's value takes.
     fn size(self) -> usize {
         match self {
+            Self::Unorm8x4 => 4,
             Self::Float32x2 | Self::Uint16x4 => 8,
             Self::Float32x3 => 12,
             Self::Float32x4 => 16,
@@ -181,6 +187,7 @@ impl Format {
             Self::Float32x3 => VertexAttributeValues::Float32x3(read(from, count)?),
             Self::Float32x4 => VertexAttributeValues::Float32x4(read(from, count)?),
             Self::Uint16x4 => VertexAttributeValues::Uint16x4(read(from, count)?),
+            Self::Unorm8x4 => VertexAttributeValues::Unorm8x4(read(from, count)?),
         })
     }
 }
@@ -612,9 +619,9 @@ impl Contents {
                 let data_at = get_u64(start, at + 16) as usize;
                 let len = get_u64(start, at + 24) as usize;
 
-                if format != Format::of_stream(stream) {
+                if !format.holds(stream) {
                     return Err(broken(&format!(
-                        "{label}'s {} is not in the format Bevy keeps it in",
+                        "{label}'s {} is in a format it is not kept in",
                         stream.name()
                     )));
                 }
@@ -656,15 +663,16 @@ impl Contents {
 }
 
 impl Format {
-    /// The format Bevy keeps a stream in (bevy_mesh 0.20.1, `src/mesh.rs:339-402`), the only one
-    /// this layout's version holds.
-    fn of_stream(stream: Stream) -> Self {
-        match stream {
+    /// Whether a stream is kept in this format: the one Bevy keeps it in (bevy_mesh 0.20.1,
+    /// `src/mesh.rs:339-402`), or, for colors, bytes.
+    fn holds(self, stream: Stream) -> bool {
+        let bevys = match stream {
             Stream::Position | Stream::Normal => Self::Float32x3,
             Stream::Uv0 | Stream::Uv1 => Self::Float32x2,
             Stream::Tangent | Stream::Color | Stream::JointWeight => Self::Float32x4,
             Stream::JointIndex => Self::Uint16x4,
-        }
+        };
+        self == bevys || (stream == Stream::Color && self == Self::Unorm8x4)
     }
 }
 
@@ -679,7 +687,11 @@ pub(crate) fn mesh(
     for stream in &row.streams {
         from.seek(SeekFrom::Start(stream.at as u64))?;
         let values = stream.format.read(from, row.vertices as usize)?;
-        mesh.insert_attribute(stream.stream.attribute(), values);
+        let attribute = match stream.format {
+            Format::Unorm8x4 => crate::asset::MESH_COLOR_BYTES,
+            _ => stream.stream.attribute(),
+        };
+        mesh.insert_attribute(attribute, values);
     }
 
     from.seek(SeekFrom::Start(row.index_at as u64))?;

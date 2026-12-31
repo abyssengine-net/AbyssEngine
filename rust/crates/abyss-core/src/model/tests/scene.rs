@@ -5,7 +5,7 @@ use std::path::Path;
 
 use bevy_math::{Quat, Vec3};
 
-use super::{PYRAMID, Part, folder, import, square, write_gltf};
+use super::{Colors, PYRAMID, Part, folder, import, square, write_gltf};
 use crate::error::AbyssResult;
 use crate::import::{
     ImportAxes, ImportColor, ImportFilter, ImportSettings, ImportTextureType, ImportWrap,
@@ -357,7 +357,7 @@ fn a_texture_laid_by_the_second_uv_set_is_said_so() {
 #[test]
 fn a_material_drawing_vertex_colors_is_said_to_be_tinted_by_them() {
     let root = folder("describe-vertex-colors");
-    let colored = Part { colors: Some(vec![[1.0, 0.5, 0.25, 1.0]; 4]), ..square() };
+    let colored = Part { colors: Some(Colors::Floats(vec![[1.0, 0.5, 0.25, 1.0]; 4])), ..square() };
     let source = root.join("kit.gltf");
     write_gltf(&source, &[("Floor", vec![colored.clone(), square(), colored])], false);
     patch(&source, |document| {

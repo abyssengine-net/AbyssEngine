@@ -142,6 +142,23 @@ fn primitives(source: &Path, opened: &Opened) -> AbyssResult<Vec<Primitive>> {
             }
 
             let reader = primitive.reader(|buffer| buffers.get(buffer.index()).map(Vec::as_slice));
+
+            // Colors the file keeps as bytes stay bytes, a quarter of the floats the loader makes
+            // of every color (bevy_gltf 0.20.1, `src/vertex_attributes.rs:303`).
+            let bytes = match reader.read_colors(0) {
+                Some(gltf::mesh::util::ReadColors::RgbaU8(colors)) => Some(colors.collect()),
+                Some(gltf::mesh::util::ReadColors::RgbU8(colors)) => {
+                    Some(colors.map(|[r, g, b]| [r, g, b, u8::MAX]).collect())
+                }
+                _ => None,
+            };
+            if let Some(bytes) = bytes {
+                mesh.insert_attribute(
+                    crate::asset::MESH_COLOR_BYTES,
+                    bevy_mesh::VertexAttributeValues::Unorm8x4(bytes),
+                );
+            }
+
             if let Some(indices) = reader.read_indices() {
                 mesh.insert_indices(match indices {
                     gltf::mesh::util::ReadIndices::U8(read) => {

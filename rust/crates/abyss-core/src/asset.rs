@@ -76,7 +76,10 @@ use bevy_image::{
 };
 use bevy_material::AlphaMode;
 use bevy_math::{Affine2, Vec2};
-use bevy_mesh::{Indices, Mesh, PrimitiveTopology, UvChannel};
+use bevy_mesh::{
+    Indices, Mesh, MeshVertexAttribute, PrimitiveTopology, UvChannel, VertexAttributeValues,
+    VertexFormat,
+};
 use bevy_pbr::StandardMaterial;
 use bevy_platform::collections::HashMap;
 use bevy_render::render_resource::{Extent3d, Face, TextureDimension, TextureFormat};
@@ -127,11 +130,17 @@ pub enum MeshColors<'a> {
     /// Red, green, blue and alpha, each from 0 to 1.
     Floats(&'a [[f32; 4]]),
     /// Four bytes a color, red first in memory - `0xAABBGGRR` read as a little-endian `u32` - each
-    /// from 0 to 255, made floats here: Bevy's color attribute is four floats
-    /// (`Mesh::ATTRIBUTE_COLOR`, `bevy_mesh` 0.20.1, `src/mesh.rs:388-389`), and a mesh refuses any
-    /// other format for it.
+    /// from 0 to 255, kept as bytes: [`MESH_COLOR_BYTES`].
     Packed(&'a [u32]),
 }
+
+/// Bevy's color attribute holding four bytes a color rather than four floats, as
+/// `Mesh::quantize_colors` leaves it (bevy_mesh 0.20.1, `src/mesh.rs:1226-1233`): a quarter of the
+/// size on the GPU, which reads each byte as a fraction of 255, so a shader sees four floats all the
+/// same. Every pipeline finds the attribute by its id and takes its format from the mesh
+/// (`src/vertex.rs:126-150`).
+pub const MESH_COLOR_BYTES: MeshVertexAttribute =
+    MeshVertexAttribute { format: VertexFormat::Unorm8x4, ..Mesh::ATTRIBUTE_COLOR };
 
 impl MeshColors<'_> {
     /// How many colors there are: one a vertex, where they are right.
@@ -139,25 +148,6 @@ impl MeshColors<'_> {
         match self {
             Self::Floats(colors) => colors.len(),
             Self::Packed(colors) => colors.len(),
-        }
-    }
-
-    /// The colors as the mesh attribute holds them.
-    fn floats(&self) -> Vec<[f32; 4]> {
-        match self {
-            Self::Floats(colors) => colors.to_vec(),
-            Self::Packed(colors) => colors
-                .iter()
-                .map(|&packed| {
-                    let [r, g, b, a] = packed.to_le_bytes();
-                    [
-                        f32::from(r) / 255.0,
-                        f32::from(g) / 255.0,
-                        f32::from(b) / 255.0,
-                        f32::from(a) / 255.0,
-                    ]
-                })
-                .collect(),
         }
     }
 }
@@ -238,8 +228,17 @@ impl MeshData<'_> {
             mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, uvs.to_vec());
         }
 
-        if let Some(colors) = self.colors {
-            mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors.floats());
+        match self.colors {
+            Some(MeshColors::Floats(colors)) => {
+                mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors.to_vec());
+            }
+            Some(MeshColors::Packed(colors)) => mesh.insert_attribute(
+                MESH_COLOR_BYTES,
+                VertexAttributeValues::Unorm8x4(
+                    colors.iter().map(|packed| packed.to_le_bytes()).collect(),
+                ),
+            ),
+            None => {}
         }
 
         mesh.insert_indices(Indices::U32(self.indices.to_vec()));
