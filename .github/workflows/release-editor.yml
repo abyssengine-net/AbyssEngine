@@ -83,7 +83,24 @@ jobs:
     needs: sign
     runs-on: ubuntu-latest
     steps:
+      # The commit the Build run built, checked out rather than the newest: an Alpha or Beta version's notes are
+      # CHANGELOG.md's Unreleased, and the newest commit's may list changes made after the build.
+      - name: The commit built
+        id: built
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_url="${{ github.api_url }}/repos/${{ github.repository }}/actions/runs/${{ inputs.run }}"
+          sha=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$run_url" | jq -r .head_sha)
+          if [ -z "$sha" ] || [ "$sha" = null ]; then
+            echo "Build run ${{ inputs.run }} names no commit" >&2
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.built.outputs.sha }}
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -125,12 +142,6 @@ jobs:
 
       # The commit the Build run built, tagged v0.1.5: what the website reads that version's manual at.
       - name: Tag the release
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          run_url="${{ github.api_url }}/repos/${{ github.repository }}/actions/runs/${{ inputs.run }}"
-          sha=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$run_url" | jq -r .head_sha)
-          # The checkout holds only the newest commit, which need not be the one built.
-          git fetch --depth=1 origin "$sha"
-          git tag "v${{ inputs.version }}" "$sha"
+          git tag "v${{ inputs.version }}" "${{ steps.built.outputs.sha }}"
           git push origin "v${{ inputs.version }}"

@@ -7,8 +7,10 @@
 // website's Access tokens page; where it is unset, the first line of ~/.abyss/releases-token. ABYSS_SITE is the
 // website, https://abyssengine.net when unset. The token is never written out.
 //
-// The version's notes, which the website's Download page and the Hub show, are its section of CHANGELOG.md, from its
-// heading to the next, unless --notes names a file: a version with no section there is not released.
+// The version's notes, which the website's Download page and the Hub show, come from CHANGELOG.md unless --notes names
+// a file. A Stable or LTS version's are its own section, from its heading to the next, and one with none is not
+// released. An Alpha or Beta version has no section: its notes are ## Unreleased as it stands, every change since the
+// last Stable or LTS, which stays there until the next one renames it.
 //
 // Each platform's editor is zipped with a requirements.json at its root, what a machine needs before the Hub
 // installs it: the .NET SDK a game's C# is compiled with, as global.json names it, the Rust a game's own Rust and
@@ -40,11 +42,19 @@ string? Option(string name)
 string? notesFile = Option("--notes");
 // Alpha until 1.0: a version before it does not promise what Stable says.
 string channel = Option("--channel") ?? "Alpha";
+// The channels the website lists a version in, as the Release editor workflow offers them.
+string[] channels = ["Alpha", "Beta", "Stable", "LongTermSupport"];
+bool lasting = channel is "Stable" or "LongTermSupport";
 bool draft = rest.Remove("--draft");
 if (rest is not [string version, string from] || !Regex.IsMatch(version, @"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$"))
 {
     Console.Error.WriteLine("Usage: dotnet run tools/release-editor.cs -- <version, 0.1.0> <folder> [--notes notes.md] [--channel Alpha] [--draft]");
     return 2;
+}
+
+if (!channels.Contains(channel))
+{
+    return Fail($"No channel {channel}: one of {string.Join(", ", channels)}.");
 }
 
 string site = (Environment.GetEnvironmentVariable("ABYSS_SITE") is { Length: > 0 } named ? named : "https://abyssengine.net").TrimEnd('/');
@@ -67,10 +77,21 @@ if (notesFile is not null)
 else
 {
     string[] changelog = File.ReadAllText(Path.Combine(repository, "CHANGELOG.md")).ReplaceLineEndings("\n").Split('\n');
-    int heading = Array.FindIndex(changelog, line => line == $"## {version}" || line.StartsWith($"## {version} ", StringComparison.Ordinal));
-    if (heading < 0)
+    int own = Array.FindIndex(changelog, line => line == $"## {version}" || line.StartsWith($"## {version} ", StringComparison.Ordinal));
+    int heading = lasting ? own : Array.FindIndex(changelog, line => line.TrimEnd() == "## Unreleased");
+    if (lasting && heading < 0)
     {
         return Fail($"CHANGELOG.md has no section for {version}: rename its ## Unreleased to ## {version} - <date>, and start a new ## Unreleased above it.");
+    }
+
+    if (!lasting && own >= 0)
+    {
+        return Fail($"CHANGELOG.md has a section for {version}, which only a Stable or LTS version has: a {channel} version's notes are ## Unreleased, left as it is.");
+    }
+
+    if (heading < 0)
+    {
+        return Fail($"CHANGELOG.md has no ## Unreleased, which a {channel} version's notes are.");
     }
 
     int end = Array.FindIndex(changelog, heading + 1, line => line.StartsWith("## ", StringComparison.Ordinal));

@@ -4,9 +4,9 @@ using System.Text.RegularExpressions;
 namespace Abyss.Tooling.Tests;
 
 /// <summary>
-/// CHANGELOG.md, whose section for a version tools/release-editor.cs sends to the website as that version's notes,
-/// which the website and the Hub show: Unreleased comes first, released sections newest first, and each change is one
-/// short line.
+/// CHANGELOG.md, which tools/release-editor.cs sends to the website as a version's notes, which the website and the Hub
+/// show: a Stable or LTS version's own section, or Unreleased for an Alpha or Beta version, which has none. Unreleased
+/// comes first, released sections newest first, and each change is one short line.
 /// </summary>
 public sealed partial class ChangelogTests
 {
@@ -16,7 +16,7 @@ public sealed partial class ChangelogTests
     /// <summary>The kinds a section groups its changes under, in the order they come.</summary>
     private static readonly string[] Kinds = ["Breaking", "New", "Changed", "Faster", "Fixed"];
 
-    /// <summary>A release renames Unreleased to its version and starts a new one above it, ready for the next change.</summary>
+    /// <summary>A Stable or LTS release renames Unreleased to its version and starts a new one above it, ready for the next change.</summary>
     [Fact]
     public void UnreleasedComesFirst()
     {
@@ -123,6 +123,26 @@ public sealed partial class ChangelogTests
         }
 
         Assert.True(wrong.Count == 0, "CHANGELOG.md:\n" + string.Join('\n', wrong));
+    }
+
+    /// <summary>
+    /// The release tool knows each channel the Release editor workflow offers, and no other: one it did not know would
+    /// be refused, and Stable and LTS are told apart from the rest by name.
+    /// </summary>
+    [Fact]
+    public void TheReleaseToolKnowsTheWorkflowsChannels()
+    {
+        string tool = File.ReadAllText(Path.Combine(Repository(), "tools", "release-editor.cs"));
+        string workflow = File.ReadAllText(Path.Combine(Repository(), ".github", "workflows", "release-editor.yml"));
+
+        Match known = Regex.Match(tool, @"string\[\] channels = \[(?<names>[^\]]*)\];");
+        Match offered = Regex.Match(workflow, @"options: \[(?<names>[^\]]*)\]");
+        Assert.True(known.Success, "tools/release-editor.cs names its channels");
+        Assert.True(offered.Success, "release-editor.yml offers its channels");
+        Assert.Equal(Names(offered), Names(known));
+        Assert.Contains("bool lasting = channel is \"Stable\" or \"LongTermSupport\";", tool, StringComparison.Ordinal);
+
+        static string[] Names(Match list) => [.. list.Groups["names"].Value.Split(',').Select(name => name.Trim().Trim('"'))];
     }
 
     private static string Short(string text) => text.Length > 60 ? text[..60] + "..." : text;
