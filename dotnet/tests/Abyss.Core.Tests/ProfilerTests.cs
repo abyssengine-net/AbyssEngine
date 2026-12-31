@@ -323,6 +323,8 @@ public sealed partial class ProfilerTests
         var position = world.RegisterComponent<Position>();
         world.Spawn(64, position);
         var threads = new ConcurrentDictionary<int, bool>();
+        using var another = new ManualResetEventSlim(false);
+        int started = 0;
         var profile = new HostProfile();
         using var schedule = new Schedule(world) { Timings = profile };
         schedule.SystemFailed = failure => throw failure.Exception;
@@ -333,6 +335,19 @@ public sealed partial class ProfilerTests
                     using (Profiler.Section("Neighbors"))
                     {
                         threads.TryAdd(Environment.CurrentManagedThreadId, true);
+                        if (threads.Count > 1)
+                        {
+                            another.Set();
+                        }
+
+                        // The first slice keeps its thread until another thread takes a slice: the system's
+                        // own thread takes slices too, and with the pool busy, as when test projects run
+                        // side by side, it could run them all before a queued helper starts.
+                        if (Interlocked.Exchange(ref started, 1) == 0)
+                        {
+                            another.Wait(TimeSpan.FromSeconds(30));
+                        }
+
                         Thread.Sleep(1);
                     }
                 },
