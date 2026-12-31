@@ -186,7 +186,7 @@ public sealed class ModelPrefabTests
     public void TheEnginesDescriptionIsReadAsItSaysIt()
     {
         const string written = """
-            {"importer":2,"scene":"Yard","roots":[0],
+            {"importer":1,"scene":"Yard","roots":[0],
              "nodes":[{"name":"Crate","translation":[1,2,3],"rotation":[0,1,0,0],"scale":[2,2,2],"mesh":0,"children":[]}],
              "meshes":[{"name":"Crate","primitives":[{"label":"Mesh0/Primitive0","name":"Crate.Wood","material":0}]}],
              "materials":[{"name":"Wood","label":"Material0","baseColor":[0.5,0.25,0.125,0.75],"baseColorTexture":0,"metallic":1,"roughness":0.5,
