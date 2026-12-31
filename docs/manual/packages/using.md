@@ -127,6 +127,15 @@ These come with the editor and install without signing in.
 | [Physics 3D](../physics-3d/bodies.md) | `abyss.physics3d` | 3D physics on Jolt Physics. |
 | [Navigation](../navigation/navmeshes.md) | `abyss.navigation` | Navigation meshes and agents, on Recast & Detour. |
 | [Purchases](../purchases/purchases.md) | `abyss.purchases` | In-app purchases, the same for every store, with a Test Store in the editor. |
+| [Purchases: App Store](../purchases/app-store.md) | `abyss.purchases.appstore` | Sells Purchases' products through the App Store on iOS. |
+| [Purchases: Google Play](../purchases/google-play.md) | `abyss.purchases.googleplay` | Sells Purchases' products through Google Play on Android. |
+| [Ads](../ads/ads.md) | `abyss.ads` | Banners, interstitials and rewarded ads, the same for every network, with Test Ads in the editor. |
+| [Ads: AdMob](../ads/admob.md) | `abyss.ads.admob` | Shows Ads' slots from Google AdMob on Android and iOS. |
+| [Achievements](../achievements/achievements.md) | `abyss.achievements` | Achievements, the same for every service, with Test Achievements in the editor. |
+| [Leaderboards](../leaderboards/leaderboards.md) | `abyss.leaderboards` | Leaderboards, the same for every service, with Test Leaderboards in the editor. |
+| [Steam](../steam/steam.md) | `abyss.steam` | Steam for a game sold there: achievements, leaderboards, stats, DLC and the overlay. |
+| [Google Play Games](../google-play-games/google-play-games.md) | `abyss.googleplaygames` | Signs the player in on Android and keeps achievements and leaderboards in Google Play Games. |
+| [Game Center](../game-center/game-center.md) | `abyss.gamecenter` | Signs the player in on iOS and keeps achievements and leaderboards in Game Center. |
 | [Analytics](../analytics/analytics.md) | `abyss.analytics` | Analytics events, sent to the services whose packages the game has. |
 | [Analytics: GameAnalytics](../analytics/gameanalytics.md) | `abyss.analytics.gameanalytics` | Sends Analytics' events to GameAnalytics. |
 | [Bitmap Fonts](../ui/style-sheets.md) | `abyss.bitmapfonts` | BMFont's `.fnt` files and their pages, imported as fonts. |

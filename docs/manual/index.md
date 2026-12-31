@@ -19,17 +19,18 @@ Abyss is a game engine built on Bevy. You write your game in C#, with Rust where
 
 ## The editor
 
-[Hierarchy](editor/hierarchy.md), [Inspector](editor/inspector.md), [Scene view](editor/scene-view.md), [Project panel](editor/project-panel.md), [Game view](editor/game-view.md), [Profiler](editor/profiler.md), [Logs and crash reports](editor/logs-and-crash-reports.md), [Version Control](editor/version-control.md), [Online projects](editor/online-projects.md).
+[Hierarchy](editor/hierarchy.md), [Inspector](editor/inspector.md), [Scene view](editor/scene-view.md), [Project panel](editor/project-panel.md), [Game view](editor/game-view.md), [Profiler](editor/profiler.md), [Logs and crash reports](editor/logs-and-crash-reports.md), [Version Control](editor/version-control.md), [Online projects](editor/online-projects.md), [AI agents](editor/ai-agents.md).
 
 ## Making a game
 
 | Topic | Pages |
 | --- | --- |
-| Scripting | [Systems and schedules](scripting/systems.md), [transforms](scripting/transforms.md), [layers](scripting/layers.md), [game lifecycle](scripting/lifecycle.md), [player preferences](scripting/preferences.md), [encryption](scripting/encryption.md), [random numbers and noise](scripting/random.md), [Rust and Bevy components](scripting/rust-components.md), [performance](scripting/performance.md) |
-| Graphics | [Cameras](graphics/cameras.md), [camera shots](graphics/camera-shots.md), [lights](graphics/lights.md), [meshes and materials](graphics/meshes-and-materials.md), [textures](graphics/textures.md), [render textures](graphics/render-textures.md), [videos](graphics/videos.md), [models](graphics/models.md), [shaders](graphics/shaders.md), [window and display](graphics/display.md) |
+| Scripting | [Systems and schedules](scripting/systems.md), [transforms](scripting/transforms.md), [layers](scripting/layers.md), [lists](scripting/lists.md), [texts](scripting/texts.md), [game lifecycle](scripting/lifecycle.md), [player preferences](scripting/preferences.md), [encryption](scripting/encryption.md), [random numbers and noise](scripting/random.md), [Rust and Bevy components](scripting/rust-components.md), [performance](scripting/performance.md) |
+| Graphics | [Cameras](graphics/cameras.md), [camera shots](graphics/camera-shots.md), [lights](graphics/lights.md), [sun](graphics/sun.md), [moon](graphics/moon.md), [clouds](graphics/clouds.md), [meshes and materials](graphics/meshes-and-materials.md), [textures](graphics/textures.md), [render textures](graphics/render-textures.md), [videos](graphics/videos.md), [models](graphics/models.md), [blend shapes](graphics/blend-shapes.md), [terrain](graphics/terrain.md), [shaders](graphics/shaders.md), [window and display](graphics/display.md) |
 | 2D | [Sprites](2d/sprites.md), [tilemaps](2d/tilemaps.md), [2D lights](2d/lights-2d.md), [2D cameras](2d/cameras-2d.md) |
 | Animation and audio | [Animation clips](animation/clips.md), [the Animator](animation/animator.md), [tweens](animation/tweens.md), [splines](animation/splines.md), [audio sources](audio/sources.md), [buses and effects](audio/mixer.md) |
 | UI and input | [UI documents](ui/documents.md), [style sheets](ui/style-sheets.md), [rich text and text effects](ui/rich-text.md), [UI from code](ui/binding.md), [input actions](input/actions.md), [keyboard, mouse, touch and gamepads](input/devices.md) |
+| Localization | [Languages and strings](localization/strings.md), [localized images, sounds and fonts](localization/assets.md), [numbers, dates and right-to-left](localization/formats.md) |
 | Effects | [Particle Emitter](effects/particle-emitter.md), [Trail](effects/trail.md), [Line](effects/line.md), [Particle Force Field](effects/force-field.md) |
 | Physics and navigation | [Physics 2D](physics-2d/bodies.md), [Physics 3D](physics-3d/bodies.md), [Navigation](navigation/navmeshes.md) |
 | Multiplayer | [Servers, players and messages](multiplayer/messages.md), [Replication](multiplayer/replication.md) |
