@@ -86,7 +86,7 @@ public sealed class PurchasesPluginTests : IDisposable
         Assert.Equal((BuyOutcome.Bought, true), (result.Outcome, result.Granted));
         Assert.Equal(100, gems);
         Assert.Equal(engine, grantedOn);
-        Assert.Contains("\"finished\"", File.ReadAllText(Path.Combine(_project, "cache", "preferences", "purchases", "granted.json")));
+        Assert.Contains("\"finished\"", File.ReadAllText(Path.Combine(_project, "cache", "preferences", "packages", "abyss.purchases", "granted.json")));
         Assert.Contains("\"purchases\": []", File.ReadAllText(Path.Combine(_project, "cache", TestStore.FileName)));
     }
 

@@ -1,3 +1,5 @@
+using Abyss.Core;
+
 namespace Abyss.Analytics.GameAnalytics;
 
 /// <summary>
@@ -20,10 +22,10 @@ namespace Abyss.Analytics.GameAnalytics;
 internal sealed class GameAnalyticsFiles
 {
     /// <summary>The file of the events that wait to be sent.</summary>
-    internal const string QueueName = "analytics/gameanalytics/events.jsonl";
+    internal const string QueueName = $"{Preferences.PackagesFolder}/abyss.analytics.gameanalytics/events.jsonl";
 
     /// <summary>The file of how many purchases the player made and levels they tried.</summary>
-    internal const string StateName = "analytics/gameanalytics/state.json";
+    internal const string StateName = $"{Preferences.PackagesFolder}/abyss.analytics.gameanalytics/state.json";
 
     private readonly Func<string, string?> _read;
     private readonly Action<string, string?> _write;

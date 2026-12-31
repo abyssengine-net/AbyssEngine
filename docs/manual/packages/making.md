@@ -85,6 +85,14 @@ public sealed class DemoPlugin : IPlugin
 
 Components are named in full, such as `Acme.Demo.Wobble`. `[AbyssComponent(Page = "https://acme.example/docs/wobble")]` sets the address its **?** in the Inspector opens. Addressable assets have public keys, such as `Acme.Demo.Addresses.Models.Rock`, and loading by a string is the build error `ABYSS026` (see [Keys in code](../concepts/assets.md#keys-in-code)).
 
+### The player's data
+
+A package's `[Preferences]` classes are kept in a folder of its own in the player's folder, named by its id: Acme Demo's `[Preferences("settings")]` is `packages/acme.demo/settings.json`, never the game's file or another package's. The build files them there, so the code is the same as a game's (see [Player preferences](../scripting/preferences.md)). Keep the files the package writes itself in that folder too:
+
+```csharp
+world.Preferences.WriteText($"{Preferences.PackagesFolder}/acme.demo/state.json", text);
+```
+
 ### Add to the editor
 
 A package's `[EditorOnly]` plugins can add to the editor (see [Plugins](../concepts/csharp.md#plugins)).

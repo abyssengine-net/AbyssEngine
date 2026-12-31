@@ -65,7 +65,7 @@ public sealed class AnalyticsPluginTests : IDisposable
         Assert.StartsWith("ended 1 after ", service.Told[3], StringComparison.Ordinal);
         Assert.Equal("flush", service.Told[4]);
         Assert.Equal(5, service.Told.Count);
-        Assert.True(File.Exists(Path.Combine(_project, "cache", "preferences", "analytics", "state.json")));
+        Assert.True(File.Exists(Path.Combine(_project, "cache", "preferences", "packages", "abyss.analytics", "state.json")));
     }
 
     /// <summary>The keys are checked beside each as GameAnalytics makes them: a game key of 32 letters and digits, a secret key of 40, one platform each.</summary>

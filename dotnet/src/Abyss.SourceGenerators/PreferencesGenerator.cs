@@ -18,7 +18,9 @@ namespace Abyss.SourceGenerators;
 /// member by member, since a file written before the class changed is the usual case (the game
 /// updated, the player's settings did not): a member missing from the file, or of the wrong shape,
 /// keeps its initial value and the rest are read. A member's old names from
-/// <c>[FormerlySerializedAs]</c> are tried after its own.
+/// <c>[FormerlySerializedAs]</c> are tried after its own. A package's class is kept under
+/// <c>packages/&lt;its id&gt;/</c> in the player's folder, so no package's file is the game's or
+/// another package's of the same name.
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class PreferencesGenerator : IIncrementalGenerator
@@ -37,6 +39,9 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
     /// <summary>The engine's own file of the language each player chose, which no class of a game's may take.</summary>
     private const string LanguageName = "language";
 
+    /// <summary>The folder of the player's each package's files are kept in, one for each package's id: <c>Preferences.PackagesFolder</c>.</summary>
+    internal const string PackagesFolder = "packages";
+
     /// <summary>What every member's value is written and read as, by its type's full name.</summary>
     private static readonly HashSet<string> Simple =
     [
@@ -48,11 +53,17 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
+        // The id of the package being compiled, whose classes are kept under its own folder; null in a game.
+        IncrementalValueProvider<string?> package = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
+            Projects.KindOf(options.GlobalOptions) == ProjectKind.Package ? Projects.PackageIdOf(options.GlobalOptions) : null);
+
         IncrementalValuesProvider<Result> preferences = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 AttributeName,
                 predicate: static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax,
-                transform: static (ctx, _) => Interpret(ctx));
+                transform: static (ctx, _) => ctx)
+            .Combine(package)
+            .Select(static (pair, _) => Interpret(pair.Left, pair.Right));
 
         context.RegisterSourceOutput(preferences, static (spc, result) =>
         {
@@ -72,7 +83,7 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
     // Interpretation
     // -----------------------------------------------------------------------------------------
 
-    private static Result Interpret(GeneratorAttributeSyntaxContext context)
+    private static Result Interpret(GeneratorAttributeSyntaxContext context, string? package)
     {
         var diagnostics = new List<Diagnostic>();
         if (context.TargetSymbol is not INamedTypeSymbol type)
@@ -160,7 +171,8 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
 
         string? ns = type.ContainingNamespace is { IsGlobalNamespace: false } containing ? containing.ToDisplayString() : null;
         string hint = (ns is null ? string.Empty : ns + ".") + string.Join(".", nesting.Select(nest => nest.Name)) + ".preferences.g.cs";
-        return new Result(hint, Emit(ns, nesting, name, isProtected, members), diagnostics.ToImmutableArray());
+        string? filed = name is null || package is null ? name : $"{PackagesFolder}/{package}/{name}";
+        return new Result(hint, Emit(ns, nesting, filed, isProtected, members), diagnostics.ToImmutableArray());
     }
 
     /// <summary>The type and those it is inside, outermost first; default where one is not partial.</summary>
@@ -171,8 +183,9 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// Why <paramref name="name"/> is no file of a player's: what the engine refuses of a name, and
-    /// the name the engine keeps its own file under; null for nothing.
+    /// Why <paramref name="name"/> is no file of a player's: what the engine refuses of a name, the
+    /// names the engine keeps its own files under, and the folder the packages' are in; null for
+    /// nothing.
     /// </summary>
     internal static string? Problem(string? name)
     {
@@ -199,7 +212,13 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
             }
         }
 
-        foreach (string part in name.Split('/'))
+        string[] parts = name.Split('/');
+        if (parts.Length > 1 && string.Equals(parts[0], PackagesFolder, System.StringComparison.OrdinalIgnoreCase))
+        {
+            return "the engine keeps each package's own files in the packages folder";
+        }
+
+        foreach (string part in parts)
         {
             if (part.Length == 0)
             {

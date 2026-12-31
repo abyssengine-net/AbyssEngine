@@ -16,6 +16,8 @@ A file is never half written: it is written beside itself and moved over the old
 
 Typed settings, a game class marked [`PreferencesAttribute`](abyss.core.preferencesattribute.md), are loaded ([`Preferences.Load`](abyss.core.preferences.md#loadt)) and saved ([`Preferences.Save`](abyss.core.preferences.md#savet)) whole, with no keys typed anywhere; anything else is a file with a name the game chooses, read and written as bytes or text. A class marked [`PreferencesAttribute.Protected`](abyss.core.preferencesattribute.md#protected) is kept encrypted, with a key the platform keeps safe where it can ([`Preferences.IsProtected`](abyss.core.preferences.md#isprotected)).
 
+Each package's files are kept under [`Preferences.PackagesFolder`](abyss.core.preferences.md#packagesfolder), in a folder named by its id: its typed settings are filed there by the build, and a package keeps its other files there too.
+
 ## Properties
 
 ### Folder
@@ -267,6 +269,14 @@ public const string InputBindingsName = "input-bindings"
 ```
 
 The engine's own file of each player's rebound keys; no class of a game's may be called it.
+
+### PackagesFolder
+
+```csharp
+public const string PackagesFolder = "packages"
+```
+
+The folder each package's own files are kept in, under one named by its id: `packages/acme.inventory/settings.json`; no class of a game's is kept in it.
 
 ### CurrentVersion
 

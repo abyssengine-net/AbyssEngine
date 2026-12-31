@@ -18,7 +18,7 @@ namespace Abyss.Purchases;
 internal sealed class PurchaseLedger
 {
     /// <summary>Its file, among the player's data.</summary>
-    internal const string FileName = "purchases/granted.json";
+    internal const string FileName = $"{Preferences.PackagesFolder}/abyss.purchases/granted.json";
 
     // A store tells a finished purchase again only soon after it was finished, as its finishing
     // reached it late; older ones are let go of, so the file stays small however many are bought.

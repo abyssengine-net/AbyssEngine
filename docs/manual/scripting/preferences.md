@@ -48,7 +48,9 @@ Public fields, and public properties with a getter and a setter, are kept when t
 | `ABYSS020` | Warning: a public member's type can't be kept, so it's left out of the file. |
 | `ABYSS021` | Error: the name can't be a player's file. |
 
-The name is a path under the player's folder, such as `profiles/main`. On every platform, each part must be a valid Windows file name, and can't be `.` or `..`. The engine uses `input-bindings` itself.
+The name is a path under the player's folder, such as `profiles/main`. On every platform, each part must be a valid Windows file name, and can't be `.` or `..`. The engine uses `input-bindings` and `language` itself, and keeps the packages' files in the `packages` folder.
+
+A package's classes are kept apart from the game's, in a folder named by the package's id. Acme Inventory's `[Preferences("settings")]` is `packages/acme.inventory/settings.json`, and the game's own `[Preferences("settings")]` stays `settings.json`. See [The player's data](../packages/making.md#the-players-data).
 
 A file from an older version of the class still loads. Members it lacks keep the class's starting values, members the class lacks are ignored, and `[FormerlySerializedAs("Old")]` finds a renamed member or enum value. An enum is kept by its value's name, and a value with no name by its number.
 

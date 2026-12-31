@@ -14,7 +14,7 @@ The source generator writes its serializer, so nothing relies on reflection, whi
 
 A file written before the class changed still reads: a member the file lacks keeps its initial value, and one the class no longer has is skipped. A renamed member keeps its value if it names its old name with [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).
 
-The name is the file's, and stays when the class is renamed: `graphics` is `graphics.json`. A class stored only inside another needs none.
+The name is the file's, and stays when the class is renamed: `graphics` is `graphics.json`. A package's is kept in a folder of its own, under [`Preferences.PackagesFolder`](abyss.core.preferences.md#packagesfolder): Acme Inventory's `settings` is `packages/acme.inventory/settings.json`, apart from the game's `settings.json`. A class stored only inside another needs none.
 
 A class of the player's private settings - an account's sign-in, a token - is marked [`PreferencesAttribute.Protected`](abyss.core.preferencesattribute.md#protected): kept encrypted, as `name.protected`, with a key the platform keeps safe, and read, saved and shared as any other.
 

@@ -17,7 +17,7 @@ namespace Abyss.Analytics;
 internal sealed class AnalyticsState
 {
     /// <summary>Its file, among the player's data.</summary>
-    internal const string FileName = "analytics/state.json";
+    internal const string FileName = $"{Preferences.PackagesFolder}/abyss.analytics/state.json";
 
     private const string Source = "analytics";
 

@@ -25,7 +25,9 @@ namespace Abyss.Core;
 /// </para>
 /// <para>
 /// The name is the file's, and stays when the class is renamed: <c>graphics</c> is <c>graphics.json</c>.
-/// A class stored only inside another needs none.
+/// A package's is kept in a folder of its own, under <see cref="Preferences.PackagesFolder"/>: Acme
+/// Inventory's <c>settings</c> is <c>packages/acme.inventory/settings.json</c>, apart from the game's
+/// <c>settings.json</c>. A class stored only inside another needs none.
 /// </para>
 /// <para>
 /// A class of the player's private settings - an account's sign-in, a token - is marked
@@ -113,11 +115,18 @@ public interface IPreferences : IPreferencesData
 /// marked <see cref="PreferencesAttribute.Protected"/> is kept encrypted, with a key the platform
 /// keeps safe where it can (<see cref="IsProtected"/>).
 /// </para>
+/// <para>
+/// Each package's files are kept under <see cref="PackagesFolder"/>, in a folder named by its id:
+/// its typed settings are filed there by the build, and a package keeps its other files there too.
+/// </para>
 /// </remarks>
 public sealed unsafe class Preferences
 {
     /// <summary>The engine's own file of each player's rebound keys; no class of a game's may be called it.</summary>
     public const string InputBindingsName = "input-bindings";
+
+    /// <summary>The folder each package's own files are kept in, under one named by its id: <c>packages/acme.inventory/settings.json</c>; no class of a game's is kept in it.</summary>
+    public const string PackagesFolder = "packages";
 
     /// <summary>The version of a typed file this build writes and reads.</summary>
     public const int CurrentVersion = 1;

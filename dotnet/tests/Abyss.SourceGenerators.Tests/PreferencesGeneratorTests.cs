@@ -1,9 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Reflection;
 using System.Text.Json;
 using Abyss.Core;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Abyss.SourceGenerators.Tests;
 
@@ -215,6 +217,8 @@ public sealed class PreferencesGeneratorTests
     [InlineData("\"a/../b\"", "'..'")]
     [InlineData("\"a.\"", "ending in a dot")]
     [InlineData("\"a \"", "ending in a dot or a space")]
+    [InlineData("\"packages/settings\"", "each package's own files")]
+    [InlineData("\"Packages/acme.inventory/settings\"", "each package's own files")]
     public void ANameThatIsNoFileIsRefused(string name, string says)
     {
         (_, _, IReadOnlyList<Diagnostic> diagnostics) = Build($"using Abyss.Core; [Preferences({name})] public sealed partial class Named {{ }}", emit: false);
@@ -284,6 +288,55 @@ public sealed class PreferencesGeneratorTests
         Assert.False((bool)ask.MakeGenericMethod(game.GetType("Graphics", throwOnError: true)!).Invoke(null, null)!);
     }
 
+    /// <summary>
+    /// A package's class is kept in its own folder under the packages folder, named by its id, and a game's of the
+    /// same name where it is: neither is the other's file, whoever names it first.
+    /// </summary>
+    [Fact]
+    public void APackagesClassIsKeptInAFolderOfItsOwn()
+    {
+        const string source = """
+            using Abyss.Core;
+            [Preferences("settings")]
+            public sealed partial class Settings
+            {
+                public float Volume = 1f;
+            }
+
+            [Preferences("auth", Protected = true)]
+            public sealed partial class Auth
+            {
+                public string Token = "";
+            }
+
+            [Preferences("packages")]
+            public sealed partial class Beside
+            {
+            }
+
+            public static class Ask
+            {
+                public static string NameOf<T>() where T : IPreferences => T.PreferencesName;
+            }
+            """;
+
+        (Assembly package, _, IReadOnlyList<Diagnostic> made) = Build(source, project: Project.Package);
+        (Assembly game, _, IReadOnlyList<Diagnostic> found) = Build(source, project: Project.Game);
+        Assert.DoesNotContain(made.Concat(found), diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
+
+        Assert.Equal($"{Preferences.PackagesFolder}/acme.inventory/settings", NameOf(package, "Settings"));
+        Assert.Equal($"{Preferences.PackagesFolder}/acme.inventory/auth", NameOf(package, "Auth"));
+        Assert.Equal($"{Preferences.PackagesFolder}/acme.inventory/packages", NameOf(package, "Beside"));
+        Assert.Equal("settings", NameOf(game, "Settings"));
+        Assert.Equal("auth", NameOf(game, "Auth"));
+        // A file beside the packages' folder, not in it.
+        Assert.Equal("packages", NameOf(game, "Beside"));
+
+        static string NameOf(Assembly built, string type) =>
+            (string)built.GetType("Ask", throwOnError: true)!.GetMethod("NameOf")!
+                .MakeGenericMethod(built.GetType(type, throwOnError: true)!).Invoke(null, null)!;
+    }
+
     private static dynamic Make(Assembly game, string type) => Activator.CreateInstance(game.GetType(type, throwOnError: true)!)!;
 
     private static dynamic Read(Assembly game, string type, string json)
@@ -294,8 +347,8 @@ public sealed class PreferencesGeneratorTests
         return made;
     }
 
-    /// <summary>Runs the generator over the source and, where asked, compiles and loads the result.</summary>
-    private static (Assembly Game, string Generated, IReadOnlyList<Diagnostic> Diagnostics) Build(string source, bool emit = true)
+    /// <summary>Runs the generator over the source, as the build of <paramref name="project"/> runs it, and, where asked, compiles and loads the result.</summary>
+    private static (Assembly Game, string Generated, IReadOnlyList<Diagnostic> Diagnostics) Build(string source, bool emit = true, Project project = Project.Other)
     {
         CSharpCompilation compilation = CSharpCompilation.Create(
             assemblyName: "PreferencesGeneratorTests" + Guid.NewGuid().ToString("N"),
@@ -303,8 +356,19 @@ public sealed class PreferencesGeneratorTests
             references: MetadataReferences,
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
+        var global = new Dictionary<string, string>();
+        if (project == Project.Game)
+        {
+            global["build_property.AbyssGame"] = "true";
+        }
+        else if (project == Project.Package)
+        {
+            global["build_property.AbyssPackage"] = "true";
+            global["build_property.AbyssPackageId"] = "acme.inventory";
+        }
+
         GeneratorDriver driver = CSharpGeneratorDriver
-            .Create(new PreferencesGenerator())
+            .Create([new PreferencesGenerator().AsSourceGenerator()], optionsProvider: new Options(global))
             .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
         GeneratorRunResult run = driver.GetRunResult().Results.Single();
         string generated = string.Join("\n", run.GeneratedSources.Select(found => found.SourceText.ToString()));
@@ -334,5 +398,32 @@ public sealed class PreferencesGeneratorTests
             .GetAssemblies()
             .Where(assembly => !assembly.IsDynamic && assembly.Location.Length > 0)
             .Select(assembly => MetadataReference.CreateFromFile(assembly.Location))];
+    }
+
+    /// <summary>What the build says the project being compiled is.</summary>
+    private enum Project
+    {
+        /// <summary>Neither a game nor a package, as a test's or the engine's own library.</summary>
+        Other,
+
+        /// <summary>A game.</summary>
+        Game,
+
+        /// <summary>The package <c>acme.inventory</c>.</summary>
+        Package,
+    }
+
+    private sealed class Options(Dictionary<string, string> global) : AnalyzerConfigOptionsProvider
+    {
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Values(global);
+
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => new Values([]);
+
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => new Values([]);
+    }
+
+    private sealed class Values(Dictionary<string, string> values) : AnalyzerConfigOptions
+    {
+        public override bool TryGetValue(string key, [NotNullWhen(true)] out string? value) => values.TryGetValue(key, out value);
     }
 }
