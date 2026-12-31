@@ -38,45 +38,6 @@ Where a clip's import is kept in a cache: `audio/b6/<id>.ogg` for Vorbis, `.wav`
 - `id`: The clip's identity.
 - `compression`: How it is encoded, which its extension says.
 
-### Import
-
-```csharp
-public static ImportedAudio Import(string source, AudioEncoding encoding, string artifact)
-```
-
-Imports `source` as `encoding` says, into `artifact`. Any thread.
-
-**Parameters**
-
-- `source`: The sound file, its whole path.
-- `encoding`: How it is encoded; As Encoded is refused, being no import.
-- `artifact`: The file to write, its whole path; written whole, its folder made.
-
-**Returns** What it made.
-
-**Exceptions**
-
-- `AbyssException`: The source cannot be read or is no sound the engine plays, or the import cannot be written; the message says which and why.
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-### Peaks
-
-```csharp
-public static AudioPeaks Peaks(string file, int columns)
-```
-
-Reads a clip's file whole: what it holds, and its waveform `columns` wide. No world; any thread, and it takes as long as the file takes to decode.
-
-**Parameters**
-
-- `file`: The sound file, its whole path: a clip's own, or its import.
-- `columns`: How many columns wide the waveform is.
-
-**Exceptions**
-
-- `AbyssException`: The file cannot be read, or is no sound the engine plays.
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
 ### UseCache
 
 ```csharp

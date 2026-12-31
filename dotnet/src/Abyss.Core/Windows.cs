@@ -47,7 +47,7 @@ public enum RecordingQuality : uint
 }
 
 /// <summary>Whether a video is being recorded. Mirrors <c>abyss_core::record::State</c>.</summary>
-public enum RecordingState : uint
+internal enum RecordingState : uint
 {
     /// <summary>None.</summary>
     Idle = 0,
@@ -722,7 +722,7 @@ public sealed unsafe partial class World
     /// no game camera drawing, a supersample outside 1 to 4, nowhere to save it, or a picture larger than
     /// the GPU can draw.
     /// </exception>
-    public uint TakeScreenshot(uint width, uint height, uint supersample, string? path, bool copy)
+    internal uint TakeScreenshot(uint width, uint height, uint supersample, string? path, bool copy)
     {
         ThrowIfDisposed();
 
@@ -737,7 +737,7 @@ public sealed unsafe partial class World
     /// The oldest screenshot taken since this was last asked - its number and whether it was saved
     /// and copied as asked, the log saying why not - or null where none has been.
     /// </summary>
-    public (uint Id, bool Kept)? FinishedScreenshot()
+    internal (uint Id, bool Kept)? FinishedScreenshot()
     {
         ThrowIfDisposed();
 
@@ -770,7 +770,7 @@ public sealed unsafe partial class World
     /// already running, there is no Game view, the rate is unsupported, there is nowhere to write, or the
     /// platform has no encoder.
     /// </exception>
-    public uint StartRecording(string path, uint fps, RecordingQuality quality, bool steady, bool sound, bool cursor)
+    internal uint StartRecording(string path, uint fps, RecordingQuality quality, bool steady, bool sound, bool cursor)
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrEmpty(path);
@@ -783,14 +783,14 @@ public sealed unsafe partial class World
     }
 
     /// <summary>Stops the video being recorded, which is written once its last pictures are in. Nothing where none is.</summary>
-    public void StopRecording()
+    internal void StopRecording()
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_record_stop(_handle));
     }
 
     /// <summary>Whether a video is being recorded, and how many seconds of it have been kept.</summary>
-    public (RecordingState State, double Seconds) Recording()
+    internal (RecordingState State, double Seconds) Recording()
     {
         ThrowIfDisposed();
 
@@ -808,7 +808,7 @@ public sealed unsafe partial class World
     /// Its path is the one <see cref="StartRecording"/> was given, or on Linux the same with
     /// <c>.webm</c> in place of its extension where the system has no MP4 encoder.
     /// </remarks>
-    public (uint Id, ulong Pictures, bool Written, string Path)? FinishedRecording()
+    internal (uint Id, ulong Pictures, bool Written, string Path)? FinishedRecording()
     {
         ThrowIfDisposed();
 
@@ -853,7 +853,7 @@ public sealed unsafe partial class World
     /// <param name="scale">Physical pixels to a logical one, as the window it is shown in has it.</param>
     /// <exception cref="AbyssException">Rendering is not enabled, or the size or scale is nothing.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void ShowPreviewIn(EditorPreview preview, uint texture, uint width, uint height, float scale)
+    internal void ShowPreviewIn(EditorPreview preview, uint texture, uint width, uint height, float scale)
     {
         ThrowIfDisposed();
 
@@ -866,7 +866,7 @@ public sealed unsafe partial class World
     /// <summary>Stops the camera of <paramref name="preview"/> drawing, while nothing shows it. Nothing, if it was never shown.</summary>
     /// <param name="preview">Which preview: the Inspector's, or the Package Manager's.</param>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void HidePreview(EditorPreview preview)
+    internal void HidePreview(EditorPreview preview)
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_hide(_handle, (uint)preview));
@@ -882,7 +882,7 @@ public sealed unsafe partial class World
     /// <param name="root">The model's root: an instance of its prefab in no scene; zero for none.</param>
     /// <exception cref="AbyssException">The entity is not there.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void AdoptPreview(EditorPreview preview, ulong root)
+    internal void AdoptPreview(EditorPreview preview, ulong root)
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_adopt(_handle, (uint)preview, root));
@@ -900,7 +900,7 @@ public sealed unsafe partial class World
     /// <param name="zoom">How far, from 0.2 to 5 times as far as it takes to see it all.</param>
     /// <exception cref="AbyssException">A number outside those.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void OrbitPreview(EditorPreview preview, float yaw, float pitch, float zoom)
+    internal void OrbitPreview(EditorPreview preview, float yaw, float pitch, float zoom)
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_orbit(_handle, (uint)preview, yaw, pitch, zoom));
@@ -914,7 +914,7 @@ public sealed unsafe partial class World
     /// <param name="preview">Which preview: the Inspector's, or the Package Manager's.</param>
     /// <param name="on">Whether the light is on, as it starts.</param>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void LightPreview(EditorPreview preview, bool on)
+    internal void LightPreview(EditorPreview preview, bool on)
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_light(_handle, (uint)preview, on ? 1u : 0u));
@@ -927,7 +927,7 @@ public sealed unsafe partial class World
     /// </summary>
     /// <param name="preview">Which preview: the Inspector's, or the Package Manager's.</param>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void ReframePreview(EditorPreview preview)
+    internal void ReframePreview(EditorPreview preview)
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_reframe(_handle, (uint)preview));
@@ -948,7 +948,7 @@ public sealed unsafe partial class World
     /// in a game's executable, which is built without what only the editor does
     /// (<see cref="AbyssStatus.NotInBuiltGame"/>).
     /// </exception>
-    public void TakeThumbnail(ulong root, string file)
+    internal void TakeThumbnail(ulong root, string file)
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrEmpty(file);
@@ -960,7 +960,7 @@ public sealed unsafe partial class World
     /// The oldest thumbnail done with since this was last asked - the entity it was drawn of and
     /// whether its picture was written, the log saying why not - or null where none has been.
     /// </summary>
-    public (ulong Root, bool Written)? FinishedThumbnail()
+    internal (ulong Root, bool Written)? FinishedThumbnail()
     {
         ThrowIfDisposed();
 

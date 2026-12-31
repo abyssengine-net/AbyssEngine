@@ -139,7 +139,7 @@ An importer can make fonts, images, data assets, sounds, meshes, materials, anim
 
 **Fonts.** A font made with `ImageFont` holds pictures of its letters. A sheet names it by the imported file, `src: url("/fonts/Titans.fnt")`, and its text is laid out, moved and outlined as any font's. A letter whose pixels are all white takes the text's color; one in colors, such as a gamepad button, keeps its own. Pictures and the size are at most 255 pixels.
 
-**Images.** An `ImportedImage` is made of pixels, four bytes each, or read from a picture file with `ImportedImage.Read`. It's imported as any texture is, compressed for each platform, with the settings the importer gives it. Cut slices of it with `Slice` to make a sprite sheet: a Sprite Renderer draws each slice, and each has a key.
+**Images.** An `ImportedImage` is made of pixels, four bytes each, or read from a picture file with `context.ReadImage`. It's imported as any texture is, compressed for each platform, with the settings the importer gives it. Cut slices of it with `Slice` to make a sprite sheet: a Sprite Renderer draws each slice, and each has a key.
 
 ```csharp
 [Imports(".sheet", Title = "Sprite Sheet")]
@@ -147,7 +147,7 @@ public sealed class SheetImporter : FileImporter
 {
     public override void Import(ImportContext context)
     {
-        ImportedImage sheet = ImportedImage.Read(context.Beside("hero.png"));
+        ImportedImage sheet = context.ReadImage(context.Beside("hero.png"));
         sheet.Filter = ImportFilter.Point;
         sheet.PixelsPerUnit = 16;
         sheet.Slice("Run0", x: 0, y: 0, width: 16, height: 16);

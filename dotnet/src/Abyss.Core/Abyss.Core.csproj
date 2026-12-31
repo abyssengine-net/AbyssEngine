@@ -13,10 +13,17 @@
   <ItemGroup>
     <!-- Tests reach the raw handle to exercise the FFI boundary's error mapping directly. -->
     <InternalsVisibleTo Include="Abyss.Core.Tests" />
+    <!-- Tests that import an asset, or ask the Scene panel, as the editor does. -->
+    <InternalsVisibleTo Include="Abyss.Editor.ViewModels.Tests" />
+    <InternalsVisibleTo Include="Abyss.Editor.App.Tests" />
+    <InternalsVisibleTo Include="Abyss.Physics2D.Tests" />
+    <InternalsVisibleTo Include="Abyss.Physics3D.Tests" />
     <!-- The editor's and a build's own work, which shares what Core knows of packages and packs. -->
     <InternalsVisibleTo Include="Abyss.Tooling" />
     <!-- The editor, which gives an entity what a scene file would as changes it can undo. -->
     <InternalsVisibleTo Include="Abyss.Editor.ViewModels" />
+    <!-- The editor's program, which draws the Scene panel and the previews only the editor has. -->
+    <InternalsVisibleTo Include="AbyssEditor" />
     <!-- The editor's AI agent tools, which play input into the game alone. -->
     <InternalsVisibleTo Include="Abyss.Editor.Agents" />
   </ItemGroup>

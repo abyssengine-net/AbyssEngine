@@ -323,7 +323,7 @@ public sealed partial class World
     /// (<see cref="Schedule.EditInScene{T}"/>): false where none says, or it threw, which is logged.
     /// Engine thread.
     /// </summary>
-    public bool SceneHandles(ulong entity, ComponentId component, ReadOnlySpan<byte> bytes, SceneEditHandles handles)
+    internal bool SceneHandles(ulong entity, ComponentId component, ReadOnlySpan<byte> bytes, SceneEditHandles handles)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(handles);
@@ -361,7 +361,7 @@ public sealed partial class World
     /// <paramref name="edit"/> changes it (<see cref="Schedule.EditInScene{T}"/>), and nothing
     /// written: null where none says, or it threw, which is logged. Engine thread.
     /// </summary>
-    public byte[]? SceneEdited(ulong entity, ComponentId component, ReadOnlySpan<byte> from, in SceneEdit edit)
+    internal byte[]? SceneEdited(ulong entity, ComponentId component, ReadOnlySpan<byte> from, in SceneEdit edit)
     {
         ThrowIfDisposed();
         if (IsLine(component))

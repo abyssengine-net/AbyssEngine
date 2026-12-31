@@ -582,7 +582,7 @@ public sealed record SpriteSheet(SpriteMode Mode, int Width, int Height, IReadOn
     /// </summary>
     /// <exception cref="AbyssException">The slice reaches past the picture's source, or the smoothing is not a number at or above zero.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static unsafe IReadOnlyList<IReadOnlyList<Vector2>> Trace(SourcePicture picture, SpriteSlice slice, float smoothing)
+    internal static unsafe IReadOnlyList<IReadOnlyList<Vector2>> Trace(SourcePicture picture, SpriteSlice slice, float smoothing)
     {
         ArgumentNullException.ThrowIfNull(picture);
 
@@ -628,7 +628,7 @@ public sealed record SpriteSheet(SpriteMode Mode, int Width, int Height, IReadOn
     /// </summary>
     /// <exception cref="AbyssException">The file cannot be read or decoded.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static unsafe (IReadOnlyList<(int X, int Y, int Width, int Height)> Islands, int Width, int Height) Islands(string source, int least)
+    internal static unsafe (IReadOnlyList<(int X, int Y, int Width, int Height)> Islands, int Width, int Height) Islands(string source, int least)
     {
         ArgumentException.ThrowIfNullOrEmpty(source);
         ArgumentOutOfRangeException.ThrowIfNegative(least);

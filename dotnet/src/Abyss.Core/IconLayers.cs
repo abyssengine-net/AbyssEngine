@@ -52,7 +52,7 @@ public sealed record IconLayers(SettingsImage? Background, string? BackgroundCol
 }
 
 /// <summary>A game's icon in layers made as a platform takes it; see <see cref="IconLayers"/>.</summary>
-public static class LayeredIcon
+internal static class LayeredIcon
 {
     /// <summary>The sizes an Android app's layers are written at, by density: 108 dp at each.</summary>
     public static IReadOnlyList<(string Density, int Size)> AndroidSizes { get; } =

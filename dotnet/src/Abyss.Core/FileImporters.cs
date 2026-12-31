@@ -157,6 +157,14 @@ public sealed partial class ImportContext
     public byte[] ReadBytes() => File.ReadAllBytes(FullPath);
 
     /// <summary>
+    /// The picture file at <paramref name="fullPath"/> - a PNG, JPEG, TGA, BMP or WebP - as an image of
+    /// its pixels, for <see cref="AddImage"/>: the file imported (<see cref="FullPath"/>), or one beside
+    /// it through <see cref="Beside"/>, so a change to it imports the file again.
+    /// </summary>
+    /// <exception cref="AbyssException">It cannot be read, or is no picture.</exception>
+    public ImportedImage ReadImage(string fullPath) => ImportedImage.Read(fullPath);
+
+    /// <summary>
     /// The whole path of the file <paramref name="relative"/> names beside the one imported - a bitmap
     /// font's page, <c>Titans_0.png</c> - which the import reads: a change to it, or its being made
     /// where it is missing, imports the file again.
@@ -536,7 +544,7 @@ public sealed record ImporterInfo(string Name, string Extension, int Version, st
 /// <param name="Settings">The bytes of its settings, as long as their struct; empty for an importer with none.</param>
 /// <param name="Artifacts">Where what it makes is written: each as <c>stem.label</c> and its kind's extension there.</param>
 /// <param name="Stem">What what it makes is named after: its identity.</param>
-public sealed record FileImportJob(string Importer, string Path, string FullPath, byte[] Settings, string Artifacts, string Stem);
+internal sealed record FileImportJob(string Importer, string Path, string FullPath, byte[] Settings, string Artifacts, string Stem);
 
 /// <summary>The kind of thing an import makes.</summary>
 public enum ImportedKind
@@ -573,7 +581,7 @@ internal sealed record ImportedData(Type Type, byte[] Bytes);
 /// <param name="Label">What it is called among what the file makes.</param>
 /// <param name="Kind">What it is.</param>
 /// <param name="Artifact">Where it is, its whole path.</param>
-public sealed record ImportedOutput(string Label, ImportedKind Kind, string Artifact)
+internal sealed record ImportedOutput(string Label, ImportedKind Kind, string Artifact)
 {
     /// <summary>What an image an import made is kept as before it is imported: a PNG, <c>stem.label.png</c>.</summary>
     public const string SourceExtension = ".png";
@@ -651,7 +659,7 @@ public sealed record MadeAsset(string Label, ImportedKind Kind, IReadOnlyList<st
 /// <param name="Reads">The files it read beside the one imported, by their whole paths.</param>
 /// <param name="Warnings">What it said of the file, going on.</param>
 /// <param name="Problem">Why it made nothing: what the importer threw, or the engine refused; null where it worked.</param>
-public sealed record FileImportLanded(IReadOnlyList<ImportedOutput> Outputs, IReadOnlyList<string> Reads, IReadOnlyList<string> Warnings, string? Problem)
+internal sealed record FileImportLanded(IReadOnlyList<ImportedOutput> Outputs, IReadOnlyList<string> Reads, IReadOnlyList<string> Warnings, string? Problem)
 {
     /// <summary>
     /// The prefabs it made, by their labels, not written yet: each is built in the editor's world, where
@@ -747,7 +755,7 @@ public sealed partial class World
     /// thread. An importer no plugin registered fails, saying so.
     /// </summary>
     /// <returns>The import, under way.</returns>
-    public Task ImportFile(FileImportJob job, Action<FileImportLanded> done)
+    internal Task ImportFile(FileImportJob job, Action<FileImportLanded> done)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(job);
@@ -804,7 +812,7 @@ public sealed partial class World
     /// <paramref name="artifact"/>: what a sheet's <c>@font-face</c> naming the file reads, read again
     /// where it has been. The editor's, as each import lands.
     /// </summary>
-    public void UseImportedFont(string path, string artifact)
+    internal void UseImportedFont(string path, string artifact)
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrEmpty(path);

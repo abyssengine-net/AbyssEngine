@@ -163,7 +163,7 @@ public static unsafe class ModelImporter
     /// <returns>What it made.</returns>
     /// <exception cref="AbyssException">The source cannot be read or is not a model, or the artifact cannot be written; the message says which and why.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static ImportedModel Import(string source, ImportSettings settings, string artifact, ClipSettings? clips = null, string? root = null)
+    internal static ImportedModel Import(string source, ImportSettings settings, string artifact, ClipSettings? clips = null, string? root = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(source);
         ArgumentException.ThrowIfNullOrEmpty(artifact);
@@ -186,7 +186,7 @@ public static unsafe class ModelImporter
     /// <returns>How many it wrote.</returns>
     /// <exception cref="AbyssException">The source cannot be read, or an image cannot be written.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static int ExtractImages(string source, string folder, string? root = null)
+    internal static int ExtractImages(string source, string folder, string? root = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(source);
         ArgumentException.ThrowIfNullOrEmpty(folder);
@@ -209,7 +209,7 @@ public static unsafe class ModelImporter
     /// <returns>How many were imported, and how many could not be.</returns>
     /// <exception cref="AbyssException">The source cannot be read.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static (int Made, int Refused) ImportTextures(string source, ImportTarget target, string artifact, string? root = null)
+    internal static (int Made, int Refused) ImportTextures(string source, ImportTarget target, string artifact, string? root = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(source);
         ArgumentException.ThrowIfNullOrEmpty(artifact);
@@ -229,7 +229,7 @@ public static unsafe class ModelImporter
     /// degree, left out. It plays as the model's clip does, and a model imported again never reaches it.
     /// </summary>
     /// <exception cref="AbyssException">The model's clips cannot be read, or it has no clip of that name.</exception>
-    public static string ClipFileOf(string artifact, string clip)
+    internal static string ClipFileOf(string artifact, string clip)
     {
         ArgumentException.ThrowIfNullOrEmpty(artifact);
         ArgumentException.ThrowIfNullOrEmpty(clip);

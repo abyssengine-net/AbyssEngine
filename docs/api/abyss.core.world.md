@@ -350,14 +350,6 @@ public WorldTrails Trails { get; }
 
 Trails, as a game drives them from its code; see [`WorldTrails`](abyss.core.worldtrails.md).
 
-### VideoPreviews
-
-```csharp
-public WorldVideoPreviews VideoPreviews { get; }
-```
-
-The editor's own videos: see [`WorldVideoPreviews`](abyss.core.worldvideopreviews.md).
-
 ### Videos
 
 ```csharp
@@ -761,38 +753,6 @@ Lets go of the copy [`World.PoseUiCanvas`](abyss.core.world.md#poseuicanvas) hel
 
 - `entity`
 
-### PoseScene
-
-```csharp
-public bool PoseScene(ulong entity, ClipId clip, float time)
-```
-
-Shows the scene's objects under the animator `entity` `time` seconds into `clip`, as the Animation window's playhead shows them: its curves' values and its turns written into what is drawn alone, from the next frame until [`World.EndScenePose`](abyss.core.world.md#endscenepose); asked again, moved there. What the editor reads and saves between frames - the Inspector, a save, an undo - is the scene as it is. Nothing is shown while the game plays. The editor's alone: a game's executable is built without it.
-
-**Parameters**
-
-- `entity`
-- `clip`
-- `time`
-
-**Returns** Whether the clip writes anything a pose shows: a value of Bevy's or a plugin's, or a turn.
-
-**Exceptions**
-
-- `AbyssException`: The entity is not there, the clip is none the world has, or the time is not one.
-
-### EndScenePose
-
-```csharp
-public void EndScenePose(ulong entity)
-```
-
-Lets go of what [`World.PoseScene`](abyss.core.world.md#posescene) showed under `entity`: drawn as it is from the next frame. Nothing where none is shown.
-
-**Parameters**
-
-- `entity`
-
 ### FiredClipEvents
 
 ```csharp
@@ -1096,7 +1056,7 @@ Starts loading a part of a model's mesh by its key - `Addresses.Models.Door.Mesh
 public MeshId LoadMesh(string path, ImportSettings settings)
 ```
 
-Starts loading a mesh as [`World.LoadMesh`](abyss.core.world.md#loadmesh) does; its settings are its model import's ([`ModelImporter.Import`](abyss.core.modelimporter.md#import)), so they are only checked.
+Starts loading a mesh as [`World.LoadMesh`](abyss.core.world.md#loadmesh) does; its settings are its model import's ([`ModelImporter.Import`](abyss.core.modelimporter.md)), so they are only checked.
 
 **Parameters**
 
@@ -1687,24 +1647,6 @@ Starts loading the sound clip at `path` and returns the id it will be known by: 
 - `AbyssException`: Assets are not enabled, or the path leaves the asset root.
 
 The same path again is the same id, held once more; each load is let go of with [`World.Release`](abyss.core.world.md#release-4). [`World.StateOf`](abyss.core.world.md#stateof-5) says whether it has landed, and failed for a file that is not there or is no sound, which the log says.
-
-### LoadAudioFile
-
-```csharp
-public AudioClipId LoadAudioFile(string file)
-```
-
-Starts loading the sound in `file`, a file anywhere and no asset of the game's, and returns a new id for it: a sound the editor plays, as one of a store's it fetched.
-
-**Parameters**
-
-- `file`: The file's whole path: a WAV, OGG Vorbis, MP3 or FLAC.
-
-**Exceptions**
-
-- `AbyssException`: Assets are not enabled, or in a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-It is streamed from the file as it plays, so the file must stay until the clip is let go of with [`World.Release`](abyss.core.world.md#release-4). Each call is a load of its own. [`World.StateOf`](abyss.core.world.md#stateof-5) says failed for a file that is not there or is no sound, which the log says.
 
 ### LoadAudioClip
 
@@ -2395,36 +2337,6 @@ The bytes of `component` on `entity` as they are now, for the editor to edit in 
 - `entity`
 - `component`
 
-### SceneHandles
-
-```csharp
-public bool SceneHandles(ulong entity, ComponentId component, ReadOnlySpan<byte> bytes, SceneEditHandles handles)
-```
-
-Says the handles of `component`, as `bytes` hold it, into `handles`, emptied first, as its plugin says ([`Schedule.EditInScene`](abyss.core.schedule.md#editinscenet)): false where none says, or it threw, which is logged. Engine thread.
-
-**Parameters**
-
-- `entity`
-- `component`
-- `bytes`
-- `handles`
-
-### SceneEdited
-
-```csharp
-public byte[]? SceneEdited(ulong entity, ComponentId component, ReadOnlySpan<byte> from, in SceneEdit edit)
-```
-
-`component` as `from` holds it, changed as its plugin says `edit` changes it ([`Schedule.EditInScene`](abyss.core.schedule.md#editinscenet)), and nothing written: null where none says, or it threw, which is logged. Engine thread.
-
-**Parameters**
-
-- `entity`
-- `component`
-- `from`
-- `edit`
-
 ### RunTool
 
 ```csharp
@@ -2727,21 +2639,6 @@ public IReadOnlyList<ImporterInfo> Importers()
 
 The importers the plugins registered, in the order they were.
 
-### ImportFile
-
-```csharp
-public Task ImportFile(FileImportJob job, Action<FileImportLanded> done)
-```
-
-Imports a file as `job` says, in the background: its importer run, each thing it made written where the job says; then `done` told what it came to, on that thread. An importer no plugin registered fails, saying so.
-
-**Parameters**
-
-- `job`
-- `done`
-
-**Returns** The import, under way.
-
 ### DrawImportSettings
 
 ```csharp
@@ -2757,19 +2654,6 @@ Draws a file's settings for the importer `importer` with `ui`, their bytes `sett
 - `settings`
 
 **Returns** Whether they were changed this frame.
-
-### UseImportedFont
-
-```csharp
-public void UseImportedFont(string path, string artifact)
-```
-
-Says the font imported from the project's file `path` is kept at `artifact`: what a sheet's `@font-face` naming the file reads, read again where it has been. The editor's, as each import lands.
-
-**Parameters**
-
-- `path`
-- `artifact`
 
 ### UseImportedMesh
 
@@ -3056,56 +2940,6 @@ Draws every drawing plugins gave the Game view with `ui`, in the order they were
 **Parameters**
 
 - `ui`
-
-### SceneMarkers
-
-```csharp
-public SceneMarker[] SceneMarkers()
-```
-
-Every light and camera the editor's Scene panel marks, by entity, a light before a camera on one that is both.
-
-**Exceptions**
-
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-Not the engine's own camera and light, nor anything hidden or switched off. See `abyss_core::gizmo`.
-
-### SceneBones
-
-```csharp
-public SceneBone[] SceneBones()
-```
-
-Every joint of every skin the editor's Scene panel draws the bones of, each once, however many skins share it, by entity.
-
-**Exceptions**
-
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-Not the engine's own skins, nor one hidden or switched off. See `abyss_core::gizmo`.
-
-### Outline
-
-```csharp
-public int Outline(ReadOnlySpan<ulong> picked, in Lens lens, ref OutlineEdge[]? buffer)
-```
-
-The outline of what `picked` draws and of its descendants, as seen through `lens`: around the screen shape of each group, through whatever is in front. Written into `buffer`, which grows when too small, so a caller asking every frame allocates rarely.
-
-**Parameters**
-
-- `picked`: The selected entities, packed as the engine packs them.
-- `lens`: How the view they are outlined in sees.
-- `buffer`: Where the edges are written; null is an empty buffer.
-
-**Returns** How many edges there are, from the start of `buffer`.
-
-**Exceptions**
-
-- `AbyssException`: In a game's executable, which is built without editor-only features (`AbyssStatus.NotInBuiltGame`).
-
-The descendants are every entity below the selection that is not selected itself; their edges are marked ([`OutlineEdge.Child`](abyss.core.outlineedge.md#child)) to be drawn in a second color. What is not drawn is not outlined. See `abyss_core::gizmo`.
 
 ### ReadInput
 
@@ -5360,26 +5194,6 @@ The entities whose drawn meshes and sprites a ray passes through, each once, wha
 
 What is drawn is what can be hit: a hidden or disabled entity, a mesh on a layer the engine's camera does not see, a side of a surface its material does not draw, and where a sprite's image is clear are passed through. Sprites are drawn over everything 3D, so they come first, the one furthest along +Z first, as it is drawn over the others; then meshes, nearest first. See `abyss_core::pick`. A direction with no length hits nothing.
 
-### SeenIn
-
-```csharp
-public ulong[] SeenIn(in Lens lens, Vector2 from, Vector2 to)
-```
-
-The entities visible in the rectangle from `from` to `to` of the view `lens` sees, each once, in no order: what a rectangle dragged in the editor's Scene panel selects from.
-
-**Parameters**
-
-- `lens`: How the view sees.
-- `from`: One corner of the rectangle, from the view's top-left corner, in the lens's units.
-- `to`: The opposite corner.
-
-**Exceptions**
-
-- `AbyssException`: In a game's executable, which is built without editor-only features (`AbyssStatus.NotInBuiltGame`).
-
-An entity counts when some pixel in the rectangle shows it in front of everything else drawn there; part of it is enough, and what is hidden behind something is not counted. What is drawn is what a ray can hit (see [`World.CastRay`](abyss.core.world.md#castray)), and only that hides anything; a sprite hides what it is drawn over, since a ray hits it first. See `abyss_core::seen`.
-
 ### MoveComponent
 
 ```csharp
@@ -5649,43 +5463,6 @@ Reads and writes a resource outside a system, in place in native memory. A syste
 
 The reference stays valid until the resource is removed: each resource sits on its own entity, so inserting or removing others leaves it where it is. With [`World.BorrowChecking`](abyss.core.world.md#borrowchecking) on, the borrow is checked at the call only, as the world can't see how long a `ref T` is kept.
 
-### SetSceneDraw
-
-```csharp
-public SceneDraw SetSceneDraw(SceneDraw draw)
-```
-
-Has the Scene panel's camera draw the scene as `draw` says, and says how it is drawn: as asked, or shaded where the GPU draws no lines, before the renderer has its device, and in a world with no renderer.
-
-**Parameters**
-
-- `draw`
-
-**Exceptions**
-
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-Asked again the same, the world writes nothing, so the editor asks at every frame: a draw asked for before the renderer had its device is drawn once it has. See `abyss_core::scene_draw`.
-
-### SetSceneGrid
-
-```csharp
-public void SetSceneGrid(bool shown, bool upright)
-```
-
-Has the Scene panel draw its grid, or not: lines across the ground a unit apart, every tenth stronger, fading out, at a tenth, ten or a hundred units apart as the camera is closer to or further from the ground, hidden by what stands on it; upright on the XY plane for the 2D view.
-
-**Parameters**
-
-- `shown`: Whether it is drawn.
-- `upright`: Whether it stands on the XY plane, for the 2D view, rather than lies on the ground.
-
-**Exceptions**
-
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-Seen by the Scene panel's camera alone, never a game's, and made the first time it is asked for; asked again the same, the world writes nothing, so the editor asks at every frame. Nothing in a world with no renderer. See `abyss_core::scene_grid`.
-
 ### DrawInScene
 
 ```csharp
@@ -5702,13 +5479,9 @@ Draws `triangles` (three corners each) in `fill` and `lines` (two corners each) 
 - `lines`
 - `lineColor`
 
-**Exceptions**
-
-- `AbyssException`: In a game's executable, which is built without editor-only features (`AbyssStatus.NotInBuiltGame`).
-
 It is drawn in the world, like the grid: hidden by what is in front, unlit and blended, with the triangles pulled slightly toward the camera so a floor drawn on the scene's floor shows over it; lines are not, so raise them where they lie on a surface. Colors are sRGB red, green, blue and alpha, as the editor's interface uses.
 
-It belongs to the engine: only the Scene panel's camera sees it, never a game's; it is never saved, restored by Stop, selected or listed. Corners past the last whole triangle or line are ignored. It does nothing in a world without a renderer; see `abyss_core::scene_drawing`. Engine thread. Releasing or reloading a game's scripts removes everything drawn, and the rebuilt plugins draw again.
+It belongs to the engine: only the Scene panel's camera sees it, never a game's; it is never saved, restored by Stop, selected or listed. Corners past the last whole triangle or line are ignored. It does nothing in a world without a renderer, nor in a game's executable, which has no Scene panel; see `abyss_core::scene_drawing`. Engine thread. Releasing or reloading a game's scripts removes everything drawn, and the rebuilt plugins draw again.
 
 ### DrawInScene2D
 
@@ -5727,11 +5500,7 @@ Draws like [`DrawInScene`](abyss.core.world.md#drawinscene), but flat, for a 2D 
 - `lineColor`
 - `depth`
 
-**Exceptions**
-
-- `AbyssException`: In a game's executable (`AbyssStatus.NotInBuiltGame`).
-
-The Scene panel's 2D camera draws a scene's sprites over everything in the world, so a drawing in the world would sit under the floor it shows. A flat drawing is drawn by that camera after all the scene's 2D content, whatever its sorting layers and orders, transparent where its colors are; `depth` orders it among other flat drawings and keeps it in the camera's range. It shares names with [`DrawInScene`](abyss.core.world.md#drawinscene), so one replaces the other, and [`World.ForgetSceneDrawing`](abyss.core.world.md#forgetscenedrawing) removes either. Engine thread.
+The Scene panel's 2D camera draws a scene's sprites over everything in the world, so a drawing in the world would sit under the floor it shows. A flat drawing is drawn by that camera after all the scene's 2D content, whatever its sorting layers and orders, transparent where its colors are; `depth` orders it among other flat drawings and keeps it in the camera's range. It shares names with [`DrawInScene`](abyss.core.world.md#drawinscene), so one replaces the other, and [`World.ForgetSceneDrawing`](abyss.core.world.md#forgetscenedrawing) removes either. Nothing in a game's executable. Engine thread.
 
 ### ForgetSceneDrawing
 
@@ -5739,51 +5508,11 @@ The Scene panel's 2D camera draws a scene's sprites over everything in the world
 public void ForgetSceneDrawing(string name)
 ```
 
-Takes away what was drawn in the Scene panel under `name`; nothing where nothing was. Engine thread.
+Takes away what was drawn in the Scene panel under `name`; nothing where nothing was, and in a game's executable. Engine thread.
 
 **Parameters**
 
 - `name`
-
-**Exceptions**
-
-- `AbyssException`: In a game's executable (`AbyssStatus.NotInBuiltGame`).
-
-### SetSceneLighting
-
-```csharp
-public void SetSceneLighting(bool shown)
-```
-
-Has the Scene panel lit by the scene's own lights, its 2D lights and its sky's light included, as the game is, or by the editor's own lights, its 2D art drawn as it is: a dark level worked on in the light. A game's cameras are lit whatever it says.
-
-**Parameters**
-
-- `shown`
-
-**Exceptions**
-
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-Asked again the same, the world writes nothing, so the editor asks at every frame. See `abyss_core::scene_lighting`.
-
-### SetSceneSky
-
-```csharp
-public void SetSceneSky(bool shown)
-```
-
-Has the Scene panel draw the sky the game's camera draws behind the scene - its Sky or its Skybox, of the camera drawn first - or its clear color. An orthographic view leaves a Skybox out, which only a perspective shows.
-
-**Parameters**
-
-- `shown`
-
-**Exceptions**
-
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-Asked again the same, the world writes nothing, so the editor asks at every frame. See `abyss_core::scene_sky`.
 
 ### DrawnVariants
 
@@ -6600,33 +6329,6 @@ The identity of the game's sorting layer called `name`, which a sprite's `Sortin
 **Parameters**
 
 - `name`
-
-### SplineHandles
-
-```csharp
-public static (Vector3 In, Vector3 Out)[] SplineHandles(IReadOnlyList<SplineKnot> knots, bool closed)
-```
-
-The handles each of `knots` is curved by, In and Out, as offsets from it, its mode applied, for a spline `closed` or not: what its curve is drawn with, and what a knot changed to Mirrored or Broken starts from so its curve stays as it was.
-
-**Parameters**
-
-- `knots`
-- `closed`
-
-### SplineShape
-
-```csharp
-public static Vector3[] SplineShape(IReadOnlyList<SplineKnot> knots, bool closed, int steps)
-```
-
-The points of the curve `knots` make, `steps` to each span, from the first knot to the last - or round to the first again, `closed` - in their space: what the Scene view picks a spline's curve by.
-
-**Parameters**
-
-- `knots`
-- `closed`
-- `steps`
 
 ### SplineKnotsOf
 
@@ -7538,224 +7240,6 @@ Draws the game's own cameras into a texture instead of a window, for an editor's
 - `AbyssException`: Rendering is not enabled, or the size or scale is zero.
 
 From the next frame every camera except the engine's own (the Scene view's) draws there, whether a scene brought it or the game spawned it. Only the render target changes, and a scene does not save it: viewport, order and active state stay the game's. The same size again changes nothing; a new size keeps the texture id.
-
-### TakeScreenshot
-
-```csharp
-public uint TakeScreenshot(uint width, uint height, uint supersample, string? path, bool copy)
-```
-
-Requests a screenshot of the game as the Game view draws it: `width` by `height` pixels (the view's own size and scale when either is zero), rendered `supersample` times larger each way and scaled down; saved as a PNG at `path` if given, creating its folder, and copied to the clipboard if `copy`. Editor only: a game's executable is built without it.
-
-**Parameters**
-
-- `width`
-- `height`
-- `supersample`
-- `path`
-- `copy`
-
-**Returns** The number [`World.FinishedScreenshot`](abyss.core.world.md#finishedscreenshot) reports it by.
-
-**Exceptions**
-
-- `AbyssException`: `AbyssStatus.InvalidScreenshot`, with the reason, when it cannot be taken: no Game view, no game camera drawing, a supersample outside 1 to 4, nowhere to save it, or a picture larger than the GPU can draw.
-
-It is taken a few frames later, at its own size once the game's interface is laid out for it, and saved on its own thread; [`World.FinishedScreenshot`](abyss.core.world.md#finishedscreenshot) reports when.
-
-### FinishedScreenshot
-
-```csharp
-public (uint Id, bool Kept)? FinishedScreenshot()
-```
-
-The oldest screenshot taken since this was last asked - its number and whether it was saved and copied as asked, the log saying why not - or null where none has been.
-
-### StartRecording
-
-```csharp
-public uint StartRecording(string path, uint fps, RecordingQuality quality, bool steady, bool sound, bool cursor)
-```
-
-Starts recording a video of the game as the Game view draws it, to the MP4 at `path`, creating its folder, or a WebM beside it on a Linux without an MP4 encoder ([`World.FinishedRecording`](abyss.core.world.md#finishedrecording)): `fps` frames a second at `quality`, with the game clock stepped one frame at a time when `steady` (smooth however long a frame takes) or read as it plays otherwise, the game's sound included when `sound`, and the mouse cursor drawn in where it is over the Game view, as the system shows it, when `cursor`. Editor only: a game's executable is built without it.
-
-**Parameters**
-
-- `path`
-- `fps`
-- `quality`
-- `steady`
-- `sound`
-- `cursor`
-
-**Returns** The number [`World.FinishedRecording`](abyss.core.world.md#finishedrecording) reports it by.
-
-**Exceptions**
-
-- `AbyssException`: `AbyssStatus.InvalidRecording`, with the reason, when it cannot record: a recording is already running, there is no Game view, the rate is unsupported, there is nowhere to write, or the platform has no encoder.
-
-The Game view's current size is used, so keep it until [`World.StopRecording`](abyss.core.world.md#stoprecording); [`World.FinishedRecording`](abyss.core.world.md#finishedrecording) reports when the file is written.
-
-### StopRecording
-
-```csharp
-public void StopRecording()
-```
-
-Stops the video being recorded, which is written once its last pictures are in. Nothing where none is.
-
-### Recording
-
-```csharp
-public (RecordingState State, double Seconds) Recording()
-```
-
-Whether a video is being recorded, and how many seconds of it have been kept.
-
-### FinishedRecording
-
-```csharp
-public (uint Id, ulong Pictures, bool Written, string Path)? FinishedRecording()
-```
-
-The oldest video finished since this was last asked - its number, how many pictures it holds, whether it was written, the log saying why not, and where - or null where none has been.
-
-Its path is the one [`World.StartRecording`](abyss.core.world.md#startrecording) was given, or on Linux the same with `.webm` in place of its extension where the system has no MP4 encoder.
-
-### ShowPreviewIn
-
-```csharp
-public void ShowPreviewIn(EditorPreview preview, uint texture, uint width, uint height, float scale)
-```
-
-Has the camera of `preview` draw into paint texture `texture`: an editor's picture of one model, with a camera and a light of its own on a render layer nothing else is on, made the first time. See [`World.AdoptPreview`](abyss.core.world.md#adoptpreview).
-
-**Parameters**
-
-- `preview`: Which preview: the Inspector's, or the Package Manager's.
-- `texture`: The paint texture id to draw into, as [`SetPaintTexture`](abyss.core.world.md#setpainttexture) names one.
-- `width`: Its width in physical pixels.
-- `height`: Its height in physical pixels.
-- `scale`: Physical pixels to a logical one, as the window it is shown in has it.
-
-**Exceptions**
-
-- `AbyssException`: Rendering is not enabled, or the size or scale is nothing.
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-Saying the same size again changes nothing, so a caller can say it at every frame.
-
-### HidePreview
-
-```csharp
-public void HidePreview(EditorPreview preview)
-```
-
-Stops the camera of `preview` drawing, while nothing shows it. Nothing, if it was never shown.
-
-**Parameters**
-
-- `preview`: Which preview: the Inspector's, or the Package Manager's.
-
-**Exceptions**
-
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-### AdoptPreview
-
-```csharp
-public void AdoptPreview(EditorPreview preview, ulong root)
-```
-
-Makes `root` and everything under it the model `preview` shows, or none for zero. It becomes the engine's (not listed in the hierarchy, not kept by Play's snapshot, left alone by the Game view) and goes on that preview's render layer, so only its camera draws it and the Scene view does not pick it. The camera frames it once its meshes are there.
-
-**Parameters**
-
-- `preview`: Which preview: the Inspector's, or the Package Manager's.
-- `root`: The model's root: an instance of its prefab in no scene; zero for none.
-
-**Exceptions**
-
-- `AbyssException`: The entity is not there.
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-### OrbitPreview
-
-```csharp
-public void OrbitPreview(EditorPreview preview, float yaw, float pitch, float zoom)
-```
-
-Turns the camera of `preview` round its model: `yaw` degrees round from in front, `pitch` degrees above it, and `zoom` times as far as it takes to see all of it.
-
-**Parameters**
-
-- `preview`: Which preview: the Inspector's, or the Package Manager's.
-- `yaw`: Degrees round, from in front, towards its right.
-- `pitch`: Degrees above it; from -89 to 89.
-- `zoom`: How far, from 0.2 to 5 times as far as it takes to see it all.
-
-**Exceptions**
-
-- `AbyssException`: A number outside those.
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-### LightPreview
-
-```csharp
-public void LightPreview(EditorPreview preview, bool on)
-```
-
-Switches the light of `preview` on or off. A preview stands in a studio, a gray room with soft lights that a metal reflects; with its light off, the studio alone lights what it shows.
-
-**Parameters**
-
-- `preview`: Which preview: the Inspector's, or the Package Manager's.
-- `on`: Whether the light is on, as it starts.
-
-**Exceptions**
-
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-### ReframePreview
-
-```csharp
-public void ReframePreview(EditorPreview preview)
-```
-
-Frames the model of `preview` afresh, from its meshes' bounds as they are now, as it is framed when it is first shown: after it has changed size under the camera, say.
-
-**Parameters**
-
-- `preview`: Which preview: the Inspector's, or the Package Manager's.
-
-**Exceptions**
-
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-### TakeThumbnail
-
-```csharp
-public void TakeThumbnail(ulong root, string file)
-```
-
-Asks for a picture of `root`, and what is under it, to be drawn and written to the PNG `file`, its folder made: a material's thumbnail, of the sphere the editor drew it on. It is drawn once those asked for before it are done, apart from every scene, and is the engine's from now on; [`World.FinishedThumbnail`](abyss.core.world.md#finishedthumbnail) says when it is done, after which the caller despawns it.
-
-**Parameters**
-
-- `root`: The entity to draw, with what is under it.
-- `file`: Where its picture goes, its whole path.
-
-**Exceptions**
-
-- `AbyssException`: The world does not render (`AbyssStatus.NoRenderer`), the entity is not there, or in a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-### FinishedThumbnail
-
-```csharp
-public (ulong Root, bool Written)? FinishedThumbnail()
-```
-
-The oldest thumbnail done with since this was last asked - the entity it was drawn of and whether its picture was written, the log saying why not - or null where none has been.
 
 ### GameCameras
 

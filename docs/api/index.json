@@ -1522,18 +1522,6 @@
           "summary": "What a file dragged in from the desktop is doing."
         },
         {
-          "page": "abyss.core.fileimportjob",
-          "title": "FileImportJob",
-          "kind": "Record",
-          "summary": "What the editor asks of an import: the file, its settings, and where what it makes goes."
-        },
-        {
-          "page": "abyss.core.fileimportlanded",
-          "title": "FileImportLanded",
-          "kind": "Record",
-          "summary": "What an import came to: what it made, what it read beside the file, what it said, or why it failed."
-        },
-        {
           "page": "abyss.core.fileimporter",
           "title": "FileImporter",
           "kind": "Class",
@@ -2134,12 +2122,6 @@
           "summary": "What an import of a model made: how many meshes, vertices and triangles, the bytes they take, the textures it carries and its blend shapes."
         },
         {
-          "page": "abyss.core.importedoutput",
-          "title": "ImportedOutput",
-          "kind": "Record",
-          "summary": "Something an import made: its label, its kind, and where it is written."
-        },
-        {
           "page": "abyss.core.importedprefab",
           "title": "ImportedPrefab",
           "kind": "Class",
@@ -2372,12 +2354,6 @@
           "title": "LayerSettings",
           "kind": "Class",
           "summary": "A project's 32 layers by name: settings/layers.json beside the game's assets, edited on Project Settings' Layers page."
-        },
-        {
-          "page": "abyss.core.layeredicon",
-          "title": "LayeredIcon",
-          "kind": "Class",
-          "summary": "A game's icon in layers made as a platform takes it; see IconLayers."
         },
         {
           "page": "abyss.core.leaving",
@@ -3286,12 +3262,6 @@
           "summary": "How good a recorded video's pictures are: how many bits a second they take."
         },
         {
-          "page": "abyss.core.recordingstate",
-          "title": "RecordingState",
-          "kind": "Enum",
-          "summary": "Whether a video is being recorded."
-        },
-        {
           "page": "abyss.core.relativestyle",
           "title": "RelativeStyle",
           "kind": "Enum",
@@ -4096,12 +4066,6 @@
           "summary": "An entity's position, rotation and scale relative to its parent."
         },
         {
-          "page": "abyss.core.trash",
-          "title": "Trash",
-          "kind": "Class",
-          "summary": "The system's trash: the Recycle Bin on Windows, the Trash elsewhere."
-        },
-        {
           "page": "abyss.core.tweenid",
           "title": "TweenId",
           "kind": "Record struct",
@@ -4436,12 +4400,6 @@
           "title": "WorldTrails",
           "kind": "Struct",
           "summary": "Trails as a game controls them from code: an entity's Trail enabled and disabled, cleared, given points, and read."
-        },
-        {
-          "page": "abyss.core.worldvideopreviews",
-          "title": "WorldVideoPreviews",
-          "kind": "Struct",
-          "summary": "The editor's own videos: a video file anywhere, no asset of the game's, played into a paint texture the editor's panels draw, as the Package Manager plays a store page's video."
         },
         {
           "page": "abyss.core.worldvideos",

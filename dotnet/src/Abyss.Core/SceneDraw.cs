@@ -33,7 +33,7 @@ public sealed unsafe partial class World
     /// <c>abyss_core::scene_draw</c>.
     /// </remarks>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public SceneDraw SetSceneDraw(SceneDraw draw)
+    internal SceneDraw SetSceneDraw(SceneDraw draw)
     {
         ThrowIfDisposed();
 
@@ -57,7 +57,7 @@ public sealed unsafe partial class World
     /// <param name="shown">Whether it is drawn.</param>
     /// <param name="upright">Whether it stands on the XY plane, for the 2D view, rather than lies on the ground.</param>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void SetSceneGrid(bool shown, bool upright)
+    internal void SetSceneGrid(bool shown, bool upright)
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(
@@ -80,12 +80,11 @@ public sealed unsafe partial class World
     /// <para>
     /// It belongs to the engine: only the Scene panel's camera sees it, never a game's; it is never saved,
     /// restored by Stop, selected or listed. Corners past the last whole triangle or line are ignored. It
-    /// does nothing in a world without a renderer; see <c>abyss_core::scene_drawing</c>. Engine thread.
-    /// Releasing or reloading a game's scripts removes everything drawn, and the rebuilt plugins draw
-    /// again.
+    /// does nothing in a world without a renderer, nor in a game's executable, which has no Scene panel;
+    /// see <c>abyss_core::scene_drawing</c>. Engine thread. Releasing or reloading a game's scripts
+    /// removes everything drawn, and the rebuilt plugins draw again.
     /// </para>
     /// </remarks>
-    /// <exception cref="AbyssException">In a game's executable, which is built without editor-only features (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
     public void DrawInScene(string name, ReadOnlySpan<Vector3> triangles, Color fill, ReadOnlySpan<Vector3> lines, Color lineColor)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
@@ -112,9 +111,8 @@ public sealed unsafe partial class World
     /// scene's 2D content, whatever its sorting layers and orders, transparent where its colors are;
     /// <paramref name="depth"/> orders it among other flat drawings and keeps it in the camera's range. It
     /// shares names with <see cref="DrawInScene"/>, so one replaces the other, and
-    /// <see cref="ForgetSceneDrawing"/> removes either. Engine thread.
+    /// <see cref="ForgetSceneDrawing"/> removes either. Nothing in a game's executable. Engine thread.
     /// </remarks>
-    /// <exception cref="AbyssException">In a game's executable (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
     public void DrawInScene2D(string name, ReadOnlySpan<Vector2> triangles, Color fill, ReadOnlySpan<Vector2> lines, Color lineColor, float depth)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
@@ -129,8 +127,7 @@ public sealed unsafe partial class World
         _sceneDrawings.Add(name);
     }
 
-    /// <summary>Takes away what was drawn in the Scene panel under <paramref name="name"/>; nothing where nothing was. Engine thread.</summary>
-    /// <exception cref="AbyssException">In a game's executable (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
+    /// <summary>Takes away what was drawn in the Scene panel under <paramref name="name"/>; nothing where nothing was, and in a game's executable. Engine thread.</summary>
     public void ForgetSceneDrawing(string name)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
@@ -159,7 +156,7 @@ public sealed unsafe partial class World
     /// </summary>
     /// <remarks>Asked again the same, the world writes nothing, so the editor asks at every frame. See <c>abyss_core::scene_lighting</c>.</remarks>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void SetSceneLighting(bool shown)
+    internal void SetSceneLighting(bool shown)
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(
@@ -173,7 +170,7 @@ public sealed unsafe partial class World
     /// </summary>
     /// <remarks>Asked again the same, the world writes nothing, so the editor asks at every frame. See <c>abyss_core::scene_sky</c>.</remarks>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void SetSceneSky(bool shown)
+    internal void SetSceneSky(bool shown)
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(

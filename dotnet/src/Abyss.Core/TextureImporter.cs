@@ -211,7 +211,7 @@ public static unsafe class TextureImporter
     /// <returns>What it made.</returns>
     /// <exception cref="AbyssException">The source cannot be read or decoded, or the artifact written; the message says which and why.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static ImportedTexture Import(string source, ImportSettings settings, string artifact) =>
+    internal static ImportedTexture Import(string source, ImportSettings settings, string artifact) =>
         Import(source, settings, ImportTarget.Desktop, artifact);
 
     /// <summary>
@@ -226,7 +226,7 @@ public static unsafe class TextureImporter
     /// <returns>What it made.</returns>
     /// <exception cref="AbyssException">The source cannot be read or decoded, or the artifact written; the message says which and why.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static ImportedTexture Import(string source, ImportSettings settings, ImportTarget target, string artifact)
+    internal static ImportedTexture Import(string source, ImportSettings settings, ImportTarget target, string artifact)
     {
         ArgumentException.ThrowIfNullOrEmpty(source);
         ArgumentException.ThrowIfNullOrEmpty(artifact);
@@ -252,7 +252,7 @@ public static unsafe class TextureImporter
     /// <exception cref="ArgumentException"><paramref name="channels"/> is not four channels.</exception>
     /// <exception cref="AbyssException">An image cannot be read or decoded, a value is outside 0 to 1, or the artifact cannot be written; the message says which and why.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static ImportedTexture ImportPacked(IReadOnlyList<PackedChannel> channels, string name, ImportSettings settings, ImportTarget target, string artifact)
+    internal static ImportedTexture ImportPacked(IReadOnlyList<PackedChannel> channels, string name, ImportSettings settings, ImportTarget target, string artifact)
     {
         ArgumentNullException.ThrowIfNull(channels);
         ArgumentException.ThrowIfNullOrEmpty(name);
@@ -275,7 +275,7 @@ public static unsafe class TextureImporter
     /// <exception cref="ArgumentException"><paramref name="channels"/> is not four channels.</exception>
     /// <exception cref="AbyssException">An image cannot be read or decoded, or a value is outside 0 to 1.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static SourcePicture SourcePacked(IReadOnlyList<PackedChannel> channels, string name, uint largest)
+    internal static SourcePicture SourcePacked(IReadOnlyList<PackedChannel> channels, string name, uint largest)
     {
         ArgumentNullException.ThrowIfNull(channels);
         ArgumentException.ThrowIfNullOrEmpty(name);
@@ -335,7 +335,7 @@ public static unsafe class TextureImporter
     /// </summary>
     /// <exception cref="AbyssException">The file cannot be read or has no such level or slice.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static TexturePreview Preview(string artifact, uint level, uint slice, PreviewChannel channel, uint largest)
+    internal static TexturePreview Preview(string artifact, uint level, uint slice, PreviewChannel channel, uint largest)
     {
         ArgumentException.ThrowIfNullOrEmpty(artifact);
         ArgumentOutOfRangeException.ThrowIfZero(largest);
@@ -359,7 +359,7 @@ public static unsafe class TextureImporter
     /// </summary>
     /// <exception cref="AbyssException">The file cannot be read or is no 3D texture.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static TexturePreview PreviewVolume(string artifact, PreviewChannel channel, float yaw, float pitch, uint largest)
+    internal static TexturePreview PreviewVolume(string artifact, PreviewChannel channel, float yaw, float pitch, uint largest)
     {
         ArgumentException.ThrowIfNullOrEmpty(artifact);
         ArgumentOutOfRangeException.ThrowIfZero(largest);
@@ -379,7 +379,7 @@ public static unsafe class TextureImporter
     /// <summary>The image file <paramref name="source"/> as it is - not its import - no wider or taller than <paramref name="largest"/>, made smaller evenly where it is larger.</summary>
     /// <exception cref="AbyssException">The file cannot be read or decoded.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static SourcePicture Source(string source, uint largest)
+    internal static SourcePicture Source(string source, uint largest)
     {
         ArgumentException.ThrowIfNullOrEmpty(source);
         ArgumentOutOfRangeException.ThrowIfZero(largest);

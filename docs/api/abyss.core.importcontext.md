@@ -52,6 +52,22 @@ public byte[] ReadBytes()
 
 The file's bytes.
 
+### ReadImage
+
+```csharp
+public ImportedImage ReadImage(string fullPath)
+```
+
+The picture file at `fullPath` - a PNG, JPEG, TGA, BMP or WebP - as an image of its pixels, for [`ImportContext.AddImage`](abyss.core.importcontext.md#addimage): the file imported ([`ImportContext.FullPath`](abyss.core.importcontext.md#fullpath)), or one beside it through [`ImportContext.Beside`](abyss.core.importcontext.md#beside), so a change to it imports the file again.
+
+**Parameters**
+
+- `fullPath`
+
+**Exceptions**
+
+- `AbyssException`: It cannot be read, or is no picture.
+
 ### Beside
 
 ```csharp

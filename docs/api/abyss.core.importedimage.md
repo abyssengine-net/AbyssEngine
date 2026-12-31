@@ -157,19 +157,3 @@ Cuts a slice of it, named `name`, which makes it a sprite: a Sprite Renderer can
 **Exceptions**
 
 - `ArgumentException`: A name of nothing or one used already, or a rectangle not inside the image.
-
-### Read
-
-```csharp
-public static ImportedImage Read(string fullPath)
-```
-
-The picture file at `fullPath` - a PNG, JPEG, TGA, BMP or WebP - as an image of its pixels; one beside the file imported is read through [`ImportContext.Beside`](abyss.core.importcontext.md#beside), so a change to it imports the file again.
-
-**Parameters**
-
-- `fullPath`
-
-**Exceptions**
-
-- `AbyssException`: It cannot be read, or is no picture.

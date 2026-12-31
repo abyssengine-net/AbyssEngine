@@ -153,43 +153,6 @@ Tells `world` the Pixels Per Unit of every image of the Sprite type, and the sli
 - `world`: The game's world.
 - `database`: The game's files and what each sidecar says.
 
-### Trace
-
-```csharp
-public static IReadOnlyList<IReadOnlyList<Vector2>> Trace(SourcePicture picture, SpriteSlice slice, float smoothing)
-```
-
-The loops round what shows of `slice` of `picture` - its pixels whose alpha is above a tenth - as a tile of it Traced is met, straightened by `smoothing` pixels: each loop's corners in the slice's pixels from its top left corner down, anticlockwise round what shows as the picture is seen and clockwise round a hole. Takes no world.
-
-**Parameters**
-
-- `picture`
-- `slice`
-- `smoothing`
-
-**Exceptions**
-
-- `AbyssException`: The slice reaches past the picture's source, or the smoothing is not a number at or above zero.
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
-### Islands
-
-```csharp
-public static (IReadOnlyList<(int X, int Y, int Width, int Height)> Islands, int Width, int Height) Islands(string source, int least)
-```
-
-The rectangles round each island of the image file `source` that is not clear, none narrower and shorter than `least` pixels, in rows from the top, each from the left - what Automatic cuts an image into - and the image's size. Takes no world.
-
-**Parameters**
-
-- `source`
-- `least`
-
-**Exceptions**
-
-- `AbyssException`: The file cannot be read or decoded.
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
-
 ## Constants
 
 ### DefaultPixelsPerUnit

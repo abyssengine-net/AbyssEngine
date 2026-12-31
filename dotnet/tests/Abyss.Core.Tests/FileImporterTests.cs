@@ -59,7 +59,7 @@ public sealed class PictureSheetImporter : FileImporter
     /// <inheritdoc/>
     public override void Import(ImportContext context)
     {
-        ImportedImage sheet = ImportedImage.Read(context.Beside(context.ReadText().Trim()));
+        ImportedImage sheet = context.ReadImage(context.Beside(context.ReadText().Trim()));
         sheet.Filter = ImportFilter.Point;
         sheet.PixelsPerUnit = 16;
         sheet.Slice("A", 0, 0, 8, 8);

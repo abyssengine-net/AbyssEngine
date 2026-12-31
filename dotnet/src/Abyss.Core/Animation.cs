@@ -319,7 +319,7 @@ public sealed unsafe partial class World
     /// </summary>
     /// <returns>Whether the clip writes anything a pose shows: a value of Bevy's or a plugin's, or a turn.</returns>
     /// <exception cref="AbyssException">The entity is not there, the clip is none the world has, or the time is not one.</exception>
-    public unsafe bool PoseScene(ulong entity, ClipId clip, float time)
+    internal unsafe bool PoseScene(ulong entity, ClipId clip, float time)
     {
         ThrowIfDisposed();
         uint shows;
@@ -328,7 +328,7 @@ public sealed unsafe partial class World
     }
 
     /// <summary>Lets go of what <see cref="PoseScene"/> showed under <paramref name="entity"/>: drawn as it is from the next frame. Nothing where none is shown.</summary>
-    public unsafe void EndScenePose(ulong entity)
+    internal unsafe void EndScenePose(ulong entity)
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_scene_pose_end(_handle, entity));

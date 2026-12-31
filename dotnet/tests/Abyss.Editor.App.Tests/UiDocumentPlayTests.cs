@@ -34,9 +34,9 @@ public sealed class UiDocumentPlayTests : IDisposable
 
         public int HiddenTimes { get; private set; }
 
-        protected override void Shown() => ShownTimes++;
+        protected internal override void Shown() => ShownTimes++;
 
-        protected override void Hidden() => HiddenTimes++;
+        protected internal override void Hidden() => HiddenTimes++;
     }
 
     /// <summary>
@@ -99,7 +99,7 @@ public sealed class UiDocumentPlayTests : IDisposable
 
         protected override ulong RootId => root;
 
-        protected override void Shown()
+        protected internal override void Shown()
         {
             foreach (string name in new[] { "Sword", "Shield", "Bow" })
             {

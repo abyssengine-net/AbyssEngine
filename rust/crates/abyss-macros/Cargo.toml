@@ -1,6 +1,6 @@
-# The attribute that marks an entry point only the editor calls: written once, and compiled as it is
-# written where the engine is built for the editor, and as one that refuses where it is built into a
-# game's executable. See `src/lib.rs`.
+# The attributes that mark an entry point only the editor calls: written once, and compiled as it is
+# written where the engine is built for the editor, and as one that refuses, or does nothing, where it
+# is built into a game's executable. See `src/lib.rs`.
 [package]
 name = "abyss-macros"
 version.workspace = true

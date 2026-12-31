@@ -310,7 +310,7 @@ public sealed unsafe partial class World
     /// <c>abyss_core::gizmo</c>.
     /// </remarks>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public SceneMarker[] SceneMarkers()
+    internal SceneMarker[] SceneMarkers()
     {
         ThrowIfDisposed();
 
@@ -346,7 +346,7 @@ public sealed unsafe partial class World
     /// Not the engine's own skins, nor one hidden or switched off. See <c>abyss_core::gizmo</c>.
     /// </remarks>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public SceneBone[] SceneBones()
+    internal SceneBone[] SceneBones()
     {
         ThrowIfDisposed();
 
@@ -390,7 +390,7 @@ public sealed unsafe partial class World
     /// <param name="buffer">Where the edges are written; null is an empty buffer.</param>
     /// <returns>How many edges there are, from the start of <paramref name="buffer"/>.</returns>
     /// <exception cref="AbyssException">In a game's executable, which is built without editor-only features (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public int Outline(ReadOnlySpan<ulong> picked, in Lens lens, ref OutlineEdge[]? buffer)
+    internal int Outline(ReadOnlySpan<ulong> picked, in Lens lens, ref OutlineEdge[]? buffer)
     {
         ThrowIfDisposed();
 

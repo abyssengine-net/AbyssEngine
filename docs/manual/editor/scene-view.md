@@ -120,7 +120,7 @@ Your game can draw lines that appear only in the Scene view, while **Gizmos** is
 
 - [Gizmos](../../api/abyss.core.gizmos.md) and [EditorSelection](../../api/abyss.core.editorselection.md): lines in the Scene view, and the selection.
 - [Schedule.EditInScene](../../api/abyss.core.schedule.md#editinscenet), [SceneEditHandles](../../api/abyss.core.sceneedithandles.md) and [SceneEdit](../../api/abyss.core.sceneedit.md): your own dots on a component's shape.
-- [World.DrawInScene](../../api/abyss.core.world.md#drawinscene) and [World.DrawInScene2D](../../api/abyss.core.world.md#drawinscene2d): triangles and lines drawn in the Scene view.
+- [World.DrawInScene](../../api/abyss.core.world.md#drawinscene) and [World.DrawInScene2D](../../api/abyss.core.world.md#drawinscene2d): triangles and lines drawn in the Scene view. A built game draws none.
 
 ## See also
 

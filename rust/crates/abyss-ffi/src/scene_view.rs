@@ -132,14 +132,15 @@ pub unsafe extern "C" fn abyss_world_set_scene_grid(
 /// Draws `triangle_corners` corners at `triangles` - three floats each, three corners a triangle -
 /// in `fill`, and `line_corners` at `lines` - two corners a line - in `line_color`, each color four
 /// floats, sRGB red, green, blue and alpha, in the editor's Scene panel under `name`, replacing what
-/// was drawn under it. Nothing in a world with no renderer. See `abyss_core::scene_drawing`.
+/// was drawn under it. Nothing in a world with no renderer, nor in a game's executable, which has no
+/// Scene panel. See `abyss_core::scene_drawing`.
 ///
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `name` must be a live, null-terminated string; `triangles` and
 /// `lines` valid for reading their corners' floats, or null where there are none; `fill` and
 /// `line_color` valid for reading four floats.
-#[editor_only]
+#[nothing_in_a_built_game]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_world_set_scene_drawing(
     world: *mut AbyssWorldHandle,
@@ -188,7 +189,7 @@ pub unsafe extern "C" fn abyss_world_set_scene_drawing(
 /// See [`abyss_world_create`]; `name` must be a live, null-terminated string; `triangles` and
 /// `lines` valid for reading their corners' floats, or null where there are none; `fill` and
 /// `line_color` valid for reading four floats.
-#[editor_only]
+#[nothing_in_a_built_game]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_world_set_scene_drawing_2d(
     world: *mut AbyssWorldHandle,
@@ -229,13 +230,13 @@ pub unsafe extern "C" fn abyss_world_set_scene_drawing_2d(
     })
 }
 
-/// Takes away what was drawn in the editor's Scene panel under `name`; nothing where nothing was.
-/// See `abyss_core::scene_drawing`.
+/// Takes away what was drawn in the editor's Scene panel under `name`; nothing where nothing was,
+/// and in a game's executable. See `abyss_core::scene_drawing`.
 ///
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `name` must be a live, null-terminated string.
-#[editor_only]
+#[nothing_in_a_built_game]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_world_forget_scene_drawing(
     world: *mut AbyssWorldHandle,

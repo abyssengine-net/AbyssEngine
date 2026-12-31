@@ -158,37 +158,6 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
         );
         check("abyss_world_set_scene_draw", abyss_world_set_scene_draw(nothing(), 0, nothing()));
         check("abyss_world_set_scene_grid", abyss_world_set_scene_grid(nothing(), 1, 0));
-        check(
-            "abyss_world_set_scene_drawing",
-            abyss_world_set_scene_drawing(
-                nothing(),
-                nothing(),
-                nothing(),
-                0,
-                nothing(),
-                nothing(),
-                0,
-                nothing(),
-            ),
-        );
-        check(
-            "abyss_world_set_scene_drawing_2d",
-            abyss_world_set_scene_drawing_2d(
-                nothing(),
-                nothing(),
-                nothing(),
-                0,
-                nothing(),
-                nothing(),
-                0,
-                nothing(),
-                0.0,
-            ),
-        );
-        check(
-            "abyss_world_forget_scene_drawing",
-            abyss_world_forget_scene_drawing(nothing(), nothing()),
-        );
         check("abyss_world_set_scene_lighting", abyss_world_set_scene_lighting(nothing(), 1));
         check("abyss_world_set_scene_sky", abyss_world_set_scene_sky(nothing(), 1));
         check(
@@ -233,6 +202,41 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
         );
         // No writer is ever made, so none is ever let go of but null.
         abyss_pack_writer_destroy(ptr::null_mut());
+    }
+}
+
+/// What a game's code draws over the editor's Scene panel, as a package's editing tools do, is
+/// nothing in a built game, which has no Scene panel: each entry point succeeds, reading none of
+/// what it is given.
+#[test]
+fn the_scene_panels_drawings_are_nothing_in_a_built_game() {
+    let (none, nothing) = (ptr::null::<c_void>, ptr::null_mut::<c_void>);
+
+    // SAFETY: an entry point that does nothing reads none of what it is given.
+    unsafe {
+        assert_eq!(
+            abyss_world_set_scene_drawing(nothing(), none(), none(), 3, none(), none(), 2, none()),
+            0,
+            "{}",
+            said()
+        );
+        assert_eq!(
+            abyss_world_set_scene_drawing_2d(
+                nothing(),
+                none(),
+                none(),
+                3,
+                none(),
+                none(),
+                2,
+                none(),
+                1.0,
+            ),
+            0,
+            "{}",
+            said()
+        );
+        assert_eq!(abyss_world_forget_scene_drawing(nothing(), none()), 0, "{}", said());
     }
 }
 

@@ -45,7 +45,9 @@
 //! icon, the Scene panel's grid, draw modes, outlines and marks) is marked `#[editor_only]`. With
 //! the `editor` feature, on by default, it is as written; a game's executable is built without
 //! it, where the entry point is still exported, since the engine's C# names it, and fails with
-//! [`AbyssError::NotInBuiltGame`]. See `abyss-macros`.
+//! [`AbyssError::NotInBuiltGame`]. One a game's code may call that only the editor shows
+//! anything of (a drawing over the Scene panel) is marked `#[nothing_in_a_built_game]` instead,
+//! and there does nothing. See `abyss-macros`.
 
 #![deny(unsafe_op_in_unsafe_fn)]
 #![warn(missing_docs, clippy::undocumented_unsafe_blocks)]
@@ -66,7 +68,7 @@ use abyss_core::{
     AbyssError, AbyssResult, AbyssWorld, Chunk, CommandHeader, CommandOutcome, ComponentSpec,
     FieldKind, Query, QueryFilter, QueryTerm, ResourceTerm, SystemSpec,
 };
-use abyss_macros::{editor_only, leaf, module};
+use abyss_macros::{editor_only, leaf, module, nothing_in_a_built_game};
 
 pub use abyss_core::error::ABYSS_OK;
 
@@ -319,6 +321,13 @@ where
 #[cfg(not(feature = "editor"))]
 fn refused_in_a_built_game(entry: &'static str) -> i32 {
     guard(|| Err(AbyssError::NotInBuiltGame(entry)))
+}
+
+/// What a `#[nothing_in_a_built_game]` entry point does in a game's executable: nothing, and
+/// succeeds. See `abyss-macros`.
+#[cfg(not(feature = "editor"))]
+fn nothing_in_a_built_game() -> i32 {
+    guard(|| Ok(()))
 }
 
 /// What an entry point of an engine module a game's executable was built without does, `entry` naming

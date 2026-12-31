@@ -21,7 +21,7 @@ public readonly record struct VideoPreviewStatus(VideoState State, double Time, 
 /// with <see cref="AbyssStatus.NotInBuiltGame"/>.
 /// </remarks>
 /// <param name="world">The world that plays them.</param>
-public readonly unsafe struct WorldVideoPreviews(World world)
+internal readonly unsafe struct WorldVideoPreviews(World world)
 {
     /// <summary>
     /// Plays the video in <paramref name="file"/> in the paint texture <paramref name="texture"/> from its start, as soon
@@ -85,5 +85,5 @@ public readonly unsafe struct WorldVideoPreviews(World world)
 public sealed partial class World
 {
     /// <summary>The editor's own videos: see <see cref="WorldVideoPreviews"/>.</summary>
-    public WorldVideoPreviews VideoPreviews => new(this);
+    internal WorldVideoPreviews VideoPreviews => new(this);
 }

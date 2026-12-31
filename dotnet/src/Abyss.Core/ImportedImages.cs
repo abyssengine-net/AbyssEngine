@@ -17,7 +17,7 @@ namespace Abyss.Core;
 /// </para>
 /// </remarks>
 /// <code>
-/// var sheet = ImportedImage.Read(context.Beside("hero.png"));
+/// var sheet = context.ReadImage(context.Beside("hero.png"));
 /// sheet.Filter = ImportFilter.Point;
 /// sheet.Slice("Run0", 0, 0, 32, 32);
 /// sheet.Slice("Run1", 32, 0, 32, 32);
@@ -126,11 +126,10 @@ public sealed class ImportedImage
 
     /// <summary>
     /// The picture file at <paramref name="fullPath"/> - a PNG, JPEG, TGA, BMP or WebP - as an image of
-    /// its pixels; one beside the file imported is read through <see cref="ImportContext.Beside"/>, so a
-    /// change to it imports the file again.
+    /// its pixels; an importer reads one with <see cref="ImportContext.ReadImage"/>.
     /// </summary>
     /// <exception cref="AbyssException">It cannot be read, or is no picture.</exception>
-    public static unsafe ImportedImage Read(string fullPath)
+    internal static unsafe ImportedImage Read(string fullPath)
     {
         ArgumentException.ThrowIfNullOrEmpty(fullPath);
         uint width;

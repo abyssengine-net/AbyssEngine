@@ -151,7 +151,7 @@ public static unsafe class AudioImporter
     /// <returns>What it made.</returns>
     /// <exception cref="AbyssException">The source cannot be read or is no sound the engine plays, or the import cannot be written; the message says which and why.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static ImportedAudio Import(string source, AudioEncoding encoding, string artifact)
+    internal static ImportedAudio Import(string source, AudioEncoding encoding, string artifact)
     {
         ArgumentException.ThrowIfNullOrEmpty(source);
         ArgumentException.ThrowIfNullOrEmpty(artifact);
@@ -171,7 +171,7 @@ public static unsafe class AudioImporter
     /// <param name="columns">How many columns wide the waveform is.</param>
     /// <exception cref="AbyssException">The file cannot be read, or is no sound the engine plays.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static AudioPeaks Peaks(string file, int columns)
+    internal static AudioPeaks Peaks(string file, int columns)
     {
         ArgumentException.ThrowIfNullOrEmpty(file);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columns);

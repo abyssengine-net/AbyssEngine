@@ -243,7 +243,7 @@ public sealed partial class World
     /// applied, for a spline <paramref name="closed"/> or not: what its curve is drawn with, and what a
     /// knot changed to Mirrored or Broken starts from so its curve stays as it was.
     /// </summary>
-    public static unsafe (Vector3 In, Vector3 Out)[] SplineHandles(IReadOnlyList<SplineKnot> knots, bool closed)
+    internal static unsafe (Vector3 In, Vector3 Out)[] SplineHandles(IReadOnlyList<SplineKnot> knots, bool closed)
     {
         ArgumentNullException.ThrowIfNull(knots);
         SplineKnot[] given = [.. knots];
@@ -268,7 +268,7 @@ public sealed partial class World
     /// the first knot to the last - or round to the first again, <paramref name="closed"/> - in their
     /// space: what the Scene view picks a spline's curve by.
     /// </summary>
-    public static unsafe Vector3[] SplineShape(IReadOnlyList<SplineKnot> knots, bool closed, int steps)
+    internal static unsafe Vector3[] SplineShape(IReadOnlyList<SplineKnot> knots, bool closed, int steps)
     {
         ArgumentNullException.ThrowIfNull(knots);
         SplineKnot[] given = [.. knots];

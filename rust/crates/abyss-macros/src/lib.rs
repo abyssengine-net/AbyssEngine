@@ -12,6 +12,11 @@
 //! them and fails, saying it is editor-only: what it would have done is not in the executable,
 //! nor the crates it would have used.
 //!
+//! `#[nothing_in_a_built_game]` marks an entry point the editor alone shows anything of, which a
+//! game's code may still call: a drawing over the Scene panel, from a package's editing tools.
+//! Without the editor, it does nothing and succeeds, as a gizmo drawn there does, since a game's
+//! executable has no Scene panel for it to be on.
+//!
 //! The entry point stays because the game's C# still names it. The engine's C# is one assembly
 //! for the editor and for a game, and a built game calls the engine's functions directly (.NET's
 //! `DirectPInvoke`), so each function it names must exist to link against, whether or not the
@@ -55,17 +60,39 @@ pub fn editor_only(attribute: TokenStream, item: TokenStream) -> TokenStream {
 
     let written = parse_macro_input!(item as ItemFn);
     let name = written.sig.ident.to_string();
-    match refusing(&written, parse_quote!({ crate::refused_in_a_built_game(#name) })) {
-        Ok(refusing) => quote! {
-            #[cfg(feature = "editor")]
-            #written
+    in_the_editor(&written, parse_quote!({ crate::refused_in_a_built_game(#name) }))
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
 
-            #[cfg(not(feature = "editor"))]
-            #refusing
-        }
-        .into(),
-        Err(why) => why.to_compile_error().into(),
+/// Marks an `abyss_*` entry point the editor alone shows anything of, which does nothing in a
+/// game's executable; see the crate's notes. Built without the editor, it succeeds, from
+/// `abyss_ffi::nothing_in_a_built_game`.
+#[proc_macro_attribute]
+pub fn nothing_in_a_built_game(attribute: TokenStream, item: TokenStream) -> TokenStream {
+    if !attribute.is_empty() {
+        let said = proc_macro2::TokenStream::from(attribute);
+        return syn::Error::new(said.span(), "`#[nothing_in_a_built_game]` takes nothing")
+            .to_compile_error()
+            .into();
     }
+
+    let written = parse_macro_input!(item as ItemFn);
+    in_the_editor(&written, parse_quote!({ crate::nothing_in_a_built_game() }))
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// `written` as the editor's build has it, and as a game's executable has it: its body `built`.
+fn in_the_editor(written: &ItemFn, built: syn::Block) -> syn::Result<proc_macro2::TokenStream> {
+    let built = refusing(written, built)?;
+    Ok(quote! {
+        #[cfg(feature = "editor")]
+        #written
+
+        #[cfg(not(feature = "editor"))]
+        #built
+    })
 }
 
 /// Marks an `abyss_*` entry point as one of the engine module named, `#[module("audio")]`; see the
@@ -223,6 +250,35 @@ mod tests {
         )
         .expect("an entry point refuses");
         assert_eq!(refused.to_token_stream().to_string(), expected.to_token_stream().to_string());
+    }
+
+    /// An entry point that does nothing in a built game is as written for the editor, and otherwise
+    /// the same entry point succeeding, its arguments unnamed.
+    #[test]
+    fn an_entry_point_does_nothing_without_the_editor() {
+        let written: ItemFn = parse_quote! {
+            #[unsafe(no_mangle)]
+            pub unsafe extern "C" fn abyss_world_forget_scene_drawing(world: *mut AbyssWorldHandle, name: *const c_char) -> i32 {
+                forget(world, name)
+            }
+        };
+        let expected = quote! {
+            #[cfg(feature = "editor")]
+            #[unsafe(no_mangle)]
+            pub unsafe extern "C" fn abyss_world_forget_scene_drawing(world: *mut AbyssWorldHandle, name: *const c_char) -> i32 {
+                forget(world, name)
+            }
+
+            #[cfg(not(feature = "editor"))]
+            #[unsafe(no_mangle)]
+            pub unsafe extern "C" fn abyss_world_forget_scene_drawing(_: *mut ::core::ffi::c_void, _: *const ::core::ffi::c_void) -> i32 {
+                crate::nothing_in_a_built_game()
+            }
+        };
+
+        let both = in_the_editor(&written, parse_quote!({ crate::nothing_in_a_built_game() }))
+            .expect("an entry point does nothing");
+        assert_eq!(both.to_string(), expected.to_string());
     }
 
     /// An entry point of a module is as written where its feature is on, and otherwise refuses,

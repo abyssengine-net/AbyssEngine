@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-One channel of a packed texture as its import reads it: a channel of an image, as it is stored, or a number; see [`ImportPacked`](abyss.core.textureimporter.md#importpacked).
+One channel of a packed texture as its import reads it: a channel of an image, as it is stored, or a number; see `ImportPacked`.
 
 ```csharp
 public readonly record struct PackedChannel
@@ -16,7 +16,7 @@ public readonly record struct PackedChannel
 public PackedChannel(string? File, PackedChannelSource From, bool Invert, float Value)
 ```
 
-One channel of a packed texture as its import reads it: a channel of an image, as it is stored, or a number; see [`ImportPacked`](abyss.core.textureimporter.md#importpacked).
+One channel of a packed texture as its import reads it: a channel of an image, as it is stored, or a number; see `ImportPacked`.
 
 **Parameters**
 

@@ -98,7 +98,7 @@ public sealed unsafe partial class World
     /// <param name="from">One corner of the rectangle, from the view's top-left corner, in the lens's units.</param>
     /// <param name="to">The opposite corner.</param>
     /// <exception cref="AbyssException">In a game's executable, which is built without editor-only features (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public ulong[] SeenIn(in Lens lens, Vector2 from, Vector2 to)
+    internal ulong[] SeenIn(in Lens lens, Vector2 from, Vector2 to)
     {
         ThrowIfDisposed();
 

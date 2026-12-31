@@ -574,7 +574,7 @@ public sealed unsafe partial class World
     /// </remarks>
     /// <param name="file">The file's whole path: a WAV, OGG Vorbis, MP3 or FLAC.</param>
     /// <exception cref="AbyssException">Assets are not enabled, or in a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public AudioClipId LoadAudioFile(string file)
+    internal AudioClipId LoadAudioFile(string file)
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrEmpty(file);

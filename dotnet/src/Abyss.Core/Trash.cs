@@ -14,7 +14,7 @@ namespace Abyss.Core;
 /// folder of thousands of files, on a thread the engine starts for the call, and the caller waits
 /// too.
 /// </remarks>
-public static class Trash
+internal static class Trash
 {
     /// <summary>What the platform calls its trash, as its file manager shows it.</summary>
     public static string Name => OperatingSystem.IsWindows() ? "Recycle Bin" : "Trash";
