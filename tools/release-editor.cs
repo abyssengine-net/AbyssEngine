@@ -7,6 +7,9 @@
 // website's Access tokens page; where it is unset, the first line of ~/.abyss/releases-token. ABYSS_SITE is the
 // website, https://abyssengine.net when unset. The token is never written out.
 //
+// The version's notes, which the website's Download page and the Hub show, are its section of CHANGELOG.md, from its
+// heading to the next, unless --notes names a file: a version with no section there is not released.
+//
 // Each platform's editor is zipped with a requirements.json at its root, what a machine needs before the Hub
 // installs it: the .NET SDK a game's C# is compiled with, as global.json names it, the Rust a game's own Rust and
 // its player are built with, the release rust/rust-toolchain.toml pins, and the platform's own build tools. A
@@ -54,9 +57,33 @@ if (token.Length == 0)
     return Fail($"No token: set ABYSS_RELEASES_TOKEN, or put one in {kept}, an access token with the Releases scope from the website's Access tokens page.");
 }
 
+string repository = Path.GetFullPath(Path.Combine(Here(), ".."));
+
+string notes;
+if (notesFile is not null)
+{
+    notes = File.ReadAllText(notesFile).Trim();
+}
+else
+{
+    string[] changelog = File.ReadAllText(Path.Combine(repository, "CHANGELOG.md")).ReplaceLineEndings("\n").Split('\n');
+    int heading = Array.FindIndex(changelog, line => line == $"## {version}" || line.StartsWith($"## {version} ", StringComparison.Ordinal));
+    if (heading < 0)
+    {
+        return Fail($"CHANGELOG.md has no section for {version}: rename its ## Unreleased to ## {version} - <date>, and start a new ## Unreleased above it.");
+    }
+
+    int end = Array.FindIndex(changelog, heading + 1, line => line.StartsWith("## ", StringComparison.Ordinal));
+    notes = string.Join('\n', changelog[(heading + 1)..(end < 0 ? changelog.Length : end)]).Trim();
+}
+
+if (notes.Length == 0)
+{
+    return Fail($"{version}'s notes say nothing: write its changes in CHANGELOG.md.");
+}
+
 // What a machine needs is what the engine is built with: the Rust release rust-toolchain.toml pins, and the .NET SDK
 // global.json names, with the newer ones it rolls forward to.
-string repository = Path.GetFullPath(Path.Combine(Here(), ".."));
 string toolchain = File.ReadAllText(Path.Combine(repository, "rust", "rust-toolchain.toml"));
 if (Regex.Match(toolchain, @"channel\s*=\s*""(\d+\.\d+\.\d+)""") is not { Success: true } pinned)
 {
@@ -189,14 +216,13 @@ using var http = new HttpClient { BaseAddress = new Uri(site + "/"), Timeout = T
 http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 http.DefaultRequestHeaders.UserAgent.ParseAdd("AbyssEditorRelease/1");
 
-string notes = notesFile is not null ? File.ReadAllText(notesFile) : string.Empty;
 using var body = new MemoryStream();
 using (var writer = new Utf8JsonWriter(body))
 {
     writer.WriteStartObject();
     writer.WriteString("version", version);
     writer.WriteString("channel", channel);
-    writer.WriteString("releaseNotes", notes.Length > 0 ? notes : null);
+    writer.WriteString("releaseNotes", notes);
     writer.WriteEndObject();
 }
 

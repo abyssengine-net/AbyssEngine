@@ -23,6 +23,7 @@ It checks the Rust code's formatting, runs clippy with every warning an error, c
 - **It follows the existing code style.** Read the code around your change and write like it: the same naming, the same structure, the same way of handling errors. The C# build treats warnings as errors and enforces the code style (`dotnet/Directory.Build.props`); Rust is formatted with `cargo fmt` (`rust/rustfmt.toml`) and must pass clippy with no warnings. Comments say why the code is as it is, not what it does. Text is written in American English.
 - **It is covered by tests** where that is possible and needed. A bug fix comes with a test that fails without the fix. A new feature comes with tests of what it does, including the ways it can fail. A change to how something looks in the editor is tested in the editor's own test projects where the panels can be driven.
 - **It does one thing.** Several unrelated changes are several pull requests.
+- **It adds a line to [CHANGELOG.md](CHANGELOG.md)** when a game developer would notice it: one short line under `## Unreleased`, saying what changed as a commit title would, never a paragraph. A change that breaks a game's code goes under Breaking and says what to write instead.
 - **Its description says what changed and why**, and how you tested it.
 - **No co-author trailers.** Commits must not carry `Co-authored-by` lines, for people or for tools. The pull request's author answers for the whole change.
 
