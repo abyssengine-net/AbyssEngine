@@ -9,7 +9,14 @@ namespace Abyss.Editor.ViewModels;
 /// <param name="Sha1">Its certificate's SHA-1, forty hexadecimal digits in capitals.</param>
 /// <param name="Name">What the keychain calls it: <c>Apple Development: Jane Doe (A1B2C3D4E5)</c>.</param>
 /// <param name="Team">The team its certificate is for, its subject's organizational unit.</param>
-public sealed record SigningIdentity(string Sha1, string Name, string Team);
+public sealed record SigningIdentity(string Sha1, string Name, string Team)
+{
+    /// <summary>
+    /// Whether it is a Developer ID Application identity, which signs a macOS app given to players outside the App
+    /// Store: the only kind Apple's notary service takes an app signed by.
+    /// </summary>
+    public bool IsDeveloperId => Name.StartsWith("Developer ID Application:", StringComparison.Ordinal);
+}
 
 /// <summary>A development provisioning profile, as its file says it.</summary>
 /// <param name="Path">Its file, its whole path.</param>

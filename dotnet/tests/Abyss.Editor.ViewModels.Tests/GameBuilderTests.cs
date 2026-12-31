@@ -736,6 +736,103 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// A Mac app whose profile asks for it to be notarized is signed by the team's Developer ID identity to be, then
+    /// notarized with the profile's API key; Build And Run's is signed as ever, and not notarized. Refused by the notary
+    /// service, the build fails, saying why, as the app is not one to give players.
+    /// </summary>
+    [Fact]
+    public void AMacAppIsNotarizedWhereItsProfileAsks()
+    {
+        new PlayerSettings { Product = "Orbit", MacBundleIdentifier = "net.abyss-samples.orbit" }.Write(_game);
+        File.WriteAllText(Path.Combine(_game, "AuthKey_2X9R4HXF34.p8"), "key");
+        EditorViewModel editor = Editor();
+        BuildProfile mac = BuildProfiles.For(GamePlatform.Mac);
+        mac.MacTeam = "5KP73JJQPH";
+        mac.MacNotarize = true;
+        mac.MacApiKey = "AuthKey_2X9R4HXF34.p8";
+        mac.MacApiKeyId = "2X9R4HXF34";
+        mac.MacApiIssuer = "57246542-96fe-1a63-e053-0824d011072a";
+        editor.Build.Profile = mac;
+        var publisher = new Publisher { Platform = GamePlatform.Mac };
+        editor.Build.Publisher = publisher;
+        string sha1 = new('C', 40);
+        editor.Build.FindMacIdentity = team => new SigningIdentity(sha1, "Developer ID Application: Acme (5KP73JJQPH)", team);
+
+        editor.Build.StartDefault();
+        GameBuilt built = Built(editor);
+        string app = Path.Combine(_game, "builds", "macos", "Orbit.app");
+        Assert.True(built.Succeeded, string.Join("; ", built.Errors));
+        Assert.Equal(app, built.Executable);
+        Assert.Equal((sha1, true), (publisher.SignedBy, publisher.SignedToNotarize));
+        Assert.Equal([(app, new AppStoreConnectKey(Path.Combine(_game, "AuthKey_2X9R4HXF34.p8"), "2X9R4HXF34", "57246542-96fe-1a63-e053-0824d011072a"))], publisher.Notarized);
+        Assert.Equal(["signed", "notarized"], publisher.Steps.TakeLast(2));
+
+        editor.Build.ForRunning = true;
+        editor.Build.StartDefault();
+        Assert.True(Built(editor).Succeeded);
+        Assert.Equal((sha1, false), (publisher.SignedBy, publisher.SignedToNotarize));
+        Assert.Single(publisher.Notarized);
+
+        editor.Build.ForRunning = false;
+        publisher.NotaryRefusal = "Apple's notary service refused the app (Invalid): The executable does not have the hardened runtime enabled. (Contents/MacOS/Orbit)";
+        editor.Build.StartDefault();
+        GameBuilt refused = Built(editor);
+        Assert.False(refused.Succeeded);
+        Assert.Equal([publisher.NotaryRefusal], refused.Errors);
+    }
+
+    /// <summary>
+    /// A Mac app to be notarized is not built where it cannot be, the build stopping at once, before the pack, saying
+    /// what is missing: the team, the API key whole, or this Mac's Developer ID Application certificate of the team, as
+    /// the notary service takes an app signed by no other.
+    /// </summary>
+    [Fact]
+    public void AMacAppThatCannotBeNotarizedIsNotBuilt()
+    {
+        new PlayerSettings { Product = "Orbit", MacBundleIdentifier = "net.abyss-samples.orbit" }.Write(_game);
+        File.WriteAllText(Path.Combine(_game, "AuthKey_2X9R4HXF34.p8"), "key");
+        EditorViewModel editor = Editor();
+        BuildProfile mac = BuildProfiles.For(GamePlatform.Mac);
+        mac.MacNotarize = true;
+        editor.Build.Profile = mac;
+        var publisher = new Publisher { Platform = GamePlatform.Mac };
+        editor.Build.Publisher = publisher;
+        SigningIdentity? identity = new(new('A', 40), "Apple Development: Jane Doe (A1B2C3D4E5)", "5KP73JJQPH");
+        editor.Build.FindMacIdentity = _ => identity;
+
+        GameBuilt Refused()
+        {
+            editor.Build.StartDefault();
+            GameBuilt built = Built(editor);
+            Assert.False(built.Succeeded);
+            Assert.Null(built.Pack);
+            return built;
+        }
+
+        Assert.Equal([GameBuilder.NoMacTeamToNotarize], Refused().Errors);
+
+        mac.MacTeam = "5KP73JJQPH";
+        Assert.Equal([GameBuilder.NoMacNotaryKey], Refused().Errors);
+
+        mac.MacApiKey = "AuthKey_2X9R4HXF34.p8";
+        Assert.Equal(["the App Store Connect API key needs its .p8 file, its Key ID and its Issuer ID"], Refused().Errors);
+
+        mac.MacApiKeyId = "2X9R4HXF34";
+        mac.MacApiIssuer = "57246542-96fe-1a63-e053-0824d011072a";
+        Assert.Equal([GameBuilder.NoDeveloperId("5KP73JJQPH")], Refused().Errors);
+        identity = null;
+        Assert.Equal([GameBuilder.NoDeveloperId("5KP73JJQPH")], Refused().Errors);
+        Assert.Empty(publisher.Signed);
+        Assert.Empty(publisher.Notarized);
+
+        // Build And Run does not notarize, so it needs none of it.
+        editor.Build.ForRunning = true;
+        editor.Build.StartDefault();
+        Assert.True(Built(editor).Succeeded);
+        Assert.Empty(publisher.Notarized);
+    }
+
+    /// <summary>
     /// For a Mac, a game whose Player gives no bundle identifier is not built: the build stops at once,
     /// before the pack, saying where to give one, as none is made up.
     /// </summary>
@@ -1960,14 +2057,31 @@ public sealed class GameBuilderTests : IDisposable
             return new PlayerPublished(page, [], TimeSpan.FromSeconds(1)) { Notes = Said };
         }
 
-        public IReadOnlyList<string> Sign(string app, string? entitlements = null, string? identity = null)
+        public IReadOnlyList<string> Sign(string app, string? entitlements = null, string? identity = null, bool notarized = false)
         {
             Signed.Add(app);
             Steps.Add("signed");
             SignedWith = entitlements is null ? null : File.ReadAllText(entitlements);
             SignedBy = identity;
+            SignedToNotarize = notarized;
             return [];
         }
+
+        /// <summary>Whether the last app was signed to be notarized.</summary>
+        public bool SignedToNotarize { get; private set; }
+
+        public IReadOnlyList<string> Notarize(string app, AppStoreConnectKey key, CancellationToken stop)
+        {
+            Notarized.Add((app, key));
+            Steps.Add("notarized");
+            return NotaryRefusal is null ? [] : [NotaryRefusal];
+        }
+
+        /// <summary>The apps it was asked to notarize, each with the key it was to be sent with.</summary>
+        public List<(string App, AppStoreConnectKey Key)> Notarized { get; } = [];
+
+        /// <summary>What it says the notary service answered; nothing, taken, unless a test says.</summary>
+        public string? NotaryRefusal { get; set; }
 
         /// <summary>The entitlements the last app signed ad hoc was signed with, as its plist says them; null for none.</summary>
         public string? SignedWith { get; private set; }

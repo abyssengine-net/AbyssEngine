@@ -598,12 +598,15 @@ internal sealed class GameProject : IPlayerPublisher
     /// Signs a Mac app - <c>codesign --force --deep --sign</c>, the executable and the libraries inside
     /// it with it - by <paramref name="identity"/>, a team's certificate, with no timestamp, which
     /// Apple's server would be asked for; or ad hoc, <c>-</c>, as a Mac with Apple Silicon needs
-    /// anything it runs to be signed; nothing on any other platform. Notarizing it, which a game
-    /// downloaded needs to open without macOS asking, comes later. An iOS app for App Store Connect
-    /// is signed ad hoc with <paramref name="entitlements"/>, which Xcode keeps as it signs it again,
-    /// the frameworks inside it signed first, without them, as Xcode signs them.
+    /// anything it runs to be signed; nothing on any other platform. One to be notarized is signed
+    /// under the hardened runtime, <c>--options runtime</c>, with Apple's timestamp, as the notary
+    /// service takes no other, and with no entitlements: a game's C# is compiled ahead of time, so
+    /// nothing in it asks for memory to write code into, which the hardened runtime refuses. An iOS
+    /// app for App Store Connect is signed ad hoc with <paramref name="entitlements"/>, which Xcode
+    /// keeps as it signs it again, the frameworks inside it signed first, without them, as Xcode
+    /// signs them.
     /// </summary>
-    public IReadOnlyList<string> Sign(string app, string? entitlements = null, string? identity = null)
+    public IReadOnlyList<string> Sign(string app, string? entitlements = null, string? identity = null, bool notarized = false)
     {
         ArgumentException.ThrowIfNullOrEmpty(app);
 
@@ -622,7 +625,9 @@ internal sealed class GameProject : IPlayerPublisher
             }
         }
 
-        return identity is not null
+        return identity is not null && notarized
+            ? Codesign(["--force", "--deep", "--options", "runtime", "--timestamp", "--sign", identity, app], Unsigned, Missing)
+            : identity is not null
             ? Codesign(["--force", "--deep", "--sign", identity, "--timestamp=none", app], Unsigned, Missing)
             : entitlements is null
             ? Codesign(["--force", "--deep", "--sign", "-", app], Unsigned, Missing)
@@ -832,6 +837,98 @@ internal sealed class GameProject : IPlayerPublisher
         {
             return [missing.Message];
         }
+    }
+
+    /// <summary>
+    /// Notarizes a Mac app: zipped with <c>ditto</c>, which keeps its signature as <c>zip</c> does not; sent to Apple's
+    /// notary service with <c>xcrun notarytool submit --wait</c>, signed in with <paramref name="key"/>; and, taken,
+    /// its ticket stapled to it with <c>xcrun stapler staple</c>, so a Mac opening a copy offline finds it too.
+    /// Refused, the service's log says why, issue by issue. The zip is let go of either way.
+    /// </summary>
+    public IReadOnlyList<string> Notarize(string app, AppStoreConnectKey key, CancellationToken stop)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(app);
+        ArgumentNullException.ThrowIfNull(key);
+
+        if (!OperatingSystem.IsMacOS())
+        {
+            return ["a Mac app is notarized on a Mac, with Xcode's notarytool"];
+        }
+
+        const string Missing = "xcrun could not be started to notarize the app: Xcode, or its command line tools, has it, `xcode-select --install`";
+        string sending = Directory.CreateTempSubdirectory("abyss-notary-").FullName;
+        try
+        {
+            string zip = Path.Combine(sending, Path.GetFileNameWithoutExtension(app) + ".zip");
+            Ran zipped = Run(Tool("/usr/bin/ditto", ["-c", "-k", "--keepParent", app, zip]), stop, "ditto could not be started to zip the app for Apple's notary service");
+            if (zipped.Stopped)
+            {
+                return [GameBuilder.Stopped];
+            }
+
+            if (zipped.ExitCode != 0)
+            {
+                return [$"the app could not be zipped for Apple's notary service: {zipped.Errors.Trim()}"];
+            }
+
+            Ran sent = Run(Tool("/usr/bin/xcrun", ["notarytool", "submit", zip, .. key.NotaryArguments, "--wait", "--output-format", "json"]), stop, Missing);
+            if (sent.Stopped)
+            {
+                return [GameBuilder.Stopped];
+            }
+
+            (string? id, string? status, string? message) = MacNotary.Submitted(sent.Output);
+            if (status != MacNotary.Accepted)
+            {
+                string? log = null;
+                if (status is not null && id is not null)
+                {
+                    Ran logged = Run(Tool("/usr/bin/xcrun", ["notarytool", "log", id, .. key.NotaryArguments]), stop, Missing);
+                    log = logged.ExitCode == 0 ? logged.Output : null;
+                }
+
+                return [MacNotary.Refusal(status, message, sent.Errors, log)];
+            }
+
+            Ran stapled = Run(Tool("/usr/bin/xcrun", ["stapler", "staple", app]), stop, Missing);
+            return stapled.Stopped ? [GameBuilder.Stopped]
+                : stapled.ExitCode == 0 ? []
+                : [$"Apple's notary service took the app, submission {id}, but its ticket could not be stapled to it: {(stapled.Output + stapled.Errors).Trim()}"];
+        }
+        catch (GameProjectException missing)
+        {
+            return [missing.Message];
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(sending, recursive: true);
+            }
+            catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
+            {
+                // Left in the temporary folder, which macOS empties itself.
+            }
+        }
+    }
+
+    /// <summary>A tool run with <paramref name="arguments"/>, both its outputs read, no window of its own.</summary>
+    private static ProcessStartInfo Tool(string path, IEnumerable<string> arguments)
+    {
+        var start = new ProcessStartInfo(path)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+
+        foreach (string argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        return start;
     }
 
     /// <summary>What a tool said, run to its end: its exit code, its two outputs, and whether it was stopped.</summary>

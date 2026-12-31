@@ -91,6 +91,15 @@ public sealed class IOSSigningTests
         Assert.Null(IOSSigning.MacIdentityAmong(valid, teams, "ZZZZZ99999"));
     }
 
+    /// <summary>Only a Developer ID Application identity signs an app Apple's notary service takes.</summary>
+    [Fact]
+    public void OnlyADeveloperIdIdentityNotarizes()
+    {
+        Assert.True(new SigningIdentity(new('C', 40), "Developer ID Application: Acme (5KP73JJQPH)", Team).IsDeveloperId);
+        Assert.False(new SigningIdentity(new('A', 40), "Apple Development: Jane Doe (A1B2C3D4E5)", Team).IsDeveloperId);
+        Assert.False(new SigningIdentity(new('B', 40), "Developer ID Installer: Acme (5KP73JJQPH)", Team).IsDeveloperId);
+    }
+
     /// <summary>
     /// A Simulator build's entitlements, which its executable is linked with: its identifier,
     /// under the team where there is one, and each the packages ask for, as they ask; an identifier

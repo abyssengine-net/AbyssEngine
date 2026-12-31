@@ -186,6 +186,38 @@ public string? MacTeam { get; set; }
 
 The Apple Developer team a macOS app is signed for: its Team ID, ten letters and digits. Signed with the team's Developer ID Application certificate on the Mac, else its Apple Development one, the app keeps its protected preferences' key in the Keychain from one version to the next; null, or with no certificate of the team, it is signed ad hoc and keeps it in the player's folder.
 
+### MacNotarize
+
+```csharp
+public bool MacNotarize { get; set; }
+```
+
+Whether a build for macOS is notarized: signed with the team's Developer ID Application certificate under the hardened runtime, sent to Apple's notary service with [`BuildProfile.MacApiKey`](abyss.core.buildprofile.md#macapikey), and its ticket stapled to it, so macOS opens a copy downloaded on another Mac, asking only whether to as for anything downloaded, rather than refusing it. Build And Run never notarizes.
+
+### MacApiKey
+
+```csharp
+public string? MacApiKey { get; set; }
+```
+
+The App Store Connect API key a macOS app is notarized with: its private key's `.p8` file, a path of the game's folder or a whole one; null for none.
+
+### MacApiKeyId
+
+```csharp
+public string? MacApiKeyId { get; set; }
+```
+
+The notarizing API key's Key ID, ten letters and digits, as App Store Connect shows it beside the key; null for none.
+
+### MacApiIssuer
+
+```csharp
+public string? MacApiIssuer { get; set; }
+```
+
+The notarizing API key's Issuer ID, a UUID, as App Store Connect shows it over its keys; null for none.
+
 ### IOSAppStore
 
 ```csharp

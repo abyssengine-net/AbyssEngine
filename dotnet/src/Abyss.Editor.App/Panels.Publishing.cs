@@ -9,7 +9,8 @@ namespace Abyss.Editor.App;
 /// <remarks>
 /// Build Settings' Publishing, under an Android, iOS or macOS profile's settings: the keys its builds are signed and
 /// published with. For Android, the release key - its keystore, chosen or made, its key and their passwords - the
-/// Google Play key and Cloud Key; for iOS, the team, the App Store Connect API key and Cloud Key; for macOS, the team.
+/// Google Play key and Cloud Key; for iOS, the team, the App Store Connect API key and Cloud Key; for macOS, the team,
+/// and whether the app is notarized, with the API key it is.
 /// </remarks>
 internal sealed partial class Panels
 {
@@ -66,9 +67,14 @@ internal sealed partial class Panels
         }
     }
 
-    /// <summary>macOS's Publishing: the team the app is signed for.</summary>
+    /// <summary>macOS's Publishing: the team the app is signed for, and whether it is notarized, with which API key.</summary>
     private void DrawMacPublishing(PublishingViewModel publishing, float column)
     {
+        if (Interlocked.Exchange(ref _chosenApiKey, null) is { } chosen)
+        {
+            publishing.SetMacApiKey(chosen);
+        }
+
         PublishingLabel("Team ID", column);
         if (PublishingTyped("mac-team", publishing.MacTeam, 16, out string team))
         {
@@ -77,6 +83,70 @@ internal sealed partial class Panels
 
         Tooltips.ForItem("Your Apple Developer team's Team ID: the app is signed with the team's Developer ID Application certificate on this Mac, else its Apple Development one, so the Keychain keeps its private settings from one version to the next. Empty, it is signed ad hoc, and keeps them in the player's folder");
         Warned(publishing.MacTeamProblem);
+
+        PublishingLabel("Notarize", column);
+        bool notarize = publishing.MacNotarize;
+        if (ImGui.Checkbox("##mac-notarize", ref notarize))
+        {
+            _buildLater += () => publishing.MacNotarize = notarize;
+        }
+
+        BuildPlaced("mac-notarize");
+        Tooltips.ForItem("Sent to Apple's notary service once built, so macOS opens a copy downloaded on another Mac rather than refusing it: it needs the team's Developer ID Application certificate on this Mac and an App Store Connect API key, and takes minutes. Build And Run never notarizes");
+
+        ImGui.BeginDisabled(!publishing.MacNotarize);
+        DrawApiKey(
+            "mac",
+            column,
+            (publishing.MacApiKey, publishing.MacApiKeyProblem, publishing.SetMacApiKey),
+            (publishing.MacApiKeyId, publishing.MacApiKeyIdProblem, publishing.SetMacApiKeyId),
+            (publishing.MacApiIssuer, publishing.MacApiIssuerProblem, publishing.SetMacApiIssuer),
+            "The App Store Connect API key's .p8 file, from Users and Access > Integrations: the app is sent to Apple's notary service with it. Keep it out of version control");
+        ImGui.EndDisabled();
+    }
+
+    /// <summary>
+    /// An App Store Connect API key's rows, their boxes named after <paramref name="platform"/>: its <c>.p8</c> file,
+    /// typed or chosen, its Key ID and its Issuer ID, each its value, what is wrong with it and how it is set.
+    /// </summary>
+    private void DrawApiKey(string platform, float column, (string Value, string? Problem, Action<string> Set) file, (string Value, string? Problem, Action<string> Set) id, (string Value, string? Problem, Action<string> Set) issuer, string fileTooltip)
+    {
+        float em = ImGui.GetFontSize();
+        PublishingLabel("API Key", column);
+        ImGui.SetNextItemWidth(Math.Max(em * 6f, ImGui.GetContentRegionAvail().X - (em * 2.2f) - ImGui.GetStyle().ItemSpacing.X));
+        if (PublishingTyped($"{platform}-api-key", file.Value, 1024, out string typedFile))
+        {
+            _buildLater += () => file.Set(typedFile);
+        }
+
+        Tooltips.ForItem(fileTooltip);
+        ImGui.SameLine();
+        if (Buttons.Text($"…##{platform}-api-key-pick", new Vector2(em * 2.2f, 0f)))
+        {
+            Files.AskForApiKey(_editor.Project.Home, picked => Volatile.Write(ref _chosenApiKey, picked));
+        }
+
+        BuildPlaced($"{platform}-api-key-pick");
+        Tooltips.ForItem("Choose the .p8 file");
+        Warned(file.Problem);
+
+        PublishingLabel("Key ID", column);
+        if (PublishingTyped($"{platform}-api-key-id", id.Value, 16, out string typedId))
+        {
+            _buildLater += () => id.Set(typedId);
+        }
+
+        Tooltips.ForItem("The key's Key ID, shown beside it in App Store Connect");
+        Warned(id.Problem);
+
+        PublishingLabel("Issuer ID", column);
+        if (PublishingTyped($"{platform}-api-issuer", issuer.Value, 64, out string typedIssuer))
+        {
+            _buildLater += () => issuer.Set(typedIssuer);
+        }
+
+        Tooltips.ForItem("The Issuer ID, shown over the keys in App Store Connect");
+        Warned(issuer.Problem);
     }
 
     /// <summary>A Publishing field's label, and the field after it at <paramref name="column"/>, as wide as there is room.</summary>
@@ -283,42 +353,13 @@ internal sealed partial class Panels
         Tooltips.ForItem("Your Apple Developer team's Team ID, as your account's Membership details show it: what an app for an iPhone or an iPad is signed for. The Simulator needs none");
         Warned(publishing.IOSTeamProblem);
 
-        float em = ImGui.GetFontSize();
-        PublishingLabel("API Key", column);
-        ImGui.SetNextItemWidth(Math.Max(em * 6f, ImGui.GetContentRegionAvail().X - (em * 2.2f) - ImGui.GetStyle().ItemSpacing.X));
-        if (PublishingTyped("ios-api-key", publishing.IOSApiKey, 1024, out string file))
-        {
-            _buildLater += () => publishing.SetIOSApiKey(file);
-        }
-
-        Tooltips.ForItem("The App Store Connect API key's .p8 file, from Users and Access > Integrations: Xcode signs the app and uploads it to TestFlight with it. Keep it out of version control");
-        ImGui.SameLine();
-        if (Buttons.Text("…##ios-api-key-pick", new Vector2(em * 2.2f, 0f)))
-        {
-            Files.AskForApiKey(_editor.Project.Home, picked => Volatile.Write(ref _chosenApiKey, picked));
-        }
-
-        BuildPlaced("ios-api-key-pick");
-        Tooltips.ForItem("Choose the .p8 file");
-        Warned(publishing.IOSApiKeyProblem);
-
-        PublishingLabel("Key ID", column);
-        if (PublishingTyped("ios-api-key-id", publishing.IOSApiKeyId, 16, out string id))
-        {
-            _buildLater += () => publishing.SetIOSApiKeyId(id);
-        }
-
-        Tooltips.ForItem("The key's Key ID, shown beside it in App Store Connect");
-        Warned(publishing.IOSApiKeyIdProblem);
-
-        PublishingLabel("Issuer ID", column);
-        if (PublishingTyped("ios-api-issuer", publishing.IOSApiIssuer, 64, out string issuer))
-        {
-            _buildLater += () => publishing.SetIOSApiIssuer(issuer);
-        }
-
-        Tooltips.ForItem("The Issuer ID, shown over the keys in App Store Connect");
-        Warned(publishing.IOSApiIssuerProblem);
+        DrawApiKey(
+            "ios",
+            column,
+            (publishing.IOSApiKey, publishing.IOSApiKeyProblem, publishing.SetIOSApiKey),
+            (publishing.IOSApiKeyId, publishing.IOSApiKeyIdProblem, publishing.SetIOSApiKeyId),
+            (publishing.IOSApiIssuer, publishing.IOSApiIssuerProblem, publishing.SetIOSApiIssuer),
+            "The App Store Connect API key's .p8 file, from Users and Access > Integrations: Xcode signs the app and uploads it to TestFlight with it. Keep it out of version control");
 
         DrawCloudKey(column, GamePlatform.IOS, watched: true);
     }

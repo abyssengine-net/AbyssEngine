@@ -170,7 +170,7 @@ public sealed class BuildSettingsTests : IDisposable
     /// <summary>
     /// The keys a profile's builds are signed and published with are none until chosen and written only once they
     /// are: Android's release key, keystore, alias and Google Play key; iOS's team and App Store Connect API key; a
-    /// Mac's team.
+    /// Mac's team, and whether it is notarized and with which API key.
     /// Each is read back and copied, and a profile with only them still writes its platform's section.
     /// </summary>
     [Fact]
@@ -179,6 +179,7 @@ public sealed class BuildSettingsTests : IDisposable
         var bare = new BuildProfile("android", "Android", "Android");
         Assert.Equal((false, null, null, null), (bare.AndroidReleaseKey, bare.AndroidKeystore, bare.AndroidKeyAlias, bare.AndroidGooglePlayKey));
         Assert.Equal((null, null, null, null, null), (bare.IOSTeam, bare.IOSApiKey, bare.IOSApiKeyId, bare.IOSApiIssuer, bare.MacTeam));
+        Assert.Equal((false, null, null, null), (bare.MacNotarize, bare.MacApiKey, bare.MacApiKeyId, bare.MacApiIssuer));
 
         var play = new BuildProfile("android-play", "Google Play", "Android")
         {
@@ -194,7 +195,14 @@ public sealed class BuildSettingsTests : IDisposable
             IOSApiKeyId = "2X9R4HXF34",
             IOSApiIssuer = "57246542-96fe-1a63-e053-0824d011072a",
         };
-        var mac = new BuildProfile("macos", "macOS", "macOS") { MacTeam = "5KP73JJQPH" };
+        var mac = new BuildProfile("macos", "macOS", "macOS")
+        {
+            MacTeam = "5KP73JJQPH",
+            MacNotarize = true,
+            MacApiKey = "keys/AuthKey_2X9R4HXF34.p8",
+            MacApiKeyId = "2X9R4HXF34",
+            MacApiIssuer = "57246542-96fe-1a63-e053-0824d011072a",
+        };
         string json = new BuildSettings { Profiles = [bare, play, phone, mac] }.ToJson();
         Assert.Contains(
             """
@@ -222,7 +230,11 @@ public sealed class BuildSettingsTests : IDisposable
         Assert.Contains(
             """
                   "mac": {
-                    "team": "5KP73JJQPH"
+                    "team": "5KP73JJQPH",
+                    "notarize": true,
+                    "apiKey": "keys/AuthKey_2X9R4HXF34.p8",
+                    "apiKeyId": "2X9R4HXF34",
+                    "apiIssuer": "57246542-96fe-1a63-e053-0824d011072a"
                   }
             """.Replace("\r\n", "\n", StringComparison.Ordinal),
             json,
@@ -241,7 +253,12 @@ public sealed class BuildSettingsTests : IDisposable
             Assert.Equal(("5KP73JJQPH", "keys/AuthKey_2X9R4HXF34.p8", "2X9R4HXF34", "57246542-96fe-1a63-e053-0824d011072a"), (ios.IOSTeam, ios.IOSApiKey, ios.IOSApiKeyId, ios.IOSApiIssuer));
         }
 
-        Assert.Equal(("5KP73JJQPH", "5KP73JJQPH"), (read[3].MacTeam, mac.Copy("macos-demo", "Demo").MacTeam));
+        foreach (BuildProfile macos in (BuildProfile[])[read[3], mac.Copy("macos-demo", "Demo")])
+        {
+            Assert.Equal(("5KP73JJQPH", true, "keys/AuthKey_2X9R4HXF34.p8", "2X9R4HXF34", "57246542-96fe-1a63-e053-0824d011072a"), (macos.MacTeam, macos.MacNotarize, macos.MacApiKey, macos.MacApiKeyId, macos.MacApiIssuer));
+        }
+
+        Assert.Contains("\"notarize\": true", new BuildSettings { Profiles = [new BuildProfile("macos", "macOS", "macOS") { MacNotarize = true }] }.ToJson(), StringComparison.Ordinal);
     }
 
     /// <summary>A Team ID is ten capital letters and digits, as Apple gives one.</summary>

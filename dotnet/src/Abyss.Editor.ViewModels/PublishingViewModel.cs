@@ -341,6 +341,50 @@ public sealed class PublishingViewModel
     /// <summary>Types the Apple Developer team's Team ID a macOS app is signed for, its letters in capitals; empty for none.</summary>
     public void SetMacTeam(string text) => Change(Profile.MacTeam, string.IsNullOrWhiteSpace(text) ? null : text.Trim().ToUpperInvariant(), team => Profile.MacTeam = team);
 
+    /// <summary>Whether the profile's macOS builds are notarized, so macOS opens a copy downloaded on another Mac rather than refusing it.</summary>
+    public bool MacNotarize
+    {
+        get => Profile.MacNotarize;
+        set
+        {
+            if (Profile.MacNotarize != value)
+            {
+                Profile.MacNotarize = value;
+                _save();
+            }
+        }
+    }
+
+    /// <summary>The <c>.p8</c> file of the App Store Connect API key a macOS app is notarized with, as the profile names it; empty for none.</summary>
+    public string MacApiKey => Profile.MacApiKey ?? string.Empty;
+
+    /// <summary>What is wrong with the notarizing API key's file, for the field to say; null where it is there, or none is chosen.</summary>
+    public string? MacApiKeyProblem =>
+        Profile.MacApiKey is { Length: > 0 } named && HasGame && !File.Exists(Path.GetFullPath(Path.Combine(Home, named)))
+            ? "The file is not there"
+            : null;
+
+    /// <summary>Chooses the notarizing API key's <c>.p8</c> file: a path, under the game's folder written by its path there; empty for none.</summary>
+    public void SetMacApiKey(string text) => Change(Profile.MacApiKey, Named(text), key => Profile.MacApiKey = key);
+
+    /// <summary>The notarizing API key's Key ID; empty for none.</summary>
+    public string MacApiKeyId => Profile.MacApiKeyId ?? string.Empty;
+
+    /// <summary>What is wrong with the notarizing Key ID typed; null where it is one App Store Connect gives, or none is typed.</summary>
+    public string? MacApiKeyIdProblem => Profile.MacApiKeyId is { } id && !AppStoreConnectKey.IsKeyId(id) ? "A Key ID is ten capital letters and digits" : null;
+
+    /// <summary>Types the notarizing API key's Key ID, its letters in capitals; empty for none.</summary>
+    public void SetMacApiKeyId(string text) => Change(Profile.MacApiKeyId, string.IsNullOrWhiteSpace(text) ? null : text.Trim().ToUpperInvariant(), id => Profile.MacApiKeyId = id);
+
+    /// <summary>The notarizing API key's Issuer ID; empty for none.</summary>
+    public string MacApiIssuer => Profile.MacApiIssuer ?? string.Empty;
+
+    /// <summary>What is wrong with the notarizing Issuer ID typed; null where it is a UUID, or none is typed.</summary>
+    public string? MacApiIssuerProblem => Profile.MacApiIssuer is { } issuer && !AppStoreConnectKey.IsIssuerId(issuer) ? "An Issuer ID is a UUID, as App Store Connect shows it" : null;
+
+    /// <summary>Types the notarizing API key's Issuer ID, in small letters as App Store Connect shows it; empty for none.</summary>
+    public void SetMacApiIssuer(string text) => Change(Profile.MacApiIssuer, string.IsNullOrWhiteSpace(text) ? null : text.Trim().ToLowerInvariant(), issuer => Profile.MacApiIssuer = issuer);
+
     /// <summary>The App Store Connect API key's <c>.p8</c> file as the profile names it; empty for none.</summary>
     public string IOSApiKey => Profile.IOSApiKey ?? string.Empty;
 

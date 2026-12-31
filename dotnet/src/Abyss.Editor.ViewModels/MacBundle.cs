@@ -33,8 +33,8 @@ namespace Abyss.Editor.ViewModels;
 /// </para>
 /// <para>
 /// The caller signs it afterward (<see cref="IPlayerPublisher.Sign"/>): ad hoc, which Apple Silicon
-/// requires to run anything. Notarization, which a downloaded game needs to open without a warning,
-/// needs a developer's own Apple account and comes later.
+/// requires to run anything, or by a team's certificate; and notarizes it where its profile asks
+/// (<see cref="IPlayerPublisher.Notarize"/>), which a downloaded game needs for macOS to open it.
 /// </para>
 /// </remarks>
 public static class MacBundle

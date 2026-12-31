@@ -15,9 +15,21 @@ A build compiles your C# ahead of time with .NET's NativeAOT, so players don't n
 | iOS (ARM64) | a Mac | `builds/ios/<Name>.app` |
 | Web | Windows or Linux | `builds/web/index.html` |
 
-`<Name>` is the **Product Name** in Player settings, or the project folder's name. A macOS build needs an **Identifier**. It isn't notarized, so macOS asks before it opens a downloaded copy.
+`<Name>` is the **Product Name** in Player settings, or the project folder's name. A macOS build needs an **Identifier**. Unless it's [notarized](#notarize-a-macos-game), macOS won't open a downloaded copy until the player allows it in **System Settings ▸ Privacy & Security**.
 
 A macOS app is signed ad hoc unless its Build Profile's **Publishing** has your Apple Developer team's **Team ID**. With one, it's signed with the team's Developer ID Application certificate on your Mac, or else its Apple Development one. Sign the builds you give players with your team: the Keychain then keeps their [private settings](../scripting/preferences.md#private-settings) from one version to the next. A game signed ad hoc keeps them in the player's folder, because macOS would ask the player for their password after every update.
+
+### Notarize a macOS game
+
+macOS opens a downloaded copy of a notarized game, because Apple has checked it. It only asks once whether to open it, as it does for any app from the internet. Notarizing needs a paid Apple Developer account.
+
+1. Make your team's **Developer ID Application** certificate in **Xcode ▸ Settings ▸ Accounts ▸ Manage Certificates**. Only the team's Account Holder can make one.
+2. In App Store Connect, under **Users and Access ▸ Integrations ▸ App Store Connect API**, make a team key. The **Developer** role is enough. Download its `.p8` file, which you can download only once, and keep it out of version control.
+3. Under the macOS profile's **Publishing** in Build Settings, type your **Team ID** and tick **Notarize**. Choose the `.p8` file as **API Key**, and type its **Key ID** and the **Issuer ID**.
+
+**Build** then signs the app with the certificate, sends it to Apple and waits for the answer, which usually takes a few minutes. Apple's approval is then attached to the app, so it opens offline too. If Apple refuses the app, the build fails with Apple's reasons. Compress the app in Finder to share it.
+
+**Build And Run** doesn't notarize. Neither can **Build in Cloud**, because the certificate is on your Mac, so turn **Notarize** off for cloud builds.
 
 ## Build with Build Settings
 
@@ -258,6 +270,7 @@ A build server can set these in place of Player settings. Command-line options c
 - `ABYSS_ANDROID_KEYSTORE`, `ABYSS_ANDROID_KEYSTORE_PASSWORD`, `ABYSS_ANDROID_KEY_ALIAS` and `ABYSS_ANDROID_KEY_PASSWORD`: the Android release key. A keystore set here signs even when **Release Key** is off.
 - `ABYSS_GOOGLE_PLAY_KEY`: the Google Play service account's JSON key.
 - `ABYSS_IOS_API_KEY`, `ABYSS_IOS_API_KEY_ID` and `ABYSS_IOS_API_ISSUER_ID`: the App Store Connect `.p8` file, its Key ID and the Issuer ID. Set all three or none.
+- `ABYSS_MAC_API_KEY`, `ABYSS_MAC_API_KEY_ID` and `ABYSS_MAC_API_ISSUER_ID`: the same for the key a macOS game is notarized with. Set all three or none.
 
 Upload from one source at a time. Google Play refuses a version code that isn't larger than the last, and App Store Connect refuses a build number it has seen.
 

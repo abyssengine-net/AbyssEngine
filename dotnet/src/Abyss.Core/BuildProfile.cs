@@ -143,6 +143,26 @@ public sealed class BuildProfile
     public string? MacTeam { get; set; }
 
     /// <summary>
+    /// Whether a build for macOS is notarized: signed with the team's Developer ID Application certificate under the
+    /// hardened runtime, sent to Apple's notary service with <see cref="MacApiKey"/>, and its ticket stapled to it, so
+    /// macOS opens a copy downloaded on another Mac, asking only whether to as for anything downloaded, rather than
+    /// refusing it. Build And Run never notarizes.
+    /// </summary>
+    public bool MacNotarize { get; set; }
+
+    /// <summary>
+    /// The App Store Connect API key a macOS app is notarized with: its private key's <c>.p8</c> file, a path of the
+    /// game's folder or a whole one; null for none.
+    /// </summary>
+    public string? MacApiKey { get; set; }
+
+    /// <summary>The notarizing API key's Key ID, ten letters and digits, as App Store Connect shows it beside the key; null for none.</summary>
+    public string? MacApiKeyId { get; set; }
+
+    /// <summary>The notarizing API key's Issuer ID, a UUID, as App Store Connect shows it over its keys; null for none.</summary>
+    public string? MacApiIssuer { get; set; }
+
+    /// <summary>
     /// Whether a build for iOS makes an <c>.ipa</c> for App Store Connect, signed for the App Store
     /// with the team's Apple Distribution certificate, rather than an app to install. Build And Run
     /// always makes an app, for the Simulator or the device as <see cref="IOSDevice"/> says.
@@ -207,6 +227,10 @@ public sealed class BuildProfile
             IOSApiKeyId = IOSApiKeyId,
             IOSApiIssuer = IOSApiIssuer,
             MacTeam = MacTeam,
+            MacNotarize = MacNotarize,
+            MacApiKey = MacApiKey,
+            MacApiKeyId = MacApiKeyId,
+            MacApiIssuer = MacApiIssuer,
             Scenes = Scenes is null ? null : [.. Scenes],
             Player = Player.Copy(),
         };
@@ -282,6 +306,10 @@ public sealed class BuildProfile
         if (entry.TryGetProperty("mac", out JsonElement mac))
         {
             profile.MacTeam = JsonFiles.StringOrNull(mac, "team");
+            profile.MacNotarize = mac.TryGetProperty("notarize", out JsonElement notarize) && notarize.ValueKind == JsonValueKind.True;
+            profile.MacApiKey = JsonFiles.StringOrNull(mac, "apiKey");
+            profile.MacApiKeyId = JsonFiles.StringOrNull(mac, "apiKeyId");
+            profile.MacApiIssuer = JsonFiles.StringOrNull(mac, "apiIssuer");
         }
 
         if (entry.TryGetProperty("scenes", out JsonElement scenes))
@@ -405,10 +433,18 @@ public sealed class BuildProfile
             writer.WriteEndObject();
         }
 
-        if (MacTeam is not null)
+        if (MacTeam is not null || MacNotarize || MacApiKey is not null || MacApiKeyId is not null || MacApiIssuer is not null)
         {
             writer.WriteStartObject("mac");
             WriteNamed(writer, "team", MacTeam);
+            if (MacNotarize)
+            {
+                writer.WriteBoolean("notarize", true);
+            }
+
+            WriteNamed(writer, "apiKey", MacApiKey);
+            WriteNamed(writer, "apiKeyId", MacApiKeyId);
+            WriteNamed(writer, "apiIssuer", MacApiIssuer);
             writer.WriteEndObject();
         }
 

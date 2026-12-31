@@ -61,6 +61,46 @@ public sealed class PublishingViewModelTests : IDisposable
     }
 
     /// <summary>
+    /// A Mac's notarizing is ticked on and off, and its API key typed as iOS's is: the Key ID in capitals, the Issuer ID
+    /// in small letters, each said under it where it is not one Apple gives, a file under the game's folder named by its
+    /// path there and said where it is not there; emptied, each is none. Each change is written once.
+    /// </summary>
+    [Fact]
+    public void AMacsNotarizingKeyIsTypedAsAppleGivesIt()
+    {
+        var mac = new BuildProfile("macos", "macOS", "macOS");
+        _shown = mac;
+        PublishingViewModel publishing = Publishing();
+        Assert.Equal((false, string.Empty, string.Empty, string.Empty), (publishing.MacNotarize, publishing.MacApiKey, publishing.MacApiKeyId, publishing.MacApiIssuer));
+
+        publishing.MacNotarize = true;
+        publishing.MacNotarize = true;
+        Assert.Equal((true, 1), (mac.MacNotarize, _saved));
+
+        publishing.SetMacApiKey(Path.Combine(_game, "keys", "AuthKey_2X9R4HXF34.p8"));
+        Assert.Equal(("keys/AuthKey_2X9R4HXF34.p8", "The file is not there", 2), (publishing.MacApiKey, publishing.MacApiKeyProblem, _saved));
+        Directory.CreateDirectory(Path.Combine(_game, "keys"));
+        File.WriteAllText(Path.Combine(_game, "keys", "AuthKey_2X9R4HXF34.p8"), "key");
+        Assert.Null(publishing.MacApiKeyProblem);
+
+        publishing.SetMacApiKeyId(" 2x9r4hxf34 ");
+        Assert.Equal(("2X9R4HXF34", null, 3), (mac.MacApiKeyId, publishing.MacApiKeyIdProblem, _saved));
+        publishing.SetMacApiKeyId("2X9");
+        Assert.Equal("A Key ID is ten capital letters and digits", publishing.MacApiKeyIdProblem);
+
+        publishing.SetMacApiIssuer(" 57246542-96FE-1A63-E053-0824D011072A ");
+        Assert.Equal(("57246542-96fe-1a63-e053-0824d011072a", null), (mac.MacApiIssuer, publishing.MacApiIssuerProblem));
+        publishing.SetMacApiIssuer("5KP73JJQPH");
+        Assert.Equal("An Issuer ID is a UUID, as App Store Connect shows it", publishing.MacApiIssuerProblem);
+
+        publishing.SetMacApiKey(" ");
+        publishing.SetMacApiKeyId(string.Empty);
+        publishing.SetMacApiIssuer(string.Empty);
+        publishing.MacNotarize = false;
+        Assert.Equal((false, null, null, null, 10), (mac.MacNotarize, mac.MacApiKey, mac.MacApiKeyId, mac.MacApiIssuer, _saved));
+    }
+
+    /// <summary>
     /// iOS's Team ID and Key ID are typed in capitals, the Issuer ID in small letters, each said under it where it is not
     /// one Apple gives; a file under the game's folder is named by its path there, one elsewhere whole; emptied, each is
     /// none. Every change is written once, and the same again is not written.

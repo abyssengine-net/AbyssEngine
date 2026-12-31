@@ -130,8 +130,21 @@ public interface IPlayerPublisher
     /// <param name="app">The app, its whole path.</param>
     /// <param name="entitlements">The entitlements' plist it is signed with, its whole path: an iOS app's for App Store Connect, which Xcode signs again with them; null for none.</param>
     /// <param name="identity">The SHA-1 of the certificate a Mac app is signed by (<see cref="IOSSigning.MacIdentity"/>); null to sign it ad hoc.</param>
-    /// <returns>What went wrong, which does not stop the build; empty where nothing did.</returns>
-    IReadOnlyList<string> Sign(string app, string? entitlements = null, string? identity = null) => [];
+    /// <param name="notarized">Whether it is signed to be notarized (<see cref="Notarize"/>): under the hardened runtime, with a secure timestamp from Apple's server, as the notary service takes no app signed otherwise.</param>
+    /// <returns>What went wrong, which does not stop the build, unless it is to be notarized; empty where nothing did.</returns>
+    IReadOnlyList<string> Sign(string app, string? entitlements = null, string? identity = null, bool notarized = false) => [];
+
+    /// <summary>
+    /// Notarizes a Mac app signed to be (<see cref="Sign"/>): sends it to Apple's notary service with
+    /// <paramref name="key"/>, waits for its answer and staples the ticket it gives to the app, so that a copy
+    /// downloaded on another Mac is opened by macOS rather than refused, offline too; nothing, unless a publisher says.
+    /// </summary>
+    /// <remarks>Called off the interface thread, once the app is signed. It takes minutes, mostly waiting on the service.</remarks>
+    /// <param name="app">The app, its whole path.</param>
+    /// <param name="key">The App Store Connect API key the service is signed in to with.</param>
+    /// <param name="stop">Stops it: what it started ended, and the build stopped.</param>
+    /// <returns>What went wrong, which stops the build, as the profile asked for an app players can open; empty where nothing did.</returns>
+    IReadOnlyList<string> Notarize(string app, AppStoreConnectKey key, CancellationToken stop) => [];
 
     /// <summary>
     /// Compiles a Mac app's icon of Apple's newer layers, an Icon Composer file
@@ -632,8 +645,57 @@ public sealed class GameBuilder
             : null;
     }
 
-    /// <summary>What stops a Mac app's build before it starts: no bundle identifier, or one Apple refuses; null for nothing.</summary>
-    private string? MacRefused() => PlayerRefused(Platform, Overrides.PlayerOf(_project.Home));
+    /// <summary>
+    /// What stops a Mac app's build before it starts: no bundle identifier, or one Apple refuses; and for one to be
+    /// notarized, no team, no API key, or no Developer ID Application certificate of the team on this Mac; null for
+    /// nothing.
+    /// </summary>
+    private string? MacRefused()
+    {
+        if (PlayerRefused(Platform, Overrides.PlayerOf(_project.Home)) is { } refused)
+        {
+            return refused;
+        }
+
+        if (!MacNotarizing)
+        {
+            return null;
+        }
+
+        if (Profile.MacTeam is not { } team || !BuildProfile.IsAppleTeam(team))
+        {
+            return NoMacTeamToNotarize;
+        }
+
+        if (AppStoreConnectKey.ForMac(_project.Home, Profile, out string? unkeyed) is null)
+        {
+            return unkeyed ?? NoMacNotaryKey;
+        }
+
+        try
+        {
+            return FindMacIdentity(team) is { IsDeveloperId: true } ? null : NoDeveloperId(team);
+        }
+        catch (IOException unasked)
+        {
+            return $"this Mac's signing identities could not be read: {unasked.Message}";
+        }
+    }
+
+    /// <summary>Whether the build notarizes the Mac app it makes: its profile asks, and it is not Build And Run's.</summary>
+    private bool MacNotarizing => Platform == GamePlatform.Mac && !ForRunning && Profile.MacNotarize;
+
+    /// <summary>What a Mac build to be notarized says where its profile names no team.</summary>
+    public const string NoMacTeamToNotarize =
+        "notarizing needs your Apple Developer team: type its Team ID in the profile's Publishing in Build Settings";
+
+    /// <summary>What a Mac build to be notarized says where it has no App Store Connect API key.</summary>
+    public const string NoMacNotaryKey =
+        "notarizing needs an App Store Connect API key: choose its .p8 file and type its Key ID and Issuer ID in the profile's Publishing in Build Settings";
+
+    /// <summary>What a Mac build to be notarized says where this Mac has no Developer ID Application certificate of <paramref name="team"/>.</summary>
+    public static string NoDeveloperId(string team) =>
+        $"notarizing needs the team {team}'s Developer ID Application certificate, which this Mac does not have: the team's Account Holder makes one in Xcode > Settings > Accounts > Manage Certificates";
 
     /// <summary>What stops an Android build before it starts: no package name, or one Android refuses, or tools not on this computer; null for nothing.</summary>
     private string? AndroidRefused()
@@ -869,6 +931,7 @@ public sealed class GameBuilder
         Func<IOSTools, bool, XcodeToolchain?> toolchainOf = ToolchainOf;
         Func<string, SigningIdentity?> findMacIdentity = FindMacIdentity;
         string? macTeam = platform == GamePlatform.Mac ? Profile.MacTeam : null;
+        AppStoreConnectKey? notaryKey = MacNotarizing ? AppStoreConnectKey.ForMac(home, Profile, out _) : null;
         bool iosAppStore = platform == GamePlatform.IOS && !ForRunning && (CommandLine.IOSUpload || Profile.IOSAppStore);
         bool iosUpload = iosAppStore && (CommandLine.IOSUpload || Profile.IOSUpload);
         bool iosDevice = platform == GamePlatform.IOS && (iosAppStore || Profile.IOSDevice);
@@ -1146,7 +1209,27 @@ public sealed class GameBuilder
                 }
             }
 
-            return published with { Executable = app, Notes = [.. notes, .. publisher.Sign(app, identity: identity)] };
+            IReadOnlyList<string> macSigning = publisher.Sign(app, identity: identity, notarized: notaryKey is not null);
+            if (notaryKey is null)
+            {
+                return published with { Executable = app, Notes = [.. notes, .. macSigning] };
+            }
+
+            // An app the profile asks to be notarized is one to give players: not given unnotarized.
+            if (macSigning.Count > 0)
+            {
+                return new PlayerPublished(null, macSigning, published.Took) { Notes = notes };
+            }
+
+            Log.Write(LogSeverity.Info, Source, $"notarizing {app} with Apple's notary service, signed in with the API key {notaryKey.KeyId}: it waits for Apple's answer, which can take minutes");
+            IReadOnlyList<string> unnotarized = publisher.Notarize(app, notaryKey, stop);
+            if (unnotarized.Count > 0)
+            {
+                return new PlayerPublished(null, unnotarized, published.Took) { Notes = notes };
+            }
+
+            Log.Write(LogSeverity.Info, Source, $"{app} is notarized, its ticket stapled to it");
+            return published with { Executable = app, Notes = notes };
         });
     }
 
