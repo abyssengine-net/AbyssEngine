@@ -14,7 +14,7 @@ Put model files anywhere in your project's `assets/` folder. Every model imports
 
 FBX and OBJ materials become Standard materials.
 
-Where a file moves or repeats a texture (glTF's `KHR_texture_transform`, or an FBX texture's UV scale and translation), the material's **Tiling** and **Offset** come from it (see [Meshes and materials](meshes-and-materials.md#standard)). A material has one Tiling and Offset for all its textures, so the base color texture's is used. A texture turned in UV space is drawn unturned, and the **Logs** panel says so.
+Where a file moves or repeats a texture (glTF's `KHR_texture_transform`, or an FBX texture's UV scale and translation), the material's **Tiling** and **Offset** come from it (see [Meshes and materials](meshes-and-materials.md#standard)). A material has one Tiling and Offset for all its textures, so the base color texture's is used. A texture turned in UV space is drawn unturned, and the **Logs** panel says so. A glTF texture that uses the mesh's second set of texture coordinates is drawn by it, ticked in the material's **UV1 Textures**. One that uses a third set or later is drawn by the first, and the **Logs** panel says so.
 
 ## Import settings
 
@@ -115,7 +115,7 @@ A game run with `dotnet run` uses the editor's imports from the cache, and doesn
 ## Notes
 
 - Lights aren't imported. A light node becomes an empty entity, so add the light in the scene.
-- Texture transforms and a second set of texture coordinates aren't read.
+- An FBX file's textures use the mesh's first set of texture coordinates.
 
 ## See also
 

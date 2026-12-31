@@ -360,7 +360,10 @@ internal static class AssetSettings
 
     /// <summary>Whether a word given names <paramref name="word"/>: whatever its case, and with any spaces, dashes or underscores.</summary>
     public static bool Same(string word, string given) =>
-        string.Equals(word, string.Concat(given.Where(letter => letter is not (' ' or '-' or '_'))), StringComparison.OrdinalIgnoreCase);
+        string.Equals(Bare(word), Bare(given), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A word without its spaces, dashes and underscores, which a word with them, alpha_to_coverage, is given by too.</summary>
+    private static string Bare(string word) => string.Concat(word.Where(letter => letter is not (' ' or '-' or '_')));
 
     private static bool Volume(ImportViewModel image) => image.ShowsShape && image.Shape == ImportShape.Volume;
 

@@ -15,7 +15,7 @@
 //! | At | What |
 //! | :-- | :-- |
 //! | 0 | `ABYMAT\0\0`, this layout's version, the kind - 0 Bevy's own surface, 1 a game's shader - how many references and values, how long the names are, and how a game's shader's material is drawn - its alpha mode in the low byte, as [`AlphaKind`] numbers it, 0 opaque, and 1 in the next where it is drawn from both sides; 32 bytes |
-//! | 32 | Bevy's own surface: its twenty numbers, as a [`MaterialSpec`] holds them, 80 bytes. A game's shader: its layout's fingerprint, 16 bytes, and its value block, 256 bytes |
+//! | 32 | Bevy's own surface: its twenty-one numbers, as a [`MaterialSpec`] holds them, 84 bytes. A game's shader: its layout's fingerprint, 16 bytes, and its value block, 256 bytes |
 //! | | The references, 32 bytes each: where its slot's name is in the names and how long it is, and the file's identity |
 //! | | A game's shader's values, 20 bytes each: where its name is and how long, its offset in the block, its kind and how many numbers |
 //! | | The names, UTF-8 |
@@ -50,7 +50,7 @@ pub const EXTENSION: &str = "abymat";
 
 const HEADER: usize = 32;
 /// How many numbers Bevy's own surface is kept as.
-const STANDARD_NUMBERS: usize = 20;
+const STANDARD_NUMBERS: usize = 21;
 const STANDARD_BODY: usize = STANDARD_NUMBERS * 4;
 const SHADER_BODY: usize = 16 + PARAMS_BYTES as usize;
 const REFERENCE: usize = 32;
@@ -405,6 +405,7 @@ fn spec_numbers(spec: &MaterialSpec) -> [u32; STANDARD_NUMBERS] {
         spec.double_sided,
         spec.flip_normal_map_y,
         spec.alpha_mode,
+        spec.uv1_textures,
     ]
 }
 
@@ -423,6 +424,7 @@ fn spec_of(numbers: &[u32]) -> MaterialSpec {
         double_sided: numbers[17],
         flip_normal_map_y: numbers[18],
         alpha_mode: numbers[19],
+        uv1_textures: numbers[20],
         ..MaterialSpec::default()
     }
 }

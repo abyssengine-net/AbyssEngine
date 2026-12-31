@@ -461,6 +461,24 @@ fn describe_material(material: &gltf::Material<'_>) -> Material {
         ],
     );
 
+    // Each texture's set of UVs, of which Bevy's loader reads the first two and lays a texture
+    // naming any other by the first (bevy_gltf 0.20.1, `src/loader/gltf_ext/material.rs:57`).
+    let sets = [
+        pbr.base_color_texture().map(|info| info.tex_coord()),
+        material.emissive_texture().map(|info| info.tex_coord()),
+        pbr.metallic_roughness_texture().map(|info| info.tex_coord()),
+        material.normal_texture().map(|info| info.tex_coord()),
+        material.occlusion_texture().map(|info| info.tex_coord()),
+    ];
+    if let Some(set) = sets.iter().flatten().find(|set| **set > 1) {
+        bevy_log::warn!(
+            "The material `{}` lays a texture by UV set {set}; a material reads the first two, so it is laid by the first",
+            material.name().unwrap_or(&label)
+        );
+    }
+    let uv1_textures =
+        (0..sets.len()).filter(|at| sets[*at] == Some(1)).fold(0, |bits, at| bits | 1 << at);
+
     Material {
         name: material.name().map(ToOwned::to_owned),
         label,
@@ -485,6 +503,7 @@ fn describe_material(material: &gltf::Material<'_>) -> Material {
         unlit: material.unlit(),
         tiling: placement.tiling,
         offset: placement.offset,
+        uv1_textures,
     }
 }
 

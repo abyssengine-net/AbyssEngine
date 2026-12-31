@@ -1043,6 +1043,31 @@ public sealed class ModelImportTests : IDisposable
         Assert.Equal([0.5f, 0.25f], values.GetProperty("offset").EnumerateArray().Select(value => value.GetSingle()));
     }
 
+    /// <summary>
+    /// A texture the model's file lays by its second set of texture coordinates - glTF's texCoord 1 - is said so
+    /// among the material's facts, and Extract Materials writes it as the material file's UV1 Textures.
+    /// </summary>
+    [Fact]
+    public void ATextureLaidByTheSecondUvSetIsSaidAndExtractedSo()
+    {
+        string source = Path.Combine(Assets, "models", "pyramid.gltf");
+        var gltf = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(source))!.AsObject();
+        gltf["materials"]![0]!["pbrMetallicRoughness"]!["baseColorTexture"]!["texCoord"] = 1;
+        File.WriteAllText(source, gltf.ToJsonString());
+
+        using World world = Project();
+        EditorViewModel editor = Editor(world, Assets);
+        Landed(editor);
+        ImportViewModel import = Inspector(editor);
+        import.Poll();
+
+        (string _, string image) = Assert.IsType<ModelMaterialFacts>(import.FactsOf("Material0")).Images.Single(each => each.Slot == "Color");
+        Assert.EndsWith(", by UV1", image, StringComparison.Ordinal);
+        Assert.True(import.ExtractMaterials());
+        using JsonDocument stone = JsonDocument.Parse(File.ReadAllText(Path.Combine(Assets, "models", "materials", "Stone.mat")));
+        Assert.Equal(["base_color"], stone.RootElement.GetProperty("values").GetProperty("uv1_textures").EnumerateArray().Select(slot => slot.GetString()));
+    }
+
     /// <summary>An OBJ of a crate's side, half of it Wood and half Metal, and the <c>.mtl</c> it names.</summary>
     private void Crate()
     {

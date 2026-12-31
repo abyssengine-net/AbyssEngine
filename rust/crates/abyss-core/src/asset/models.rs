@@ -435,6 +435,7 @@ impl AssetRegistry {
             metallic_roughness_texture: texture(material.metallic_roughness_texture),
             normal_map_texture: texture(material.normal_texture),
             occlusion_texture: texture(material.occlusion_texture),
+            uv1_textures: material.uv1_textures,
             ..MaterialSpec::default()
         }
     }

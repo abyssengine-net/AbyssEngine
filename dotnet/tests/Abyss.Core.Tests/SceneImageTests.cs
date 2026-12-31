@@ -89,14 +89,15 @@ public sealed class SceneImageTests : IDisposable
 
     /// <summary>
     /// A root with two pyramids under it, each drawn with the engine's cube in a red of the scene's
-    /// own, its textures laid four by two and moved, and drifting, the second saved hidden, and a sun switched off, its brightness set.
+    /// own, its textures laid four by two and moved, its normal map and occlusion by the second UV set, and drifting, the second
+    /// saved hidden, and a sun switched off, its brightness set.
     /// </summary>
     private const string Pyramids = """
         {
           "abyssScene": 1,
           "assets": [
             { "name": "Cube", "kind": "mesh" },
-            { "name": "red", "kind": "material", "color": [1, 0, 0, 1], "roughness": 0.25, "tiling": [4, 2], "offset": [0.5, 0.25] }
+            { "name": "red", "kind": "material", "color": [1, 0, 0, 1], "roughness": 0.25, "tiling": [4, 2], "offset": [0.5, 0.25], "uv1Textures": ["normal", "occlusion"] }
           ],
           "entities": [
             { "id": 101, "name": "Root", "visibility": "Inherited", "transform": { "translation.y": 1.5 } },
@@ -193,6 +194,7 @@ public sealed class SceneImageTests : IDisposable
         Assert.Contains("\"shadow_depth_bias\": 0.25", Written(fromImage, built.Scene), StringComparison.Ordinal);
         Assert.Contains("\"tiling\": [4, 2]", Written(fromImage, built.Scene), StringComparison.Ordinal);
         Assert.Contains("\"offset\": [0.5, 0.25]", Written(fromImage, built.Scene), StringComparison.Ordinal);
+        Assert.Contains("\"uv1Textures\": [\"normal\", \"occlusion\"]", Written(fromImage, built.Scene), StringComparison.Ordinal);
 
         // A mesh saved hidden stays hidden, its mesh given after its visibility was set.
         ComponentId visibility = fromImage.ComponentByName("Visibility")!.Value;
@@ -471,13 +473,15 @@ public sealed class SceneImageTests : IDisposable
     /// <summary>
     /// An image that says what cannot be is refused, saying why: a string with no zero after it, a
     /// column of a component that is not made from bytes, value records out of their entities'
-    /// order, and a field of a kind this build does not know.
+    /// order, a field of a kind this build does not know, and a material laying a texture by the
+    /// second UV set that is no slot of its.
     /// </summary>
     [Theory]
     [InlineData("no zero", "not followed by a zero")]
     [InlineData("a column of a type", "not made from bytes")]
     [InlineData("out of order", "not in the order of its entities")]
     [InlineData("an unknown kind", "which this build does not know")]
+    [InlineData("a slot past the five", "lays textures 32 by the second UV set, which this build does not know")]
     public void AnImageSayingWhatCannotBeIsRefused(string broken, string said)
     {
         byte[] bytes = Bytes(Ready(), SceneJson.Parse(Pyramids));
@@ -496,6 +500,18 @@ public sealed class SceneImageTests : IDisposable
             case "a column of a type":
                 // The first component is the first group's first column's.
                 bytes[components + 4] = 0;
+                break;
+
+            case "a slot past the five":
+                // The material red's, after its twenty-three numbers: each asset is 32 bytes, and
+                // a material's 96 more.
+                int at = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(40));
+                while (BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(at + 28)) == 0)
+                {
+                    at += 32;
+                }
+
+                BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(at + 32 + 92), 32);
                 break;
 
             case "out of order":

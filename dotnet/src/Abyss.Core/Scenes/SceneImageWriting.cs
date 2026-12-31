@@ -145,6 +145,7 @@ public static partial class SceneFile
                     writer.Write(Ref(material.MetallicRoughnessTexture));
                     writer.Write(Ref(material.NormalMapTexture));
                     writer.Write(Ref(material.OcclusionTexture));
+                    writer.Write((uint)material.Uv1Textures);
                 }
             }
 

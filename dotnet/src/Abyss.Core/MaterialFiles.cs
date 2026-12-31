@@ -47,6 +47,24 @@ public static class MaterialFiles
     /// <summary>The version of a material file this build writes; it reads this and every one before it.</summary>
     public const int Version = 1;
 
+    /// <summary>
+    /// Bevy's own surface's texture slots by the names a material file gives them, in the order the engine
+    /// lists them (rust/crates/abyss-core/src/asset/material_file.rs, <c>STANDARD_TEXTURES</c>), each with its
+    /// bit of <see cref="MaterialSpec.Uv1Textures"/>.
+    /// </summary>
+    internal static readonly (StandardTextures Texture, string Slot)[] StandardSlots =
+    [
+        (StandardTextures.Color, "base_color"),
+        (StandardTextures.Emissive, "emissive"),
+        (StandardTextures.MetallicRoughness, "metallic_roughness"),
+        (StandardTextures.Normal, "normal_map"),
+        (StandardTextures.Occlusion, "occlusion"),
+    ];
+
+    /// <summary>Every one of <see cref="StandardSlots"/> together: a bit past these is no slot this build has.</summary>
+    internal const StandardTextures AllStandardTextures = StandardTextures.Color | StandardTextures.Emissive
+        | StandardTextures.MetallicRoughness | StandardTextures.Normal | StandardTextures.Occlusion;
+
     /// <summary>What a new material file says: Bevy's own surface, as it starts - white.</summary>
     public const string New = "{\n  \"abyssMaterial\": 1,\n  \"shader\": \"standard\"\n}\n";
 

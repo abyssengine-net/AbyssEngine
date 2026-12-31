@@ -1098,21 +1098,22 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
         Abyss.Core.Scenes.SceneMaterial surface = material.Surface;
         List<(string Slot, string Image)> images = [];
-        foreach ((string slot, int? index) in new[]
+        foreach ((string slot, int? index, StandardTextures bit) in new[]
         {
-            ("Color", material.BaseColorTexture),
-            ("Metallic Roughness", material.MetallicRoughnessTexture),
-            ("Normal Map", material.NormalTexture),
-            ("Occlusion", material.OcclusionTexture),
-            ("Emissive", material.EmissiveTexture),
+            ("Color", material.BaseColorTexture, StandardTextures.Color),
+            ("Metallic Roughness", material.MetallicRoughnessTexture, StandardTextures.MetallicRoughness),
+            ("Normal Map", material.NormalTexture, StandardTextures.Normal),
+            ("Occlusion", material.OcclusionTexture, StandardTextures.Occlusion),
+            ("Emissive", material.EmissiveTexture, StandardTextures.Emissive),
         })
         {
             if (index is int at && at >= 0 && at < described.Textures.Count)
             {
                 Abyss.Core.Scenes.ModelTexture texture = described.Textures[at];
-                images.Add((slot, texture.File ?? (texture.PackedFrom.Count > 0
+                string image = texture.File ?? (texture.PackedFrom.Count > 0
                     ? $"{texture.Label}, packed from {string.Join(" and ", texture.PackedFrom.Where(from => from >= 0 && from < described.Textures.Count).Select(from => described.Textures[from].File ?? described.Textures[from].Label))}"
-                    : $"{texture.Label}, carried in the model")));
+                    : $"{texture.Label}, carried in the model");
+                images.Add((slot, (surface.Uv1Textures & bit) != 0 ? $"{image}, by UV1" : image));
             }
         }
 

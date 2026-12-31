@@ -189,6 +189,14 @@ public static class SceneJson
         WriteKey(writer, "normalMapTexture", material.NormalMapTexture);
         WriteKey(writer, "occlusionTexture", material.OcclusionTexture);
 
+        // On one line, as every other list a material says; read from the model's file, where it says
+        // which of its texture coordinates each texture is laid by.
+        if (material.Uv1Textures != StandardTextures.None)
+        {
+            writer.WritePropertyName("uv1Textures");
+            writer.WriteRawValue($"[{string.Join(", ", Uv1Words.Where(pair => (material.Uv1Textures & pair.Texture) != 0).Select(pair => $"\"{pair.Word}\""))}]");
+        }
+
         // Beside the map it is about rather than with the other flags, because on a surface with
         // no normal map it means nothing.
         if (material.FlipNormalMapY)
@@ -830,7 +838,40 @@ public static class SceneJson
             MetallicRoughnessTexture = OptionalString(element, "metallicRoughnessTexture"),
             NormalMapTexture = OptionalString(element, "normalMapTexture"),
             OcclusionTexture = OptionalString(element, "occlusionTexture"),
+            Uv1Textures = ReadUv1Textures(element, name),
         };
+    }
+
+    /// <summary>The textures a material lays by the second UV set, named in the order the file writes them.</summary>
+    private static readonly (StandardTextures Texture, string Word)[] Uv1Words =
+    [
+        (StandardTextures.Color, "color"),
+        (StandardTextures.Emissive, "emissive"),
+        (StandardTextures.MetallicRoughness, "metallicRoughness"),
+        (StandardTextures.Normal, "normal"),
+        (StandardTextures.Occlusion, "occlusion"),
+    ];
+
+    private static StandardTextures ReadUv1Textures(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty("uv1Textures", out JsonElement listed))
+        {
+            return StandardTextures.None;
+        }
+
+        Expect(listed, JsonValueKind.Array, $"the uv1Textures of '{name}'");
+        StandardTextures textures = StandardTextures.None;
+        foreach (JsonElement each in listed.EnumerateArray())
+        {
+            string? word = each.ValueKind == JsonValueKind.String ? each.GetString() : null;
+            textures |= Array.Find(Uv1Words, pair => pair.Word == word) is { Word: not null } found
+                ? found.Texture
+                : throw new SceneFormatException(
+                    $"The material '{name}' lays {each.GetRawText()} by the second UV set, which is not one of " +
+                    $"{string.Join(", ", Uv1Words.Select(pair => pair.Word))}.");
+        }
+
+        return textures;
     }
 
     /// <summary>Four channels, or the fallback for a property the file leaves out.</summary>

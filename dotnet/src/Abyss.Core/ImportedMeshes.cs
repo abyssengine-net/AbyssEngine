@@ -152,6 +152,29 @@ public enum StandardTexture
     Occlusion,
 }
 
+/// <summary>Texture slots of Bevy's own surface, the standard material, any of them together: those a <see cref="MaterialSpec"/> lays by a mesh's second UV set.</summary>
+[Flags]
+public enum StandardTextures : uint
+{
+    /// <summary>None of them.</summary>
+    None = 0,
+
+    /// <summary>Its color texture.</summary>
+    Color = 1,
+
+    /// <summary>Its emissive texture.</summary>
+    Emissive = 2,
+
+    /// <summary>Its metallic-roughness texture.</summary>
+    MetallicRoughness = 4,
+
+    /// <summary>Its normal map.</summary>
+    Normal = 8,
+
+    /// <summary>Its occlusion texture.</summary>
+    Occlusion = 16,
+}
+
 /// <summary>
 /// A material an importer makes (<see cref="ImportContext.AddMaterial"/>): what a material file can
 /// be - Bevy's own surface, the standard material, or one running a game's or a package's shader -

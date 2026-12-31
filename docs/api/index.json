@@ -3832,6 +3832,12 @@
           "summary": "A texture slot of Bevy's own surface, the standard material, which an ImportedMaterial of it fills."
         },
         {
+          "page": "abyss.core.standardtextures",
+          "title": "StandardTextures",
+          "kind": "Enum",
+          "summary": "Texture slots of Bevy's own surface, the standard material, any of them together: those a MaterialSpec lays by a mesh's second UV set."
+        },
+        {
           "page": "abyss.core.staterun",
           "title": "StateRun",
           "kind": "Record struct",

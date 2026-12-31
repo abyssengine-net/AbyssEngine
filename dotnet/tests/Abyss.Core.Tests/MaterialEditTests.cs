@@ -53,7 +53,7 @@ public sealed class MaterialEditTests
     [Fact]
     public unsafe void AMaterialSpecIsTheSizeTheAbiNames()
     {
-        Assert.Equal(120, sizeof(MaterialSpec));
+        Assert.Equal(128, sizeof(MaterialSpec));
     }
 
     /// <summary>Every number in a spec is described, at the offset the compiler chose.</summary>

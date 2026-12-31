@@ -126,6 +126,8 @@ Read only for a material with no `path`. Every key is optional; what is left out
 | `alphaCutoff` | number, read by `mask` | 0.5 |
 | `unlit`, `doubleSided`, `flipNormalMapY` | JSON `true`; anything else is false | false |
 | `texture`, `emissiveTexture`, `metallicRoughnessTexture`, `normalMapTexture`, `occlusionTexture` | the `name` of an `image` entry in this file | none |
+| `tiling`, `offset` | `[u, v]`: how many times every texture repeats, and how far it moves in whole textures; exactly two | `[1, 1]`, `[0, 0]` |
+| `uv1Textures` | the textures laid by the mesh's second UV set: a list of `color`, `emissive`, `metallicRoughness`, `normal`, `occlusion` | none |
 
 ## Entities
 
@@ -398,6 +400,7 @@ A refused file does not open. The editor logs `'<file>' could not be opened: <re
 | `The prefab 'X' has neither a path nor an identity, so nothing can find it.` | A prefab entry without `path` and `guid`. |
 | `The color of 'X' has N channels rather than four.` | `color` or `emissive` not four numbers. |
 | `The material 'X' is drawn 'M', which is not a transparency rule this build knows.` | Unknown `alphaMode`. |
+| `The material 'X' lays V by the second UV set, which is not one of color, ...` | Unknown word in `uv1Textures`. |
 | `An override has no 'id', ...` | An override without `id`. |
 | `Entity N of an instance names the prefab 'X' and nothing it hangs from, ...` | `prefab` in an override without `parent`. |
 | `The id of an entity is not a whole number, ...` | A fractional or negative id. |

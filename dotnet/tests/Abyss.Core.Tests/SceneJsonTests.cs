@@ -57,6 +57,7 @@ public sealed class SceneJsonTests
                 MetallicRoughnessTexture = "textures/checker.png",
                 NormalMapTexture = "textures/checker.png",
                 OcclusionTexture = "textures/checker.png",
+                Uv1Textures = StandardTextures.Normal | StandardTextures.Occlusion,
             },
         });
 
@@ -890,6 +891,47 @@ public sealed class SceneJsonTests
             """));
 
         Assert.Contains("dither", refused.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The textures a material lays by the second UV set are a list of their names on one line, in the order
+    /// its texture slots are, and nothing where it lays none so.
+    /// </summary>
+    [Fact]
+    public void TheTexturesLaidByTheSecondUvSetAreWrittenByName()
+    {
+        var document = new SceneDocument();
+        document.Assets.Add(new SceneAsset
+        {
+            Name = "baked",
+            Kind = SceneAssetKind.Material,
+            Material = new SceneMaterial { Uv1Textures = StandardTextures.Occlusion | StandardTextures.Color },
+        });
+        document.Assets.Add(new SceneAsset { Name = "plain", Kind = SceneAssetKind.Material, Material = new SceneMaterial() });
+
+        string json = SceneJson.ToJson(document);
+
+        Assert.Contains("\"uv1Textures\": [\"color\", \"occlusion\"]", json, StringComparison.Ordinal);
+        Assert.Equal(2, json.Split("uv1Textures").Length);
+        SceneDocument read = SceneJson.Parse(json);
+        Assert.Equal(StandardTextures.Occlusion | StandardTextures.Color, read.Assets[0].Material!.Uv1Textures);
+        Assert.Equal(StandardTextures.None, read.Assets[1].Material!.Uv1Textures);
+    }
+
+    /// <summary>A texture this build has no slot for, or a list that is not one, is refused rather than laid by another set.</summary>
+    [Theory]
+    [InlineData("[\"detail\"]", "\"detail\"")]
+    [InlineData("[3]", "3")]
+    [InlineData("\"normal\"", "should be array")]
+    public void ATextureLaidByTheSecondUvSetThisBuildDoesNotKnowIsRefused(string listed, string said)
+    {
+        SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
+            $$"""
+            { "abyssScene": 1, "assets": [
+                { "name": "odd", "kind": "material", "uv1Textures": {{listed}} } ] }
+            """));
+
+        Assert.Contains(said, refused.Message, StringComparison.Ordinal);
     }
 
     /// <summary>A plain material writes the three properties somebody chose and nothing else.</summary>

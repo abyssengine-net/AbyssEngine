@@ -19,9 +19,13 @@ public sealed partial class EditorTools
     /// <summary>What a material file's <c>alpha_mode</c> may say: each rule by the name the engine reads it by (material_file.rs, <c>alpha_named</c>).</summary>
     private static readonly string[] AlphaRules = [.. Enum.GetValues<AlphaKind>().Select(rule => JsonNamingPolicy.SnakeCaseLower.ConvertName(rule.ToString()))];
 
+    /// <summary>Bevy's own surface's five textures, by the names a material file gives their slots.</summary>
+    private static readonly string[] StandardSlots = [.. MaterialFiles.StandardSlots.Select(slot => slot.Slot)];
+
     /// <summary>
     /// What Bevy's own surface takes, by the names a material file gives them (rust/crates/abyss-core/src/asset/material_file.rs,
-    /// <c>MaterialFile::standard</c> and <c>STANDARD_TEXTURES</c>): the spec's numbers, its switches, its rule and its five textures.
+    /// <c>MaterialFile::standard</c> and <c>STANDARD_TEXTURES</c>): the spec's numbers, its switches, its rule, the textures
+    /// it lays by the second UV set and its five textures.
     /// </summary>
     private static readonly MaterialTakes StandardTakes = new(
         [
@@ -30,11 +34,15 @@ public sealed partial class EditorTools
             new MaterialValue("double_sided", FieldKind.Bool, 1),
             new MaterialValue("flip_normal_map_y", FieldKind.Bool, 1),
             new MaterialValue("alpha_mode", FieldKind.U32, 1, Words: AlphaRules),
+            new MaterialValue("uv1_textures", FieldKind.U32, 1, Words: StandardSlots, List: true),
         ],
-        ["base_color", "emissive", "metallic_roughness", "normal_map", "occlusion"]);
+        StandardSlots);
 
-    /// <summary>One value a material takes: what kind of number it is and how many, the ends it goes between, whether it is a color; or the words it may be.</summary>
-    private sealed record MaterialValue(string Name, FieldKind Kind, int Count, FieldRange? Range = null, bool Color = false, bool Hdr = false, IReadOnlyList<string>? Words = null);
+    /// <summary>
+    /// One value a material takes: what kind of number it is and how many, the ends it goes between, whether it is a color;
+    /// or the words it may be, and whether it is a list of any of them.
+    /// </summary>
+    private sealed record MaterialValue(string Name, FieldKind Kind, int Count, FieldRange? Range = null, bool Color = false, bool Hdr = false, IReadOnlyList<string>? Words = null, bool List = false);
 
     /// <summary>What a material running a shader takes: its values, and its textures by their slots' names.</summary>
     private sealed record MaterialTakes(IReadOnlyList<MaterialValue> Values, IReadOnlyList<string> Textures);
@@ -107,7 +115,7 @@ public sealed partial class EditorTools
     /// <summary>What a value a material takes is: its kind, how many numbers, the ends it goes between, whether it is a color, the words it may be.</summary>
     private static JsonObject Described(MaterialValue value)
     {
-        var described = new JsonObject { ["kind"] = value.Words is null ? KindName(value.Kind) : "word" };
+        var described = new JsonObject { ["kind"] = value.Words is null ? KindName(value.Kind) : value.List ? "words" : "word" };
         if (value.Count > 1)
         {
             described["count"] = value.Count;
@@ -201,7 +209,16 @@ public sealed partial class EditorTools
             {
                 MaterialValue value = takes.Values.FirstOrDefault(value => value.Name == each.Name)
                     ?? throw new McpException($"{runs} takes no value {each.Name}: it takes {string.Join(", ", takes.Values.Select(value => value.Name))}");
-                held[value.Name] = Checked(value, each.Value);
+                // An empty list is said by saying nothing, as the engine writes the file.
+                JsonNode said = Checked(value, each.Value);
+                if (said is JsonArray { Count: 0 })
+                {
+                    held.Remove(value.Name);
+                }
+                else
+                {
+                    held[value.Name] = said;
+                }
             }
         }
 
@@ -253,6 +270,25 @@ public sealed partial class EditorTools
     /// <summary>A value a material takes as its file is to say it, refused for one of another shape, or past its ends.</summary>
     private static JsonNode Checked(MaterialValue value, JsonElement given)
     {
+        if (value is { Words: { } listed, List: true })
+        {
+            if (given.ValueKind != JsonValueKind.Array)
+            {
+                throw new McpException($"{value.Name} is a list of any of {string.Join(", ", listed)}, not {given.GetRawText()}");
+            }
+
+            // Each once and in the order the words are, as the engine writes them.
+            List<string> named = [];
+            foreach (JsonElement each in given.EnumerateArray())
+            {
+                named.Add(each.ValueKind == JsonValueKind.String && listed.FirstOrDefault(word => AssetSettings.Same(word, each.GetString()!)) is { } word
+                    ? word
+                    : throw new McpException($"{value.Name} lists any of {string.Join(", ", listed)}, not {each.GetRawText()}"));
+            }
+
+            return new JsonArray([.. listed.Where(named.Contains).Select(word => (JsonNode?)word)]);
+        }
+
         if (value.Words is { } words)
         {
             return given.ValueKind == JsonValueKind.String && words.FirstOrDefault(word => AssetSettings.Same(word, given.GetString()!)) is { } word

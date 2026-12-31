@@ -10,7 +10,7 @@ public struct MaterialSpec
 
 ## Remarks
 
-Only numbers and asset ids, so a file holds a material in full; wide enough for what a glTF material says: two colors, the metal and roughness scalars, the transparency rule and five texture slots. Clearcoat, transmission, index of refraction, anisotropy and UV transforms are left out until a file can round-trip them.
+Only numbers and asset ids, so a file holds a material in full; wide enough for what a glTF material says: two colors, the metal and roughness scalars, the transparency rule, five texture slots, where they are laid and by which of a mesh's two UV sets. Clearcoat, transmission, index of refraction, anisotropy and turned UVs are left out until a file can round-trip them.
 
 Start from [`MaterialSpec.Default`](abyss.core.materialspec.md#default), not `default`, which is black and fully transparent.
 
@@ -321,3 +321,11 @@ public ulong OcclusionTexture
 ```
 
 An image id whose red channel darkens ambient light, as glTF bakes it.
+
+### Uv1Textures
+
+```csharp
+public StandardTextures Uv1Textures
+```
+
+The texture slots laid by the mesh's second UV set rather than its first; a mesh with no second set lays them by its first.

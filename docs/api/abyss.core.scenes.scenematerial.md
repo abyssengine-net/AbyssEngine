@@ -209,3 +209,11 @@ public string? OcclusionTexture { get; init; }
 ```
 
 The key of the image asset whose red channel darkens ambient light.
+
+### Uv1Textures
+
+```csharp
+public StandardTextures Uv1Textures { get; init; }
+```
+
+The textures laid by the mesh's second UV set rather than its first; a mesh with no second set lays them by its first.

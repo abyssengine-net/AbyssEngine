@@ -235,9 +235,9 @@ public readonly record struct MaterialField(string Name, int Offset, FieldKind K
 /// <remarks>
 /// <para>
 /// Only numbers and asset ids, so a file holds a material in full; wide enough for what a glTF material
-/// says: two colors, the metal and roughness scalars, the transparency rule and five texture slots.
-/// Clearcoat, transmission, index of refraction, anisotropy and UV transforms are left out until a file
-/// can round-trip them.
+/// says: two colors, the metal and roughness scalars, the transparency rule, five texture slots, where
+/// they are laid and by which of a mesh's two UV sets. Clearcoat, transmission, index of refraction,
+/// anisotropy and turned UVs are left out until a file can round-trip them.
 /// </para>
 /// <para>
 /// Start from <see cref="Default"/>, not <c>default</c>, which is black and fully transparent.
@@ -332,6 +332,12 @@ public struct MaterialSpec
 
     /// <summary>An image id whose red channel darkens ambient light, as glTF bakes it.</summary>
     public ulong OcclusionTexture;
+
+    /// <summary>The texture slots laid by the mesh's second UV set rather than its first; a mesh with no second set lays them by its first.</summary>
+    public StandardTextures Uv1Textures;
+
+    // Zero, so the struct has no padding: Matches compares two specs by their bytes.
+    private readonly uint _padding;
 
     /// <summary>White, dielectric, fairly rough - Bevy's own default material.</summary>
     public static MaterialSpec Default => new()

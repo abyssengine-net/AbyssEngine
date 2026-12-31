@@ -784,6 +784,7 @@ public static partial class SceneFile
             MetallicRoughnessTexture = Texture(asset.Name, wanted.MetallicRoughnessTexture, images, notes),
             NormalMapTexture = Texture(asset.Name, wanted.NormalMapTexture, images, notes),
             OcclusionTexture = Texture(asset.Name, wanted.OcclusionTexture, images, notes),
+            Uv1Textures = wanted.Uv1Textures,
         });
         loaded.Add(materials[asset.Name].Value);
     }

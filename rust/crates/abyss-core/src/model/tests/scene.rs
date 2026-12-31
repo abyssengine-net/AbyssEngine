@@ -317,6 +317,40 @@ fn textures_are_read_as_their_use_and_sampled_as_their_sampler_says() {
     assert_eq!((color.file.as_deref(), normal.file.as_deref()), (None, None));
 }
 
+/// A texture a file lays by its second set of UVs is said so, by its slot's bit; one naming a
+/// set past the second is laid by the first, as Bevy's loader lays it. A material laying none so
+/// says nothing of it.
+#[test]
+fn a_texture_laid_by_the_second_uv_set_is_said_so() {
+    let root = folder("describe-uv1");
+    let source = root.join("kit.gltf");
+    write_gltf(&source, &[("Floor", vec![square()])], false);
+    patch(&source, |document| {
+        document["meshes"][0]["primitives"][0]["material"] = 0.into();
+        document["materials"] = serde_json::json!([
+            {
+                "pbrMetallicRoughness": { "baseColorTexture": { "index": 0, "texCoord": 2 } },
+                "normalTexture": { "index": 0, "texCoord": 1 },
+                "occlusionTexture": { "index": 0, "texCoord": 1 },
+            },
+            { "pbrMetallicRoughness": { "baseColorTexture": { "index": 0 } } },
+        ]);
+        document["textures"] = serde_json::json!([{ "source": 0 }]);
+        document["images"] =
+            serde_json::json!([{ "uri": data_uri("image/png", &png([200, 100, 50, 255])) }]);
+    });
+
+    let described = described(&source, &ImportSettings::default()).unwrap();
+    assert_eq!(described.materials[0].uv1_textures, 8 | 16, "its normal map's and occlusion's");
+    assert_eq!(described.materials[1].uv1_textures, 0);
+
+    let json = described.to_json();
+    let said: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(said["materials"][0]["uv1Textures"], 24);
+    assert!(said["materials"][1].get("uv1Textures").is_none());
+    assert_eq!(Description::from_json(&json).unwrap().materials, described.materials);
+}
+
 /// An import writes the description beside its meshes and imports each texture the model carries -
 /// in a buffer or as a data URI - beside them too; one it cannot decode is left out, why written
 /// into its description, and the model imported all the same. A texture in a file of its own is

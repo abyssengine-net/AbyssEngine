@@ -76,7 +76,7 @@ use bevy_image::{
 };
 use bevy_material::AlphaMode;
 use bevy_math::{Affine2, Vec2};
-use bevy_mesh::{Indices, Mesh, PrimitiveTopology};
+use bevy_mesh::{Indices, Mesh, PrimitiveTopology, UvChannel};
 use bevy_pbr::StandardMaterial;
 use bevy_platform::collections::HashMap;
 use bevy_render::render_resource::{Extent3d, Face, TextureDimension, TextureFormat};
@@ -315,8 +315,8 @@ const DEFAULT_ALPHA_CUTOFF: f32 = 0.5;
 ///
 /// Only numbers and asset ids, so a file holds a material in full; wide enough for what a glTF
 /// material says: base and emissive colors, metallic and roughness, reflectance, the transparency
-/// rule and threshold, double-sidedness, **five texture slots**, and how often and where those
-/// textures are laid on the mesh.
+/// rule and threshold, double-sidedness, **five texture slots**, how often and where those
+/// textures are laid on the mesh, and which of its two UV sets each is laid by.
 ///
 /// Clearcoat, transmission, thickness, index of refraction, anisotropy and a turned UV are in
 /// `StandardMaterial` but not here: a file's material using them keeps the part described and
@@ -363,6 +363,13 @@ pub struct MaterialSpec {
     pub normal_map_texture: u64,
     /// An image id whose red channel darkens ambient light, as glTF bakes it.
     pub occlusion_texture: u64,
+    /// The texture slots laid by the mesh's second UV set rather than its first, a bit each in
+    /// [`STANDARD_TEXTURES`](material_file::STANDARD_TEXTURES)' order: base color 1, emissive 2,
+    /// metallic-roughness 4, normal map 8, occlusion 16. A mesh with no second set lays them by its
+    /// first (bevy_pbr 0.20.1, `src/render/pbr_fragment.wesl:134`).
+    pub uv1_textures: u32,
+    /// Zero, so the struct has no padding: C# compares two specs by their bytes.
+    pub padding: u32,
 }
 
 impl Default for MaterialSpec {
@@ -388,6 +395,8 @@ impl Default for MaterialSpec {
             metallic_roughness_texture: NO_ASSET,
             normal_map_texture: NO_ASSET,
             occlusion_texture: NO_ASSET,
+            uv1_textures: 0,
+            padding: 0,
         }
     }
 }
@@ -424,6 +433,9 @@ impl MaterialSpec {
         let [er, eg, eb, ea] = self.emissive;
         let alpha = AlphaKind::from_u32(self.alpha_mode)?;
         let double_sided = self.double_sided != 0;
+        let channel = |slot: usize| {
+            if self.uv1_textures & (1 << slot) != 0 { UvChannel::Uv1 } else { UvChannel::Uv0 }
+        };
 
         Ok(StandardMaterial {
             base_color: Color::linear_rgba(r, g, b, a),
@@ -453,6 +465,11 @@ impl MaterialSpec {
             metallic_roughness_texture: textures.metallic_roughness,
             normal_map_texture: textures.normal_map,
             occlusion_texture: textures.occlusion,
+            base_color_channel: channel(0),
+            emissive_channel: channel(1),
+            metallic_roughness_channel: channel(2),
+            normal_map_channel: channel(3),
+            occlusion_channel: channel(4),
             ..Default::default()
         })
     }

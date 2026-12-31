@@ -278,6 +278,9 @@ public sealed record SceneMaterial
 
     /// <summary>The key of the image asset whose red channel darkens ambient light.</summary>
     public string? OcclusionTexture { get; init; }
+
+    /// <summary>The textures laid by the mesh's second UV set rather than its first; a mesh with no second set lays them by its first.</summary>
+    public StandardTextures Uv1Textures { get; init; }
 }
 
 /// <summary>One entity, and everything about it a file can hold.</summary>

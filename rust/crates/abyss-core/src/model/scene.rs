@@ -220,6 +220,9 @@ pub struct Material {
     pub tiling: [f32; 2],
     /// How far its textures are moved along U and V, in whole textures.
     pub offset: [f32; 2],
+    /// The textures its file lays by a mesh's second UV set, a bit each as
+    /// [`MaterialSpec::uv1_textures`](crate::asset::MaterialSpec::uv1_textures) holds them.
+    pub uv1_textures: u32,
 }
 
 /// Where a model's file lays a material's textures, as one tiling and offset for all of them, as
@@ -372,6 +375,9 @@ impl Description {
                 {
                     said["tiling"] = material.tiling.into();
                     said["offset"] = material.offset.into();
+                }
+                if material.uv1_textures != 0 {
+                    said["uv1Textures"] = material.uv1_textures.into();
                 }
                 said
             })
@@ -565,6 +571,8 @@ impl Description {
                     // Said only where the file moves its textures.
                     tiling: two(&material["tiling"]).unwrap_or(Placement::NONE.tiling),
                     offset: two(&material["offset"]).unwrap_or(Placement::NONE.offset),
+                    // Said only where a texture is laid by the second UV set.
+                    uv1_textures: number(&material["uv1Textures"]).unwrap_or(0),
                 })
             })
             .collect::<Option<Vec<_>>>()?;

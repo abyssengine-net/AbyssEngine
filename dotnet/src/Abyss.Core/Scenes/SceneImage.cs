@@ -412,6 +412,12 @@ public sealed class SceneImage
                         throw new SceneFormatException($"The material '{name}' is drawn {alpha}, which this build does not know.");
                     }
 
+                    uint uv1 = UInt(at + 92);
+                    if ((uv1 & ~(uint)MaterialFiles.AllStandardTextures) != 0)
+                    {
+                        throw new SceneFormatException($"The material '{name}' lays textures {uv1} by the second UV set, which this build does not know.");
+                    }
+
                     material = new SceneMaterial
                     {
                         Red = Float(at),
@@ -439,8 +445,9 @@ public sealed class SceneImage
                         MetallicRoughnessTexture = Text(UInt(at + 80)),
                         NormalMapTexture = Text(UInt(at + 84)),
                         OcclusionTexture = Text(UInt(at + 88)),
+                        Uv1Textures = (StandardTextures)uv1,
                     };
-                    at += 92;
+                    at += 96;
                 }
 
                 table[i] = new SceneAsset { Name = name, Kind = (SceneAssetKind)kind, Path = path, Guid = guid, Material = material };

@@ -921,6 +921,56 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// A material file's UV1 Textures is a list of its textures to tick under Nothing and Everything, which stays
+    /// open as they are ticked: each ticked is laid by the second UV set in the world and written to the file, and
+    /// Nothing takes the value out of the file again.
+    /// </summary>
+    [Fact]
+    public void AMaterialsUv1TexturesAreTickedInAList()
+    {
+        using var folder = new Folders();
+        File.WriteAllText(Path.Combine(folder.Root, "Baked.mat"), """{ "abyssMaterial": 1 }""");
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
+        world.EnablePainting();
+        using GuiRuntime gui = Start(world);
+        var editor = new EditorViewModel(new Immediately(world));
+        editor.Saver.Root = folder.Root;
+        editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts"]);
+        editor.PreviewFolded = true;
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+
+        void Captured()
+        {
+            editor.Refresh();
+            editor.Show();
+            Settle(gui, panels);
+        }
+
+        string Baked() => File.ReadAllText(Path.Combine(folder.Root, "Baked.mat"));
+
+        ClickOn(gui, panels, "assets/Baked.mat");
+        Captured();
+        MaterialId id = Assert.IsType<MaterialFileViewModel>(editor.Inspector.File).Material!.Id;
+
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("uv1-textures"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("uv1-textures:Occlusion"))));
+        Captured();
+        Assert.Equal(StandardTextures.Occlusion, world.SpecOf(id).Uv1Textures);
+        Assert.Contains("\"uv1_textures\": [\"occlusion\"]", Baked(), StringComparison.Ordinal);
+
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("uv1-textures:Base Color"))));
+        Captured();
+        Assert.Equal(StandardTextures.Color | StandardTextures.Occlusion, world.SpecOf(id).Uv1Textures);
+        Assert.Contains("\"uv1_textures\": [\"base_color\", \"occlusion\"]", Baked(), StringComparison.Ordinal);
+
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("uv1-textures:Nothing"))));
+        Captured();
+        Assert.Equal(StandardTextures.None, world.SpecOf(id).Uv1Textures);
+        Assert.DoesNotContain("uv1_textures", Baked(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A material file's color picked, then its image emptied from the slot's list, are two
     /// entries; Ctrl+Z takes back the image alone, and the file and the world keep the color.
     /// </summary>

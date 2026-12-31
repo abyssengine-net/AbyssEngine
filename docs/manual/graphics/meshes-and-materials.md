@@ -61,6 +61,8 @@ The texture slots are **Base Color Texture**, **Emissive Texture**, **Metallic R
 
 **Tiling** and **Offset**, under the slots, apply to all five textures. **Tiling** is how many times each repeats across the mesh along U and V, 1 and 1 by default. **Offset** moves them along U and V, in whole textures. A texture repeats only where its **Wrap Mode** is **Repeat**, the default for every type but Sprite. In code they are `TilingX`, `TilingY`, `OffsetX` and `OffsetY`. A material running your shader has them only if the shader declares them (see [Tiling and Offset](shaders.md#tiling-and-offset)).
 
+**UV1 Textures**, under them, ticks the textures laid by the mesh's second UV set instead of its first, such as an occlusion texture baked to a second set. On a mesh with no second set, they use the first. A model's material takes it from its file. In code it is `Uv1Textures`, a `StandardTextures` value such as `StandardTextures.Occlusion`.
+
 A material running your shader shows **Double Sided**, **Transparency**, then a row for each value and a slot for each texture the shader takes. See [Shaders](shaders.md).
 
 ### Transparency

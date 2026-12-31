@@ -451,6 +451,33 @@ public sealed class EditorAssetToolsTests : IDisposable
     }
 
     /// <summary>
+    /// The textures Bevy's own surface lays by the second UV set are a list of its slots, said as a slot is in any case
+    /// and each once, written in its slots' order; an empty list takes the value out of the file.
+    /// </summary>
+    [Fact]
+    public async Task TheTexturesLaidByTheSecondUvSetAreAListOfSlots()
+    {
+        (EditorTools tools, _) = Contents();
+        const string Path = "assets/materials/stone.mat";
+
+        JsonNode takes = Parse(await tools.InspectAsset(Path))["takes"]!["values"]!["uv1_textures"]!;
+        Assert.Equal("words", (string?)takes["kind"]);
+        Assert.Equal(["base_color", "emissive", "metallic_roughness", "normal_map", "occlusion"], Words(takes["options"]!));
+
+        JsonNode set = Parse(await tools.SetAsset(Path, material: Json("""{ "values": { "uv1_textures": ["Occlusion", "normal map", "occlusion"] } }""")));
+        Assert.Equal(["normal_map", "occlusion"], Words(set["material"]!["values"]!["uv1_textures"]!));
+        Assert.Contains("\"uv1_textures\": [\"normal_map\", \"occlusion\"]", File.ReadAllText(Stone), StringComparison.Ordinal);
+
+        // A rule named with underscores, as a slot is.
+        JsonNode covered = Parse(await tools.SetAsset(Path, material: Json("""{ "values": { "alpha_mode": "alpha_to_coverage" } }""")));
+        Assert.Equal("alpha_to_coverage", (string?)covered["material"]!["values"]!["alpha_mode"]);
+
+        JsonNode emptied = Parse(await tools.SetAsset(Path, material: Json("""{ "values": { "uv1_textures": [] } }""")));
+        Assert.Null(emptied["material"]!["values"]!["uv1_textures"]);
+        Assert.DoesNotContain("uv1_textures", File.ReadAllText(Stone), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A shader given is run, by its name in the shaders folder too, and the values and textures given with it are
     /// its own, read from it: an HDR color, the ends of a slider, a whole number. What Bevy's own surface took stays
     /// in the file, for choosing it again.
@@ -493,7 +520,7 @@ public sealed class EditorAssetToolsTests : IDisposable
         const string Path = "assets/materials/stone.mat";
 
         await Refused(
-            "Bevy's own surface takes no value speed: it takes base_color, emissive, metallic, perceptual_roughness, reflectance, alpha_cutoff, tiling, offset, unlit, double_sided, flip_normal_map_y, alpha_mode",
+            "Bevy's own surface takes no value speed: it takes base_color, emissive, metallic, perceptual_roughness, reflectance, alpha_cutoff, tiling, offset, unlit, double_sided, flip_normal_map_y, alpha_mode, uv1_textures",
             tools.SetAsset(Path, material: Json("""{ "values": { "speed": 4 } }""")));
         await Refused("metallic is between 0 and 1, not 2", tools.SetAsset(Path, material: Json("""{ "values": { "metallic": 2 } }""")));
         await Refused(
@@ -503,6 +530,12 @@ public sealed class EditorAssetToolsTests : IDisposable
             "alpha_mode is one of opaque, mask, blend, premultiplied, alpha_to_coverage, add, multiply, not \"see-through\"",
             tools.SetAsset(Path, material: Json("""{ "values": { "alpha_mode": "see-through" } }""")));
         await Refused("unlit is true or false, not 1", tools.SetAsset(Path, material: Json("""{ "values": { "unlit": 1 } }""")));
+        await Refused(
+            "uv1_textures is a list of any of base_color, emissive, metallic_roughness, normal_map, occlusion, not \"occlusion\"",
+            tools.SetAsset(Path, material: Json("""{ "values": { "uv1_textures": "occlusion" } }""")));
+        await Refused(
+            "uv1_textures lists any of base_color, emissive, metallic_roughness, normal_map, occlusion, not \"detail\"",
+            tools.SetAsset(Path, material: Json("""{ "values": { "uv1_textures": ["occlusion", "detail"] } }""")));
         await Refused(
             "Bevy's own surface has no texture noise: its textures are base_color, emissive, metallic_roughness, normal_map, occlusion",
             tools.SetAsset(Path, material: Json("""{ "textures": { "noise": "assets/art/rock.png" } }""")));

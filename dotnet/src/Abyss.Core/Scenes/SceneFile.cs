@@ -1696,6 +1696,7 @@ public static partial class SceneFile
                     MetallicRoughnessTexture = Slot(spec.MetallicRoughnessTexture),
                     NormalMapTexture = Slot(spec.NormalMapTexture),
                     OcclusionTexture = Slot(spec.OcclusionTexture),
+                    Uv1Textures = spec.Uv1Textures,
                 },
             });
 

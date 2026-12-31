@@ -1491,7 +1491,7 @@ public sealed partial class PanelsTests
         Assert.False(row.Editing, "the list closed lets the projection go");
     }
 
-    /// <summary>A surface's Tiling and Offset are under its texture slots, which they lay on the mesh.</summary>
+    /// <summary>A surface's Tiling and Offset are under its texture slots, which they lay on the mesh, and its UV1 Textures under them.</summary>
     [Fact]
     public void ASurfacesTilingAndOffsetAreUnderItsTextureSlots()
     {
@@ -1520,12 +1520,15 @@ public sealed partial class PanelsTests
         var panels = new Panels(editor);
         Settle(gui, panels);
         (float left, _) = InspectorEdges(panels);
-        float Lowest(char letter) => AtlasGlyph.Of(face, letter)!.Value.Places().Where(place => InInspector(place, left)).Max(place => place.TopLeft.Y);
+        IEnumerable<Vector2> Tops(char letter) => AtlasGlyph.Of(face, letter)!.Value.Places().Where(place => InInspector(place, left)).Select(place => place.TopLeft);
 
-        // The x of Base Color Texture, the slot; the g of Tiling below it, lower than Roughness's;
-        // the s of Offset lower still.
+        // The V of UV1 Textures, the last row, the only V; above it the x of Base Color Texture, the slot;
+        // the g of Tiling below it, lower than Roughness's; the s of Offset lower still.
+        float uv1 = Tops('V').Single().Y;
+        float Lowest(char letter) => Tops(letter).Where(top => top.Y < uv1).Max(top => top.Y);
         Assert.True(Lowest('g') > Lowest('x'), "Tiling under the slot");
         Assert.True(Lowest('s') > Lowest('g'), "Offset under Tiling");
+        Assert.True(uv1 > Lowest('s'), "UV1 Textures under Offset");
     }
 
     /// <summary>
@@ -1564,11 +1567,13 @@ public sealed partial class PanelsTests
         List<(Vector2 TopLeft, Vector2 BottomRight)> Inspected(char letter) =>
             [.. AtlasGlyph.Of(face, letter)?.Places().Where(place => InInspector(place, left)) ?? []];
 
-        // perceptual_roughness is Perceptual Roughness, and the slot Base Color Texture.
+        // perceptual_roughness is Perceptual Roughness, and the slot Base Color Texture, the higher of
+        // its x and UV1 Textures'.
         Assert.Empty(Inspected('_'));
         Assert.Single(Inspected('P'));
 
-        (Vector2 x, Vector2 xEnd) = Assert.Single(Inspected('x'));
+        Assert.Equal(2, Inspected('x').Count);
+        (Vector2 x, Vector2 xEnd) = Inspected('x').MinBy(place => place.TopLeft.Y);
         Idle(gui, panels, (x.X + xEnd.X) / 2f, (x.Y + xEnd.Y) / 2f);
         Assert.Equal(2, AtlasGlyph.Of(face, '_')!.Value.Places().Count);
     }

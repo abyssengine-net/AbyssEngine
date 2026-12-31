@@ -307,6 +307,9 @@ public sealed record ModelDescription(
                     "blend" => AlphaKind.Blend,
                     _ => AlphaKind.Opaque,
                 },
+
+                // Said only where the file lays a texture by its second set of texture coordinates.
+                Uv1Textures = material.TryGetProperty("uv1Textures", out JsonElement uv1) ? (StandardTextures)uv1.GetUInt32() : StandardTextures.None,
             },
             Index(material.GetProperty("baseColorTexture")),
             Index(material.GetProperty("metallicRoughnessTexture")),

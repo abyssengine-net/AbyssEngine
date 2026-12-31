@@ -191,7 +191,7 @@ public sealed class ModelPrefabTests
              "meshes":[{"name":"Crate","primitives":[{"label":"Mesh0/Primitive0","name":"Crate.Wood","material":0}]}],
              "materials":[{"name":"Wood","label":"Material0","baseColor":[0.5,0.25,0.125,0.75],"baseColorTexture":0,"metallic":1,"roughness":0.5,
                            "metallicRoughnessTexture":null,"normalTexture":1,"occlusionTexture":null,"emissive":[4,2,0],"emissiveTexture":null,
-                           "alpha":"mask","alphaCutoff":0.25,"doubleSided":true,"unlit":false}],
+                           "alpha":"mask","alphaCutoff":0.25,"doubleSided":true,"unlit":false,"uv1Textures":24}],
              "textures":[{"label":"Texture0","file":null,"color":0,"filter":1,"wrap":1,"wrapV":2,"textureType":0,"problem":null},
                          {"label":"Texture1","file":"bump.png","color":2,"filter":3,"wrap":3,"wrapV":0,"textureType":1,"problem":"no"}],
              "clips":[],"takes":[],"skins":[],"morphChannels":0,"paths":[],"rootBone":null}
@@ -209,6 +209,7 @@ public sealed class ModelPrefabTests
         Assert.Equal((4f, 2f, 0f), (wood.Surface.EmissiveRed, wood.Surface.EmissiveGreen, wood.Surface.EmissiveBlue));
         Assert.Equal((AlphaKind.Mask, 0.25f, true, false), (wood.Surface.Transparency, wood.Surface.AlphaCutoff, wood.Surface.DoubleSided, wood.Surface.Unlit));
         Assert.Equal((0, 1, (int?)null), (wood.BaseColorTexture, wood.NormalTexture, wood.OcclusionTexture));
+        Assert.Equal(StandardTextures.Normal | StandardTextures.Occlusion, wood.Surface.Uv1Textures);
 
         ModelTexture bump = read.Textures[1];
         Assert.Equal(("bump.png", "no"), (bump.File, bump.Problem));

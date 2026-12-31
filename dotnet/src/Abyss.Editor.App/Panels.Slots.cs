@@ -395,6 +395,55 @@ internal sealed partial class Panels
                 DrawField(field);
             }
         }
+
+        DrawUv1Textures(material);
+    }
+
+    /// <summary>
+    /// The textures Bevy's own surface lays by the mesh's second UV set, as a list to tick under Nothing
+    /// and Everything: the text Nothing, Everything, or the names of those it holds.
+    /// </summary>
+    private void DrawUv1Textures(MaterialViewModel material)
+    {
+        float width = Named("UV1 Textures", "The textures laid by the mesh's second UV set rather than its first");
+        ImGui.SetNextItemWidth(width);
+        StandardTextures held = material.Uv1Textures;
+        // Every box in sight: the regular height holds eight lines of text, not two choices, a separator
+        // and five boxes a frame high, and would scroll the last of them away.
+        bool open = ImGui.BeginCombo("##uv1", material.Uv1Text, ImGuiComboFlags.HeightLargest);
+        if (!open)
+        {
+            Placed(_inspectorPlaces, "uv1-textures");
+            return;
+        }
+
+        if (Buttons.Selectable("Nothing", held == StandardTextures.None))
+        {
+            material.Uv1Textures = StandardTextures.None;
+        }
+
+        Placed(_inspectorPlaces, "uv1-textures:Nothing");
+        if (Buttons.Selectable("Everything", held == MaterialViewModel.AllUv1Textures))
+        {
+            material.Uv1Textures = MaterialViewModel.AllUv1Textures;
+        }
+
+        Placed(_inspectorPlaces, "uv1-textures:Everything");
+        ImGui.Separator();
+
+        // A box each, which keeps the list open, so several are ticked at once.
+        foreach ((StandardTextures texture, string name) in MaterialViewModel.Uv1Choices)
+        {
+            bool on = (held & texture) != 0;
+            if (ImGui.Checkbox($"{name}##{(uint)texture}", ref on))
+            {
+                material.Uv1Textures = on ? held | texture : held & ~texture;
+            }
+
+            Placed(_inspectorPlaces, $"uv1-textures:{name}");
+        }
+
+        ImGui.EndCombo();
     }
 
     /// <summary>

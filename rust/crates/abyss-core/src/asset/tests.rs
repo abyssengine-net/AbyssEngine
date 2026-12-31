@@ -178,6 +178,28 @@ fn a_tiling_and_an_offset_move_where_a_texture_is_read() {
     );
 }
 
+/// Each texture slot is laid by the UV set its bit says, in the slots' order; none said is
+/// Bevy's own default, the first for every one.
+#[test]
+fn each_texture_is_laid_by_the_uv_set_it_says() {
+    let built = MaterialSpec { uv1_textures: 0b10010, ..Default::default() }
+        .build(MaterialTextures::default())
+        .unwrap();
+
+    assert_eq!(
+        [
+            built.base_color_channel,
+            built.emissive_channel,
+            built.metallic_roughness_channel,
+            built.normal_map_channel,
+            built.occlusion_channel,
+        ],
+        [UvChannel::Uv0, UvChannel::Uv1, UvChannel::Uv0, UvChannel::Uv0, UvChannel::Uv1]
+    );
+    let plain = MaterialSpec::default().build(MaterialTextures::default()).unwrap();
+    assert_eq!(plain.occlusion_channel, StandardMaterial::default().occlusion_channel);
+}
+
 /// A path leaving the asset root is refused, whichever separator it is written with.
 ///
 /// The root is the only boundary between a load and the disk, and a game that loads a path a
@@ -250,15 +272,16 @@ fn an_id_says_its_kind_and_zero_names_nothing() {
 
 /// A spec is the size the other side of the boundary believes it is.
 ///
-/// A hundred and twenty bytes, aligned to eight: two colors, four scalars, a tiling, an offset
-/// and four flags in eighty bytes, then five 64-bit texture ids, with no padding anywhere
-/// because the ids start on an eight-byte boundary. C# asserts the same number against its
+/// A hundred and twenty-eight bytes, aligned to eight: two colors, four scalars, a tiling, an
+/// offset and four flags in eighty bytes, five 64-bit texture ids, then the UV1 textures and a
+/// zero, with no padding anywhere because the ids start on an eight-byte boundary and the zero
+/// fills the last eight. C# asserts the same number against its
 /// `Sequential` mirror, so a field added on one side and not the other is a failing test
 /// rather than a material read out of the wrong bytes - which is the failure this struct would
 /// otherwise have, since it crosses by pointer and nothing checks it per call.
 #[test]
 fn a_material_spec_is_the_size_the_abi_names() {
-    assert_eq!(core::mem::size_of::<MaterialSpec>(), 120);
+    assert_eq!(core::mem::size_of::<MaterialSpec>(), 128);
     assert_eq!(core::mem::align_of::<MaterialSpec>(), 8);
 }
 

@@ -250,6 +250,28 @@ public sealed class MaterialViewModel : IFieldOwner
         set => Post(_spec with { AlphaMode = (uint)value }, "transparency");
     }
 
+    /// <summary>The textures laid by the mesh's second UV set rather than its first.</summary>
+    public StandardTextures Uv1Textures
+    {
+        get => _spec.Uv1Textures;
+        set => Post(_spec with { Uv1Textures = value }, "UV1 textures");
+    }
+
+    /// <summary>Each texture a material can lay by the second UV set, by the name its slot's row shows.</summary>
+    public static IReadOnlyList<(StandardTextures Texture, string Name)> Uv1Choices { get; } =
+        [.. MaterialFiles.StandardSlots.Select(slot => (slot.Texture, Words.Of(slot.Slot)))];
+
+    /// <summary>Every texture a material can lay by the second UV set, together: what Everything sets.</summary>
+    public static StandardTextures AllUv1Textures => MaterialFiles.AllStandardTextures;
+
+    /// <summary>What the UV1 Textures row says: Nothing, Everything, or the names of the textures it lays by the second set.</summary>
+    public string Uv1Text => _spec.Uv1Textures switch
+    {
+        StandardTextures.None => "Nothing",
+        var all when all == AllUv1Textures => "Everything",
+        var some => string.Join(", ", Uv1Choices.Where(choice => (some & choice.Texture) != 0).Select(choice => choice.Name)),
+    };
+
     /// <summary>Brings the panel up to date with a capture. Interface thread.</summary>
     internal void Push(MaterialSnapshot material)
     {

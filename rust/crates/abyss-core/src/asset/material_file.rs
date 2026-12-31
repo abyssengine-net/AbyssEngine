@@ -23,7 +23,8 @@
 //! `shader` is `standard` (Bevy's standard material, described by a [`MaterialSpec`]) or a file in
 //! the game's `shaders` folder, `shaders/glow.wgsl`. `values` are by the names the shader gives
 //! them, which for `standard` are a spec's field names, and `textures` are images by their paths
-//! under the asset root. What the file does not give starts as the shader's default.
+//! under the asset root. What the file does not give starts as the shader's default. A standard
+//! material's `uv1_textures` lists the slots laid by a mesh's second UV set, `["occlusion"]`.
 //!
 //! A file named by path is also named by id, under `ids`: each texture slot's image by the slot's
 //! name, and the shader under `shader`. On reading, an id the engine's [`AssetIndex`] knows wins
@@ -365,12 +366,37 @@ impl MaterialFile {
             Some(_) => return Err(refused("alpha_mode", "as something other than a rule's name")),
         }
 
+        match self.value("uv1_textures") {
+            None => {}
+            Some(Value::Array(slots)) => {
+                for slot in slots {
+                    let at = slot
+                        .as_str()
+                        .and_then(|named| STANDARD_TEXTURES.iter().position(|name| *name == named))
+                        .ok_or_else(|| {
+                            refused(
+                                "uv1_textures",
+                                &format!(
+                                    "naming {slot}, which is not one of {}",
+                                    listed(&STANDARD_TEXTURES)
+                                ),
+                            )
+                        })?;
+                    spec.uv1_textures |= 1 << at;
+                }
+            }
+            Some(_) => {
+                return Err(refused("uv1_textures", "as something other than a list of slots"));
+            }
+        }
+
         let textures = STANDARD_TEXTURES.map(|name| self.texture_in(name, index));
         Ok((spec, textures))
     }
 
-    /// Writes Bevy's own surface into the file, every value of it, and the images its slots name
-    /// by their paths; a slot with no path is left empty, since a file can name only a file.
+    /// Writes Bevy's own surface into the file, every value of it - its UV1 textures only where
+    /// it has some - and the images its slots name by their paths; a slot with no path is left
+    /// empty, since a file can name only a file.
     pub fn write_standard(&mut self, spec: &MaterialSpec, textures: [Option<String>; 5]) {
         self.set_shader(None);
         self.set_value("base_color", floats(&spec.base_color));
@@ -387,6 +413,20 @@ impl MaterialFile {
 
         let rule = AlphaKind::from_u32(spec.alpha_mode).unwrap_or_default();
         self.set_value("alpha_mode", Value::from(rule_name(rule)));
+
+        let uv1: Vec<Value> = STANDARD_TEXTURES
+            .iter()
+            .enumerate()
+            .filter(|(at, _)| spec.uv1_textures & (1 << at) != 0)
+            .map(|(_, name)| Value::from(*name))
+            .collect();
+        if uv1.is_empty() {
+            if let Some(Value::Object(values)) = self.doc.get_mut("values") {
+                values.remove("uv1_textures");
+            }
+        } else {
+            self.set_value("uv1_textures", Value::Array(uv1));
+        }
 
         for (name, path) in STANDARD_TEXTURES.into_iter().zip(textures) {
             self.set_texture(name, path.as_deref());
@@ -598,6 +638,10 @@ fn alpha_named(name: &str) -> Option<AlphaKind> {
 
 fn listed_rules() -> String {
     RULES.iter().map(|(_, name)| format!("`{name}`")).collect::<Vec<_>>().join(", ")
+}
+
+fn listed(names: &[&str]) -> String {
+    names.iter().map(|name| format!("`{name}`")).collect::<Vec<_>>().join(", ")
 }
 
 /// Writes a value at a nesting depth: an object a key a line in the order of its keys, an array

@@ -220,6 +220,14 @@ public static class MaterialExtraction
             values["offset"] = new JsonArray(surface.OffsetX, surface.OffsetY);
         }
 
+        // Where the model's file lays a texture by its second set of texture coordinates.
+        if (surface.Uv1Textures != StandardTextures.None)
+        {
+            values["uv1_textures"] = new JsonArray([.. MaterialFiles.StandardSlots
+                .Where(slot => (surface.Uv1Textures & slot.Texture) != 0)
+                .Select(slot => (JsonNode?)slot.Slot)]);
+        }
+
         var textures = new JsonObject();
         var ids = new JsonObject();
         foreach ((string slot, int? index) in new (string, int?)[]

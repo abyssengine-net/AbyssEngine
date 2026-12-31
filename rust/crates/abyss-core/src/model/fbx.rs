@@ -504,6 +504,8 @@ fn describe_material(material: &ufbx::Material) -> Material {
         unlit: material.features.unlit.enabled,
         tiling: placement.tiling,
         offset: placement.offset,
+        // An FBX mesh's first UV set is the one read.
+        uv1_textures: 0,
     }
 }
 

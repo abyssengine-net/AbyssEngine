@@ -146,6 +146,27 @@ public sealed class MaterialViewModelTests
         Assert.Equal(AlphaKind.Blend, panel.Material!.Transparency);
     }
 
+    /// <summary>
+    /// Ticking a texture to lay by the second UV set sends the surface with it, and the row names what it holds:
+    /// Nothing, the textures in their slots' order, or Everything.
+    /// </summary>
+    [Fact]
+    public void TickingATextureForTheSecondUvSetSendsTheSurface()
+    {
+        (InspectorViewModel panel, List<MaterialEdit> edits) = Showing(Snapshots.Surface(spec: Stone));
+        Assert.Equal("Nothing", panel.Material!.Uv1Text);
+
+        panel.Material!.Uv1Textures = StandardTextures.Occlusion | StandardTextures.Color;
+
+        MaterialEdit edit = Assert.Single(edits);
+        Assert.Equal(StandardTextures.Occlusion | StandardTextures.Color, edit.Spec.Uv1Textures);
+        Assert.Equal(Stone.Metallic, edit.Spec.Metallic);
+        Assert.Equal("Base Color, Occlusion", panel.Material!.Uv1Text);
+        panel.Material!.Uv1Textures = MaterialViewModel.AllUv1Textures;
+        Assert.Equal("Everything", panel.Material!.Uv1Text);
+        Assert.Equal(["Base Color", "Emissive", "Metallic Roughness", "Normal Map", "Occlusion"], MaterialViewModel.Uv1Choices.Select(choice => choice.Name));
+    }
+
     /// <summary>Setting a value to what it already is sends nothing.</summary>
     /// <remarks>
     /// A binding pushes on every capture, and a material write rebuilds an asset and re-extracts
