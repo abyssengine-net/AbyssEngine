@@ -92,8 +92,8 @@ fn the_default_material_is_white_and_not_transparent() {
 
     assert_eq!(spec.base_color, [1.0, 1.0, 1.0, 1.0]);
     assert_eq!(spec.emissive, [0.0, 0.0, 0.0, 1.0], "a surface does not glow by default");
-    assert_eq!(spec.unlit, 0);
-    assert_eq!(spec.double_sided, 0);
+    assert!(!spec.unlit);
+    assert!(!spec.double_sided);
     assert_eq!(spec.reflectance, 0.5, "Bevy's own default, which is about four per cent");
     assert_eq!(spec.alpha_mode, AlphaKind::Opaque as u32);
 
@@ -149,7 +149,7 @@ fn a_file_beside_a_model_is_found_relative_to_it() {
 /// then culls them anyway, so the flag would appear to do nothing.
 #[test]
 fn a_double_sided_material_culls_nothing() {
-    let spec = MaterialSpec { double_sided: 1, ..Default::default() };
+    let spec = MaterialSpec { double_sided: true, ..Default::default() };
 
     let built = spec.build(MaterialTextures::default()).unwrap().base;
 
@@ -165,7 +165,7 @@ fn a_double_sided_material_culls_nothing() {
 /// nothing does not ask.
 #[test]
 fn a_spec_asks_for_vertex_colors_or_not() {
-    let asks = MaterialSpec { vertex_colors: 1, ..Default::default() };
+    let asks = MaterialSpec { vertex_colors: true, ..Default::default() };
 
     assert!(asks.build(MaterialTextures::default()).unwrap().extension.vertex_colors);
     assert!(
@@ -287,19 +287,34 @@ fn an_id_says_its_kind_and_zero_names_nothing() {
     assert_eq!(named(AssetKind::Material.first() + 3), "material 3");
 }
 
-/// A spec is the size the other side of the boundary believes it is.
+/// A spec is the size the other side of the boundary believes it is, its fields where it
+/// believes they are.
 ///
-/// A hundred and twenty-eight bytes, aligned to eight: two colors, four scalars, a tiling, an
-/// offset and four flags in eighty bytes, five 64-bit texture ids, then the UV1 textures and a
-/// zero, with no padding anywhere because the ids start on an eight-byte boundary and the zero
-/// fills the last eight. C# asserts the same number against its
-/// `Sequential` mirror, so a field added on one side and not the other is a failing test
-/// rather than a material read out of the wrong bytes - which is the failure this struct would
-/// otherwise have, since it crosses by pointer and nothing checks it per call.
+/// A hundred and twenty bytes, aligned to eight: two colors, four scalars, a tiling and an offset
+/// in sixty-four bytes, four one-byte switches, the transparency rule, five 64-bit texture ids
+/// from an eight-byte boundary, then the UV1 textures and four bytes of padding. C# asserts the
+/// same numbers against its `Sequential` mirror, so a field added, moved or resized on one side
+/// and not the other is a failing test rather than a material read out of the wrong bytes - which
+/// is the failure this struct would otherwise have, since it crosses by pointer and nothing checks
+/// it per call.
 #[test]
 fn a_material_spec_is_the_size_the_abi_names() {
-    assert_eq!(core::mem::size_of::<MaterialSpec>(), 128);
+    use core::mem::offset_of;
+
+    assert_eq!(core::mem::size_of::<MaterialSpec>(), 120);
     assert_eq!(core::mem::align_of::<MaterialSpec>(), 8);
+    assert_eq!(
+        [
+            offset_of!(MaterialSpec, unlit),
+            offset_of!(MaterialSpec, double_sided),
+            offset_of!(MaterialSpec, flip_normal_map_y),
+            offset_of!(MaterialSpec, vertex_colors),
+            offset_of!(MaterialSpec, alpha_mode),
+            offset_of!(MaterialSpec, base_color_texture),
+            offset_of!(MaterialSpec, uv1_textures),
+        ],
+        [64, 65, 66, 67, 68, 72, 112]
+    );
 }
 
 /// Pixels are refused before they reach the GPU unless they are a whole image.

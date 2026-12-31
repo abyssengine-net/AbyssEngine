@@ -820,11 +820,11 @@ public sealed class SceneFileTests
                 TilingY = 2f,
                 OffsetX = 0.5f,
                 OffsetY = 0.25f,
-                Unlit = 1,
-                DoubleSided = 1,
-                FlipNormalMapY = 1,
-                VertexColors = 1,
-                AlphaMode = (uint)AlphaKind.Mask,
+                Unlit = true,
+                DoubleSided = true,
+                FlipNormalMapY = true,
+                VertexColors = true,
+                Transparency = AlphaKind.Mask,
                 BaseColorTexture = texture.Value,
                 EmissiveTexture = texture.Value,
                 MetallicRoughnessTexture = texture.Value,
@@ -864,10 +864,10 @@ public sealed class SceneFileTests
         Assert.Equal(0.7f, rebuilt.Reflectance);
         Assert.Equal(0.4f, rebuilt.AlphaCutoff);
         Assert.Equal((3f, 2f, 0.5f, 0.25f), (rebuilt.TilingX, rebuilt.TilingY, rebuilt.OffsetX, rebuilt.OffsetY));
-        Assert.Equal(1u, rebuilt.Unlit);
-        Assert.Equal(1u, rebuilt.DoubleSided);
-        Assert.Equal(1u, rebuilt.FlipNormalMapY);
-        Assert.Equal(1u, rebuilt.VertexColors);
+        Assert.True(rebuilt.Unlit);
+        Assert.True(rebuilt.DoubleSided);
+        Assert.True(rebuilt.FlipNormalMapY);
+        Assert.True(rebuilt.VertexColors);
         Assert.Equal(AlphaKind.Mask, rebuilt.Transparency);
 
         // One image, five slots: the keys are shared, so the scene loads the file once.

@@ -25,8 +25,8 @@ public sealed class MaterialViewModelTests
         AlphaCutoff = 0.5f,
         TilingX = 1f,
         TilingY = 1f,
-        DoubleSided = 1,
-        AlphaMode = (uint)AlphaKind.Mask,
+        DoubleSided = true,
+        Transparency = AlphaKind.Mask,
         BaseColorTexture = Assets.None,
         EmissiveTexture = Assets.None,
         MetallicRoughnessTexture = Assets.None,
@@ -112,7 +112,7 @@ public sealed class MaterialViewModelTests
         Assert.Equal(Stone.BaseColor.R, edit.Spec.BaseColor.R);
         Assert.Equal(Stone.PerceptualRoughness, edit.Spec.PerceptualRoughness);
         Assert.Equal(Stone.DoubleSided, edit.Spec.DoubleSided);
-        Assert.Equal(Stone.AlphaMode, edit.Spec.AlphaMode);
+        Assert.Equal(Stone.Transparency, edit.Spec.Transparency);
         Assert.Equal(Stone.BaseColorTexture, edit.Spec.BaseColorTexture);
     }
 
@@ -125,21 +125,21 @@ public sealed class MaterialViewModelTests
         panel.Material!.Unlit = true;
 
         MaterialEdit edit = Assert.Single(edits);
-        Assert.Equal(1u, edit.Spec.Unlit);
+        Assert.True(edit.Spec.Unlit);
         Assert.Equal(Stone.Metallic, edit.Spec.Metallic);
         Assert.True(panel.Material!.Unlit);
     }
 
-    /// <summary>Choosing a transparency rule sends it as the number the engine named.</summary>
+    /// <summary>Choosing a transparency rule sends it in the surface.</summary>
     [Fact]
-    public void ChoosingARuleSendsItByTheNumberTheEngineNamed()
+    public void ChoosingARuleSendsIt()
     {
         (InspectorViewModel panel, List<MaterialEdit> edits) = Showing(Snapshots.Surface(spec: Stone));
 
         panel.Material!.Transparency = AlphaKind.Blend;
 
         MaterialEdit edit = Assert.Single(edits);
-        Assert.Equal((uint)AlphaKind.Blend, edit.Spec.AlphaMode);
+        Assert.Equal(AlphaKind.Blend, edit.Spec.Transparency);
         Assert.Equal(AlphaKind.Blend, panel.Material!.Transparency);
     }
 
@@ -201,7 +201,7 @@ public sealed class MaterialViewModelTests
 
         // And then reporting it back, which ends the hold.
         MaterialSpec lit = Stone;
-        lit.Unlit = 1;
+        lit.Unlit = true;
         panel.Apply(Snapshots.Of(3, [], 7, material: Snapshots.Surface(spec: lit)));
 
         Assert.True(panel.Material!.Unlit);

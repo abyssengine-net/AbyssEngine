@@ -314,7 +314,7 @@ const DEFAULT_ALPHA_CUTOFF: f32 = 0.5;
 ///
 /// # What is in it, and what is not
 ///
-/// Only numbers and asset ids, so a file holds a material in full; wide enough for what a glTF
+/// Only numbers, switches and asset ids, so a file holds a material in full; wide enough for what a glTF
 /// material says: base and emissive colors, metallic and roughness, reflectance, the transparency
 /// rule and threshold, double-sidedness, **five texture slots**, how often and where those
 /// textures are laid on the mesh, and which of its two UV sets each is laid by.
@@ -343,13 +343,17 @@ pub struct MaterialSpec {
     pub tiling: [f32; 2],
     /// How far every texture is moved along U and V after tiling, in whole textures.
     pub offset: [f32; 2],
-    /// Non-zero to ignore lighting entirely, which is how a scene with no light is still visible.
-    pub unlit: u32,
-    /// Non-zero to draw both faces of every triangle rather than culling the back one.
-    pub double_sided: u32,
-    /// Non-zero if the normal map's green channel points the other way, as some exporters write it.
-    pub flip_normal_map_y: u32,
-    /// Which [`AlphaKind`] this surface is drawn under.
+    /// Whether to ignore lighting entirely, which is how a scene with no light is still visible.
+    pub unlit: bool,
+    /// Whether to draw both faces of every triangle rather than culling the back one.
+    pub double_sided: bool,
+    /// Whether the normal map's green channel points the other way, as some exporters write it.
+    pub flip_normal_map_y: bool,
+    /// Whether to multiply its color by the vertex colors of a mesh drawn with it, where the mesh
+    /// has them: a block world's corner shading, a model painted per corner.
+    pub vertex_colors: bool,
+    /// Which [`AlphaKind`] this surface is drawn under, as a number: C# can pass any, and
+    /// [`MaterialSpec::build`] refuses one that names no rule rather than reading it as one.
     pub alpha_mode: u32,
     /// An image id to tint by, or [`NO_ASSET`].
     ///
@@ -369,11 +373,10 @@ pub struct MaterialSpec {
     /// [`STANDARD_TEXTURES`](material_file::STANDARD_TEXTURES)' order: base color 1, emissive 2,
     /// metallic-roughness 4, normal map 8, occlusion 16. A mesh with no second set lays them by its
     /// first (bevy_pbr 0.20.1, `src/render/pbr_fragment.wesl:134`).
+    ///
+    /// Last, and followed by four bytes of padding, which a copy need not keep: C# compares two
+    /// specs up to the end of this field.
     pub uv1_textures: u32,
-    /// Non-zero to multiply its color by the vertex colors of a mesh drawn with it, where the mesh
-    /// has them: a block world's corner shading, a model painted per corner. Last, where a
-    /// switch fits without padding: C# compares two specs by their bytes.
-    pub vertex_colors: u32,
 }
 
 impl Default for MaterialSpec {
@@ -390,9 +393,10 @@ impl Default for MaterialSpec {
             alpha_cutoff: DEFAULT_ALPHA_CUTOFF,
             tiling: [1.0, 1.0],
             offset: [0.0, 0.0],
-            unlit: 0,
-            double_sided: 0,
-            flip_normal_map_y: 0,
+            unlit: false,
+            double_sided: false,
+            flip_normal_map_y: false,
+            vertex_colors: false,
             alpha_mode: AlphaKind::Opaque as u32,
             base_color_texture: NO_ASSET,
             emissive_texture: NO_ASSET,
@@ -400,7 +404,6 @@ impl Default for MaterialSpec {
             normal_map_texture: NO_ASSET,
             occlusion_texture: NO_ASSET,
             uv1_textures: 0,
-            vertex_colors: 0,
         }
     }
 }
@@ -437,7 +440,7 @@ impl MaterialSpec {
         let [er, eg, eb, ea] = self.emissive;
         let linear = crate::material_values::srgb_to_linear;
         let alpha = AlphaKind::from_u32(self.alpha_mode)?;
-        let double_sided = self.double_sided != 0;
+        let double_sided = self.double_sided;
         let channel = |slot: usize| {
             if self.uv1_textures & (1 << slot) != 0 { UvChannel::Uv1 } else { UvChannel::Uv0 }
         };
@@ -448,8 +451,8 @@ impl MaterialSpec {
             metallic: self.metallic,
             perceptual_roughness: self.perceptual_roughness,
             reflectance: self.reflectance,
-            unlit: self.unlit != 0,
-            flip_normal_map_y: self.flip_normal_map_y != 0,
+            unlit: self.unlit,
+            flip_normal_map_y: self.flip_normal_map_y,
             alpha_mode: alpha.to_bevy(self.alpha_cutoff),
             double_sided,
             // `double_sided` and `cull_mode` are two fields upstream and one idea in a glTF file,
@@ -477,7 +480,7 @@ impl MaterialSpec {
             occlusion_channel: channel(4),
             ..Default::default()
         };
-        Ok(surface(base, self.vertex_colors != 0))
+        Ok(surface(base, self.vertex_colors))
     }
 }
 

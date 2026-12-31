@@ -121,7 +121,7 @@ public sealed class UndoWiringTests
         SurfaceChange change = Assert.IsType<SurfaceChange>(Assert.Single(changes));
 
         Assert.True(change.Before.Spec.Matches(stone));
-        Assert.Equal(1u, change.After.Spec.Unlit);
+        Assert.True(change.After.Spec.Unlit);
         Assert.Equal(0.25f, change.After.Spec.Metallic);
         Assert.Equal("material 0 unlit", change.Name);
     }

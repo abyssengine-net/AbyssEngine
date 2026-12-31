@@ -229,7 +229,7 @@ fn bevy_s_own_surface_packs_and_comes_back_as_its_file_says() {
         panic!("Bevy's own surface");
     };
     assert_eq!(textures, [Some(id(STONE)), None, None, None, None]);
-    assert_eq!((spec.metallic, spec.double_sided, spec.alpha_mode), (0.25, 1, 1));
+    assert_eq!((spec.metallic, spec.double_sided, spec.alpha_mode), (0.25, true, 1));
     assert_eq!((spec.tiling, spec.offset), ([3.0, 2.0], [0.5, 0.25]));
     assert_eq!(spec.uv1_textures, 16, "its occlusion laid by the second UV set");
     assert_eq!(spec.base_color_texture, 0, "its images are identities, not ids");

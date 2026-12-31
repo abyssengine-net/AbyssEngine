@@ -380,8 +380,8 @@ impl PackedMaterial {
     }
 }
 
-/// A spec's numbers, as the file keeps them: its colors and floats as their bits, its switches
-/// and its transparency rule as they are.
+/// A spec's numbers, as the file keeps them: its colors and floats as their bits, its switches as
+/// 0 or 1, its transparency rule and UV1 textures as they are.
 fn spec_numbers(spec: &MaterialSpec) -> [u32; STANDARD_NUMBERS] {
     let f = f32::to_bits;
     [
@@ -401,12 +401,12 @@ fn spec_numbers(spec: &MaterialSpec) -> [u32; STANDARD_NUMBERS] {
         f(spec.tiling[1]),
         f(spec.offset[0]),
         f(spec.offset[1]),
-        spec.unlit,
-        spec.double_sided,
-        spec.flip_normal_map_y,
+        u32::from(spec.unlit),
+        u32::from(spec.double_sided),
+        u32::from(spec.flip_normal_map_y),
         spec.alpha_mode,
         spec.uv1_textures,
-        spec.vertex_colors,
+        u32::from(spec.vertex_colors),
     ]
 }
 
@@ -421,12 +421,12 @@ fn spec_of(numbers: &[u32]) -> MaterialSpec {
         alpha_cutoff: f(11),
         tiling: [f(12), f(13)],
         offset: [f(14), f(15)],
-        unlit: numbers[16],
-        double_sided: numbers[17],
-        flip_normal_map_y: numbers[18],
+        unlit: numbers[16] != 0,
+        double_sided: numbers[17] != 0,
+        flip_normal_map_y: numbers[18] != 0,
         alpha_mode: numbers[19],
         uv1_textures: numbers[20],
-        vertex_colors: numbers[21],
+        vertex_colors: numbers[21] != 0,
         ..MaterialSpec::default()
     }
 }

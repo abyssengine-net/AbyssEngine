@@ -225,36 +225,36 @@ public sealed class MaterialViewModel : IFieldOwner
     /// <summary>Ignore lighting entirely, which is how a scene with no light is still visible.</summary>
     public bool Unlit
     {
-        get => _spec.Unlit != 0;
-        set => Post(_spec with { Unlit = value ? 1u : 0u }, "unlit");
+        get => _spec.Unlit;
+        set => Post(_spec with { Unlit = value }, "unlit");
     }
 
     /// <summary>Draw both faces of every triangle rather than culling the back one.</summary>
     public bool DoubleSided
     {
-        get => _spec.DoubleSided != 0;
-        set => Post(_spec with { DoubleSided = value ? 1u : 0u }, "double sided");
+        get => _spec.DoubleSided;
+        set => Post(_spec with { DoubleSided = value }, "double sided");
     }
 
     /// <summary>The normal map's green channel points the other way, as some exporters write it.</summary>
     public bool FlipNormalMapY
     {
-        get => _spec.FlipNormalMapY != 0;
-        set => Post(_spec with { FlipNormalMapY = value ? 1u : 0u }, "flip normal y");
+        get => _spec.FlipNormalMapY;
+        set => Post(_spec with { FlipNormalMapY = value }, "flip normal y");
     }
 
     /// <summary>Multiply its color by the vertex colors of a mesh drawn with it, where the mesh has them.</summary>
     public bool VertexColors
     {
-        get => _spec.VertexColors != 0;
-        set => Post(_spec with { VertexColors = value ? 1u : 0u }, "vertex colors");
+        get => _spec.VertexColors;
+        set => Post(_spec with { VertexColors = value }, "vertex colors");
     }
 
     /// <summary>Which transparency rule the surface is drawn under.</summary>
     public AlphaKind Transparency
     {
         get => _spec.Transparency;
-        set => Post(_spec with { AlphaMode = (uint)value }, "transparency");
+        set => Post(_spec with { Transparency = value }, "transparency");
     }
 
     /// <summary>The textures laid by the mesh's second UV set rather than its first.</summary>

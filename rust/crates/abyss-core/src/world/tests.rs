@@ -1475,8 +1475,8 @@ fn a_material_remembers_what_it_was_made_of() {
         emissive: [0.1, 0.2, 0.3, 1.0],
         metallic: 0.125,
         perceptual_roughness: 0.875,
-        unlit: 1,
-        double_sided: 1,
+        unlit: true,
+        double_sided: true,
         alpha_mode: crate::asset::AlphaKind::Mask as u32,
         alpha_cutoff: 0.25,
         ..Default::default()
@@ -1874,7 +1874,7 @@ fn a_material_loads_out_of_a_gltf_file() {
     assert_eq!(spec.base_color[3], 1.0);
     assert_eq!(spec.metallic, 0.0);
     assert!((spec.perceptual_roughness - 0.75).abs() < 1e-5);
-    assert_eq!(spec.unlit, 0);
+    assert!(!spec.unlit);
     assert_eq!(spec.alpha_mode, crate::asset::AlphaKind::Opaque as u32);
 }
 
@@ -2233,7 +2233,7 @@ fn a_models_material_is_what_its_file_says() {
     assert_eq!((spec.metallic, spec.perceptual_roughness), (0.0, 0.75));
     assert_eq!(spec.emissive, srgb([0.5, 0.25, 0.0, 1.0]));
     assert_eq!((spec.alpha_mode, spec.alpha_cutoff), (AlphaKind::Mask as u32, 0.3));
-    assert_eq!((spec.double_sided, spec.unlit), (1, 0));
+    assert_eq!((spec.double_sided, spec.unlit), (true, false));
     assert_ne!(spec.base_color_texture, NO_ASSET);
     assert_eq!(
         [

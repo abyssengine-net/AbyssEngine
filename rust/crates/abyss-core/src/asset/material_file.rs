@@ -349,7 +349,7 @@ impl MaterialFile {
         ] {
             match self.value(name) {
                 None => {}
-                Some(Value::Bool(on)) => *slot = u32::from(*on),
+                Some(Value::Bool(on)) => *slot = *on,
                 Some(_) => return Err(refused(name, "as something other than true or false")),
             }
         }
@@ -408,10 +408,10 @@ impl MaterialFile {
         self.set_value("alpha_cutoff", float(spec.alpha_cutoff));
         self.set_value("tiling", floats(&spec.tiling));
         self.set_value("offset", floats(&spec.offset));
-        self.set_value("unlit", Value::Bool(spec.unlit != 0));
-        self.set_value("double_sided", Value::Bool(spec.double_sided != 0));
-        self.set_value("flip_normal_map_y", Value::Bool(spec.flip_normal_map_y != 0));
-        self.set_value("vertex_colors", Value::Bool(spec.vertex_colors != 0));
+        self.set_value("unlit", Value::Bool(spec.unlit));
+        self.set_value("double_sided", Value::Bool(spec.double_sided));
+        self.set_value("flip_normal_map_y", Value::Bool(spec.flip_normal_map_y));
+        self.set_value("vertex_colors", Value::Bool(spec.vertex_colors));
 
         let rule = AlphaKind::from_u32(spec.alpha_mode).unwrap_or_default();
         self.set_value("alpha_mode", Value::from(rule_name(rule)));

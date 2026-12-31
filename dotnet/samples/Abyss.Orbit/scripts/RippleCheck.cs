@@ -73,7 +73,7 @@ public sealed class RippleCheck : IPlugin
                     {
                         MeshId made = context.Assets.CreateMesh(data);
                         // Tinted by the mesh's colors, which it has only while Shaded.
-                        MaterialId material = context.Assets.MaterialOf(entities[row]) ?? context.Assets.CreateMaterial(MaterialSpec.Colored(new Color(0.54f, 0.77f, 0.93f)) with { VertexColors = 1 });
+                        MaterialId material = context.Assets.MaterialOf(entities[row]) ?? context.Assets.CreateMaterial(MaterialSpec.Colored(new Color(0.54f, 0.77f, 0.93f)) with { VertexColors = true });
                         context.Commands.SetMesh(entities[row], made, material);
                         surface.Mesh = made.Value;
                     }

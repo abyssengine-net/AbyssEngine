@@ -47,12 +47,12 @@ fn a_file_says_bevy_s_surface_by_its_names() {
     let (spec, textures) = file.standard("red.mat", &AssetIndex::default()).unwrap();
     assert_eq!(spec.base_color, [0.5, 0.25, 0.0, 1.0]);
     assert_eq!(spec.perceptual_roughness, 0.75);
-    assert_eq!(spec.unlit, 1);
+    assert!(spec.unlit);
     assert_eq!(spec.alpha_mode, AlphaKind::Mask as u32);
     assert_eq!(spec.alpha_cutoff, 0.25);
     assert_eq!((spec.tiling, spec.offset), ([4.0, 2.0], [0.5, 0.25]));
     assert_eq!(spec.uv1_textures, 0b10001, "its base color's and its occlusion's bits");
-    assert_eq!(spec.vertex_colors, 1);
+    assert!(spec.vertex_colors);
     assert_eq!(
         spec.metallic,
         MaterialSpec::default().metallic,
@@ -937,7 +937,7 @@ fn a_material_file_deleted_is_drawn_missing_until_it_is_back() {
     assert_eq!(world.asset_state(missing).unwrap(), AssetState::Missing);
     assert_eq!(world.asset_path(missing).unwrap(), "materials/red.mat");
     let magenta = world.material_spec(missing).unwrap();
-    assert_eq!((magenta.base_color, magenta.unlit), ([1.0, 0.0, 1.0, 1.0], 1));
+    assert_eq!((magenta.base_color, magenta.unlit), ([1.0, 0.0, 1.0, 1.0], true));
     assert!(
         world.load_material("materials/red.mat").is_err(),
         "a load of a file that is not there"

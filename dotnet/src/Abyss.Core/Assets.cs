@@ -234,7 +234,7 @@ public readonly record struct MaterialField(string Name, int Offset, FieldKind K
 /// </summary>
 /// <remarks>
 /// <para>
-/// Only numbers and asset ids, so a file holds a material in full; wide enough for what a glTF material
+/// Only numbers, switches and asset ids, so a file holds a material in full; wide enough for what a glTF material
 /// says: two colors, the metal and roughness scalars, the transparency rule, five texture slots, where
 /// they are laid and by which of a mesh's two UV sets. Clearcoat, transmission, index of refraction,
 /// anisotropy and turned UVs are left out until a file can round-trip them.
@@ -284,20 +284,26 @@ public struct MaterialSpec
     public float OffsetY;
 
     /// <summary>
-    /// Non-zero to ignore lighting entirely, which is how a scene with no light is still visible.
+    /// Whether to ignore lighting entirely, which is how a scene with no light is still visible.
     /// </summary>
-    public uint Unlit;
+    public bool Unlit;
 
-    /// <summary>Non-zero to draw both faces of every triangle rather than culling the back one.</summary>
-    public uint DoubleSided;
+    /// <summary>Whether to draw both faces of every triangle rather than culling the back one.</summary>
+    public bool DoubleSided;
 
     /// <summary>
-    /// Non-zero if the normal map's green channel points the other way, as some exporters write it.
+    /// Whether the normal map's green channel points the other way, as some exporters write it.
     /// </summary>
-    public uint FlipNormalMapY;
+    public bool FlipNormalMapY;
 
-    /// <summary>Which <see cref="AlphaKind"/> this surface is drawn under.</summary>
-    public uint AlphaMode;
+    /// <summary>
+    /// Whether to multiply its color by the vertex colors of a mesh drawn with it, where the mesh has them - a block world's
+    /// corner shading, a model painted per corner. A model's material has it where the model's meshes have colors.
+    /// </summary>
+    public bool VertexColors;
+
+    /// <summary>Which transparency rule this surface is drawn under.</summary>
+    public AlphaKind Transparency;
 
     /// <summary>An image id to tint by, or <see cref="Assets.None"/>.</summary>
     /// <remarks>
@@ -319,13 +325,16 @@ public struct MaterialSpec
     public ulong OcclusionTexture;
 
     /// <summary>The texture slots laid by the mesh's second UV set rather than its first; a mesh with no second set lays them by its first.</summary>
+    /// <remarks>
+    /// The last field: the four bytes after it are padding, which Rust need not write when it hands a spec back, so
+    /// <see cref="Matches"/> compares up to its end.
+    /// </remarks>
     public StandardTextures Uv1Textures;
 
     /// <summary>
-    /// Non-zero to multiply its color by the vertex colors of a mesh drawn with it, where the mesh has them - a block world's
-    /// corner shading, a model painted per corner. A model's material has it where the model's meshes have colors.
+    /// How many of a spec's bytes are its fields', from the start up to the end of <see cref="Uv1Textures"/>.
     /// </summary>
-    public uint VertexColors;
+    private static readonly int Held = EndOfFields();
 
     /// <summary>White, dielectric, fairly rough - Bevy's own default material.</summary>
     public static MaterialSpec Default => new()
@@ -340,10 +349,11 @@ public struct MaterialSpec
         TilingY = 1f,
         OffsetX = 0f,
         OffsetY = 0f,
-        Unlit = 0,
-        DoubleSided = 0,
-        FlipNormalMapY = 0,
-        AlphaMode = (uint)AlphaKind.Opaque,
+        Unlit = false,
+        DoubleSided = false,
+        FlipNormalMapY = false,
+        VertexColors = false,
+        Transparency = AlphaKind.Opaque,
         BaseColorTexture = Assets.None,
         EmissiveTexture = Assets.None,
         MetallicRoughnessTexture = Assets.None,
@@ -358,13 +368,6 @@ public struct MaterialSpec
     /// is asserted on both sides, so a field added to one alone fails a test.
     /// </remarks>
     public static IReadOnlyList<MaterialField> Fields { get; } = Measure();
-
-    /// <summary>Which transparency rule this surface is drawn under.</summary>
-    public AlphaKind Transparency
-    {
-        readonly get => (AlphaKind)AlphaMode;
-        set => AlphaMode = (uint)value;
-    }
 
     /// <summary>One element of one field, as a number.</summary>
     /// <param name="field">Which field, from <see cref="Fields"/>.</param>
@@ -402,24 +405,31 @@ public struct MaterialSpec
     /// <summary>Whether two specs describe the same surface, byte for byte.</summary>
     /// <remarks>
     /// Bytes, which is what crosses and cannot fall behind a new field. An editor compares what it wrote
-    /// against what came back, so a float rounded on the way is a different surface.
+    /// against what came back, so a float rounded on the way is a different surface. The padding after the
+    /// last field is left out, as a spec Rust wrote may hold anything there.
     /// </remarks>
     /// <param name="other">The spec to compare against.</param>
     public readonly bool Matches(MaterialSpec other)
     {
         MaterialSpec mine = this;
-        return MemoryMarshal.AsBytes(new Span<MaterialSpec>(ref mine))
-            .SequenceEqual(MemoryMarshal.AsBytes(new Span<MaterialSpec>(ref other)));
+        return MemoryMarshal.AsBytes(new Span<MaterialSpec>(ref mine))[..Held]
+            .SequenceEqual(MemoryMarshal.AsBytes(new Span<MaterialSpec>(ref other))[..Held]);
+    }
+
+    private static int At<T>(ref MaterialSpec spec, ref T field)
+        where T : unmanaged => (int)Unsafe.ByteOffset(
+            ref Unsafe.As<MaterialSpec, byte>(ref spec),
+            ref Unsafe.As<T, byte>(ref field));
+
+    private static int EndOfFields()
+    {
+        MaterialSpec spec = default;
+        return At(ref spec, ref spec.Uv1Textures) + Unsafe.SizeOf<StandardTextures>();
     }
 
     private static MaterialField[] Measure()
     {
         MaterialSpec spec = default;
-
-        static int At<T>(ref MaterialSpec spec, ref T field)
-            where T : unmanaged => (int)Unsafe.ByteOffset(
-                ref Unsafe.As<MaterialSpec, byte>(ref spec),
-                ref Unsafe.As<T, byte>(ref field));
 
         // The four channels of a color are one row with four boxes, which is how a vector is
         // shown everywhere else in the inspector - and the engine stores them as `[f32; 4]`, so

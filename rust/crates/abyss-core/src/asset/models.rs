@@ -323,7 +323,7 @@ impl AssetRegistry {
         let spec = self.model_description(&model).and_then(|described| {
             // What a primitive the file gives no material is drawn with, as the prefab draws it.
             if label == "DefaultMaterial" {
-                let vertex_colors = u32::from(described.default_vertex_colors);
+                let vertex_colors = described.default_vertex_colors;
                 return Some(MaterialSpec { vertex_colors, ..MaterialSpec::default() });
             }
             let material = described.materials.iter().find(|material| material.label == label)?;
@@ -428,8 +428,8 @@ impl AssetRegistry {
             alpha_cutoff: material.alpha_cutoff,
             tiling: material.tiling,
             offset: material.offset,
-            unlit: u32::from(material.unlit),
-            double_sided: u32::from(material.double_sided),
+            unlit: material.unlit,
+            double_sided: material.double_sided,
             alpha_mode: match material.alpha {
                 Alpha::Opaque => AlphaKind::Opaque,
                 Alpha::Mask => AlphaKind::Mask,
@@ -441,7 +441,7 @@ impl AssetRegistry {
             normal_map_texture: texture(material.normal_texture),
             occlusion_texture: texture(material.occlusion_texture),
             uv1_textures: material.uv1_textures,
-            vertex_colors: u32::from(material.vertex_colors),
+            vertex_colors: material.vertex_colors,
             ..MaterialSpec::default()
         }
     }

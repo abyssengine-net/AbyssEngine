@@ -58,8 +58,11 @@ impl AssetRegistry {
             return Ok(found);
         }
 
-        let spec =
-            MaterialSpec { base_color: [1.0, 0.0, 1.0, 1.0], unlit: 1, ..MaterialSpec::default() };
+        let spec = MaterialSpec {
+            base_color: [1.0, 0.0, 1.0, 1.0],
+            unlit: true,
+            ..MaterialSpec::default()
+        };
         let id = self.create_material(world, &spec)?;
         self.paths.insert(id, path.to_owned());
         self.loaded_materials.insert(path.to_owned(), id);

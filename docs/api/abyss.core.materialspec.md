@@ -10,7 +10,7 @@ public struct MaterialSpec
 
 ## Remarks
 
-Only numbers and asset ids, so a file holds a material in full; wide enough for what a glTF material says: two colors, the metal and roughness scalars, the transparency rule, five texture slots, where they are laid and by which of a mesh's two UV sets. Clearcoat, transmission, index of refraction, anisotropy and turned UVs are left out until a file can round-trip them.
+Only numbers, switches and asset ids, so a file holds a material in full; wide enough for what a glTF material says: two colors, the metal and roughness scalars, the transparency rule, five texture slots, where they are laid and by which of a mesh's two UV sets. Clearcoat, transmission, index of refraction, anisotropy and turned UVs are left out until a file can round-trip them.
 
 Start from [`MaterialSpec.Default`](abyss.core.materialspec.md#default), not `default`, which is black and fully transparent.
 
@@ -33,14 +33,6 @@ public static IReadOnlyList<MaterialField> Fields { get; }
 Where every number a person can edit sits, measured, not written down.
 
 Each offset is the distance from a real instance to its field, so it is what this build's compiler chose. The struct is `LayoutKind.Sequential` against a `#[repr(C)]` twin, and the size is asserted on both sides, so a field added to one alone fails a test.
-
-### Transparency
-
-```csharp
-public AlphaKind Transparency { readonly get; set; }
-```
-
-Which transparency rule this surface is drawn under.
 
 ## Methods
 
@@ -89,7 +81,7 @@ Whether two specs describe the same surface, byte for byte.
 
 - `other`: The spec to compare against.
 
-Bytes, which is what crosses and cannot fall behind a new field. An editor compares what it wrote against what came back, so a float rounded on the way is a different surface.
+Bytes, which is what crosses and cannot fall behind a new field. An editor compares what it wrote against what came back, so a float rounded on the way is a different surface. The padding after the last field is left out, as a spec Rust wrote may hold anything there.
 
 ### WithTexture
 
@@ -200,34 +192,42 @@ How far every texture is moved along V after tiling, in whole textures.
 ### Unlit
 
 ```csharp
-public uint Unlit
+public bool Unlit
 ```
 
-Non-zero to ignore lighting entirely, which is how a scene with no light is still visible.
+Whether to ignore lighting entirely, which is how a scene with no light is still visible.
 
 ### DoubleSided
 
 ```csharp
-public uint DoubleSided
+public bool DoubleSided
 ```
 
-Non-zero to draw both faces of every triangle rather than culling the back one.
+Whether to draw both faces of every triangle rather than culling the back one.
 
 ### FlipNormalMapY
 
 ```csharp
-public uint FlipNormalMapY
+public bool FlipNormalMapY
 ```
 
-Non-zero if the normal map's green channel points the other way, as some exporters write it.
+Whether the normal map's green channel points the other way, as some exporters write it.
 
-### AlphaMode
+### VertexColors
 
 ```csharp
-public uint AlphaMode
+public bool VertexColors
 ```
 
-Which [`AlphaKind`](abyss.core.alphakind.md) this surface is drawn under.
+Whether to multiply its color by the vertex colors of a mesh drawn with it, where the mesh has them - a block world's corner shading, a model painted per corner. A model's material has it where the model's meshes have colors.
+
+### Transparency
+
+```csharp
+public AlphaKind Transparency
+```
+
+Which transparency rule this surface is drawn under.
 
 ### BaseColorTexture
 
@@ -279,10 +279,4 @@ public StandardTextures Uv1Textures
 
 The texture slots laid by the mesh's second UV set rather than its first; a mesh with no second set lays them by its first.
 
-### VertexColors
-
-```csharp
-public uint VertexColors
-```
-
-Non-zero to multiply its color by the vertex colors of a mesh drawn with it, where the mesh has them - a block world's corner shading, a model painted per corner. A model's material has it where the model's meshes have colors.
+The last field: the four bytes after it are padding, which Rust need not write when it hands a spec back, so [`MaterialSpec.Matches`](abyss.core.materialspec.md#matches) compares up to its end.

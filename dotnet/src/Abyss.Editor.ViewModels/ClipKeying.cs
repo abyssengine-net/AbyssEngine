@@ -294,9 +294,14 @@ internal sealed class ClipKeying
 
     /// <summary>
     /// <paramref name="own"/> with what changed from <paramref name="before"/> to <paramref name="after"/>,
-    /// a four-byte number at a time, as a surface crosses whole: the clip's numbers shown in the rest
+    /// four bytes at a time, as a surface crosses whole: the clip's numbers shown in the rest
     /// never made the material's.
     /// </summary>
+    /// <remarks>
+    /// Four bytes hold one number or half a texture id, save the four switches, which share them: a clip keys only the
+    /// numbers <see cref="MaterialAnimation"/> lists, so the switches <paramref name="before"/> shows are
+    /// <paramref name="own"/>'s, and taking all four from <paramref name="after"/> takes only the one edited.
+    /// </remarks>
     private static MaterialSpec Changed(MaterialSpec own, MaterialSpec before, MaterialSpec after)
     {
         Span<uint> made = MemoryMarshal.Cast<MaterialSpec, uint>(new Span<MaterialSpec>(ref own));

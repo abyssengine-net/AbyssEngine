@@ -434,7 +434,8 @@ pub unsafe extern "C" fn abyss_mesh_revision(
 ///
 /// # Safety
 ///
-/// See [`abyss_world_create`]; `spec` must be null or valid for reading a `MaterialSpec`.
+/// See [`abyss_world_create`]; `spec` must be null or valid for reading a `MaterialSpec`, each of
+/// its switches 0 or 1, as a C# `bool` is.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_material_create(
     world: *mut AbyssWorldHandle,
@@ -495,8 +496,8 @@ pub unsafe extern "C" fn abyss_entity_mesh(
 /// Writes what a material was created from to `out_spec`.
 ///
 /// The counterpart of [`abyss_material_create`], and what lets anything write a material down
-/// again: every field of a `MaterialSpec` is a number or an asset id, so the whole of it crosses
-/// as one plain-data struct.
+/// again: every field of a `MaterialSpec` is a number, a switch or an asset id, so the whole of it
+/// crosses as one plain-data struct.
 ///
 /// # Safety
 ///
@@ -533,7 +534,8 @@ pub unsafe extern "C" fn abyss_material_spec(
 ///
 /// # Safety
 ///
-/// See [`abyss_world_create`]; `spec` must be valid for reading a `MaterialSpec`.
+/// See [`abyss_world_create`]; `spec` must be valid for reading a `MaterialSpec`, each of its
+/// switches 0 or 1, as a C# `bool` is.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_material_update(
     world: *mut AbyssWorldHandle,

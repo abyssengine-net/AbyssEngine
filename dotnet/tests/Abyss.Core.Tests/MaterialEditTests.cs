@@ -1,3 +1,7 @@
+using System.Globalization;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Abyss.Core;
 using Abyss.Native;
 
@@ -43,17 +47,31 @@ public sealed class MaterialEditTests
         return world.StateOf(material);
     }
 
-    /// <summary>A spec is the size the other side of the boundary believes it is.</summary>
+    /// <summary>A spec is the size the other side of the boundary believes it is, its fields where it believes they are.</summary>
     /// <remarks>
-    /// <b>Nothing checks this per call.</b> The struct crosses by pointer, so a field added to one
-    /// side and not the other would be a material read out of the wrong bytes rather than an
-    /// error - the same failure a hand-written component mirror has, on the one struct here that
-    /// is still mirrored by hand. Rust asserts the same number.
+    /// <b>Nothing checks this per call.</b> The struct crosses by pointer, so a field added, moved or
+    /// resized on one side and not the other would be a material read out of the wrong bytes rather
+    /// than an error - the same failure a hand-written component mirror has, on the one struct here
+    /// that is still mirrored by hand. The switches are one byte each, as Rust's <c>bool</c> is, and
+    /// the four bytes after the UV1 textures are padding. Rust asserts the same numbers.
     /// </remarks>
     [Fact]
     public unsafe void AMaterialSpecIsTheSizeTheAbiNames()
     {
-        Assert.Equal(128, sizeof(MaterialSpec));
+        MaterialSpec spec = default;
+        int[] offsets =
+        [
+            At(ref spec, ref spec.Unlit),
+            At(ref spec, ref spec.DoubleSided),
+            At(ref spec, ref spec.FlipNormalMapY),
+            At(ref spec, ref spec.VertexColors),
+            At(ref spec, ref spec.Transparency),
+            At(ref spec, ref spec.BaseColorTexture),
+            At(ref spec, ref spec.Uv1Textures),
+        ];
+
+        Assert.Equal(120, sizeof(MaterialSpec));
+        Assert.Equal([64, 65, 66, 67, 68, 72, 112], offsets);
     }
 
     /// <summary>Every number in a spec is described, at the offset the compiler chose.</summary>
@@ -112,6 +130,37 @@ public sealed class MaterialEditTests
         // saying otherwise would leave a panel holding an edit the world never took.
         MaterialField metallic = MaterialSpec.Fields.Single(field => field.Name == "metallic");
         Assert.False(one.With(metallic.Offset, metallic.Kind, 0.1).Matches(one));
+    }
+
+    /// <summary>Every field of a spec counts when two are compared, so none sits in the bytes left out.</summary>
+    [Fact]
+    public void EveryFieldOfASpecIsCompared()
+    {
+        FieldInfo[] fields = typeof(MaterialSpec).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.NotEmpty(fields);
+
+        foreach (FieldInfo field in fields)
+        {
+            object changed = MaterialSpec.Default;
+            field.SetValue(changed, Other(field.GetValue(changed)!));
+            Assert.False(MaterialSpec.Default.Matches((MaterialSpec)changed), field.Name);
+        }
+    }
+
+    /// <summary>Two specs match whatever the padding after their last field holds, as Rust need not write it.</summary>
+    [Fact]
+    public void ThePaddingAfterTheLastFieldIsNotCompared()
+    {
+        MaterialSpec spec = MaterialSpec.Default;
+        MaterialSpec written = spec;
+        Span<byte> bytes = MemoryMarshal.AsBytes(new Span<MaterialSpec>(ref written));
+        int end = At(ref written, ref written.Uv1Textures) + Unsafe.SizeOf<StandardTextures>();
+        Assert.True(end < bytes.Length, "a spec has padding after its last field");
+
+        bytes[end..].Fill(0xAB);
+
+        Assert.True(spec.Matches(written));
+        Assert.True(written.Matches(spec));
     }
 
     /// <summary>A material can be changed after it is made.</summary>
@@ -185,7 +234,7 @@ public sealed class MaterialEditTests
         MaterialId material = world.CreateMaterial(original);
 
         MaterialSpec nonsense = original;
-        nonsense.AlphaMode = 99;
+        nonsense.Transparency = (AlphaKind)99;
         Assert.Throws<AbyssException>(() => world.UpdateMaterial(material, nonsense));
 
         MaterialSpec missing = original.WithTexture(7);
@@ -252,4 +301,20 @@ public sealed class MaterialEditTests
         Assert.True(world.SpecOf(material).Matches(wanted));
         Assert.Equal(string.Empty, world.PathOf(material));
     }
+
+    private static int At<T>(ref MaterialSpec spec, ref T field)
+        where T : unmanaged => (int)Unsafe.ByteOffset(
+            ref Unsafe.As<MaterialSpec, byte>(ref spec),
+            ref Unsafe.As<T, byte>(ref field));
+
+    /// <summary>A value of a spec's field that is not <paramref name="value"/>.</summary>
+    private static object Other(object value) => value switch
+    {
+        bool on => !on,
+        float number => number + 1f,
+        ulong id => id ^ 1,
+        Color color => color with { R = color.R + 1f },
+        Enum rule => Enum.ToObject(rule.GetType(), Convert.ToUInt32(rule, CultureInfo.InvariantCulture) ^ 1),
+        _ => throw new InvalidOperationException($"a spec's field of a kind this test cannot change: {value.GetType()}"),
+    };
 }
