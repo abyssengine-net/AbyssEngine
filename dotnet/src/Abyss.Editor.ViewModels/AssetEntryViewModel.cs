@@ -5,8 +5,6 @@ namespace Abyss.Editor.ViewModels;
 /// <summary>One file in the project.</summary>
 public sealed class AssetEntryViewModel : ProjectItemViewModel
 {
-    private AssetStatus? _status;
-
     internal AssetEntryViewModel(string path, string? assetPath)
         : base(path, System.IO.Path.GetFileName(path))
     {
@@ -221,46 +219,34 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
     /// </summary>
     public bool Instanceable => Loadable && Flavor is AssetFlavor.Prefab or AssetFlavor.Model;
 
-    /// <summary>What the engine has said about it, if it has been asked.</summary>
-    public AssetStatus? Status
-    {
-        get => _status;
-        internal set => _status = value;
-    }
-
     /// <summary>How strongly the row is drawn: a file there is nothing to do with is dimmed, but not a package's native library, which the game does use.</summary>
     public double Emphasis => Usable || IsNativeLibrary ? 0.9 : 0.45;
 
-    /// <summary>What the row says about the file's state, in words.</summary>
-    public override string Report => Status switch
+    /// <summary>What the row says about the file, in words.</summary>
+    public override string Report => Flavor switch
     {
-        null when IsScript => "a C# script, built into the game: opens in the code editor",
-        null when IsShader => "a shader, which a material runs: opens in the code editor",
-        null when IsRust => "Rust, which the build links into the game's library with the engine: opens in the code editor",
-        null when IsWebScript => "JavaScript of the game's page, which its [JSImport] methods call in a web build: opens in the code editor",
-        null when IsNativeLibrary => $"a native library for {AssetShelf.PlatformOfLibrary(Path)}, which a game built there has beside it for its package's C# to call",
-        null when AssetPath is null && Flavor != AssetFlavor.Unknown => "not under assets, where the engine loads from",
-        null when IsDataAsset => "a data asset: its fields are in the inspector, and dropped on a slot of its kind it is named there",
-        null when IsFont => "a font: a stylesheet draws text in it by naming it in an @font-face rule",
-        null when IsText => "a text file: imported as a license, a build writes it into the game's third-party notices",
-        null when IsStringTable => "a string table: the game's strings in each of its languages; opens in the Localization window",
-        null when IsLocalized => Localizes is { } kind
+        _ when IsScript => "a C# script, built into the game: opens in the code editor",
+        _ when IsShader => "a shader, which a material runs: opens in the code editor",
+        _ when IsRust => "Rust, which the build links into the game's library with the engine: opens in the code editor",
+        _ when IsWebScript => "JavaScript of the game's page, which its [JSImport] methods call in a web build: opens in the code editor",
+        _ when IsNativeLibrary => $"a native library for {AssetShelf.PlatformOfLibrary(Path)}, which a game built there has beside it for its package's C# to call",
+        _ when AssetPath is null && Flavor != AssetFlavor.Unknown => "not under assets, where the engine loads from",
+        _ when IsDataAsset => "a data asset: its fields are in the inspector, and dropped on a slot of its kind it is named there",
+        _ when IsFont => "a font: a stylesheet draws text in it by naming it in an @font-face rule",
+        _ when IsText => "a text file: imported as a license, a build writes it into the game's third-party notices",
+        _ when IsStringTable => "a string table: the game's strings in each of its languages; opens in the Localization window",
+        _ when IsLocalized => Localizes is { } kind
             ? $"a localized {LocalizedAsset.NameOf(kind)}: shows the file of the language the game is shown in; its files are in the inspector"
             : "a localized asset whose default is no image, sound or font: its files are in the inspector",
-        null when !Loadable && !IsController && !IsAnimationClip && !IsUiDocument && !IsStyleSheet && !IsLocalized => "not something the engine reads yet",
-        null when Flavor == AssetFlavor.Prefab => "a prefab: opens on its own to be edited; dragged into the Hierarchy or the Scene panel, it is instanced there",
-        null when IsScene => "a scene: opens in place of the one that is open",
-        null when Flavor == AssetFlavor.Model => "a model: opens on its own to be looked at; dragged into the Hierarchy or the Scene panel, its prefab is instanced there",
-        null when IsMaterial => "a material: what it runs is in the inspector, and dropped on an object it draws it",
-        null when IsController => "an animator controller: opens in the Animator panel, and dropped on an Animator it runs it",
-        null when IsAnimationClip => "an animation clip: a controller's state plays it, and a sprite shows its frames",
-        null when IsUiDocument => "a UI document: a UI Document shows it as the game plays; opens in the code editor",
-        null when IsStyleSheet => "a stylesheet: the UI documents naming it are styled by it; opens in the code editor",
-        null => "an image: loads as a texture",
-        { Complaint: { Length: > 0 } complaint } => complaint,
-        { State: AssetState.Loading } => "loading...",
-        { State: AssetState.Loaded, Id: var id } => $"loaded as {Assets.Describe(id)}",
-        { State: AssetState.Failed } => "failed to load",
-        _ => string.Empty,
+        _ when !Loadable && !IsController && !IsAnimationClip && !IsUiDocument && !IsStyleSheet && !IsLocalized => "not something the engine reads yet",
+        AssetFlavor.Prefab => "a prefab: opens on its own to be edited; dragged into the Hierarchy or the Scene panel, it is instanced there",
+        _ when IsScene => "a scene: opens in place of the one that is open",
+        AssetFlavor.Model => "a model: opens on its own to be looked at; dragged into the Hierarchy or the Scene panel, its prefab is instanced there",
+        _ when IsMaterial => "a material: what it runs is in the inspector, and dropped on an object it draws it",
+        _ when IsController => "an animator controller: opens in the Animator panel, and dropped on an Animator it runs it",
+        _ when IsAnimationClip => "an animation clip: a controller's state plays it, and a sprite shows its frames",
+        _ when IsUiDocument => "a UI document: a UI Document shows it as the game plays; opens in the code editor",
+        _ when IsStyleSheet => "a stylesheet: the UI documents naming it are styled by it; opens in the code editor",
+        _ => "an image: loads as a texture",
     };
 }

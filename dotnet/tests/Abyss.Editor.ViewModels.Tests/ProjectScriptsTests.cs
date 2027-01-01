@@ -604,22 +604,6 @@ public sealed class ProjectScriptsTests : IDisposable
         Assert.Same(project.Tops[0], project.Open);
     }
 
-    /// <summary>What the engine says about an asset is found by where it is under the assets.</summary>
-    [Fact]
-    public void WhatTheEngineSaysIsFoundByTheAssetsPath()
-    {
-        ProjectViewModel project = Scanned();
-
-        project.Apply(new Dictionary<string, AssetStatus>
-        {
-            ["textures/wall.png"] = new AssetStatus((3UL << 56) + 7, AssetState.Loaded),
-            ["scripts/logo.png"] = new AssetStatus((3UL << 56) + 8, AssetState.Loaded),
-        });
-
-        Assert.Equal("loaded as image 7", Row(project, "assets/textures/wall.png").Report);
-        Assert.Null(Row(project, "scripts/logo.png").Status);
-    }
-
     /// <summary>A file dropped while the scripts are open goes into them, and is given no identity.</summary>
     [Fact]
     public void WhatIsDroppedOnTheScriptsGoesIntoThem()

@@ -41,7 +41,6 @@ public sealed class EditorViewModel
 
     /// <summary>Tells the world's reader whether to list the game's interface: as the hierarchy asks for it, while the game plays.</summary>
     private void ListInterface() => _inspector.ShowInterface = Hierarchy.ShowInterface && Play.IsPlaying;
-    private readonly AssetShelf _shelf = new();
 
     /// <summary>
     /// Every entity that has been made again as another - a creation done again, a delete undone, a
@@ -1672,7 +1671,6 @@ public sealed class EditorViewModel
         }
 
         Apply(_inspector.Latest);
-        Project.Apply(_shelf.Latest);
         Textures.Pump();
         Models.Pump();
         MaterialPictures.Pump();
@@ -2267,7 +2265,6 @@ public sealed class EditorViewModel
             try
             {
                 _inspector.Capture(world);
-                _shelf.Pump(world);
             }
             finally
             {

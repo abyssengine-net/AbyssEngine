@@ -1,7 +1,5 @@
-using System.Collections.Concurrent;
 using Abyss.Core;
 using Abyss.Core.Scenes;
-using Abyss.Native;
 
 namespace Abyss.Editor.ViewModels;
 
@@ -81,32 +79,9 @@ public enum AssetFlavor
     Imported,
 }
 
-/// <summary>What the editor knows about one asset it has asked for.</summary>
-/// <param name="Id">The engine's id for it.</param>
-/// <param name="State">How far along the load is.</param>
-/// <param name="Complaint">Why the engine refused to start the load, if it did.</param>
-public readonly record struct AssetStatus(ulong Id, AssetState State, string? Complaint = null);
-
-/// <summary>
-/// Asks the engine for files and tracks what came back.
-/// </summary>
-/// <remarks>
-/// Shaped like <see cref="WorldInspector"/>: <see cref="Pump"/> touches a <see cref="World"/> and
-/// runs on the engine thread, and everything else is a queue in and a snapshot out. A load takes
-/// frames, so the snapshot holds progress as well as values. A failure (a missing or corrupt file, a
-/// path outside the asset root) is a state the panel can show, not an exception, so one bad file
-/// never stops a folder from opening.
-/// </remarks>
-public sealed class AssetShelf
+/// <summary>What kind of asset a file in the project is, by its name.</summary>
+public static class AssetShelf
 {
-    private readonly ConcurrentQueue<string> _wanted = new();
-    private readonly Dictionary<string, AssetStatus> _known = [];
-    private IReadOnlyDictionary<string, AssetStatus> _latest =
-        new Dictionary<string, AssetStatus>();
-
-    /// <summary>What is known about every asset asked for. Safe to read from any thread.</summary>
-    public IReadOnlyDictionary<string, AssetStatus> Latest => Volatile.Read(ref _latest);
-
     /// <summary>The extensions of an image the engine imports as a texture; see <see cref="TextureImporter.Extensions"/>.</summary>
     public static IReadOnlyList<string> ImageExtensions => TextureImporter.Extensions;
 
@@ -279,86 +254,4 @@ public sealed class AssetShelf
     }
 
     private static IReadOnlySet<string> s_imported = new HashSet<string>();
-
-    /// <summary>Asks for a file, from any thread.</summary>
-    /// <remarks>
-    /// Queued rather than loaded, because loading needs the world and the world is somewhere else.
-    /// Asking twice is harmless: the engine answers with the same id both times.
-    /// </remarks>
-    public void Want(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        _wanted.Enqueue(path);
-    }
-
-    /// <summary>Starts what has been asked for and re-reads what is in flight. Engine thread.</summary>
-    /// <returns>The snapshot, which is also published as <see cref="Latest"/>.</returns>
-    public IReadOnlyDictionary<string, AssetStatus> Pump(World world)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-
-        while (_wanted.TryDequeue(out string? path))
-        {
-            if (_known.ContainsKey(path))
-            {
-                continue;
-            }
-
-            try
-            {
-                _known[path] = FlavorOf(path) switch
-                {
-                    AssetFlavor.Image =>
-                        new AssetStatus(world.LoadImage(path).Value, AssetState.Loading),
-                    // A model holds meshes, each known by its own name in it, so it is loaded
-                    // whole: as the prefab its import made of it.
-                    AssetFlavor.Model =>
-                        new AssetStatus(world.LoadPrefab(path).Value, AssetState.Loading),
-
-                    // Read at once, so a file that says what cannot be is said at once too.
-                    AssetFlavor.Material =>
-                        new AssetStatus(world.LoadMaterial(path).Value, AssetState.Loaded),
-                    AssetFlavor.Audio =>
-                        new AssetStatus(world.LoadAudioClip(path).Value, AssetState.Loading),
-
-                    // Made at once as its file says, empty until a camera draws into it.
-                    AssetFlavor.RenderTexture =>
-                        new AssetStatus(world.LoadImage(path).Value, AssetState.Loaded),
-                    _ => new AssetStatus(
-                        Assets.None,
-                        AssetState.Failed,
-                        "the engine has no loader for this kind of file"),
-                };
-            }
-            catch (AbyssException error)
-            {
-                // A path outside the asset root, or assets not enabled. Recorded rather than
-                // thrown: the panel showing it is the right place for this to end up.
-                _known[path] = new AssetStatus(Assets.None, AssetState.Failed, error.Message);
-            }
-        }
-
-        // Only what is still moving. A loaded or failed asset has nowhere left to go, and asking
-        // the engine about every file in a project every tenth of a second would be the kind of
-        // cost that only shows up on somebody else's machine.
-        foreach (string path in _known.Keys.ToArray())
-        {
-            AssetStatus status = _known[path];
-            if (status.State is AssetState.Loaded or AssetState.Failed || status.Id == Assets.None)
-            {
-                continue;
-            }
-
-            _known[path] = status with
-            {
-                State = FlavorOf(path) == AssetFlavor.Model
-                    ? world.StateOf(new PrefabId(status.Id))
-                    : world.StateOf(new ImageId(status.Id)),
-            };
-        }
-
-        var snapshot = new Dictionary<string, AssetStatus>(_known);
-        Volatile.Write(ref _latest, snapshot);
-        return snapshot;
-    }
 }

@@ -3089,25 +3089,6 @@ public sealed class ProjectViewModel
         }
     }
 
-    /// <summary>Brings the rows up to date with what the engine has said, by where each asset is under the asset root. Interface thread.</summary>
-    public void Apply(IReadOnlyDictionary<string, AssetStatus> statuses)
-    {
-        ArgumentNullException.ThrowIfNull(statuses);
-
-        if (_assets.Length == 0)
-        {
-            return;
-        }
-
-        foreach ((string path, AssetStatus status) in statuses)
-        {
-            if (_byPath.TryGetValue(ItemPathOf(path), out AssetEntryViewModel? entry))
-            {
-                entry.Status = status;
-            }
-        }
-    }
-
     /// <summary>
     /// Does with a file what activating its row does: asks for a prefab or a model to be opened on its
     /// own, or a scene, a UI document, a script, a shader, a style sheet or a crate's Rust, or an image or

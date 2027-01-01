@@ -130,10 +130,6 @@ public sealed class ProjectPackagesTests : IDisposable
         Assert.False(project.CanMove(moss, project.Tops[1]), "nothing moves between a package's top-level folders");
         Assert.True(project.CanMove(moss, project.Tops[0]));
 
-        // What the engine says of a package's file is shown on its row, found by its name there.
-        project.Apply(new Dictionary<string, AssetStatus> { ["acme.demo://textures/moss.png"] = new(7, AssetState.Loaded) });
-        Assert.Equal(7UL, moss.Status?.Id);
-
         project.Show(null);
         Assert.Null(project.Showing);
         Assert.Equal(["assets", "shaders", "scripts"], project.Tops.Select(top => top.Path));

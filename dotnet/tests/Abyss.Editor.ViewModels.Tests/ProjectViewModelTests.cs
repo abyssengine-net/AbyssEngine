@@ -150,57 +150,6 @@ public sealed class ProjectViewModelTests : IDisposable
         Assert.Equal(0, asked);
     }
 
-    /// <summary>What the engine says reaches the row it is about.</summary>
-    [Fact]
-    public void WhatTheEngineSaysReachesTheRow()
-    {
-        ProjectViewModel project = Scanned();
-        AssetEntryViewModel checker = project.Entries.Single(entry => entry.Name == "checker.png");
-
-        project.Apply(new Dictionary<string, AssetStatus>
-        {
-            ["textures/checker.png"] = new(3UL << 56, AssetState.Loading),
-        });
-
-        Assert.Equal("loading...", checker.Report);
-
-        project.Apply(new Dictionary<string, AssetStatus>
-        {
-            ["textures/checker.png"] = new(3UL << 56, AssetState.Loaded),
-        });
-
-        Assert.Equal("loaded as image 0", checker.Report);
-    }
-
-    /// <summary>A refusal is shown as words rather than swallowed.</summary>
-    [Fact]
-    public void ARefusalIsShown()
-    {
-        ProjectViewModel project = Scanned();
-        AssetEntryViewModel checker = project.Entries.Single(entry => entry.Name == "checker.png");
-
-        project.Apply(new Dictionary<string, AssetStatus>
-        {
-            ["textures/checker.png"] = new(Assets.None, AssetState.Failed, "that path leaves the root"),
-        });
-
-        Assert.Equal("that path leaves the root", checker.Report);
-    }
-
-    /// <summary>A status for a file no longer in the folder is ignored rather than fatal.</summary>
-    [Fact]
-    public void AStatusForAFileThatIsGoneIsIgnored()
-    {
-        ProjectViewModel project = Scanned();
-
-        project.Apply(new Dictionary<string, AssetStatus>
-        {
-            ["textures/deleted.png"] = new(5, AssetState.Loaded),
-        });
-
-        Assert.Equal(4, project.Entries.Count);
-    }
-
     /// <summary>A model opens on its own as a prefab does, its import's, to be looked at, and the row says so.</summary>
     /// <remarks>
     /// A glTF file holds a tree of nodes and the meshes and materials they draw, all of which its
