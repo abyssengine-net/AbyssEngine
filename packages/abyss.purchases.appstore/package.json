@@ -3,15 +3,15 @@
   "id": "abyss.purchases.appstore",
   "displayName": "Purchases: App Store",
   "namespace": "Abyss.Purchases.AppStore",
-  "version": "0.1.10",
+  "version": "1.0.0",
   "description": "The App Store's store for Purchases: a game built for iOS sells the products of Project Settings > Purchases through StoreKit 2.",
   "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
   "copyright": "© Null Software LLC, 2026",
   "license": "MIT OR Apache-2.0",
-  "engine": "^0.23.0",
+  "engine": "^1.0.0",
   "category": "tools/monetization",
   "platforms": ["ios"],
   "exclusive": "purchases-store",
   "keywords": ["purchases", "in-app purchases", "iap", "app store", "storekit", "ios"],
-  "dependencies": { "abyss.purchases": "^0.3.0" }
+  "dependencies": { "abyss.purchases": "^1.0.0" }
 }
