@@ -184,6 +184,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_move(nint world, ulong entity, float x, float y);
 
+    /// <summary>Gives back to an element's stylesheets what the game's code set on it of the fields named, one to a line, as a tween names them.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_ui_clear_style(nint world, ulong entity, string fields);
+
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_pointer(nint world, float* outAt, uint* outOn);

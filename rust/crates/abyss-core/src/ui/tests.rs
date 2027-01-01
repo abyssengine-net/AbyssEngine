@@ -1384,6 +1384,159 @@ mod styles {
         let _ = std::fs::remove_dir_all(folder);
     }
 
+    /// A world whose clock moves a tenth of a second a frame, for tweens, and a tween of `entity`'s
+    /// `fields` to `to` over `seconds`, at an even pace; its id.
+    fn tweened(
+        world: &mut AbyssWorld,
+        entity: Entity,
+        fields: &[&str],
+        to: &[f32],
+        seconds: f32,
+    ) -> u64 {
+        use crate::tween::{Ease, TweenTiming};
+        let bevy = world.bevy_world_mut();
+        let step = std::time::Duration::from_millis(100);
+        bevy.insert_resource(bevy_time::TimeUpdateStrategy::ManualDuration(step));
+        let timing = TweenTiming {
+            seconds,
+            delay: 0.0,
+            ease: Ease::Linear,
+            loops: 1,
+            ping_pong: false,
+            unscaled: false,
+        };
+        let px = crate::model::animation::LengthUnit::Px;
+        crate::tween::start(bevy, entity, fields, to, None, px, timing).unwrap()
+    }
+
+    /// A background's four parts, as a tween names them.
+    const BACKGROUND: [&str; 4] =
+        ["BackgroundColor.r", "BackgroundColor.g", "BackgroundColor.b", "BackgroundColor.a"];
+
+    /// What a tween leaves of an element shown - where one that ended left it, and where one
+    /// stopped was - is drawn over its sheets' rules, as a browser's script setting its style is:
+    /// through a class that restyles it and the sheet read again, not put back to the rule's. Given
+    /// back, one at a time, the rule that selects it now is drawn again, the rest still held.
+    #[test]
+    fn what_a_tween_leaves_of_an_element_is_drawn_over_its_sheets() {
+        let sheet = ".bar { width: 100px; height: 10px; background-color: red; }
+.bar.lit { width: 80px; height: 12px; background-color: blue; }";
+        let (mut world, folder) = project("tweened", &[("ui/menu.css", sheet)]);
+        let bevy = world.bevy_world_mut();
+        let root = bevy.spawn(Node::default()).id();
+        let bar = bevy.spawn((Node::default(), UiClasses("bar".into()), ChildOf(root))).id();
+        shown(&mut world, root, &["ui/menu.css"]);
+        until(&mut world, |bevy| bevy.get::<Node>(bar).unwrap().width == Val::Px(100.0));
+
+        tweened(&mut world, bar, &["Node.width"], &[40.0], 0.3);
+        tweened(&mut world, bar, &BACKGROUND, &[1.0, 1.0, 0.0, 1.0], 0.3);
+        let tall = tweened(&mut world, bar, &["Node.height"], &[50.0], 1.0);
+        for _ in 0..5 {
+            world.update_bevy().unwrap();
+        }
+        assert!(crate::tween::stop(world.bevy_world_mut(), tall, false));
+        let drawn = |bevy: &World| {
+            let node = bevy.get::<Node>(bar).unwrap();
+            let color = bevy.get::<BackgroundColor>(bar).unwrap().0.to_srgba();
+            (node.width, node.height, [color.red, color.green, color.blue].map(|part| part.round()))
+        };
+        let left = drawn(world.bevy_world());
+        assert!(
+            matches!(left.1, Val::Px(high) if high > 10.0 && high < 50.0),
+            "stopped on its way: {left:?}"
+        );
+        assert_eq!((left.0, left.2), (Val::Px(40.0), [1.0, 1.0, 0.0]));
+
+        world.bevy_world_mut().entity_mut(bar).insert(UiClasses("bar lit".into()));
+        for _ in 0..5 {
+            world.update_bevy().unwrap();
+        }
+        assert_eq!(drawn(world.bevy_world()), left, "a class restyled it");
+
+        let again = format!("{sheet}\n.bar {{ min-height: 3px; }}");
+        std::fs::write(folder.join("ui").join("menu.css"), again).unwrap();
+        style::reload(world.bevy_world(), "ui/menu.css");
+        until(&mut world, |bevy| bevy.get::<Node>(bar).unwrap().min_height == Val::Px(3.0));
+        world.update_bevy().unwrap();
+        assert_eq!(drawn(world.bevy_world()), left, "the sheet read again restyled it");
+
+        style::clear(world.bevy_world_mut(), bar, &["Node.width"]).unwrap();
+        until(&mut world, |bevy| bevy.get::<Node>(bar).unwrap().width == Val::Px(80.0));
+        assert_eq!(drawn(world.bevy_world()).1, left.1, "its height is still held");
+        style::clear(world.bevy_world_mut(), bar, &BACKGROUND).unwrap();
+        style::clear(world.bevy_world_mut(), bar, &["Node.height"]).unwrap();
+        until(&mut world, |bevy| drawn(bevy) == (Val::Px(80.0), Val::Px(12.0), [0.0, 0.0, 1.0]));
+        assert!(world.bevy_world().get::<style::HeldStyle>(bar).is_none(), "nothing is held");
+
+        assert!(matches!(
+            style::clear(world.bevy_world_mut(), bar, &["Node.nothing"]),
+            Err(crate::AbyssError::InvalidUiRequest(_))
+        ));
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    /// What the game's code set of an element of a document with no sheet, which nothing styles,
+    /// given back is what its document gave it at once; what it did not give back stays.
+    #[test]
+    fn what_is_given_back_in_a_document_with_no_sheet_is_its_documents() {
+        let (mut world, folder) = project("unstyled", &[]);
+        let bevy = world.bevy_world_mut();
+        let root = bevy.spawn(Node::default()).id();
+        let node = Node { left: Val::Px(5.0), ..Node::default() };
+        let bar = bevy.spawn((node, ChildOf(root))).id();
+        shown(&mut world, root, &[]);
+        world.update_bevy().unwrap();
+        world.move_ui(bar.to_bits(), 12.0, 30.0).unwrap();
+        world.update_bevy().unwrap();
+
+        style::clear(world.bevy_world_mut(), bar, &["Node.left"]).unwrap();
+        let node = world.bevy_world().get::<Node>(bar).unwrap();
+        assert_eq!((node.left, node.top), (Val::Px(5.0), Val::Px(30.0)));
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    /// What a tween leaves where its element's sheet has a transition of it is drawn as the tween
+    /// left it every frame after: not moved back to the rule's and over again, as the transition,
+    /// which starts from what the sheet said last, would move it.
+    #[test]
+    fn a_sheets_transition_does_not_move_what_a_tween_left() {
+        let sheet = ".bar { width: 100px; transition: width 0.5s; }";
+        let (mut world, folder) = project("tween-transition", &[("ui/menu.css", sheet)]);
+        let bevy = world.bevy_world_mut();
+        let root = bevy.spawn(Node::default()).id();
+        let bar = bevy.spawn((Node::default(), UiClasses("bar".into()), ChildOf(root))).id();
+        shown(&mut world, root, &["ui/menu.css"]);
+        until(&mut world, |bevy| bevy.get::<Node>(bar).unwrap().width == Val::Px(100.0));
+
+        let id = tweened(&mut world, bar, &["Node.width"], &[40.0], 0.2);
+        until(&mut world, |bevy| crate::tween::state(bevy, id) == crate::tween::TweenState::Done);
+        for frame in 0..10 {
+            world.update_bevy().unwrap();
+            let width = world.bevy_world().get::<Node>(bar).unwrap().width;
+            assert_eq!(width, Val::Px(40.0), "{frame} frames after it ended");
+        }
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    /// What a tween leaves of an element shown before its sheet first styles it is drawn over the
+    /// rule that first styling gives it.
+    #[test]
+    fn what_a_tween_leaves_before_the_first_styling_is_drawn_over_it() {
+        let (mut world, folder) =
+            project("tween-first", &[("ui/menu.css", ".bar { width: 100px; }")]);
+        let bevy = world.bevy_world_mut();
+        let root = bevy.spawn(Node::default()).id();
+        let bar = bevy.spawn((Node::default(), UiClasses("bar".into()), ChildOf(root))).id();
+        shown(&mut world, root, &["ui/menu.css"]);
+        tweened(&mut world, bar, &["Node.width"], &[40.0], 0.0);
+        until(&mut world, composed(root));
+        for _ in 0..5 {
+            world.update_bevy().unwrap();
+        }
+        assert_eq!(world.bevy_world().get::<Node>(bar).unwrap().width, Val::Px(40.0));
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
     /// A toggle that is a row holding its box and its label, turned on and off, restyles the box by
     /// the toggle's state, so the label is part of what is clicked and the box shows it.
     #[test]

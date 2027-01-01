@@ -203,6 +203,23 @@ public sealed class UiElement
         _ui!.World.MoveUi(Entity, at);
     }
 
+    /// <summary>
+    /// Gives <paramref name="field"/> back to its stylesheets: what the game's code set of it over them, where a tween
+    /// left it or <see cref="MoveTo"/> put it, is drawn no more, and the rules that select it are, as a page's script
+    /// removing a property from an element's style: <c>Button.ClearStyle(Fields.BackgroundColor.Color)</c> once a flash
+    /// of it is over, so its <c>:hover</c> lights it again. A sheet's transition of it runs from where it was. What
+    /// nothing holds is no change.
+    /// </summary>
+    /// <remarks>A tween still moving the field holds it again as it ends.</remarks>
+    /// <exception cref="InvalidOperationException">It is not there.</exception>
+    public void ClearStyle<T>(Field<T> field)
+        where T : unmanaged
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ThrowIfGone();
+        _ui!.World.ClearUiStyle(Entity, field.Names);
+    }
+
     /// <summary>How long a text is encoded on the stack, in bytes; a longer one borrows its buffer.</summary>
     private const int StackText = 1024;
 

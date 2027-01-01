@@ -820,6 +820,30 @@ pub unsafe extern "C" fn abyss_ui_move(
     })
 }
 
+/// Gives back to an element's stylesheets what the game's code set on it of what `fields` names -
+/// each a clip's name of a number, as a tween names it, one to a line; see
+/// `abyss_core::ui::style::clear`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `fields` must be a null-terminated UTF-8 string.
+#[module("ui")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_ui_clear_style(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    fields: *const c_char,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let fields = unsafe { text_arg(fields, "fields") }?;
+        let fields: Vec<&str> = fields.split('\n').collect();
+        handle.world.clear_ui_style(entity, &fields)
+    })
+}
+
 /// Where the pointer is over the game's picture, in its documents' units, to `out_at`, and 1 to
 /// `out_on` where it is over it, 0 where it is not; see `abyss_core::ui::pointer::position`.
 ///

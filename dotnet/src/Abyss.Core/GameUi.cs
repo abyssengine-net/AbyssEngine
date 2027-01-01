@@ -1519,6 +1519,13 @@ public sealed unsafe partial class World
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_move(_handle, entity, at.X, at.Y));
     }
 
+    internal void ClearUiStyle(ulong entity, string fields)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_clear_style(_handle, entity, fields));
+        RefreshVersion();
+    }
+
     internal System.Numerics.Vector2? UiPointer()
     {
         ThrowIfDisposed();

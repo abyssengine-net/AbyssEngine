@@ -522,6 +522,25 @@ impl AbyssWorld {
         Ok(())
     }
 
+    /// Gives back to an element's stylesheets what the game's code set of `fields` on it, each a
+    /// clip's name of a number; see [`crate::ui::style::clear`].
+    ///
+    /// # Errors
+    ///
+    /// As [`crate::ui::style::clear`], and as [`show_ui_document`](Self::show_ui_document).
+    pub fn clear_ui_style(&mut self, entity: u64, fields: &[&str]) -> AbyssResult<()> {
+        let entity = entity_of(entity)?;
+        let world = self.ui_world()?;
+        let before = archetype_of(world, entity);
+        crate::ui::style::clear(world, entity, fields)?;
+
+        // An element holding nothing over its sheets any more moves to another table.
+        if before != archetype_of(world, entity) {
+            self.invalidate();
+        }
+        Ok(())
+    }
+
     /// Where the pointer is over the game's picture, in its documents' units; see
     /// [`crate::ui::pointer::position`].
     ///

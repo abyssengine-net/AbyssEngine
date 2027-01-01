@@ -49,6 +49,12 @@ use crate::reflect::{self, Registered};
 #[derive(Clone)]
 pub(crate) struct Place {
     reflect: ReflectComponent,
+    /// The component's type, by its full path, as bevy_flair names the component of a property.
+    #[cfg_attr(
+        not(feature = "ui"),
+        allow(dead_code, reason = "read for a stylesheet's properties")
+    )]
+    type_path: &'static str,
     steps: Vec<Step>,
     pub(crate) leaf: Leaf,
     /// The component and the steps down to the value, a color's part left out, as text: what the
@@ -135,6 +141,7 @@ pub(crate) fn find(world: &World, field: &str) -> Result<Place, String> {
         .data::<ReflectComponent>()
         .cloned()
         .ok_or_else(|| format!("{name} is not reflected as a component"))?;
+    let type_path = registration.type_info().type_path();
 
     let mut info: &TypeInfo = registration.type_info();
     let mut steps = Vec::new();
@@ -145,7 +152,8 @@ pub(crate) fn find(world: &World, field: &str) -> Result<Place, String> {
     if info.type_id() == TypeId::of::<BorderColor>()
         && let Some(part) = part_named(rest)
     {
-        return Ok(Place { reflect, steps, leaf: Leaf::Border(part), key: name.to_owned() });
+        let key = name.to_owned();
+        return Ok(Place { reflect, type_path, steps, leaf: Leaf::Border(part), key });
     }
 
     // A component that is one value is gone into without its `0`.
@@ -180,7 +188,7 @@ pub(crate) fn find(world: &World, field: &str) -> Result<Place, String> {
                 return Err(format!("{field}: nothing is under a color's part"));
             }
             let key = key(&steps);
-            return Ok(Place { reflect, steps, leaf: Leaf::Color(part), key });
+            return Ok(Place { reflect, type_path, steps, leaf: Leaf::Color(part), key });
         }
         let inner = match info {
             TypeInfo::Struct(fields) => {
@@ -233,7 +241,7 @@ pub(crate) fn find(world: &World, field: &str) -> Result<Place, String> {
         }
     };
     let key = key(&steps);
-    Ok(Place { reflect, steps, leaf, key })
+    Ok(Place { reflect, type_path, steps, leaf, key })
 }
 
 /// What a curve writing `field` would start from on `entity`, as a number and the unit of a length:
@@ -383,6 +391,25 @@ fn is_number(id: TypeId) -> bool {
 }
 
 impl Place {
+    /// The component's type, by its full path.
+    #[cfg(feature = "ui")]
+    pub(crate) fn type_path(&self) -> &'static str {
+        self.type_path
+    }
+
+    /// The steps down to the value in its component, as bevy_flair writes a property's path:
+    /// `.width`, `.0`, a color's part left out; empty for the component itself.
+    #[cfg(feature = "ui")]
+    pub(crate) fn path(&self) -> String {
+        self.steps
+            .iter()
+            .map(|step| match step {
+                Step::Field(name) => format!(".{name}"),
+                Step::Index(index) => format!(".{index}"),
+            })
+            .collect()
+    }
+
     /// What the value is on `entity`; none where it carries no such component.
     pub(crate) fn read(&self, world: &World, entity: Entity) -> Option<Held> {
         let found = world.get_entity(entity).ok()?;

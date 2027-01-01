@@ -52,6 +52,7 @@ Each member is a `UiElement`. Setting one before its document is shown, or after
 | `Focus()`, `Focused` | Gives it focus, and whether it has focus |
 | `SetImage(image, region)`, `ClearImage()` | Draws an image or part of one, or removes it |
 | `MoveTo(at)` | Places it by its left and top |
+| `ClearStyle(field)` | Gives a value set from code back to its style sheets |
 | `AddClass`, `RemoveClass`, `ToggleClass`, `HasClass` | Its [classes](#classes) |
 | `Material` | Its [material](#elements-drawn-by-a-material) |
 | `Exists`, `Entity` | Whether it exists, and its entity |
@@ -68,7 +69,7 @@ Health.ToggleClass("low", hitPoints < 20);   // on while low, off otherwise
 
 `SetImage` draws an image you loaded or made with `CreateImage` (see [Load assets from code](../concepts/assets.md#load-assets-from-code)). `ImageRegion.At(x, y, width, height)` picks a rectangle of it, in pixels, as in `Icon.SetImage(sheet, ImageRegion.At(0, 0, 48, 48))`.
 
-`world.Ui.Pointer` is the pointer's position in document units, or null outside the game. Pass it to `MoveTo` to place a tooltip. `SetImage` and `MoveTo` override the element's style sheets.
+`world.Ui.Pointer` is the pointer's position in document units, or null outside the game. Pass it to `MoveTo` to place a tooltip. `SetImage`, `MoveTo` and what a [tween](../animation/tweens.md#ui-elements-and-style-sheets) leaves override the element's style sheets, through a hover or a class that restyles it. `ClearStyle` gives a value back to them, as removing a style from a web page's element does: `Tooltip.ClearStyle(Fields.Node.Left)`.
 
 ### Elements drawn by a material
 

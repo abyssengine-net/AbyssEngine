@@ -79,6 +79,17 @@ An entity whose clip keys a value of its material gets a copy of its own as the 
 
 A tween replaces the one already moving its value. Asking for the same tween again carries it on, so a system can ask for the tween it wants every frame. While a tween moves a value, it wins over a clip that animates it.
 
+## UI elements and style sheets
+
+What a tween leaves of a UI element stays over its style sheets, as a style a web page's script sets does. A `:hover` rule or a class that restyles the element doesn't put the sheet's value back, and a `transition` in the sheet doesn't move it. This is true of where a tween ends and of where `StopTween` stops it.
+
+To give the value back to the sheets, call `ClearStyle` on the element. The sheet's transition, if it has one, runs from where the value was:
+
+```csharp
+await flow.Tween(Buy.Entity, Fields.BackgroundColor.Color, to: red, seconds: 0.1f, loops: 2, pingPong: true);
+Buy.ClearStyle(Fields.BackgroundColor.Color);   // its :hover color shows again
+```
+
 ## Stopping and waiting
 
 `world.Tween` returns a `TweenId`.

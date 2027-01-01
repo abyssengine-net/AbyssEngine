@@ -344,6 +344,28 @@ Puts it at `at` from its parent's top-left, in its document's units ([`GameUi.Po
 - `InvalidOperationException`: It is not there.
 - `AbyssException`: `AbyssStatus.InvalidUiRequest` for a place that is no number.
 
+### ClearStyle\<T\>
+
+```csharp
+public void ClearStyle<T>(Field<T> field) where T : unmanaged
+```
+
+Gives `field` back to its stylesheets: what the game's code set of it over them, where a tween left it or [`UiElement.MoveTo`](abyss.core.uielement.md#moveto) put it, is drawn no more, and the rules that select it are, as a page's script removing a property from an element's style: `Button.ClearStyle(Fields.BackgroundColor.Color)` once a flash of it is over, so its `:hover` lights it again. A sheet's transition of it runs from where it was. What nothing holds is no change.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `field`
+
+**Exceptions**
+
+- `InvalidOperationException`: It is not there.
+
+A tween still moving the field holds it again as it ends.
+
 ### AddClass
 
 ```csharp

@@ -535,9 +535,10 @@ public sealed class UiDocumentTests : IDisposable
     /// <summary>
     /// A document opened from code, by its class, is shown as one a scene names is, and closed it
     /// goes, its class told; an element of it draws an image the game made, the whole of it or a
-    /// region of its pixels, and none again; it is put where it is told; a region that is no
-    /// rectangle, a place that is no number and a document of no identity are refused; and with no
-    /// mouse the pointer is nowhere.
+    /// region of its pixels, and none again; it is put where it is told, and where it was put is
+    /// given back to its document, one side at a time; a region that is no rectangle, a place that
+    /// is no number and a document of no identity are refused; and with no mouse the pointer is
+    /// nowhere.
     /// </summary>
     [Fact]
     public void ADocumentOpenedFromCodeDrawsAGamesImageWhereItIsPut()
@@ -582,6 +583,11 @@ public sealed class UiDocumentTests : IDisposable
         IReadOnlyDictionary<string, string> placed = world.ChoicesIn(title.Entity, node);
         Assert.Equal(("{\"Px\":12.0}", "{\"Px\":34.5}"), (placed["left"], placed["top"]));
         Assert.Equal(Abyss.Native.AbyssStatus.InvalidUiRequest, Assert.Throws<Abyss.Native.AbyssException>(() => title.MoveTo(new System.Numerics.Vector2(float.NaN, 0f))).Status);
+
+        title.ClearStyle(Fields.Node.Left);
+        Until(world, () => world.ChoicesIn(title.Entity, node)["left"] != "{\"Px\":12.0}");
+        Assert.Equal("{\"Px\":34.5}", world.ChoicesIn(title.Entity, node)["top"]);
+        Assert.Throws<ArgumentNullException>(() => title.ClearStyle<UiLength>(null!));
 
         Assert.Null(world.Ui.Pointer);
 

@@ -521,7 +521,13 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::AssetsNotEnabled`] in a world with no Bevy world.
     pub fn stop_tween(&mut self, id: u64, complete: bool) -> AbyssResult<bool> {
-        Ok(crate::tween::stop(self.try_bevy_world_mut()?, id, complete))
+        let stopped = crate::tween::stop(self.try_bevy_world_mut()?, id, complete);
+        // Its entity's tweens gone, and what it left of an element's style held over its sheets,
+        // move the entity to another table.
+        if stopped {
+            self.invalidate();
+        }
+        Ok(stopped)
     }
 
     /// Stops every tween of `entity` where each is; how many there were. See
@@ -532,7 +538,12 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for an id that is not one.
     pub fn stop_tweens(&mut self, entity: u64) -> AbyssResult<usize> {
         let target = entity_of(entity)?;
-        Ok(crate::tween::stop_all(self.try_bevy_world_mut()?, target))
+        let stopped = crate::tween::stop_all(self.try_bevy_world_mut()?, target);
+        // As in `stop_tween`.
+        if stopped > 0 {
+            self.invalidate();
+        }
+        Ok(stopped)
     }
 
     /// Starts a tween of `material`'s value `name` - a value of the shader it runs, or of Bevy's own

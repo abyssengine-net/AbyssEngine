@@ -28,9 +28,11 @@
 //! properties it names, as flair's inline style, which flair applies after every matching rule
 //! (bevy_flair_style 0.8.1, `src/systems/calculate_styles.rs:197-198`), as a browser applies a
 //! style attribute. That is what the editor's Inspector sets where a rule sets the property. What
-//! game code sets on a shown element (an image, a position; [`hold`]) goes in its inline style too,
-//! as a browser script setting a style does, since its own values were recorded when shown, and
-//! flair's first styling, or any later rule, would restore the document's.
+//! game code sets on a shown element (an image, a position, where a tween left a value; [`hold`])
+//! goes in its inline style too, as a browser script setting a style does, since its own values
+//! were recorded when shown, and flair's first styling, or any later rule, would restore the
+//! document's. It is drawn as the code set it, a sheet's transition of it included
+//! ([`keep_held`]), until the code gives it back ([`clear`]).
 //!
 //! The document is hidden until its sheet is built, so it is never seen unstyled, and rebuilt
 //! whenever any of its sheets is reread.
@@ -54,7 +56,9 @@ use bevy_flair::core::{
     PropertyValue, ReflectValue,
 };
 use bevy_flair::style::asset_loader::StyleAssetLoader;
-use bevy_flair::style::components::{AttributeList, ClassList, RawInlineStyle, Styled};
+use bevy_flair::style::components::{
+    AttributeList, ClassList, RawInlineStyle, StyleProperties, Styled,
+};
 use bevy_flair::style::css_selector::CssSelector;
 use bevy_flair::style::{
     BlockBuilder, StyleBlock, StyleBlockBuilder, StyleBuilderProperty, StyleSheet,
@@ -130,16 +134,21 @@ pub struct UiTheme(pub Option<String>);
 /// An element's own values, as its document gave them as it was shown, by flair's properties; its
 /// number among the document's elements, which the rule of them selects it by; and the top of what
 /// it was readied with - a document, or a template's instance in one - whose sheet holds that rule;
-/// what its [`UiInline`] names, as its document gave it, held over every rule; and what the game's
-/// code set on it since, held over every rule too ([`hold`]).
+/// and what its [`UiInline`] names, as its document gave it, held over every rule.
 #[derive(Component, Clone)]
 pub(crate) struct ElementBase {
     index: usize,
     values: Vec<(ComponentPropertyId, ReflectValue)>,
     root: Entity,
     inline: Vec<(ComponentPropertyId, ReflectValue)>,
-    held: Vec<ComponentPropertyId>,
 }
+
+/// What the game's code set on an element readied to be styled, by flair's properties, as it set
+/// them: held over every rule that selects it ([`hold`]) until the code gives it back ([`clear`]).
+/// Only on an element holding something, so what writes them again over flair's goes through those
+/// alone ([`keep_held`]).
+#[derive(Component, Clone, Default)]
+pub(crate) struct HeldStyle(Vec<(ComponentPropertyId, ReflectValue)>);
 
 /// A shown document's sheet as the engine made it, and of what; and the sheets it is made of, by
 /// their paths, held while it is shown.
@@ -391,7 +400,7 @@ pub(crate) fn prepare(world: &mut World, root: Entity, parts: &[Entity], host: O
     for (index, &part) in parts.iter().enumerate() {
         let values = std::mem::take(&mut own[index]);
         let mut element = world.entity_mut(part);
-        let base = ElementBase { index, values, root, inline: Vec::new(), held: Vec::new() };
+        let base = ElementBase { index, values, root, inline: Vec::new() };
         element.insert((bevy_picking::hover::Hovered::default(), base));
         let mut attributes = element.take::<AttributeList>().unwrap_or_default();
         attributes.set_attribute(ELEMENT_ATTRIBUTE, index.to_string());
@@ -652,25 +661,70 @@ fn reading(world: &mut World) -> Option<std::sync::Arc<Reading>> {
 /// Holds what the game's code set of the properties `names`, by their CSS names, on an element
 /// readied to be styled, over every rule that selects it: its values of them as they are now, in
 /// its inline style with what its [`UiInline`] names, so neither the first styling of it nor a
-/// rule after puts back what its document gave it. Made again with the values now where they
-/// `changed` or one is not held yet, so the latest is what is drawn, and a set of what is there
-/// already is no change. An element not readied is passed over: as it is, its values are its own
-/// as it is shown.
+/// rule after puts back what its document gave it. Read again where they `changed` or one is not
+/// held yet, so the latest is what is drawn, and a set of what is held already is no change. An
+/// element not readied is passed over: as it is, its values are its own as it is shown.
 pub(crate) fn hold(world: &mut World, part: Entity, names: &[&str], changed: bool) {
     let ids = property_ids(world, names);
-    let Some(mut base) = world.get_mut::<ElementBase>(part) else {
+    hold_properties(world, part, &ids, changed);
+}
+
+/// Holds what a tween wrote of an element readied to be styled at `places`, as it ended or was
+/// stopped, as [`hold`] holds what the game's code set: each property flair styles that a place is
+/// in, or that is in one, as a border's one color is every side's ([`properties_at`]). A place
+/// that is no such property, as a game's own number is, is passed over.
+pub(crate) fn hold_places(
+    world: &mut World,
+    part: Entity,
+    places: &[&crate::animation::values::Place],
+) {
+    if world.get::<ElementBase>(part).is_none() {
         return;
-    };
-    let mut more = false;
-    for id in ids {
-        if !base.held.contains(&id) {
-            base.held.push(id);
-            more = true;
+    }
+    let mut ids = Vec::new();
+    for place in places {
+        for id in properties_at(world, place) {
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
         }
     }
+    hold_properties(world, part, &ids, true);
+}
+
+/// [`hold`], by flair's properties.
+fn hold_properties(world: &mut World, part: Entity, ids: &[ComponentPropertyId], changed: bool) {
+    if ids.is_empty() || world.get::<ElementBase>(part).is_none() {
+        return;
+    }
+    let held = world.get::<HeldStyle>(part);
+    let more = ids.iter().any(|id| held.is_none_or(|held| held.0.iter().all(|(at, _)| at != id)));
     if !changed && !more {
         return;
     }
+    let Some(reading) = reading(world) else {
+        return;
+    };
+    let now = live_values(world, &reading, part, ids);
+    let mut held = world.get::<HeldStyle>(part).cloned().unwrap_or_default();
+    let mut moved = false;
+    for (id, value) in now {
+        match held.0.iter_mut().find(|(at, _)| *at == id) {
+            Some((_, kept)) if *kept == value => {}
+            Some((_, kept)) => {
+                *kept = value;
+                moved = true;
+            }
+            None => {
+                held.0.push((id, value));
+                moved = true;
+            }
+        }
+    }
+    if !moved {
+        return;
+    }
+    world.entity_mut(part).insert(held);
     if let Some(block) = inline_block(world, part) {
         world.entity_mut(part).insert(RawInlineStyle::new(block));
     }
@@ -681,13 +735,71 @@ pub(crate) fn hold(world: &mut World, part: Entity, names: &[&str], changed: boo
 /// none of them is held.
 pub(crate) fn release(world: &mut World, part: Entity, names: &[&str]) {
     let ids = property_ids(world, names);
-    let Some(mut base) = world.get_mut::<ElementBase>(part) else {
+    release_properties(world, part, &ids);
+}
+
+/// Gives back to `entity`'s stylesheets what the game's code set on it of what `fields` name -
+/// each a clip's name of a number, as a tween names it: `Node.width`, `BackgroundColor.r` - so
+/// the rules that select it, or its document's values beneath them, are drawn again, as a
+/// browser's script removing a property from an element's style does: a sheet's transition of it
+/// from what was held, and in a document with no sheet, at once. What a tween or
+/// [`super::document::move_to`] held of them; nothing where none of them is held. A tween still
+/// moving one holds it again as it ends.
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidUiRequest`] for a field that names nothing of the interface's or a
+/// plugin's, and [`AbyssError::EntityNotFound`] for an entity that is gone.
+pub fn clear(world: &mut World, entity: Entity, fields: &[&str]) -> AbyssResult<()> {
+    if world.get_entity(entity).is_err() {
+        return Err(AbyssError::EntityNotFound(entity.to_bits()));
+    }
+    let mut ids = Vec::new();
+    for field in fields {
+        let place = crate::animation::values::find(world, field).map_err(|why| {
+            AbyssError::InvalidUiRequest(format!("a style is given back by a field: {why}"))
+        })?;
+        for id in properties_at(world, &place) {
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+    }
+    release_properties(world, entity, &ids);
+    Ok(())
+}
+
+/// [`release`], by flair's properties.
+fn release_properties(world: &mut World, part: Entity, ids: &[ComponentPropertyId]) {
+    let Some(mut held) = world.get_mut::<HeldStyle>(part) else {
         return;
     };
-    let held = base.held.len();
-    base.held.retain(|id| !ids.contains(id));
-    if base.held.len() == held {
+    let was = held.0.len();
+    held.0.retain(|(id, _)| !ids.contains(id));
+    if held.0.len() == was {
         return;
+    }
+    if held.0.is_empty() {
+        world.entity_mut(part).remove::<HeldStyle>();
+    }
+    // A document never styled is left alone by flair ([`compose`]), which would put back what the
+    // document gave the element: that is written back here, at once.
+    let base = world.get::<ElementBase>(part);
+    let styled = base
+        .and_then(|base| world.get::<DocumentStyle>(base.root))
+        .is_some_and(|style| style.composed.is_some());
+    let given: Vec<(ComponentPropertyId, ReflectValue)> = base
+        .map_or(&[][..], |base| &base.values)
+        .iter()
+        .filter(|(id, _)| ids.contains(id))
+        .cloned()
+        .collect();
+    if !styled && let Some(reading) = reading(world) {
+        world.resource_scope(|world, properties: Mut<PropertyRegistry>| {
+            for (id, value) in &given {
+                put(world, &reading, &properties, part, *id, value);
+            }
+        });
     }
     // An element holding nothing over its rules any more is given an empty block, not none, so flair
     // styles it again without what it held.
@@ -711,12 +823,38 @@ fn property_ids(world: &World, names: &[&str]) -> Vec<ComponentPropertyId> {
     names.iter().filter_map(|name| css.resolve_property(name, properties).ok()).collect()
 }
 
+/// The properties flair styles of what `place` names: the one it is in - a color's part is in the
+/// color, `BackgroundColor.r` in `background-color` - or each one in it, as every side's color of
+/// a `BorderColor` is in the one a tween moves; by their component and the path to them in it
+/// (bevy_flair_core 0.9.0, `src/impls.rs:345-380`).
+pub(crate) fn properties_at(
+    world: &World,
+    place: &crate::animation::values::Place,
+) -> Vec<ComponentPropertyId> {
+    let Some(properties) = world.get_resource::<PropertyRegistry>() else {
+        return Vec::new();
+    };
+    let (component, path) = (place.type_path(), place.path());
+    // Down to a step, not a letter: `.margin` holds `.margin.left`, and `.max` nothing of `.max_width`.
+    let under = |inner: &str, outer: &str| {
+        inner.strip_prefix(outer).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+    };
+    properties
+        .iter()
+        .filter(|(_, property)| {
+            let name = property.canonical_name();
+            let at = name.path().to_string();
+            name.component() == component && (under(&path, &at) || under(&at, &path))
+        })
+        .map(|(id, _)| id)
+        .collect()
+}
+
 /// An element's own values of the properties its [`UiInline`] names, as its document gave them and,
 /// while it is mirrored, as a right-to-left language shows them ([`mirrored_own`]); and of those
 /// the game's code set on it ([`hold`]), as it set them. As one block of flair's, to be applied
 /// above every rule that selects it; none for an element with none of them flair knows.
 fn inline_block(world: &mut World, part: Entity) -> Option<Handle<StyleBlock>> {
-    let reading = reading(world)?;
     let block = {
         let (Some(properties), Some(css)) =
             (world.get_resource::<PropertyRegistry>(), world.get_resource::<CssPropertyRegistry>())
@@ -728,7 +866,7 @@ fn inline_block(world: &mut World, part: Entity) -> Option<Handle<StyleBlock>> {
             .and_then(|base| world.get::<DocumentStyle>(base.root))
             .is_some_and(|style| style.mirrored);
         let sides = if mirrored { other_sides(properties, css) } else { FxHashMap::default() };
-        let held = base.map_or_else(Vec::new, |base| base.held.clone());
+        let held = world.get::<HeldStyle>(part).map_or_else(Vec::new, |held| held.0.clone());
         let mut values: Vec<(ComponentPropertyId, ReflectValue)> = base
             .map_or(&[][..], |base| &base.inline)
             .iter()
@@ -740,7 +878,7 @@ fn inline_block(world: &mut World, part: Entity) -> Option<Handle<StyleBlock>> {
             .collect();
         // After, so what the code set is applied over what the document gave: flair applies a
         // block's declarations in order, a later one of a property over an earlier.
-        values.extend(live_values(world, &reading, part, &held));
+        values.extend(held);
         if values.is_empty() {
             return None;
         }
@@ -807,6 +945,69 @@ fn inline_again(world: &mut World, root: Entity) {
             world.entity_mut(part).insert(RawInlineStyle::new(block));
         }
     }
+}
+
+/// Writes again what the game's code holds on each element ([`HeldStyle`]) where flair wrote over it
+/// as it styled the element this frame, so it is drawn as the code set it: a transition of its
+/// sheets, which flair starts from what it worked out last and not from what is drawn
+/// (bevy_flair_style 0.9.0, `src/components/properties.rs:216-300`), would move a value a tween
+/// left back to the rule's and then to it again, as the rule gave way to it; and an animation of
+/// its sheets would move it. Only the elements flair styled this frame are read, as their
+/// `StyleProperties` say; the interface installs it after flair has written theirs.
+pub(crate) fn keep_held(
+    world: &mut World,
+    elements: &mut QueryState<(Entity, Ref<StyleProperties>), With<HeldStyle>>,
+) {
+    let restyled: Vec<Entity> = elements
+        .iter(world)
+        .filter(|(_, properties)| properties.is_changed())
+        .map(|(part, _)| part)
+        .collect();
+    if restyled.is_empty() {
+        return;
+    }
+    let Some(reading) = reading(world) else {
+        return;
+    };
+    world.resource_scope(|world, properties: Mut<PropertyRegistry>| {
+        for part in restyled {
+            let Some(held) = world.get::<HeldStyle>(part).cloned() else {
+                continue;
+            };
+            for (id, value) in &held.0 {
+                put(world, &reading, &properties, part, *id, value);
+            }
+        }
+    });
+}
+
+/// Writes `value` into `part`'s property `id`, as flair writes it, where it holds another: one it
+/// holds already is left unmarked, so the layout is not told of a change. Nothing where it has no
+/// such component.
+fn put(
+    world: &mut World,
+    reading: &Reading,
+    properties: &PropertyRegistry,
+    part: Entity,
+    id: ComponentPropertyId,
+    value: &ReflectValue,
+) {
+    let Some(reflect) = reading.component_of(id).and_then(|styled| styled.reflect.as_ref()) else {
+        return;
+    };
+    let Ok(found) = world.get_entity_mut(part) else {
+        return;
+    };
+    let Some(mut component) = reflect.reflect_mut(found) else {
+        return;
+    };
+    let property = &properties[id];
+    let value = value.value_as_partial_reflect();
+    if property.get_value(component.as_partial_reflect()).reflect_partial_eq(value) == Some(true) {
+        return;
+    }
+    // Read of the property itself, so of its own type: it applies.
+    let _ = property.apply_value(component.as_partial_reflect_mut(), value);
 }
 
 /// What an element with none of each holds of it, by its type's path: an outline, a shadow and the

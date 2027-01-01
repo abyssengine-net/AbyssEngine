@@ -31,6 +31,7 @@ ui abyss_ui_canvas_pose_end
 ui abyss_ui_canvas_rules
 ui abyss_ui_canvas_show
 ui abyss_ui_class
+ui abyss_ui_clear_style
 ui abyss_ui_dropdown_open
 ui abyss_ui_dropdown_options
 ui abyss_ui_dropdown_set_options

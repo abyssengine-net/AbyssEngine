@@ -459,6 +459,17 @@ pub(crate) fn install(app: &mut App) {
             .after(bevy_flair::style::StyleSystems::SetStyleData)
             .before(bevy_flair::style::StyleSystems::MarkEntitiesForStyleRecalculation),
     );
+    // What the game's code holds on an element written again where its sheets wrote over it this
+    // frame, beneath what a clip holds of it; see [`style::keep_held`].
+    app.add_systems(
+        bevy_app::PostUpdate,
+        style::keep_held
+            .after(bevy_flair::style::StyleSystems::ApplyComputedProperties)
+            .before(crate::animation::hold_curves)
+            .before(bevy_ui::UiSystems::Content)
+            .before(canvas::settle_styled)
+            .before(bevy_transform::TransformSystems::Propagate),
+    );
     // What a clip holds of an element written again where its sheets wrote over it this frame; see
     // `crate::animation`.
     app.add_systems(

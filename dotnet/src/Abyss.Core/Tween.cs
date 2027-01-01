@@ -272,7 +272,9 @@ public sealed unsafe partial class World
     /// <remarks>
     /// <para>
     /// A tween is data on the entity, which goes with it; it moves after the clips, and after a UI document's style
-    /// sheets, so it holds the field while it runs, and what it wrote stays once it ends. A new tween of the same
+    /// sheets, so it holds the field while it runs, and what it wrote stays once it ends. What it leaves of a UI
+    /// element's style stays over the element's stylesheets, as a style a page's script sets, through a hover or a
+    /// class that restyles it, until <see cref="UiElement.ClearStyle{T}(Field{T})"/> gives it back. A new tween of the same
     /// field takes the place of the one running, from where that one left it; the same tween asked for again, as
     /// a game asking every frame does, goes on as it was, so asking again changes nothing and makes nothing.
     /// </para>
@@ -353,6 +355,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         uint stopped;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_tween_stop(_handle, tween.Value, 0, &stopped));
+        RefreshVersion();
         return stopped != 0;
     }
 
@@ -363,6 +366,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         uint stopped;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_tween_stop(_handle, tween.Value, 1, &stopped));
+        RefreshVersion();
         return stopped != 0;
     }
 
@@ -373,6 +377,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         uint count;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_tween_stop_all(_handle, entity, &count));
+        RefreshVersion();
         return (int)count;
     }
 }

@@ -23,6 +23,11 @@
 //! runs. Once it ends, what it wrote stays, the clip writing the value again the next frame where
 //! it animates it.
 //!
+//! What it leaves of a shown UI element's style - a length, a color, its opacity - is held over the
+//! element's stylesheets as it ends or is stopped, as a browser's script setting an element's style
+//! is ([`crate::ui::style::hold_places`]): a rule that selects it after, a hover's or a class's,
+//! puts nothing back, until the game's code gives it back ([`crate::ui::style::clear`]).
+//!
 //! # Where it starts from
 //!
 //! Where the value is once its delay is over, unless game code says where; and a new tween of the
@@ -708,6 +713,10 @@ pub fn stop(world: &mut World, id: u64, complete: bool) -> bool {
         begin(world, entity, &mut tween);
         write(world, entity, &tween.channels, end_of(&tween.timing));
     }
+    // One stopped in its delay wrote nothing to leave.
+    if tween.started {
+        leave(world, entity, &tween.channels);
+    }
     if world.get::<Tweens>(entity).is_some_and(|tweens| tweens.0.is_empty()) {
         world.entity_mut(entity).remove::<Tweens>();
     }
@@ -750,6 +759,9 @@ pub fn stop_all(world: &mut World, entity: Entity) -> usize {
     for tween in &tweens.0 {
         states.end(tween.id, TweenState::Stopped);
     }
+    for tween in tweens.0.iter().filter(|tween| tween.started) {
+        leave(world, entity, &tween.channels);
+    }
     tweens.0.len()
 }
 
@@ -783,6 +795,7 @@ pub fn advance(world: &mut World) {
             let at = if done { end_of(&tween.timing) } else { eased(&tween.timing, into) };
             write(world, entity, &tween.channels, at);
             if done {
+                leave(world, entity, &tween.channels);
                 ended.push(tween.id);
             }
             !done
@@ -952,6 +965,25 @@ fn write(world: &mut World, entity: Entity, channels: &[Channel], at: f32) {
             }
         }
     }
+}
+
+/// Holds what `channels` wrote of a UI element over its stylesheets' rules, as their tween ends or is
+/// stopped, as the game's code setting its style is ([`crate::ui::style::hold_places`]). Nothing of
+/// what is no element of a document shown, nor of a game's own numbers, which no sheet styles.
+fn leave(world: &mut World, entity: Entity, channels: &[Channel]) {
+    #[cfg(feature = "ui")]
+    {
+        let places: Vec<&Place> = channels
+            .iter()
+            .filter_map(|channel| match channel {
+                Channel::Reflected { place, .. } | Channel::Turn { place, .. } => Some(place),
+                Channel::Game { .. } | Channel::GameTurn { .. } => None,
+            })
+            .collect();
+        crate::ui::style::hold_places(world, entity, &places);
+    }
+    #[cfg(not(feature = "ui"))]
+    let _ = (world, entity, channels);
 }
 
 /// Whether a tween `into` seconds past its delay has gone as many times as it goes.
