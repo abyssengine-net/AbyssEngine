@@ -424,7 +424,8 @@ public sealed class UiDocumentTests : IDisposable
     /// <summary>
     /// A text given tags reads back as written, tags and all, though the engine shows them as
     /// formatting; with no typewriter it is all shown, and asking it to reveal itself changes
-    /// nothing; an element that is not there is as good as revealed.
+    /// nothing but the world's version, which the world reads again; an element that is not there
+    /// is as good as revealed.
     /// </summary>
     [Fact]
     public void ATextsTagsReadBackAsWrittenAndATextWithNoTypewriterIsRevealed()
@@ -445,6 +446,9 @@ public sealed class UiDocumentTests : IDisposable
         Assert.Equal("Press <b>Space</b> to <wave speed=2>jump</wave>", label.Text);
         Assert.True(label.TextRevealed);
         label.RevealText();
+        ulong known = world.Version;
+        world.RefreshVersion();
+        Assert.Equal(known, world.Version);
         Frame(world);
         Assert.True(label.TextRevealed);
         Assert.False(label.WasTextRevealed);
@@ -535,7 +539,8 @@ public sealed class UiDocumentTests : IDisposable
     /// <summary>
     /// A document opened from code, by its class, is shown as one a scene names is, and closed it
     /// goes, its class told; an element of it draws an image the game made, the whole of it or a
-    /// region of its pixels, and none again; it is put where it is told, and where it was put is
+    /// region of its pixels, and none again; it is put where it is told, an element first put
+    /// somewhere moving to another table, which chunks read before refuse, and where it was put is
     /// given back to its document, one side at a time; a region that is no rectangle, a place that
     /// is no number and a document of no identity are refused; and with no mouse the pointer is
     /// nowhere.
@@ -577,6 +582,24 @@ public sealed class UiDocumentTests : IDisposable
         Assert.Equal(region, world.ChoicesIn(title.Entity, image)["rect"]);
         title.ClearImage();
         Assert.Equal("null", world.ChoicesIn(title.Entity, image)["rect"]);
+
+        UiElement play = made.ElementOf(Id("Play"));
+        ComponentType<Position> position = world.RegisterComponent<Position>();
+        Assert.True(world.AddComponent(play.Entity, position.Id));
+        using Query marked = world.CreateQuery([position.Read()]);
+        ChunkCollection before = marked.Resolve();
+        play.MoveTo(new System.Numerics.Vector2(3f, 4f));
+        InvalidOperationException? stale = null;
+        try
+        {
+            _ = before[0].GetReadOnlySpan<Position>(0).Length;
+        }
+        catch (InvalidOperationException error)
+        {
+            stale = error;
+        }
+
+        Assert.Contains("structural change", stale?.Message, StringComparison.Ordinal);
 
         ComponentId node = world.ComponentByName("Node")!.Value;
         title.MoveTo(new System.Numerics.Vector2(12f, 34.5f));

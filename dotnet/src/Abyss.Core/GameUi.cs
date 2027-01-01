@@ -1454,6 +1454,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_reveal_text(_handle, entity));
+        RefreshVersion();
     }
 
     internal void SetUiText(ulong entity, scoped ReadOnlySpan<byte> utf8)
@@ -1517,6 +1518,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_move(_handle, entity, at.X, at.Y));
+        RefreshVersion();
     }
 
     internal void ClearUiStyle(ulong entity, string fields)
