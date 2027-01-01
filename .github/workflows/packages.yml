@@ -1,8 +1,9 @@
 # The engine's own packages, packages/ here, published to the Abyss package registry: each whose
 # version the registry does not have yet, built for every platform and published by
-# tools/publish-package.cs, as the abyss publisher's, Public. Run whenever a push to main changes a
-# package's manifest, as raising its version does, or by hand (Actions ▸ Packages ▸ Run workflow);
-# a run that finds every version published already is one small job.
+# tools/publish-package.cs, as the abyss publisher's, Public. Run whenever a push to main, or to a
+# release/ branch a past version's patches are made on, changes a package's manifest, as raising its
+# version does, or by hand (Actions ▸ Packages ▸ Run workflow); a run that finds every version
+# published already is one small job.
 #
 # ABYSS_REGISTRY_TOKEN, a secret of the repository's, is an access token of abyssengine.net's with
 # the Read and Publish scopes for the abyss publisher.
@@ -12,7 +13,7 @@ name: Packages
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
     paths: ['packages/*/package.json']
 
 permissions:
