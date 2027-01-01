@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -29,7 +30,7 @@ public readonly record struct ImportedModel(
     uint Shapes = 0);
 
 /// <summary>One mesh of an imported model, as its file's tables describe it.</summary>
-/// <param name="Label">Its label in the model, <c>Mesh0/Primitive0</c>, as a scene names it after the model's path.</param>
+/// <param name="Label">Its label in the model, <c>Meshes/Frame</c>, as a scene names it after the model's path.</param>
 /// <param name="Name">The name the file gives the mesh it is part of, or nothing.</param>
 /// <param name="Topology">What its vertices make, in words: <c>triangles</c>, <c>triangle strip</c>, <c>lines</c>, <c>line strip</c> or <c>points</c>.</param>
 /// <param name="Vertices">How many vertices it has.</param>
@@ -115,8 +116,8 @@ public static unsafe class ModelImporter
     /// <summary>Where an import's description of the model is: beside it, <c>&lt;id&gt;.json</c>.</summary>
     public static string DescriptionOf(string artifact) => Path.ChangeExtension(artifact, ".json");
 
-    /// <summary>Where an import keeps a texture the model carries: beside it, <c>&lt;id&gt;.Texture0.ktx2</c>.</summary>
-    public static string TextureOf(string artifact, string label) => Path.ChangeExtension(artifact, $".{label}.ktx2");
+    /// <summary>Where an import keeps a texture the model carries, the one at <paramref name="at"/> in its description: beside it, <c>&lt;id&gt;.Texture0.ktx2</c>.</summary>
+    public static string TextureOf(string artifact, int at) => Path.ChangeExtension(artifact, $".Texture{at.ToString(CultureInfo.InvariantCulture)}.ktx2");
 
     /// <summary>Where the editor keeps the model's prefab, made of the description: beside it, <c>&lt;id&gt;.prefab</c>.</summary>
     public static string PrefabOf(string artifact) => Path.ChangeExtension(artifact, ".prefab");
@@ -177,7 +178,7 @@ public static unsafe class ModelImporter
     /// <summary>
     /// Writes each image <paramref name="source"/> carries inside it into <paramref name="folder"/>,
     /// as it carries it - a PNG as a PNG, a JPEG as a JPEG, a TGA as the PNG it is read as - named by
-    /// its texture's label, <c>Texture0.png</c>: what Extract Materials writes out beside the
+    /// its texture's place in the model's description, <c>Texture0.png</c>: what Extract Materials writes out beside the
     /// material files it makes. Reads the whole file, so any thread but not every frame.
     /// </summary>
     /// <param name="source">The model's file, its whole path.</param>
@@ -313,7 +314,7 @@ public static unsafe class ModelImporter
 
     /// <summary>
     /// Tells <paramref name="world"/> of a model's import and of each texture it carries, under the
-    /// model's path and its label, <c>models/crate.gltf#Texture0</c>: what a world draws a model
+    /// model's path and its label, <c>models/crate.gltf#Textures/Planks</c>: what a world draws a model
     /// from, since a model is never read from its source.
     /// </summary>
     /// <param name="world">The world to tell.</param>
@@ -330,11 +331,12 @@ public static unsafe class ModelImporter
 
         ModelDescription described = ModelDescription.Read(DescriptionOf(artifact));
         world.UseImportedModel(path, artifact);
-        foreach (ModelTexture texture in described.Textures)
+        for (int at = 0; at < described.Textures.Count; at++)
         {
+            ModelTexture texture = described.Textures[at];
             if (texture.File is null && texture.Problem is null)
             {
-                world.UseImported($"{path}#{texture.Label}", TextureOf(artifact, texture.Label), texture.Settings);
+                world.UseImported($"{path}#{texture.Label}", TextureOf(artifact, at), texture.Settings);
             }
         }
     }

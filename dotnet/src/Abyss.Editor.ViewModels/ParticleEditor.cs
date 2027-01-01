@@ -1160,7 +1160,7 @@ public sealed class ParticleMaterialRow : InspectorRow
 /// The mesh each particle is drawn as, rendered as a Mesh, as a slot a model is dropped on or a mesh
 /// picked into - one of the engine's built-in ones or a model's - or None, which draws nothing. The
 /// engine keeps it among the emitter's choices (<c>abyss_core::particles::mesh</c>): <c>null</c>,
-/// <c>{"shape":"Cube"}</c>, or <c>{"mesh":"models/rock.gltf#Mesh0/Primitive0","guid":"..."}</c>; a
+/// <c>{"shape":"Cube"}</c>, or <c>{"mesh":"models/rock.gltf#Meshes/Rock","guid":"..."}</c>; a
 /// change is held and undone as any enum's, and with several picked, given to each as one change.
 /// </summary>
 public sealed class ParticleMeshRow : InspectorRow

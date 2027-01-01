@@ -710,7 +710,7 @@ pub struct Skin {
     pub joints: Vec<Vec<String>>,
     /// Each joint's inverse bind matrix, by column, turned and scaled with the model.
     pub inverse_binds: Vec<[f32; 16]>,
-    /// The meshes drawn with it, by their labels: `Mesh0/Primitive0`.
+    /// The meshes drawn with it, by their labels: `Meshes/Body`.
     pub meshes: Vec<String>,
 }
 

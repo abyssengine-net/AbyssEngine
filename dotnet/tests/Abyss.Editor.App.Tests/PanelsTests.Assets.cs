@@ -845,7 +845,7 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Assert.NotNull(panels.PlaceOfMaterialItem("scale-factor"));
         Assert.NotNull(panels.PlaceOfMaterialItem("normals"));
-        Assert.NotNull(panels.PlaceOfMaterialItem("mesh:Mesh0/Primitive0"));
+        Assert.NotNull(panels.PlaceOfMaterialItem("mesh:Meshes/Pyramid"));
 
         // Grayed while normals are imported: a click on it changes nothing.
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("smoothing-angle"))));
@@ -1147,13 +1147,14 @@ public sealed partial class PanelsTests
     /// <summary>
     /// The Mesh 3D section's slot names the mesh an entity is drawn as; one picked from its list -
     /// the built-in ones under a heading of their own - is given as one change, and a model dropped
-    /// on it gives its first mesh. Under the slot, Cast Shadows and Receive Shadows, the S of each
-    /// Shadows the only two in the Inspector.
+    /// on it gives its first mesh, as its import named it in its sidecar. Under the slot, Cast Shadows
+    /// and Receive Shadows, the S of each Shadows the only two in the Inspector.
     /// </summary>
     [Fact]
     public void AMeshIsPickedFromItsSlotOrAModelDroppedOnIt()
     {
         using var folder = new Folders("pyramid.gltf");
+        File.WriteAllText(Path.Combine(folder.Root, "pyramid.gltf" + AssetDatabase.Sidecar), """{ "version": 1, "guid": "b612f1ee9f5e49a0b04e2e28e9f37485", "meshes": ["Meshes/Pyramid"] }""");
         using World world = Painting();
         using GuiRuntime gui = Start(world);
         (EditorViewModel editor, Panels panels) = Browsing(gui, folder, []);
@@ -1178,7 +1179,7 @@ public sealed partial class PanelsTests
         Assert.Equal(2, editor.History.Count);
 
         DragTo(gui, panels, Middle(panels, "assets/pyramid.gltf"), Center(Assert.NotNull(panels.PlaceOfMaterialItem("mesh-slot"))));
-        Assert.Equal("Undo mesh pyramid › Mesh0/Primitive0", editor.History.UndoName);
+        Assert.Equal("Undo mesh pyramid › Pyramid", editor.History.UndoName);
         Assert.Equal(3, editor.History.Count);
     }
 

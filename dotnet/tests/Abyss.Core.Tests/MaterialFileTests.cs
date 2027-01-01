@@ -104,7 +104,7 @@ public sealed class MaterialFileTests : IDisposable
         Assert.Equal(MaterialSpec.Default, world.SpecOf(made));
         Assert.Null(world.ShaderOf(made));
         Assert.True(MaterialFiles.Is("materials/New.MAT"));
-        Assert.False(MaterialFiles.Is("models/pyramid.gltf#Material0"));
+        Assert.False(MaterialFiles.Is("models/pyramid.gltf#Materials/Stone"));
     }
 
     /// <summary>

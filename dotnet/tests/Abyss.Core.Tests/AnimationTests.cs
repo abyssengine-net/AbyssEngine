@@ -119,7 +119,7 @@ public sealed class AnimationTests : IDisposable
         ModelImporter.Import(Sample(Path.Combine("fox", "fox.glb")), ImportSettings.NothingSaid, fox);
         ModelDescription described = ModelDescription.Read(ModelImporter.DescriptionOf(fox));
         ModelSkin skin = Assert.Single(described.Skins);
-        Assert.Equal((24, "Mesh0/Primitive0"), (skin.Joints, Assert.Single(skin.Meshes)));
+        Assert.Equal((24, "Meshes/fox1"), (skin.Joints, Assert.Single(skin.Meshes)));
         Assert.Equal(["Survey", "Walk", "Run"], described.Clips.Select(clip => clip.Name));
 
         ModelImporter.Import(Sample(Path.Combine("fox", "fox.glb")), ImportSettings.NothingSaid, fox, new ClipSettings(false, []));

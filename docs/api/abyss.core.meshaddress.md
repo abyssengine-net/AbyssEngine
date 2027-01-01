@@ -31,7 +31,7 @@ A key for the asset at `address`, of the identity `id`.
 public static MeshAddress FromId(AssetGuid id, string label)
 ```
 
-The key of the part `label`, `Mesh0/Primitive0`, of the model of the identity `id`, one saved, made again.
+The key of the part `label`, `Meshes/Frame`, of the model of the identity `id`, one saved, made again.
 
 **Parameters**
 

@@ -5014,7 +5014,7 @@ fn a_model_import_crosses_the_abi() {
             ABYSS_OK
         );
         let text = std::ffi::CStr::from_bytes_until_nul(&text).unwrap().to_str().unwrap();
-        assert!(text.contains(r#""label":"Mesh0/Primitive0""#), "{text}");
+        assert!(text.contains(r#""label":"Meshes/Pyramid""#), "{text}");
         assert!(text.contains(r#""name":"Pyramid""#), "{text}");
         assert!(text.contains(r#""streams":["position","normal","UV0","tangent"]"#), "{text}");
         assert!(text.contains(r#""topology":"triangles""#), "{text}");
@@ -5029,7 +5029,7 @@ fn a_model_import_crosses_the_abi() {
         assert_eq!(
             abyss_asset_load_mesh(
                 world,
-                c"models/pyramid.gltf#Mesh0/Primitive0".as_ptr(),
+                c"models/pyramid.gltf#Meshes/Pyramid".as_ptr(),
                 ptr::null(),
                 &mut mesh
             ),

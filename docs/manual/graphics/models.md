@@ -82,6 +82,16 @@ Some FBX and OBJ materials link a roughness image and a metalness image of their
 
 Click the arrow on a model's tile to show its meshes, materials, clips and skeleton. Drag a mesh onto the **Mesh** slot of a **Mesh 3D**, a material onto the **Material** slot of a **Mesh Material 3D**, or a clip onto an animator state's **Clip** slot.
 
+A scene names a part after the model's path, such as `models/door.gltf#Meshes/Frame`. Each part is named by the names in the model file, so adding, removing or reordering parts in your modeling program leaves the others' names as they were:
+
+- A mesh is `Meshes/Frame`. A mesh drawn with several materials is split into a mesh for each, named by its material: `Meshes/Body/Skin`.
+- A material is `Materials/Stone`.
+- A texture is `Textures/Bark`, by its name in the file, or its image file's name when it has none.
+- A part with no name in the file is named by its place: `Meshes/Mesh2`, `Materials/Material0`.
+- Parts with the same name are numbered in the file's order: `Meshes/Wheel`, then `Meshes/Wheel2`.
+
+A part renamed in your modeling program gets the new name. A build stops when a scene, prefab or material still uses the old one, and lists each place to fix.
+
 ## Clips for another model
 
 A clip moves bones by name, so a clip in a file of its own, such as `Dino_Idle.fbx`, plays on any model with those bones. To link the clips to their model:

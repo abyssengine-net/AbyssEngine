@@ -166,7 +166,8 @@ pub struct ShapeEntry {
 /// One primitive: a mesh of the import, and what it is drawn with.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PrimitiveEntry {
-    /// `Mesh0/Primitive0`, as the import labels it.
+    /// `Meshes/Frame`, by its mesh's name and, where the mesh has several parts, its material's,
+    /// as the import labels it (`model::labels`).
     pub label: String,
     /// What the loader names the entity it spawns for it: `Mesh.Material`, the mesh's name and
     /// its material's, or the mesh's alone.
@@ -191,7 +192,7 @@ pub enum Alpha {
 pub struct Material {
     /// What the file calls it.
     pub name: Option<String>,
-    /// `Material0`, as Bevy's loader labels it.
+    /// `Materials/Stone`, by its name, as the import labels it (`model::labels`).
     pub label: String,
     /// Its color, linear, with its alpha.
     pub base_color: [f32; 4],
@@ -284,7 +285,10 @@ impl Placement {
 /// One texture: an image, and how it is sampled.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Texture {
-    /// `Texture0`, as Bevy's loader labels it.
+    /// What the file calls it, or its image's file without its extension; none where it says
+    /// neither, and for one the import packs, which is labeled by the maps it is packed from.
+    pub name: Option<String>,
+    /// `Textures/Bark`, by its name, as the import labels it (`model::labels`).
     pub label: String,
     /// Where its image is, relative to the model, when that is a file of its own; none when the
     /// model carries it, and it is imported beside the model's meshes.
@@ -395,6 +399,7 @@ impl Description {
             .iter()
             .map(|texture| {
                 let mut said = serde_json::json!({
+                    "name": texture.name,
                     "label": texture.label,
                     "file": texture.file,
                     "color": texture.settings.color,
@@ -596,6 +601,7 @@ impl Description {
                 settings.wrap_v = number(&texture["wrapV"])?;
                 settings.texture_type = number(&texture["textureType"])?;
                 Some(Texture {
+                    name: text(&texture["name"]),
                     label: text(&texture["label"])?,
                     file: text(&texture["file"]),
                     settings,
@@ -674,11 +680,13 @@ pub fn description_of(artifact: &Path) -> PathBuf {
     artifact.with_extension("json")
 }
 
-/// Where an import keeps a texture the model carries: beside its meshes, `<id>.Texture0.ktx2`.
+/// Where an import keeps a texture the model carries: beside its meshes, `<id>.Texture0.ktx2`, by
+/// its place among [`Description::textures`]. Not by its label, which is the file's name for it
+/// and may hold what a file's name cannot, `/` among them.
 #[must_use]
-pub fn texture_of(artifact: &Path, label: &str) -> PathBuf {
+pub fn texture_of(artifact: &Path, at: usize) -> PathBuf {
     let stem = artifact.file_stem().map(|stem| stem.to_string_lossy()).unwrap_or_default();
-    artifact.with_file_name(format!("{stem}.{label}.ktx2"))
+    artifact.with_file_name(format!("{stem}.Texture{at}.ktx2"))
 }
 
 /// Each node's transform turned and scaled as `wanted` says: its translation times the Scale
@@ -757,7 +765,7 @@ pub(crate) fn import_textures(
 ) -> (u32, u32) {
     let (mut made, mut refused) = (0, 0);
 
-    for (bytes, entry) in carried.into_iter().zip(described.textures.iter_mut()) {
+    for (at, (bytes, entry)) in carried.into_iter().zip(described.textures.iter_mut()).enumerate() {
         let Some(bytes) = bytes else {
             continue;
         };
@@ -769,7 +777,7 @@ pub(crate) fn import_textures(
                 &named,
                 &entry.settings,
                 target,
-                &texture_of(artifact, &entry.label),
+                &texture_of(artifact, at),
             )
             .map_err(|error| error.to_string())
         });

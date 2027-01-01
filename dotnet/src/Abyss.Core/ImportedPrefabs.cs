@@ -11,7 +11,7 @@ namespace Abyss.Core;
 /// </summary>
 /// <remarks>
 /// <para>
-/// What an entity is drawn with is named by path - <c>models/rock.glb#Mesh0/Primitive0</c>, or
+/// What an entity is drawn with is named by path - <c>models/rock.glb#Meshes/Rock</c>, or
 /// <c>#Rock</c> for what this import makes itself - or by key.
 /// </para>
 /// <para>
@@ -91,7 +91,7 @@ public sealed class ImportedPrefab
         part.Components.Add(new Written<T>(component));
     }
 
-    /// <summary>Draws an entity with a mesh, by path: <c>models/rock.glb#Mesh0/Primitive0</c>, or <c>#Rock</c> for one this import makes.</summary>
+    /// <summary>Draws an entity with a mesh, by path: <c>models/rock.glb#Meshes/Rock</c>, or <c>#Rock</c> for one this import makes.</summary>
     public void SetMesh(PrefabEntity entity, string mesh)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(mesh);

@@ -74,7 +74,7 @@ public sealed class AddressTests : IDisposable
     public void SimplifiedIsTheFilesName()
     {
         Assert.Equal("enemy", AssetAddress.Simplified("prefabs/enemy.prefab"));
-        Assert.Equal("pyramid", AssetAddress.Simplified("models/pyramid.gltf#Mesh0/Primitive0"));
+        Assert.Equal("pyramid", AssetAddress.Simplified("models/pyramid.gltf#Meshes/Pyramid"));
         Assert.Equal("stone", AssetAddress.Simplified("stone.png"));
         Assert.Equal(".hidden", AssetAddress.Simplified(".hidden"));
     }

@@ -76,7 +76,7 @@ public sealed partial class World
 
     /// <summary>
     /// What a name a game loads by is the path of: the file at an address, with a piece of it after
-    /// <c>#</c> as a path has - <c>pyramid#Mesh0/Primitive0</c> - or the file an add-on not attached
+    /// <c>#</c> as a path has - <c>pyramid#Meshes/Pyramid</c> - or the file an add-on not attached
     /// lists for it or for <paramref name="id"/>, which is said; or, where nothing has the address,
     /// the name as a path.
     /// </summary>

@@ -382,32 +382,17 @@ internal static class AddressCodeNames
     }
 
     /// <summary>
-    /// The members a model's meshes' parts are named by under <c>Meshes</c>: a mesh drawn with one
-    /// material by the mesh's name, <c>Frame</c>, and each part of one drawn with several by the
-    /// mesh's and the material's, <c>BodySkin</c>; a mesh named nothing by its label, <c>Mesh0</c>.
+    /// The members a model's meshes' parts are named by under <c>Meshes</c>: each by its label after
+    /// <c>Meshes/</c>, <c>Frame</c> of <c>Meshes/Frame</c>, <c>BodySkin</c> of <c>Meshes/Body/Skin</c>;
+    /// a name two parts have once made a word, or one a key inherits, numbered.
     /// </summary>
-    internal static System.Collections.Generic.List<(string Label, string Name)> MeshNames(System.Collections.Generic.IReadOnlyList<AddressMesh> parts)
+    internal static System.Collections.Generic.List<(string Label, string Name)> MeshNames(System.Collections.Generic.IReadOnlyList<string> labels)
     {
         var taken = new System.Collections.Generic.HashSet<string>(Inherited, System.StringComparer.Ordinal) { MeshKeys };
-        var counts = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.Ordinal);
-        foreach (AddressMesh part in parts)
+        var named = new System.Collections.Generic.List<(string Label, string Name)>(labels.Count);
+        foreach (string label in labels)
         {
-            string mesh = MeshOf(part.Label);
-            counts[mesh] = counts.TryGetValue(mesh, out int count) ? count + 1 : 1;
-        }
-
-        var named = new System.Collections.Generic.List<(string Label, string Name)>(parts.Count);
-        foreach (AddressMesh part in parts)
-        {
-            string mesh = MeshOf(part.Label);
-            string word = Word(part.Mesh.Length > 0 ? part.Mesh : mesh);
-            if (counts[mesh] > 1)
-            {
-                string piece = part.Label.Length > mesh.Length + 1 ? part.Label.Substring(mesh.Length + 1) : part.Label;
-                word += Word(part.Material ?? piece).TrimStart('_');
-            }
-
-            named.Add((part.Label, Free(word, taken)));
+            named.Add((label, Free(Word(ModelLabels.Named(label)), taken)));
         }
 
         return named;
@@ -464,25 +449,18 @@ internal static class AddressCodeNames
         return named;
     }
 
-    /// <summary>The mesh a part's label names: <c>Mesh0</c> of <c>Mesh0/Primitive1</c>.</summary>
-    private static string MeshOf(string label)
-    {
-        int slash = label.IndexOf('/');
-        return slash > 0 ? label.Substring(0, slash) : label;
-    }
-
     /// <summary>
-    /// The members a model's materials are named by under <c>Materials</c>: each by its name,
-    /// <c>Stone</c>, or by its label where the model names it nothing, <c>Material1</c>; a name two
-    /// materials have, or one a key inherits, numbered.
+    /// The members a model's materials are named by under <c>Materials</c>: each by its label after
+    /// <c>Materials/</c>, <c>Stone</c> of <c>Materials/Stone</c>, <c>Material1</c> of one the model
+    /// names nothing; a name two materials have once made a word, or one a key inherits, numbered.
     /// </summary>
-    internal static System.Collections.Generic.List<(string Label, string Name)> MaterialNames(System.Collections.Generic.IReadOnlyList<AddressMaterial> materials)
+    internal static System.Collections.Generic.List<(string Label, string Name)> MaterialNames(System.Collections.Generic.IReadOnlyList<string> labels)
     {
         var taken = new System.Collections.Generic.HashSet<string>(Inherited, System.StringComparer.Ordinal) { MaterialKeys };
-        var named = new System.Collections.Generic.List<(string Label, string Name)>(materials.Count);
-        foreach (AddressMaterial material in materials)
+        var named = new System.Collections.Generic.List<(string Label, string Name)>(labels.Count);
+        foreach (string label in labels)
         {
-            named.Add((material.Label, Free(Word(material.Name is { Length: > 0 } name ? name : material.Label), taken)));
+            named.Add((label, Free(Word(ModelLabels.Named(label)), taken)));
         }
 
         return named;
@@ -491,7 +469,7 @@ internal static class AddressCodeNames
     /// <summary>
     /// Each key of <paramref name="root"/> as a game's code names it, by the file it loads:
     /// <c>scenes/moons.scene</c> is <c>Addresses.Scenes.Moons</c>, and a model's clip or mesh by the
-    /// file and the piece after <c>#</c>, <c>models/door.gltf#Mesh0/Primitive0</c>
+    /// file and the piece after <c>#</c>, <c>models/door.gltf#Meshes/Frame</c>
     /// <c>Addresses.Models.Door.Meshes.Frame</c>. A file whose address another has before it has none.
     /// </summary>
     internal static System.Collections.Generic.Dictionary<string, string> KeysByPath(AddressClass root)
@@ -765,8 +743,8 @@ internal enum AddressKind
 /// <param name="Kind">What kind of key loads it.</param>
 /// <param name="Word">What its name has after it where its name is taken.</param>
 /// <param name="Clips">A model's clips, by their names in it; empty for none.</param>
-/// <param name="Meshes">A model's meshes' parts, by their labels and names in it; empty for none.</param>
-/// <param name="Materials">A model's materials, by their labels and names in it; empty for none.</param>
+/// <param name="Meshes">A model's meshes' parts, by their labels in it; empty for none.</param>
+/// <param name="Materials">A model's materials, by their labels in it; empty for none.</param>
 internal sealed record AddressEntry(
     string Address,
     string Path,
@@ -774,8 +752,8 @@ internal sealed record AddressEntry(
     AddressKind Kind,
     string Word,
     System.Collections.Generic.IReadOnlyList<string> Clips,
-    System.Collections.Generic.IReadOnlyList<AddressMesh> Meshes,
-    System.Collections.Generic.IReadOnlyList<AddressMaterial> Materials)
+    System.Collections.Generic.IReadOnlyList<string> Meshes,
+    System.Collections.Generic.IReadOnlyList<string> Materials)
 {
     /// <summary>A model's blend shapes, by their names and places in it; empty for none.</summary>
     internal System.Collections.Generic.IReadOnlyList<AddressShape> Shapes { get; init; } = System.Array.Empty<AddressShape>();
@@ -836,17 +814,6 @@ internal sealed record AddressShaderValue(string Name, string Type);
 /// <param name="Name">What the model calls it.</param>
 /// <param name="Index">Its place among its mesh's shapes; -1 where it differs between meshes.</param>
 internal sealed record AddressShape(string Name, int Index);
-
-/// <summary>A part of a model's mesh, as its sidecar keeps it: what a load takes after <c>#</c>, and the names its key is made of.</summary>
-/// <param name="Label"><c>Mesh0/Primitive0</c>.</param>
-/// <param name="Mesh">What the model calls its mesh; empty for nothing.</param>
-/// <param name="Material">What the model calls its material; null for the default.</param>
-internal sealed record AddressMesh(string Label, string Mesh, string? Material);
-
-/// <summary>One of a model's materials, as its sidecar keeps it: what a load takes after <c>#</c>, and the name its key is made of.</summary>
-/// <param name="Label"><c>Material0</c>.</param>
-/// <param name="Name">What the model calls it; null for nothing.</param>
-internal sealed record AddressMaterial(string Label, string? Name);
 
 /// <summary>A class of keys: the keys' root, or a folder of their addresses.</summary>
 internal sealed class AddressClass

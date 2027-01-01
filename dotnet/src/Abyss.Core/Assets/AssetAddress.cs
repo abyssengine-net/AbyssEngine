@@ -8,7 +8,7 @@ namespace Abyss.Core;
 /// It is stored in the file's sidecar beside its identity, so moving or renaming the file keeps both
 /// (<see cref="AssetDatabase.SetAddress"/>); a file without one is not addressable and loads by path.
 /// Addresses and labels match exactly, case included. An address may not contain <c>#</c>, which names
-/// a part of a file after its address (<c>pyramid#Mesh0/Primitive0</c>) as after a path. Its group is
+/// a part of a file after its address (<c>pyramid#Meshes/Pyramid</c>) as after a path. Its group is
 /// the pack it is built into: <see cref="DefaultGroup"/>, the main pack, unless assigned another (see
 /// <see cref="AddressableSettings"/>).
 /// </remarks>

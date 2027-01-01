@@ -180,7 +180,7 @@ public sealed class ModelImportTests : IDisposable
         editor.Models.Applied(grid, quick);
         Landed(editor);
 
-        MeshId mesh = world.LoadMesh(grid + "#Mesh0/Primitive0");
+        MeshId mesh = world.LoadMesh(grid + "#Meshes/Grid");
         Assert.Equal(AssetState.Loaded, Settle(world, () => world.StateOf(mesh)));
         MeshGeometry shape = Assert.IsType<MeshGeometry>(world.MeshGeometry(mesh));
         Assert.Equal(2f, shape.Positions.Max(position => position.X), 3);
@@ -216,7 +216,7 @@ public sealed class ModelImportTests : IDisposable
         Assert.StartsWith(Path.Combine(Cache, "models"), artifact, StringComparison.Ordinal);
         Assert.EndsWith(editor.Project.Database.IdOf(Pyramid) + ModelImporter.Extension, artifact, StringComparison.Ordinal);
 
-        MeshId mesh = world.LoadMesh(Pyramid + "#Mesh0/Primitive0");
+        MeshId mesh = world.LoadMesh(Pyramid + "#Meshes/Pyramid");
         Assert.Equal(AssetState.Loading, world.StateOf(mesh));
         Assert.Equal(AssetState.Loaded, Settle(world, () => world.StateOf(mesh)));
     }
@@ -271,10 +271,10 @@ public sealed class ModelImportTests : IDisposable
             Landed(editor);
             Assert.Equal(["Open", "Close"], editor.Project.Database.ClipNamesOf("models/door.gltf"));
             Assert.Empty(editor.Project.Database.ClipNamesOf(Pyramid));
-            Assert.Equal([new MeshPartName("Mesh0/Primitive0", "Frame", "Stone"), new("Mesh1/Primitive0", "Panel", "Wood")], editor.Project.Database.MeshPartsOf("models/door.gltf"));
-            Assert.Equal([new MeshPartName("Mesh0/Primitive0", "Pyramid", "Stone")], editor.Project.Database.MeshPartsOf(Pyramid));
-            Assert.Equal([new MaterialSlotName("Material0", "Stone"), new("Material1", "Wood")], editor.Project.Database.MaterialSlotsOf("models/door.gltf"));
-            Assert.Equal([new MaterialSlotName("Material0", "Stone")], editor.Project.Database.MaterialSlotsOf(Pyramid));
+            Assert.Equal(["Meshes/Frame", "Meshes/Panel"], editor.Project.Database.MeshPartsOf("models/door.gltf"));
+            Assert.Equal(["Meshes/Pyramid"], editor.Project.Database.MeshPartsOf(Pyramid));
+            Assert.Equal([new MaterialSlotName("Materials/Stone", "Stone"), new("Materials/Wood", "Wood")], editor.Project.Database.MaterialSlotsOf("models/door.gltf"));
+            Assert.Equal([new MaterialSlotName("Materials/Stone", "Stone")], editor.Project.Database.MaterialSlotsOf(Pyramid));
         }
 
         Assert.Equal(["Open", "Close"], AssetDatabase.Open(Assets).ClipNamesOf("models/door.gltf"));
@@ -291,7 +291,7 @@ public sealed class ModelImportTests : IDisposable
         }
 
         Assert.Equal(["Open", "Close"], AssetDatabase.Open(Assets).ClipNamesOf("models/door.gltf"));
-        Assert.Equal(["Frame", "Panel"], AssetDatabase.Open(Assets).MeshPartsOf("models/door.gltf").Select(part => part.Mesh));
+        Assert.Equal(["Meshes/Frame", "Meshes/Panel"], AssetDatabase.Open(Assets).MeshPartsOf("models/door.gltf"));
 
         DateTime written = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         File.SetLastWriteTimeUtc(sidecar, written);
@@ -411,7 +411,7 @@ public sealed class ModelImportTests : IDisposable
 
         ImportedMesh mesh = Assert.Single(import.Meshes);
         (string counts, string details) = ImportViewModel.Describe(mesh);
-        Assert.Equal(("Pyramid", "Mesh0/Primitive0"), (mesh.Name, mesh.Label));
+        Assert.Equal(("Pyramid", "Meshes/Pyramid"), (mesh.Name, mesh.Label));
         Assert.Equal("18 vertices · 6 triangles", counts);
         Assert.Equal("position, normal, UV0, tangent · 16-bit indices · 900 bytes · 0.7 × 0.7 × 0.7", details);
 
@@ -624,18 +624,18 @@ public sealed class ModelImportTests : IDisposable
         Assert.Equal(("pyramid", 77ul), (pyramid.Name, pyramid.Id));
 
         SceneAsset mesh = expanded.Document.Assets.Single(asset => asset.Name == pyramid.Mesh);
-        Assert.Equal((Pyramid + "#Mesh0/Primitive0", database.IdOf(Pyramid)), (mesh.Path, mesh.Guid));
+        Assert.Equal((Pyramid + "#Meshes/Pyramid", database.IdOf(Pyramid)), (mesh.Path, mesh.Guid));
         SceneMaterial stone = expanded.Document.Assets.Single(asset => asset.Name == pyramid.Material).Material!;
         // The model says its color linear, as Bevy's material holds it; a scene's material says it in sRGB.
         Assert.Equal((Color.FromLinear(new System.Numerics.Vector4(0.82f, 0.8f, 0.76f, 1f)), 0.75f), (stone.BaseColor, stone.Roughness));
-        Assert.Equal(Pyramid + "#Texture0", expanded.Document.Assets.Single(asset => asset.Name == stone.Texture).Path);
+        Assert.Equal(Pyramid + "#Textures/StoneTiles", expanded.Document.Assets.Single(asset => asset.Name == stone.Texture).Path);
 
         SceneLoad built = SceneFile.Apply(world, Instanced(database), world.CreateScene(), database, new PrefabFolder(database));
         Assert.Empty(built.Notes);
         Assert.Equal("pyramid", world.EntityName(Assert.Single(built.Entities)));
 
         // Read from the import at once, as an image the editor imported is.
-        ImageId tiles = world.LoadImage(Pyramid + "#Texture0");
+        ImageId tiles = world.LoadImage(Pyramid + "#Textures/StoneTiles");
         Assert.Equal(AssetState.Loaded, world.StateOf(tiles));
     }
 
@@ -729,7 +729,7 @@ public sealed class ModelImportTests : IDisposable
             "\"data:image/jpeg;base64,bm90IGEgcGljdHVyZQ==\""));
 
         using World world = Project();
-        world.LoadImage(Pyramid + "#Texture0");
+        world.LoadImage(Pyramid + "#Textures/StoneTiles");
         LogReader reader = LogReader.FromNow();
 
         EditorViewModel editor = Editor(world, Assets);
@@ -738,8 +738,8 @@ public sealed class ModelImportTests : IDisposable
 
         var said = new List<LogEntry>();
         reader.Read(said);
-        Assert.Contains(said, entry => entry.Message.Contains("pyramid.gltf#Texture0 could not be imported", StringComparison.Ordinal));
-        Assert.DoesNotContain(said, entry => entry.Message.Contains("#Texture0's import could not be read", StringComparison.Ordinal));
+        Assert.Contains(said, entry => entry.Message.Contains("pyramid.gltf#Textures/StoneTiles could not be imported", StringComparison.Ordinal));
+        Assert.DoesNotContain(said, entry => entry.Message.Contains("#Textures/StoneTiles's import could not be read", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -1001,12 +1001,12 @@ public sealed class ModelImportTests : IDisposable
             Color srgb = Color.FromLinear(new System.Numerics.Vector4(0.82f, 0.8f, 0.76f, 1f));
             Assert.Equal([srgb.R, srgb.G, srgb.B, srgb.A], color);
             Assert.Equal(0.75f, root.GetProperty("values").GetProperty("perceptual_roughness").GetSingle(), 5);
-            Assert.Equal("models/materials/pyramid_Texture0.png", root.GetProperty("textures").GetProperty("base_color").GetString());
-            Assert.Equal(database.IdOf("models/materials/pyramid_Texture0.png").ToString(), root.GetProperty("ids").GetProperty("base_color").GetString());
+            Assert.Equal("models/materials/pyramid_StoneTiles.png", root.GetProperty("textures").GetProperty("base_color").GetString());
+            Assert.Equal(database.IdOf("models/materials/pyramid_StoneTiles.png").ToString(), root.GetProperty("ids").GetProperty("base_color").GetString());
             Assert.False(root.GetProperty("values").TryGetProperty("tiling", out _), "a texture laid once says nothing of it");
         }
 
-        Assert.True(File.Exists(Path.Combine(Assets, "models", "materials", "pyramid_Texture0.png")));
+        Assert.True(File.Exists(Path.Combine(Assets, "models", "materials", "pyramid_StoneTiles.png")));
         Assert.True(database.IdOf("models/materials/Stone.mat").Known);
 
         Landed(editor);
@@ -1014,7 +1014,7 @@ public sealed class ModelImportTests : IDisposable
 
         Assert.True(import.ExtractMaterials());
         Assert.True(File.Exists(Path.Combine(Assets, "models", "materials", "Stone 2.mat")));
-        Assert.True(File.Exists(Path.Combine(Assets, "models", "materials", "pyramid_Texture0 2.png")));
+        Assert.True(File.Exists(Path.Combine(Assets, "models", "materials", "pyramid_StoneTiles 2.png")));
         Assert.Equal("models/materials/Stone 2.mat", database.MaterialsOf(Pyramid).Of("Stone")?.Path);
     }
 
@@ -1063,7 +1063,7 @@ public sealed class ModelImportTests : IDisposable
         ImportViewModel import = Inspector(editor);
         import.Poll();
 
-        (string _, string image) = Assert.IsType<ModelMaterialFacts>(import.FactsOf("Material0")).Images.Single(each => each.Slot == "Color");
+        (string _, string image) = Assert.IsType<ModelMaterialFacts>(import.FactsOf("Materials/Stone")).Images.Single(each => each.Slot == "Color");
         Assert.EndsWith(", by UV1", image, StringComparison.Ordinal);
         Assert.True(import.ExtractMaterials());
         using JsonDocument stone = JsonDocument.Parse(File.ReadAllText(Path.Combine(Assets, "models", "materials", "Stone.mat")));
@@ -1308,12 +1308,12 @@ public sealed class ModelImportTests : IDisposable
 
         CachedModel held = Assert.IsType<CachedModel>(editor.Models.Imported("models/crate.obj"));
         ModelDescription described = Assert.IsType<ModelDescription>(editor.Models.DescriptionOf("models/crate.obj"));
-        string label = described.Textures.Single(texture => texture.PackedFrom.Count > 0).Label;
+        int at = described.Textures.ToList().FindIndex(texture => texture.PackedFrom.Count > 0);
         PlatformTextures phone = editor.Textures.For(TexturePlatform.Android);
         AssetGuid id = editor.Project.Database.IdOf("models/crate.obj");
         string source = Path.Combine(Assets, "models", "crate.obj");
 
-        string packed = ModelImporter.TextureOf(phone.ImportModelTextures(id, source, Assets, held.Packed), label);
+        string packed = ModelImporter.TextureOf(phone.ImportModelTextures(id, source, Assets, held.Packed), at);
         DateTime first = File.GetLastWriteTimeUtc(packed);
         phone.ImportModelTextures(id, source, Assets, held.Packed);
         Assert.Equal(first, File.GetLastWriteTimeUtc(packed));
@@ -1449,7 +1449,7 @@ public sealed class ModelImportTests : IDisposable
         CachedModel held = Assert.IsType<CachedModel>(editor.Models.Imported(Rock));
         Assert.Equal("models/rock.gltf", held.Source);
         Assert.EndsWith(editor.Project.Database.IdOf(Rock) + ModelImporter.Extension, editor.Models.ArtifactOf(Rock), StringComparison.Ordinal);
-        MeshId mesh = world.LoadMesh(Rock + "#Mesh0/Primitive0");
+        MeshId mesh = world.LoadMesh(Rock + "#Meshes/Pyramid");
         Assert.Equal(AssetState.Loaded, Settle(world, () => world.StateOf(mesh)));
     }
 }

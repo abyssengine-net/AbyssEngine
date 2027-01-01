@@ -1,7 +1,7 @@
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>One mesh the inspector's Mesh slot offers.</summary>
-/// <param name="Key">What a scene names it by: <c>Cube</c>, or <c>models/pyramid.gltf#Mesh0/Primitive0</c>.</param>
+/// <param name="Key">What a scene names it by: <c>Cube</c>, or <c>models/pyramid.gltf#Meshes/Pyramid</c>.</param>
 /// <param name="Shown">What the slot calls it: <c>Cube</c>, or <c>pyramid › Pyramid</c>.</param>
 public sealed record MeshChoice(string Key, string Shown);
 

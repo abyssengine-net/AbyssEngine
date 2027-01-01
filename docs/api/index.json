@@ -2575,7 +2575,7 @@
           "page": "abyss.core.materialremap",
           "title": "MaterialRemap",
           "kind": "Class",
-          "summary": "The material files a model's own materials are drawn as instead of as its import describes them, each keyed by the material's name in the file, or by its label (Material0) for an unnamed one: what the Materials section of a model's Inspector sets, and what its prefab is made with."
+          "summary": "The material files a model's own materials are drawn as instead of as its import describes them, each keyed by the material's name in the file, or by its label's (Material0) for an unnamed one: what the Materials section of a model's Inspector sets, and what its prefab is made with."
         },
         {
           "page": "abyss.core.materialslotname",
@@ -2618,12 +2618,6 @@
           "title": "MeshId",
           "kind": "Record struct",
           "summary": "The id of a mesh the engine created, which a caller holds instead of a handle."
-        },
-        {
-          "page": "abyss.core.meshpartname",
-          "title": "MeshPartName",
-          "kind": "Record",
-          "summary": "A part of a model's mesh - what is drawn with one of its materials - as the model's sidecar keeps it for the key the build writes of it: Addresses.Models.Door.Meshes.Frame."
         },
         {
           "page": "abyss.core.missingfield",

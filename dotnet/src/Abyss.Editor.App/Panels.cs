@@ -2148,7 +2148,7 @@ internal sealed partial class Panels
         _ => null,
     };
 
-    /// <summary>The one mesh of a model being dragged from the Project panel, unfolded beside it, as a Mesh slot names it (<c>models/dino.fbx#Mesh0/Primitive0</c>); null for anything else.</summary>
+    /// <summary>The one mesh of a model being dragged from the Project panel, unfolded beside it, as a Mesh slot names it (<c>models/dino.fbx#Meshes/Body</c>); null for anything else.</summary>
     private string? DraggedMesh => _dragging switch
     {
         [ModelPartViewModel { Kind: ModelPartKind.Mesh, Reference: { } mesh }] => mesh,
@@ -2158,7 +2158,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The one material of a model being dragged from the Project panel, unfolded beside it, as a
-    /// material slot names it (<c>models/dino.fbx#Material0</c>), or one an importer made of a file
+    /// material slot names it (<c>models/dino.fbx#Materials/Skin</c>), or one an importer made of a file
     /// (<c>props/rocks.vox#Stone</c>); null for anything else.
     /// </summary>
     private string? DraggedModelMaterial => _dragging switch

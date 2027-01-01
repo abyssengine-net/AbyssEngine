@@ -23,7 +23,7 @@ internal static class AddressSidecars
     internal const string Extension = ".abyss";
 
     /// <summary>What a sidecar says that a key is made of.</summary>
-    private sealed record Held(string Path, string? Id, string? Address, List<string> Labels, List<string> Clips, List<AddressMesh> Meshes, List<AddressMaterial> Materials, List<AddressShape> Shapes)
+    private sealed record Held(string Path, string? Id, string? Address, List<string> Labels, List<string> Clips, List<string> Meshes, List<string> Materials, List<AddressShape> Shapes)
     {
         /// <summary>A video's sound tracks.</summary>
         internal List<AddressTrack> Tracks { get; init; } = [];
@@ -157,12 +157,12 @@ internal static class AddressSidecars
                     : item.Made is not null ? item.MadeClips
                     : Array.Empty<string>();
                 // A model's meshes and materials, or those an importer made of the file, each named by its label.
-                IReadOnlyList<AddressMesh> meshes = kind.Word == "Model" ? item.Meshes
-                    : item.Made is not null ? [.. item.MadeMeshes.Select(label => new AddressMesh(label, label, null))]
-                    : Array.Empty<AddressMesh>();
-                IReadOnlyList<AddressMaterial> materials = kind.Word == "Model" ? item.Materials
-                    : item.Made is not null ? [.. item.MadeMaterials.Select(label => new AddressMaterial(label, label))]
-                    : Array.Empty<AddressMaterial>();
+                IReadOnlyList<string> meshes = kind.Word == "Model" ? item.Meshes
+                    : item.Made is not null ? item.MadeMeshes
+                    : Array.Empty<string>();
+                IReadOnlyList<string> materials = kind.Word == "Model" ? item.Materials
+                    : item.Made is not null ? item.MadeMaterials
+                    : Array.Empty<string>();
                 // An imported file's own key is the first thing its import made, its slices with it,
                 // and the images, data assets, sounds and prefabs it made are on it; a data asset's is typed by
                 // its kind, and one of no kind a type can name has none.
@@ -239,7 +239,7 @@ internal static class AddressSidecars
                 (List<AddressShaderValue> values, List<string> textures) = sources.TryGetValue(normal.Substring(0, normal.Length - Extension.Length), out string? source)
                     ? ShaderSource.Read(source)
                     : ([], []);
-                entries.Add(new AddressEntry(package is null ? relative : package + "://" + relative, relative, id, AddressKind.Shader, "Shader", Array.Empty<string>(), Array.Empty<AddressMesh>(), Array.Empty<AddressMaterial>())
+                entries.Add(new AddressEntry(package is null ? relative : package + "://" + relative, relative, id, AddressKind.Shader, "Shader", Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>())
                 {
                     Values = values,
                     Textures = textures,
@@ -264,7 +264,7 @@ internal static class AddressSidecars
                 ? parsed.ToString("N")
                 : null;
             string? address = sidecar.TryGetValue("address", out object? said) && said is string given && given.Length > 0 ? given : null;
-            return new Held(relative, id, address, Strings(sidecar, "labels"), Strings(sidecar, "clips"), Meshes(sidecar), Materials(sidecar), Shapes(sidecar))
+            return new Held(relative, id, address, Strings(sidecar, "labels"), Strings(sidecar, "clips"), Strings(sidecar, "meshes"), Materials(sidecar), Shapes(sidecar))
             {
                 Tracks = Tracks(sidecar),
                 Made = FirstMade(sidecar),
@@ -283,27 +283,6 @@ internal static class AddressSidecars
         {
             return null;
         }
-    }
-
-    /// <summary>A model's meshes' parts, as its sidecar keeps them: each by its label, its mesh's name and its material's.</summary>
-    private static List<AddressMesh> Meshes(Dictionary<string, object?> sidecar)
-    {
-        var parts = new List<AddressMesh>();
-        if (sidecar.TryGetValue("meshes", out object? value) && value is List<object?> listed)
-        {
-            foreach (Dictionary<string, object?> part in listed.OfType<Dictionary<string, object?>>())
-            {
-                if (part.TryGetValue("label", out object? label) && label is string { Length: > 0 } labeled)
-                {
-                    parts.Add(new AddressMesh(
-                        labeled,
-                        part.TryGetValue("mesh", out object? mesh) && mesh is string named ? named : string.Empty,
-                        part.TryGetValue("material", out object? material) && material is string drawn ? drawn : null));
-                }
-            }
-        }
-
-        return parts;
     }
 
     /// <summary>A model's blend shapes, as its sidecar keeps them: each by its name and its place, -1 where its meshes differ in it.</summary>
@@ -448,17 +427,17 @@ internal static class AddressSidecars
             ? named
             : null;
 
-    /// <summary>A model's materials, as its sidecar keeps them: each by its label and its name.</summary>
-    private static List<AddressMaterial> Materials(Dictionary<string, object?> sidecar)
+    /// <summary>A model's materials, as its sidecar keeps them: each by its label, which its key is named by.</summary>
+    private static List<string> Materials(Dictionary<string, object?> sidecar)
     {
-        var slots = new List<AddressMaterial>();
+        var slots = new List<string>();
         if (sidecar.TryGetValue("materials", out object? value) && value is List<object?> listed)
         {
             foreach (Dictionary<string, object?> slot in listed.OfType<Dictionary<string, object?>>())
             {
                 if (slot.TryGetValue("label", out object? label) && label is string { Length: > 0 } labeled)
                 {
-                    slots.Add(new AddressMaterial(labeled, slot.TryGetValue("name", out object? name) && name is string named ? named : null));
+                    slots.Add(labeled);
                 }
             }
         }

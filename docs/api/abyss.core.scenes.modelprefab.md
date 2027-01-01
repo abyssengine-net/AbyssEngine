@@ -14,7 +14,7 @@ Each node is an entity with the node's transform. A mesh of one primitive is dra
 
 An entity's id is the model's identity plus the path of node names to it, a second sibling with the same name told apart by being second. So a reimport (another Scale Factor, a moved node) keeps each node's id and the scene's changes to an instance; the Preserve Hierarchy root is not in the path, so toggling it keeps them too. A node renamed in the file counts as removed.
 
-Its materials are written in as the values Bevy's loader makes of the file's, their textures naming the images the import made (the model's identity and `#Texture0`) or the project file beside the model.
+Its materials are written in as the values Bevy's loader makes of the file's, their textures naming the images the import made (the model's identity and `#Textures/Bark`) or the project file beside the model.
 
 ## Methods
 
@@ -61,19 +61,19 @@ Makes a model's prefab, each of its materials given a file drawn as that file.
 public static SceneMaterial? Surface(ModelDescription model, string path, AssetGuid id, string label, Func<string, AssetGuid> identify, SceneDocument document, List<string> notes)
 ```
 
-One of a model's materials as a material of `document`'s own: its surface, and each image it draws with (one the model carries, `models/x.gltf#Texture0`, or the file beside it) added to the document's assets. Null for a label the model has no material by.
+One of a model's materials as a material of `document`'s own: its surface, and each image it draws with (one the model carries, `models/x.gltf#Textures/Bark`, or the file beside it) added to the document's assets. Null for a label the model has no material by.
 
 **Parameters**
 
 - `model`: What its import says of it.
 - `path`: The model, by its path under the asset root.
 - `id`: The model's identity, which the images it carries are named by.
-- `label`: The material, as a path names it: `Material0`.
+- `label`: The material, as a path names it: `Materials/Stone`.
 - `identify`: The identity of a file under the asset root, by its path there.
 - `document`: The document the images go into.
 - `notes`: What could not be made, in words.
 
-What a scene naming `models/x.gltf#Material0` is packed with, as a built game has no glTF to read it from; the same material the model's prefab draws with.
+What a scene naming `models/x.gltf#Materials/Stone` is packed with, as a built game has no glTF to read it from; the same material the model's prefab draws with.
 
 ### NameOf
 
@@ -81,7 +81,7 @@ What a scene naming `models/x.gltf#Material0` is packed with, as a built game ha
 public static string NameOf(ModelMaterial material)
 ```
 
-What a model's material is known by to what is given in its place ([`MaterialRemap`](abyss.core.materialremap.md)): its name in the file, or its label, `Material0`, for one the file names nothing.
+What a model's material is known by to what is given in its place ([`MaterialRemap`](abyss.core.materialremap.md)): its name in the file, or its label's, `Material0` of `Materials/Material0`, for one the file names nothing.
 
 **Parameters**
 

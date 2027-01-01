@@ -19,7 +19,7 @@ namespace Abyss.Core.Tests;
 /// </remarks>
 public sealed class MeshLoadTests
 {
-    private const string Primitive = "models/pyramid.gltf#Mesh0/Primitive0";
+    private const string Primitive = "models/pyramid.gltf#Meshes/Pyramid";
 
     private static readonly float[] Triangle = [0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0f];
     private static readonly uint[] Winding = [0, 1, 2];
@@ -139,7 +139,7 @@ public sealed class MeshLoadTests
     {
         using World world = Loaded();
 
-        Assert.Throws<AbyssException>(() => world.LoadMesh("../../models/pyramid.gltf#Mesh0/Primitive0"));
+        Assert.Throws<AbyssException>(() => world.LoadMesh("../../models/pyramid.gltf#Meshes/Pyramid"));
     }
 
     /// <summary>

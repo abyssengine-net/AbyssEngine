@@ -280,20 +280,6 @@ public sealed class AssetShelf
 
     private static IReadOnlySet<string> s_imported = new HashSet<string>();
 
-    /// <summary>The label this panel asks for when somebody loads a model.</summary>
-    /// <remarks>
-    /// <b>A glTF file does not contain a mesh; it contains meshes.</b> Loading one means naming a
-    /// primitive, and knowing which primitives a file has means reading it - so a browser with no
-    /// outline of the file has to pick, and this picks the first. That is right for the
-    /// overwhelmingly common single-mesh model and visible when it is wrong, because the label it
-    /// asked for is what the row reports.
-    /// </remarks>
-    public static string FirstPrimitive(string path)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(path);
-        return $"{path}#Mesh0/Primitive0";
-    }
-
     /// <summary>Asks for a file, from any thread.</summary>
     /// <remarks>
     /// Queued rather than loaded, because loading needs the world and the world is somewhere else.
@@ -324,10 +310,10 @@ public sealed class AssetShelf
                 {
                     AssetFlavor.Image =>
                         new AssetStatus(world.LoadImage(path).Value, AssetState.Loading),
+                    // A model holds meshes, each known by its own name in it, so it is loaded
+                    // whole: as the prefab its import made of it.
                     AssetFlavor.Model =>
-                        new AssetStatus(
-                            world.LoadMesh(FirstPrimitive(path)).Value,
-                            AssetState.Loading),
+                        new AssetStatus(world.LoadPrefab(path).Value, AssetState.Loading),
 
                     // Read at once, so a file that says what cannot be is said at once too.
                     AssetFlavor.Material =>
@@ -366,7 +352,7 @@ public sealed class AssetShelf
             _known[path] = status with
             {
                 State = FlavorOf(path) == AssetFlavor.Model
-                    ? world.StateOf(new MeshId(status.Id))
+                    ? world.StateOf(new PrefabId(status.Id))
                     : world.StateOf(new ImageId(status.Id)),
             };
         }

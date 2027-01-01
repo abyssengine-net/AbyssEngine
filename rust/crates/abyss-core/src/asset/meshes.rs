@@ -339,7 +339,7 @@ impl AssetRegistry {
     /// file wants, not the `StandardMaterial` as a system may have changed it since.
     ///
     /// For a **model's** material, what the model's import says ([`crate::model::scene`]), its
-    /// textures the images the model's prefab names (one it carries, `models/x.gltf#Texture0`, or
+    /// textures the images the model's prefab names (one it carries, `models/x.gltf#Textures/Bark`, or
     /// the file beside it), as image ids a caller can hold.
     ///
     /// # Errors

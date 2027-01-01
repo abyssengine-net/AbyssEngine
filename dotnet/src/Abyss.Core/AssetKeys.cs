@@ -101,7 +101,7 @@ public class MeshAddress : AssetKey
     {
     }
 
-    /// <summary>The key of the part <paramref name="label"/>, <c>Mesh0/Primitive0</c>, of the model of the identity <paramref name="id"/>, one saved, made again.</summary>
+    /// <summary>The key of the part <paramref name="label"/>, <c>Meshes/Frame</c>, of the model of the identity <paramref name="id"/>, one saved, made again.</summary>
     /// <exception cref="ArgumentException">The identity is none, or the label is empty.</exception>
     public static MeshAddress FromId(AssetGuid id, string label)
     {

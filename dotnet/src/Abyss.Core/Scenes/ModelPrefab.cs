@@ -45,14 +45,14 @@ public sealed record ModelMesh(string? Name, IReadOnlyList<ModelPrimitive> Primi
 public sealed record ModelShape(string Name, float Weight);
 
 /// <summary>One primitive: a mesh of the import, and what it is drawn with.</summary>
-/// <param name="Label"><c>Mesh0/Primitive0</c>, as a scene names it after the model's path.</param>
+/// <param name="Label"><c>Meshes/Frame</c>, as a scene names it after the model's path.</param>
 /// <param name="Name">What Bevy's loader names the entity it spawns for it: <c>Mesh.Material</c>, or the mesh's name alone.</param>
 /// <param name="Material">Its material, by index into <see cref="ModelDescription.Materials"/>, or null for the default.</param>
 public sealed record ModelPrimitive(string Label, string Name, int? Material);
 
 /// <summary>One material of a model, as Bevy's own surface says it, its textures by index.</summary>
 /// <param name="Name">What the file calls it.</param>
-/// <param name="Label"><c>Material0</c>, as Bevy's loader labels it.</param>
+/// <param name="Label"><c>Materials/Stone</c>, as the import labels it by its name.</param>
 /// <param name="Surface">Its numbers, its texture slots empty.</param>
 /// <param name="BaseColorTexture">The texture its color is multiplied by.</param>
 /// <param name="MetallicRoughnessTexture">The texture its roughness and metalness are multiplied by.</param>
@@ -108,11 +108,11 @@ public sealed record ModelTake(string Name, float Duration, float Rate);
 
 /// <summary>One skin of a model, as its import lists it.</summary>
 /// <param name="Joints">How many joints it has.</param>
-/// <param name="Meshes">The meshes drawn with it, by their labels: <c>Mesh0/Primitive0</c>.</param>
+/// <param name="Meshes">The meshes drawn with it, by their labels: <c>Meshes/Frame</c>.</param>
 public sealed record ModelSkin(int Joints, IReadOnlyList<string> Meshes);
 
 /// <summary>One texture of a model.</summary>
-/// <param name="Label"><c>Texture0</c>, as Bevy's loader labels it.</param>
+/// <param name="Label"><c>Textures/Bark</c>, as the import labels it by its name.</param>
 /// <param name="File">Where its image is, relative to the model, when that is a file of its own; null when the model carries it and it was imported beside the model's meshes.</param>
 /// <param name="Settings">How the import read and samples one the model carries: as numbers or color, a normal map or not, its filter and wrap.</param>
 /// <param name="Problem">Why one the model carries could not be imported, or null.</param>
@@ -374,7 +374,7 @@ public sealed record ModelDescription(
 /// </para>
 /// <para>
 /// Its materials are written in as the values Bevy's loader makes of the file's, their textures naming
-/// the images the import made (the model's identity and <c>#Texture0</c>) or the project file beside
+/// the images the import made (the model's identity and <c>#Textures/Bark</c>) or the project file beside
 /// the model.
 /// </para>
 /// </remarks>
@@ -470,17 +470,17 @@ public static class ModelPrefab
 
     /// <summary>
     /// One of a model's materials as a material of <paramref name="document"/>'s own: its surface, and each
-    /// image it draws with (one the model carries, <c>models/x.gltf#Texture0</c>, or the file beside it)
+    /// image it draws with (one the model carries, <c>models/x.gltf#Textures/Bark</c>, or the file beside it)
     /// added to the document's assets. Null for a label the model has no material by.
     /// </summary>
     /// <remarks>
-    /// What a scene naming <c>models/x.gltf#Material0</c> is packed with, as a built game has no glTF to
+    /// What a scene naming <c>models/x.gltf#Materials/Stone</c> is packed with, as a built game has no glTF to
     /// read it from; the same material the model's prefab draws with.
     /// </remarks>
     /// <param name="model">What its import says of it.</param>
     /// <param name="path">The model, by its path under the asset root.</param>
     /// <param name="id">The model's identity, which the images it carries are named by.</param>
-    /// <param name="label">The material, as a path names it: <c>Material0</c>.</param>
+    /// <param name="label">The material, as a path names it: <c>Materials/Stone</c>.</param>
     /// <param name="identify">The identity of a file under the asset root, by its path there.</param>
     /// <param name="document">The document the images go into.</param>
     /// <param name="notes">What could not be made, in words.</param>
@@ -505,13 +505,13 @@ public static class ModelPrefab
 
     /// <summary>
     /// What a model's material is known by to what is given in its place
-    /// (<see cref="MaterialRemap"/>): its name in the file, or its label, <c>Material0</c>, for one
-    /// the file names nothing.
+    /// (<see cref="MaterialRemap"/>): its name in the file, or its label's, <c>Material0</c> of
+    /// <c>Materials/Material0</c>, for one the file names nothing.
     /// </summary>
     public static string NameOf(ModelMaterial material)
     {
         ArgumentNullException.ThrowIfNull(material);
-        return material.Name ?? material.Label;
+        return ModelLabels.MaterialName(material.Name, material.Label);
     }
 
     /// <summary>

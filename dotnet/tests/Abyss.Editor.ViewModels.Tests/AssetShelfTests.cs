@@ -130,29 +130,24 @@ public sealed class AssetShelfTests
         Assert.Single(statuses);
     }
 
-    /// <summary>A model asked for by file name is loaded as its first primitive.</summary>
+    /// <summary>A model asked for by file name is loaded whole, as the prefab its import made.</summary>
     /// <remarks>
-    /// The panel has only a file name and a glTF file holds several meshes, so something has to
-    /// choose which one. That choice lives here rather than in the engine, which is told exactly
-    /// which primitive to load and asked to guess nothing.
+    /// The panel has only a file name, and each mesh in the file is known by its own name there, so
+    /// no one mesh is guessed: the engine is asked for the model's prefab, the same one a load of
+    /// the model's path gives.
     /// </remarks>
     [Fact]
-    public void AModelIsLoadedAsItsFirstPrimitive()
+    public void AModelIsLoadedAsItsPrefab()
     {
         using World world = Loaded().WithModels(Root);
         var shelf = new AssetShelf();
 
         shelf.Want("models/pyramid.gltf");
-        IReadOnlyDictionary<string, AssetStatus> statuses =
-            Settle(shelf, world, "models/pyramid.gltf");
+        AssetStatus status = shelf.Pump(world)["models/pyramid.gltf"];
 
-        Assert.Equal(AssetState.Loaded, statuses["models/pyramid.gltf"].State);
-
-        // And what the engine holds under that id is the geometry, found by the label the shelf
-        // decided on rather than by the name the panel had.
-        Assert.Equal(
-            "models/pyramid.gltf#Mesh0/Primitive0",
-            world.PathOf(new MeshId(statuses["models/pyramid.gltf"].Id)));
+        PrefabId prefab = world.LoadPrefab("models/pyramid.gltf");
+        Assert.Equal(prefab.Value, status.Id);
+        world.Release(prefab);
     }
 
     /// <summary>A file with no loader behind it is reported rather than attempted.</summary>

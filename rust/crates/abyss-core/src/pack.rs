@@ -68,7 +68,7 @@
 //!   space, its Texture Type, its filter, its wrap, its anisotropy and its wrap down, numbered as
 //!   [`ImportSettings`] numbers them, which its KTX2 does not say - then its KTX2.
 //! - A model's meshes: its `.abymesh`, named by the model's path; an embedded texture is an image
-//!   of its own, named `models/x.gltf#Texture0`.
+//!   of its own, named `models/x.gltf#Textures/Bark`.
 //! - A material: its `.abymat`, named by its `.mat`'s path.
 //! - A game's shader: part 0 is its layout ([`layout_entry`]), named `shaders/x.wgsl`; every other
 //!   part a compiled variant: the GPU it was compiled for, a byte; how many bytes its switches
@@ -415,7 +415,7 @@ pub struct Entry {
     pub length: u64,
     /// Sixteen bytes of BLAKE3 of what it holds, which a read checks.
     pub hash: [u8; 16],
-    /// Its path, as a game asks for it: `textures/stone.png`, `models/pyramid.gltf#Texture0`.
+    /// Its path, as a game asks for it: `textures/stone.png`, `models/pyramid.gltf#Textures/Tiles`.
     pub name: String,
     /// The identities of what it needs, which what loads it loads first.
     pub dependencies: Vec<FileId>,

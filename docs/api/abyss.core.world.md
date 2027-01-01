@@ -1036,7 +1036,7 @@ Starts loading a mesh from a file and returns the id that will name it.
 
 - `AbyssException`: Assets are not enabled, or the path would leave the asset root.
 
-The path names a primitive, as an entity is drawn with one: `models/pyramid.gltf#Mesh0/Primitive0`. What comes back is an ordinary mesh, as [`World.CreateMesh`](abyss.core.world.md#createmesh) makes; the file's nodes do not become entities. Returns before the mesh is read, from its model's import, never its source: one asked for before [`World.UseImportedModel`](abyss.core.world.md#useimportedmodel) waits for it. [`World.StateOf`](abyss.core.world.md#stateof-3) says how far it is.
+The path names a primitive, as an entity is drawn with one: `models/pyramid.gltf#Meshes/Pyramid`. What comes back is an ordinary mesh, as [`World.CreateMesh`](abyss.core.world.md#createmesh) makes; the file's nodes do not become entities. Returns before the mesh is read, from its model's import, never its source: one asked for before [`World.UseImportedModel`](abyss.core.world.md#useimportedmodel) waits for it. [`World.StateOf`](abyss.core.world.md#stateof-3) says how far it is.
 
 ### LoadMesh
 
@@ -1081,7 +1081,7 @@ Starts loading a material from a file, relative to the asset root.
 
 **Returns** The id the material will be known by.
 
-The path names a material in a model, `models/pyramid.gltf#Material0`, described as its import describes it, so [`World.SpecOf`](abyss.core.world.md#specof) describes it as a created one. Returns at once: the surface is Bevy's default white until the import lands ([`World.StateOf`](abyss.core.world.md#stateof-4)), and [`World.SpecOf`](abyss.core.world.md#specof) refuses one that has not.
+The path names a material in a model, `models/pyramid.gltf#Materials/Stone`, described as its import describes it, so [`World.SpecOf`](abyss.core.world.md#specof) describes it as a created one. Returns at once: the surface is Bevy's default white until the import lands ([`World.StateOf`](abyss.core.world.md#stateof-4)), and [`World.SpecOf`](abyss.core.world.md#specof) refuses one that has not.
 
 ### LoadMaterial
 
@@ -4161,7 +4161,7 @@ Updates the paths of what the world loaded from a renamed or moved file or folde
 
 - `AbyssException`: The world has been disposed.
 
-A folder moves everything in it, and a model its parts (`models/a.gltf#Mesh0`). The editor calls it for each file it renames or moves; a game that moves its own files should call it too.
+A folder moves everything in it, and a model its parts (`models/a.gltf#Meshes/Frame`). The editor calls it for each file it renames or moves; a game that moves its own files should call it too.
 
 ### MissingMaterial
 

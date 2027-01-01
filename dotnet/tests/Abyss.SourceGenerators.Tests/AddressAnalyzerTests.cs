@@ -27,8 +27,8 @@ public sealed class AddressAnalyzerTests
 
     private static readonly (string Path, string Text)[] Project =
     [
-        Sidecar("models/pyramid.gltf", "b612f1ee9f5e49a0b04e2e28e9f37485", """ "meshes": [{ "label": "Mesh0/Primitive0", "mesh": "Pyramid", "material": "Stone" }], "materials": [{ "label": "Material0", "name": "Stone" }], "address": "pyramid" """),
-        Sidecar("models/fox.glb", "fba788ef5f244de79da49a4380a06761", """ "clips": ["Run", "Walk"], "meshes": [{ "label": "Mesh0/Primitive0", "mesh": "Fox" }], "address": "fox", "labels": ["Animals"] """),
+        Sidecar("models/pyramid.gltf", "b612f1ee9f5e49a0b04e2e28e9f37485", """ "meshes": ["Meshes/Pyramid"], "materials": [{ "label": "Materials/Stone", "name": "Stone" }], "address": "pyramid" """),
+        Sidecar("models/fox.glb", "fba788ef5f244de79da49a4380a06761", """ "clips": ["Run", "Walk"], "meshes": ["Meshes/Fox"], "address": "fox", "labels": ["Animals"] """),
         Sidecar("scenes/moons.scene", "7feed0ff59764b6994f75977bc3666d3", """ "address": "scenes/moons.scene" """),
         Sidecar("textures/stone.png", "11111111111111111111111111111111", """ "import": { } """),
         Sidecar("ui/menu.ui", "22222222222222222222222222222222", """ "address": "menu" """),
@@ -63,13 +63,13 @@ public sealed class AddressAnalyzerTests
                     world.LoadClip("fox#Jump");
                     world.LoadClip("pyramid#Spin");
                     world.LoadClip("fxo#Walk");
-                    world.LoadMesh("pyramid#Mesh0/Primitive0");
-                    world.LoadMesh("pyramid#Mesh0/Primitive1");
+                    world.LoadMesh("pyramid#Meshes/Pyramid");
+                    world.LoadMesh("pyramid#Meshes/Pyramd");
                     world.LoadMesh("fox#Wak");
-                    world.LoadMaterial("pyramid#Material0");
-                    world.LoadMaterial("pyramid#Materal0");
-                    world.LoadMaterial("pyramid#Mesh0/Primitive0");
-                    world.LoadMaterial("pyramid#Mesh0/Primitve0");
+                    world.LoadMaterial("pyramid#Materials/Stone");
+                    world.LoadMaterial("pyramid#Materials/Stnoe");
+                    world.LoadMaterial("pyramid#Meshes/Pyramid");
+                    world.LoadMaterial("pyramid#Meshes/Pyramdi");
                     world.LoadPrefabs("Animals");
                     world.LoadPrefabs("Animls");
                     world.LoadPrefabs("Nobody");
@@ -114,13 +114,13 @@ public sealed class AddressAnalyzerTests
                 $"'fox#Jump' is a string, and {Loads}: Addresses.Fox has no clip 'Jump'",
                 $"'pyramid#Spin' is a string, and {Loads}: Addresses.Pyramid has no clip 'Spin'",
                 $"'fxo#Walk' is a string, and {Loads}: no asset is 'fxo'; Addresses.Fox.Walk is 'fox#Walk'",
-                $"'pyramid#Mesh0/Primitive0' is a string, and {Loads}: Addresses.Pyramid.Meshes.Pyramid is 'pyramid#Mesh0/Primitive0'",
-                $"'pyramid#Mesh0/Primitive1' is a string, and {Loads}: Addresses.Pyramid has no mesh 'Mesh0/Primitive1'; Addresses.Pyramid.Meshes.Pyramid is 'Mesh0/Primitive0'",
+                $"'pyramid#Meshes/Pyramid' is a string, and {Loads}: Addresses.Pyramid.Meshes.Pyramid is 'pyramid#Meshes/Pyramid'",
+                $"'pyramid#Meshes/Pyramd' is a string, and {Loads}: Addresses.Pyramid has no mesh 'Meshes/Pyramd'; Addresses.Pyramid.Meshes.Pyramid is 'Meshes/Pyramid'",
                 $"'fox#Wak' is a string, and {Loads}: Addresses.Fox has no mesh 'Wak'",
-                $"'pyramid#Material0' is a string, and {Loads}: Addresses.Pyramid.Materials.Stone is 'pyramid#Material0'",
-                $"'pyramid#Materal0' is a string, and {Loads}: Addresses.Pyramid has no material 'Materal0'; Addresses.Pyramid.Materials.Stone is 'Material0'",
-                $"'pyramid#Mesh0/Primitive0' is a string, and {Loads}: Addresses.Pyramid.Meshes.Pyramid is 'pyramid#Mesh0/Primitive0', a mesh, which LoadMesh takes",
-                $"'pyramid#Mesh0/Primitve0' is a string, and {Loads}: Addresses.Pyramid has no material 'Mesh0/Primitve0'",
+                $"'pyramid#Materials/Stone' is a string, and {Loads}: Addresses.Pyramid.Materials.Stone is 'pyramid#Materials/Stone'",
+                $"'pyramid#Materials/Stnoe' is a string, and {Loads}: Addresses.Pyramid has no material 'Materials/Stnoe'; Addresses.Pyramid.Materials.Stone is 'Materials/Stone'",
+                $"'pyramid#Meshes/Pyramid' is a string, and {Loads}: Addresses.Pyramid.Meshes.Pyramid is 'pyramid#Meshes/Pyramid', a mesh, which LoadMesh takes",
+                $"'pyramid#Meshes/Pyramdi' is a string, and {Loads}: Addresses.Pyramid has no material 'Meshes/Pyramdi'",
                 $"'Animals' is a string, and {Loads}: Labels.Animals is 'Animals'",
                 $"'Animls' is a string, and {Loads}: no addressable asset carries the label 'Animls'; Labels.Animals is 'Animals'",
                 $"'Nobody' is a string, and {Loads}: no addressable asset carries the label 'Nobody'",
@@ -160,8 +160,8 @@ public sealed class AddressAnalyzerTests
                     _ = new global::Abyss.Core.PrefabAddress("pyramid");
                     _ = new global::Abyss.Core.ClipAddress("fox#Wlak");
                     _ = new global::Abyss.Core.ShaderAddress("glow.wgsl");
-                    _ = new global::Abyss.Core.MeshAddress("pyramid#Mesh0/Primitve0");
-                    _ = new global::Abyss.Core.MaterialAddress("pyramid#Material1");
+                    _ = new global::Abyss.Core.MeshAddress("pyramid#Meshes/Pyramd");
+                    _ = new global::Abyss.Core.MaterialAddress("pyramid#Materials/Stone2");
                     _ = new global::Abyss.Core.LabelName("Animals");
                     global::Abyss.Core.SceneAddress made = new(number.ToString());
                     _ = new global::Abyss.Core.ImageAddress("nothing/like/it.png", saved.ToString());
@@ -179,8 +179,8 @@ public sealed class AddressAnalyzerTests
                 $"PrefabAddress is made from a string: a key {Build} — Addresses.Pyramid is 'pyramid'; {FromData}",
                 $"ClipAddress is made from a string: a key {Build} — Addresses.Fox has no clip 'Wlak'; Addresses.Fox.Walk is 'Walk'; {FromData}",
                 $"ShaderAddress is made from a string: a key {Build} — Shaders.Glow is 'glow.wgsl'; {FromData}",
-                $"MeshAddress is made from a string: a key {Build} — Addresses.Pyramid has no mesh 'Mesh0/Primitve0'; Addresses.Pyramid.Meshes.Pyramid is 'Mesh0/Primitive0'; {FromData}",
-                $"MaterialAddress is made from a string: a key {Build} — Addresses.Pyramid has no material 'Material1'; Addresses.Pyramid.Materials.Stone is 'Material0'; {FromData}",
+                $"MeshAddress is made from a string: a key {Build} — Addresses.Pyramid has no mesh 'Meshes/Pyramd'; Addresses.Pyramid.Meshes.Pyramid is 'Meshes/Pyramid'; {FromData}",
+                $"MaterialAddress is made from a string: a key {Build} — Addresses.Pyramid has no material 'Materials/Stone2'; Addresses.Pyramid.Materials.Stone is 'Materials/Stone'; {FromData}",
                 $"LabelName is made from a string: a label's name {Build} — Labels.Animals is 'Animals'; {FromData}",
                 $"SceneAddress is made from a string: a key {Build}; {FromData}",
                 $"ImageAddress is made from a string: a key {Build}; {FromData}",

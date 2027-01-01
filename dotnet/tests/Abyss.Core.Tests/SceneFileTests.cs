@@ -580,7 +580,7 @@ public sealed class SceneFileTests
     [Fact]
     public void AMeshFromAFileTravelsAsAPath()
     {
-        const string Primitive = "models/pyramid.gltf#Mesh0/Primitive0";
+        const string Primitive = "models/pyramid.gltf#Meshes/Pyramid";
         SceneDocument document;
 
         using (World source = World.Create(new WorldSetup { Assets = new AssetSetup(Root) }))
@@ -664,8 +664,8 @@ public sealed class SceneFileTests
     [Fact]
     public void AMaterialFromAModelTravelsAsAPath()
     {
-        const string Primitive = "models/pyramid.gltf#Mesh0/Primitive0";
-        const string Surface = "models/pyramid.gltf#Material0";
+        const string Primitive = "models/pyramid.gltf#Meshes/Pyramid";
+        const string Surface = "models/pyramid.gltf#Materials/Stone";
         SceneDocument document;
 
         using (World source = World.Create(new WorldSetup { Assets = new AssetSetup(Root) }))
@@ -729,8 +729,8 @@ public sealed class SceneFileTests
     [Fact]
     public void AMaterialSomebodyChangedTravelsAsNumbers()
     {
-        const string Primitive = "models/pyramid.gltf#Mesh0/Primitive0";
-        const string Surface = "models/pyramid.gltf#Material0";
+        const string Primitive = "models/pyramid.gltf#Meshes/Pyramid";
+        const string Surface = "models/pyramid.gltf#Materials/Stone";
         SceneDocument document;
 
         using (World source = World.Create(new WorldSetup { Assets = new AssetSetup(Root) }).WithModels(Root))

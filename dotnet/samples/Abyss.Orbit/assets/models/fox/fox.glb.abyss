@@ -101,15 +101,11 @@
     "Run"
   ],
   "meshes": [
-    {
-      "label": "Mesh0/Primitive0",
-      "mesh": "fox1",
-      "material": "fox_material"
-    }
+    "Meshes/fox1"
   ],
   "materials": [
     {
-      "label": "Material0",
+      "label": "Materials/fox_material",
       "name": "fox_material"
     }
   ],

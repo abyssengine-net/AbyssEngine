@@ -10,15 +10,11 @@
     "Square"
   ],
   "meshes": [
-    {
-      "label": "Mesh0/Primitive0",
-      "mesh": "Cube",
-      "material": "Material"
-    }
+    "Meshes/Cube"
   ],
   "materials": [
     {
-      "label": "Material0",
+      "label": "Materials/Material",
       "name": "Material"
     }
   ],

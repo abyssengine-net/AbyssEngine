@@ -15,7 +15,7 @@ namespace Abyss.Core.Tests;
 /// </remarks>
 public sealed class SceneIdentityTests : IDisposable
 {
-    private const string Primitive = "models/pyramid.gltf#Mesh0/Primitive0";
+    private const string Primitive = "models/pyramid.gltf#Meshes/Pyramid";
 
     private readonly string _root = Path.Combine(
         Path.GetTempPath(),
@@ -130,7 +130,7 @@ public sealed class SceneIdentityTests : IDisposable
         Assert.Empty(load.Notes);
 
         (MeshId Mesh, MaterialId Material) drawn = world.MeshOf(load.Entities[0])!.Value;
-        Assert.Equal("models/props/pyramid.gltf#Mesh0/Primitive0", world.PathOf(drawn.Mesh));
+        Assert.Equal("models/props/pyramid.gltf#Meshes/Pyramid", world.PathOf(drawn.Mesh));
     }
 
     /// <summary>Without the database, the same scene follows the stale path and says so.</summary>
@@ -185,7 +185,7 @@ public sealed class SceneIdentityTests : IDisposable
     [Fact]
     public void AMaterialFromAMovedModelIsFoundToo()
     {
-        const string Surface = "models/pyramid.gltf#Material0";
+        const string Surface = "models/pyramid.gltf#Materials/Stone";
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneDocument document;
 
@@ -220,7 +220,7 @@ public sealed class SceneIdentityTests : IDisposable
 
         Assert.Empty(load.Notes);
         Assert.Equal(
-            "models/props/pyramid.gltf#Material0",
+            "models/props/pyramid.gltf#Materials/Stone",
             world.PathOf(world.MeshOf(load.Entities[0])!.Value.Material));
     }
 
@@ -237,7 +237,7 @@ public sealed class SceneIdentityTests : IDisposable
     [Fact]
     public void ASceneLoadedBeforeItsModelMovedIsSavedWhereTheModelIsNow()
     {
-        const string Surface = "models/pyramid.gltf#Material0";
+        const string Surface = "models/pyramid.gltf#Materials/Stone";
         AssetDatabase database = AssetDatabase.Open(_root);
         AssetGuid id = database.IdOf("models/pyramid.gltf");
 
@@ -262,11 +262,11 @@ public sealed class SceneIdentityTests : IDisposable
         SceneDocument document = SceneFile.Capture(world, entities, database).Document;
 
         SceneAsset writtenMesh = document.Assets.Single(asset => asset.Kind == SceneAssetKind.Mesh);
-        Assert.Equal("models/props/pyramid.gltf#Mesh0/Primitive0", writtenMesh.Path);
+        Assert.Equal("models/props/pyramid.gltf#Meshes/Pyramid", writtenMesh.Path);
         Assert.Equal(id, writtenMesh.Guid);
 
         SceneAsset writtenMaterial = document.Assets.Single(asset => asset.Kind == SceneAssetKind.Material);
-        Assert.Equal("models/props/pyramid.gltf#Material0", writtenMaterial.Path);
+        Assert.Equal("models/props/pyramid.gltf#Materials/Stone", writtenMaterial.Path);
         Assert.Equal(id, writtenMaterial.Guid);
 
         // And it opens, drawn with the model where it is.
@@ -274,7 +274,7 @@ public sealed class SceneIdentityTests : IDisposable
         SceneLoad load = SceneFile.Apply(again, SceneJson.Parse(SceneJson.ToJson(document)), database);
 
         Assert.Empty(load.Notes);
-        Assert.Equal("models/props/pyramid.gltf#Mesh0/Primitive0", again.PathOf(again.MeshOf(load.Entities[0])!.Value.Mesh));
+        Assert.Equal("models/props/pyramid.gltf#Meshes/Pyramid", again.PathOf(again.MeshOf(load.Entities[0])!.Value.Mesh));
     }
 
     /// <summary>A scene's own file is an asset too, and gets an identity like any other.</summary>

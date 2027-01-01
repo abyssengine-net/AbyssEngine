@@ -27,8 +27,8 @@
 //!   rest of the import in the form [`source`] defines, so everything after reading is the same
 //!   for any format.
 //! - [`contents`]: what an imported file holds, from its tables alone, for the Inspector.
-//! - [`read_meshes`]: the requested meshes of an imported file, under the labels Bevy's glTF
-//!   loader gives their primitives, read by the registry on Bevy's IO threads; see
+//! - [`read_meshes`]: the requested meshes of an imported file, under their labels
+//!   ([`labels`]), read by the registry on Bevy's IO threads; see
 //!   `AssetRegistry::use_imported_model`. A skinned mesh comes with the box around each joint's
 //!   vertices, which its bounds follow as it moves (bevy_mesh 0.20.1, `src/skinning.rs:71-87`).
 //! - [`animation`]: its skins and clips, imported beside its meshes as an `.abyanim` file.
@@ -41,6 +41,8 @@ mod fbx;
 pub mod file;
 #[cfg(feature = "editor")]
 mod gltf;
+#[cfg(feature = "editor")]
+pub mod labels;
 #[cfg(feature = "editor")]
 mod normals;
 #[cfg(feature = "editor")]
@@ -85,12 +87,12 @@ pub(crate) fn import_for_test(
 
     let json = std::fs::read_to_string(description_of(&artifact)).expect("its description");
     let described = Description::from_json(&json).expect("a description that reads");
-    for texture in described.textures.iter().filter(|texture| texture.file.is_none()) {
-        if texture.problem.is_none() {
+    for (at, texture) in described.textures.iter().enumerate() {
+        if texture.file.is_none() && texture.problem.is_none() {
             world
                 .use_imported(
                     &format!("{model}#{}", texture.label),
-                    &texture_of(&artifact, &texture.label),
+                    &texture_of(&artifact, at),
                     texture.settings,
                 )
                 .expect("the world takes the texture's import");
@@ -345,7 +347,8 @@ pub fn import_textures_for(
 
 /// Writes each image `source`, a model's file, carries inside it into `folder`, as it carries it -
 /// a PNG as a PNG, a JPEG as a JPEG, a TGA an FBX carries as the PNG it is read as - named by its
-/// texture's label, `Texture0.png`; and says how many it wrote. What the editor's Extract Materials
+/// texture's place, `Texture0.png`, as its import keeps it ([`texture_of`]); and says how many it
+/// wrote. What the editor's Extract Materials
 /// writes out beside the material files it makes. One whose kind cannot be told is left out. Maps
 /// the import packs are packed and written too, their images found under `root` as
 /// [`import_under`] finds them.
@@ -367,7 +370,7 @@ pub fn extract_images(root: Option<&Path>, source: &Path, folder: &Path) -> Abys
     std::fs::create_dir_all(folder).map_err(failed)?;
 
     let mut written = 0;
-    for (carried, texture) in read.carried.into_iter().zip(&read.description.textures) {
+    for (at, carried) in read.carried.into_iter().enumerate() {
         let Some(Ok(bytes)) = carried else {
             continue;
         };
@@ -377,22 +380,24 @@ pub fn extract_images(root: Option<&Path>, source: &Path, folder: &Path) -> Abys
         else {
             continue;
         };
-        std::fs::write(folder.join(format!("{}.{extension}", texture.label)), &bytes)
-            .map_err(failed)?;
+        std::fs::write(folder.join(format!("Texture{at}.{extension}")), &bytes).map_err(failed)?;
         written += 1;
     }
     Ok(written)
 }
 
 /// Reads `source` with the reader its kind of file takes: an FBX or an OBJ through ufbx, and a
-/// glTF, `.gltf` or `.glb`, otherwise.
+/// glTF, `.gltf` or `.glb`, otherwise; then each of its parts labeled by its names, whatever
+/// the reader labeled it by ([`labels`]).
 ///
 /// # Errors
 ///
 /// As the reader's; see [`fbx::read`] and [`gltf::read`].
 #[cfg(feature = "editor")]
 fn read(source: &Path, root: Option<&Path>) -> AbyssResult<source::Source> {
-    if fbx::reads(source) { fbx::read(source, root) } else { gltf::read(source) }
+    let mut read = if fbx::reads(source) { fbx::read(source, root)? } else { gltf::read(source)? };
+    labels::name(&mut read);
+    Ok(read)
 }
 
 /// The most blend shapes a mesh keeps: as many as Bevy draws (bevy_mesh 0.20.1,

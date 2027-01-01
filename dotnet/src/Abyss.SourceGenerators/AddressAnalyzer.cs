@@ -190,14 +190,14 @@ public sealed class AddressAnalyzer : DiagnosticAnalyzer
             foreach (AddressEntry entry in project.Entries)
             {
                 ByPath[entry.Path] = entry;
-                foreach (AddressMesh part in entry.Meshes)
+                foreach (string part in entry.Meshes)
                 {
-                    Pieces[entry.Address + "#" + part.Label] = Mesh;
+                    Pieces[entry.Address + "#" + part] = Mesh;
                 }
 
-                foreach (AddressMaterial material in entry.Materials)
+                foreach (string material in entry.Materials)
                 {
-                    Pieces[entry.Address + "#" + material.Label] = Material;
+                    Pieces[entry.Address + "#" + material] = Material;
                 }
 
                 if (entry.Shapes.Count > 0 && Keys.TryGetValue(entry.Address, out string? model))
@@ -244,7 +244,7 @@ public sealed class AddressAnalyzer : DiagnosticAnalyzer
 
         /// <summary>
         /// What each piece of a model a key loads is, by its address, which <see cref="Keys"/> holds
-        /// beside its clips: <c>door#Mesh0/Primitive0</c> a mesh, <c>door#Material0</c> a material.
+        /// beside its clips: <c>door#Meshes/Frame</c> a mesh, <c>door#Materials/Stone</c> a material.
         /// </summary>
         internal Dictionary<string, string> Pieces { get; } = new(StringComparer.Ordinal);
 

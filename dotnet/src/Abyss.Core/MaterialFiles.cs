@@ -225,7 +225,7 @@ public sealed unsafe partial class World
     /// path.
     /// </summary>
     /// <remarks>
-    /// A folder moves everything in it, and a model its parts (<c>models/a.gltf#Mesh0</c>). The editor calls
+    /// A folder moves everything in it, and a model its parts (<c>models/a.gltf#Meshes/Frame</c>). The editor calls
     /// it for each file it renames or moves; a game that moves its own files should call it too.
     /// </remarks>
     /// <param name="from">The old path under the asset root: <c>materials/rock.mat</c>.</param>

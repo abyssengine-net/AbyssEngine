@@ -237,7 +237,7 @@ pub(crate) struct Written<'a> {
 /// One mesh of a file, as its tables describe it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
-    /// Its label in the model: `Mesh0/Primitive0`, as Bevy's glTF loader labels it.
+    /// Its label in the model, by its names there: `Meshes/Frame`.
     pub label: String,
     /// The name the file gave the mesh it is part of, or nothing.
     pub name: String,

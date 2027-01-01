@@ -21,7 +21,7 @@ One skin of a model, as its import lists it.
 **Parameters**
 
 - `Joints`: How many joints it has.
-- `Meshes`: The meshes drawn with it, by their labels: `Mesh0/Primitive0`.
+- `Meshes`: The meshes drawn with it, by their labels: `Meshes/Frame`.
 
 ## Properties
 
@@ -39,4 +39,4 @@ How many joints it has.
 public IReadOnlyList<string> Meshes { get; init; }
 ```
 
-The meshes drawn with it, by their labels: `Mesh0/Primitive0`.
+The meshes drawn with it, by their labels: `Meshes/Frame`.

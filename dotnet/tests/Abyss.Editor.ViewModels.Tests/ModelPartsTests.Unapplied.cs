@@ -104,7 +104,7 @@ public sealed partial class ModelPartsTests
         editor.Project.Picked = editor.Project.PartsOf(entry)[3];
         Assert.Null(editor.Questions.ApplyQuestion);
         Assert.Same(door, editor.Inspector.File);
-        Assert.Equal((ModelPartKind.Material, "Material1"), door.Focused);
+        Assert.Equal((ModelPartKind.Material, "Materials/Wood"), door.Focused);
         editor.Project.Picked = entry;
         Assert.Same(door, editor.Inspector.File);
         Assert.Null(door.Focused);

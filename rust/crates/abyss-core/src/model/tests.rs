@@ -17,6 +17,7 @@ mod animation;
 mod cameras;
 mod cut;
 mod fbx;
+mod labels;
 mod packed;
 mod root_motion;
 mod scene;
@@ -316,7 +317,7 @@ fn the_pyramid_imports_as_bevy_s_loader_reads_it() {
     assert_eq!(made.meshes, 1);
     assert_eq!((made.vertices, made.triangles, made.without_tangents), (18, 6, 0));
     let (label, import) = &meshes[0];
-    assert_eq!(label, "Mesh0/Primitive0");
+    assert_eq!(label, "Meshes/Pyramid");
 
     let mut world =
         AbyssWorld::with(&WorldSetup::assets(Some(root.join("assets").to_str().unwrap()))).unwrap();
@@ -343,16 +344,17 @@ fn the_pyramid_imports_as_bevy_s_loader_reads_it() {
 
     // Its corners and triangles read straight out of the import, as a package bakes them.
     let artifact = root.join("assets/models/pyramid.abymesh");
-    let geometry = crate::model::geometry_of(&artifact, "Mesh0/Primitive0").unwrap().unwrap();
+    let geometry = crate::model::geometry_of(&artifact, "Meshes/Pyramid").unwrap().unwrap();
     assert_eq!(geometry.positions, float3(import, Mesh::ATTRIBUTE_POSITION));
     assert_eq!(geometry.indices, indices(import));
-    assert!(crate::model::geometry_of(&artifact, "Mesh9/Primitive0").is_err());
+    assert!(crate::model::geometry_of(&artifact, "Meshes/Nothing").is_err());
 }
 
-/// Every primitive of every mesh is imported, labeled as Bevy's loader labels it and named as
-/// the file names its mesh; the file's tables say what each holds without its data being read.
+/// Every primitive of every mesh is imported, labeled and named by its mesh's name, and each part
+/// of a mesh drawn in several by its place there; the file's tables say what each holds without
+/// its data being read.
 #[test]
-fn every_primitive_is_imported_under_the_loader_s_label() {
+fn every_primitive_is_imported_under_its_mesh_s_label() {
     let root = folder("many");
     let source = root.join("kit.gltf");
     let lifted = Part {
@@ -364,7 +366,7 @@ fn every_primitive_is_imported_under_the_loader_s_label() {
     let (made, meshes) = imported(&source, &ImportSettings::default());
     assert_eq!((made.meshes, made.vertices, made.triangles), (3, 12, 6));
     let labels: Vec<&str> = meshes.iter().map(|(label, _)| label.as_str()).collect();
-    assert_eq!(labels, ["Mesh0/Primitive0", "Mesh1/Primitive0", "Mesh1/Primitive1"]);
+    assert_eq!(labels, ["Meshes/Floor", "Meshes/Shelf/Primitive0", "Meshes/Shelf/Primitive1"]);
 
     let rows = contents(&source.with_extension("abymesh")).unwrap().meshes;
     let names: Vec<&str> = rows.iter().map(|row| row.name.as_str()).collect();
@@ -685,7 +687,7 @@ fn a_file_that_is_not_one_this_build_wrote_is_refused() {
         let broken = root.join("broken.abymesh");
         std::fs::write(&broken, bytes).unwrap();
         match contents(&broken)
-            .and_then(|_| read_meshes(&broken, &["Mesh0/Primitive0".into()]).map(|_| ()))
+            .and_then(|_| read_meshes(&broken, &["Meshes/Floor".into()]).map(|_| ()))
         {
             Err(AbyssError::InvalidMesh(why)) => assert!(why.contains(says), "{why}"),
             other => panic!("refused, saying {says}, not {other:?}"),
@@ -709,9 +711,9 @@ fn a_file_that_is_not_one_this_build_wrote_is_refused() {
     short[streams_at + 24..streams_at + 32].copy_from_slice(&(length - 4).to_le_bytes());
     refused(&short, "not as long as its vertices");
 
-    match read_meshes(&artifact, &["Mesh7/Primitive0".into()]).unwrap().remove(0).1 {
+    match read_meshes(&artifact, &["Meshes/Nothing".into()]).unwrap().remove(0).1 {
         Err(AbyssError::InvalidMesh(why)) => {
-            assert!(why.contains("no mesh Mesh7/Primitive0"), "{why}")
+            assert!(why.contains("no mesh Meshes/Nothing"), "{why}")
         }
         other => panic!("a mesh it does not have, not {other:?}"),
     }
@@ -797,15 +799,15 @@ fn a_mesh_of_an_imported_model_is_read_out_of_its_import() {
     let (mut world, artifact) = project("world-read", &ImportSettings::default());
     world.use_imported_model("models/floor.gltf", &artifact).unwrap();
 
-    let mesh = world.load_mesh("models/floor.gltf#Mesh0/Primitive0").unwrap();
+    let mesh = world.load_mesh("models/floor.gltf#Meshes/Floor").unwrap();
     assert_eq!(world.asset_state(mesh).unwrap(), AssetState::Loading);
-    assert_eq!(world.asset_path(mesh).unwrap(), "models/floor.gltf#Mesh0/Primitive0");
+    assert_eq!(world.asset_path(mesh).unwrap(), "models/floor.gltf#Meshes/Floor");
     settled(&mut world, mesh, AssetState::Loaded);
 
     let read = mesh_of(&world, mesh);
     assert_eq!(float3(&read, Mesh::ATTRIBUTE_POSITION), square().positions);
     assert!(read.attribute(Mesh::ATTRIBUTE_TANGENT).is_some(), "the import's, not the file's");
-    assert_eq!(world.load_mesh("models/floor.gltf#Mesh0/Primitive0").unwrap(), mesh);
+    assert_eq!(world.load_mesh("models/floor.gltf#Meshes/Floor").unwrap(), mesh);
 }
 
 /// A mesh asked for before its model's import has landed is on its way with nothing drawn - a
@@ -814,7 +816,7 @@ fn a_mesh_of_an_imported_model_is_read_out_of_its_import() {
 #[test]
 fn a_mesh_waits_for_its_import_and_takes_each_one_in_place() {
     let (mut world, artifact) = project("world-swap", &ImportSettings::default());
-    let mesh = world.load_mesh("models/floor.gltf#Mesh0/Primitive0").unwrap();
+    let mesh = world.load_mesh("models/floor.gltf#Meshes/Floor").unwrap();
     for _ in 0..20 {
         world.update_bevy().unwrap();
         world.tick();
@@ -884,9 +886,9 @@ fn a_mesh_asked_for_while_its_file_is_read_is_read_after() {
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
 
-    let floor = world.load_mesh("models/kit.gltf#Mesh0/Primitive0").unwrap();
+    let floor = world.load_mesh("models/kit.gltf#Meshes/Floor").unwrap();
     world.tick();
-    let shelf = world.load_mesh("models/kit.gltf#Mesh1/Primitive0").unwrap();
+    let shelf = world.load_mesh("models/kit.gltf#Meshes/Shelf").unwrap();
     world.tick();
     released.store(true, Ordering::SeqCst);
     for task in held {
@@ -902,7 +904,7 @@ fn a_mesh_asked_for_while_its_file_is_read_is_read_after() {
 fn a_model_imported_again_is_read_again() {
     let (mut world, artifact) = project("world-again", &ImportSettings::default());
     world.use_imported_model("models/floor.gltf", &artifact).unwrap();
-    let mesh = world.load_mesh("models/floor.gltf#Mesh0/Primitive0").unwrap();
+    let mesh = world.load_mesh("models/floor.gltf#Meshes/Floor").unwrap();
     settled(&mut world, mesh, AssetState::Loaded);
 
     let source = artifact.parent().unwrap().parent().unwrap().parent().unwrap().parent().unwrap();
@@ -928,7 +930,7 @@ fn a_mesh_its_import_does_not_have_fails() {
     let (mut world, artifact) = project("world-missing", &ImportSettings::default());
     world.use_imported_model("models/floor.gltf", &artifact).unwrap();
 
-    let mesh = world.load_mesh("models/floor.gltf#Mesh3/Primitive0").unwrap();
+    let mesh = world.load_mesh("models/floor.gltf#Meshes/Nothing").unwrap();
     settled(&mut world, mesh, AssetState::Failed);
     assert!(!has_mesh(&world, mesh));
 }
@@ -940,7 +942,7 @@ fn an_import_of_a_part_or_of_nothing_is_refused() {
     let (mut world, artifact) = project("world-refused", &ImportSettings::default());
 
     assert!(matches!(
-        world.use_imported_model("models/floor.gltf#Mesh0/Primitive0", &artifact),
+        world.use_imported_model("models/floor.gltf#Meshes/Floor", &artifact),
         Err(AbyssError::InvalidAssetPath(_))
     ));
     assert!(matches!(
@@ -952,7 +954,7 @@ fn an_import_of_a_part_or_of_nothing_is_refused() {
         Err(AbyssError::InvalidMesh(_))
     ));
 
-    let mesh = world.load_mesh("models/floor.gltf#Mesh0/Primitive0").unwrap();
+    let mesh = world.load_mesh("models/floor.gltf#Meshes/Floor").unwrap();
     for _ in 0..20 {
         world.update_bevy().unwrap();
         world.tick();

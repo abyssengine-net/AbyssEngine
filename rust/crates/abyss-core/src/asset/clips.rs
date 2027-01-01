@@ -3,7 +3,7 @@
 //!
 //! # A clip has an id
 //!
-//! `models/fox.gltf#Walk` names the model's clip `Walk`, as `models/fox.gltf#Mesh0/Primitive0`
+//! `models/fox.gltf#Walk` names the model's clip `Walk`, as `models/fox.gltf#Meshes/Body`
 //! names one of its meshes, and [`AssetRegistry::load_clip`] gives it an id of the clip kind, held
 //! and released like any other (see [`super::held`]). Its asset is reserved at once and filled in
 //! when the model's file is read, on Bevy's IO threads, so a clip can be played as soon as it is

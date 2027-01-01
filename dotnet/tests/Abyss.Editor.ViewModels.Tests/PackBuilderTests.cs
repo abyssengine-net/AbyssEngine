@@ -45,8 +45,8 @@ public sealed class PackBuilderTests : IDisposable
         {
           "abyssScene": 1,
           "assets": [
-            { "name": "shape", "kind": "mesh", "path": "models/pyramid.gltf#Mesh0/Primitive0" },
-            { "name": "stone", "kind": "material", "path": "models/pyramid.gltf#Material0" },
+            { "name": "shape", "kind": "mesh", "path": "models/pyramid.gltf#Meshes/Pyramid" },
+            { "name": "stone", "kind": "material", "path": "models/pyramid.gltf#Materials/Stone" },
             { "name": "rock", "kind": "material", "path": "materials/rock.mat" },
             { "name": "pyramid", "kind": "prefab", "path": "models/pyramid.gltf" }
           ],
@@ -201,7 +201,7 @@ public sealed class PackBuilderTests : IDisposable
         using (Pack pack = Pack.Open(Packed))
         {
             Assert.Equal((Astc8x8Srgb, 64u), Ktx2(pack.Read("textures/stone.png")!));
-            Assert.Equal((Astc6x6Srgb, 66u), Ktx2(pack.Read("models/pyramid.gltf#Texture0")!));
+            Assert.Equal((Astc6x6Srgb, 66u), Ktx2(pack.Read("models/pyramid.gltf#Textures/StoneTiles")!));
         }
 
         PlatformTextures android = editor.Textures.For(TexturePlatform.Android);
@@ -220,7 +220,7 @@ public sealed class PackBuilderTests : IDisposable
         using (Pack pack = Pack.Open(Packed))
         {
             Assert.Equal((Astc6x6Srgb, 66u), Ktx2(pack.Read("textures/stone.png")!));
-            Assert.Equal((Astc6x6Srgb, 66u), Ktx2(pack.Read("models/pyramid.gltf#Texture0")!));
+            Assert.Equal((Astc6x6Srgb, 66u), Ktx2(pack.Read("models/pyramid.gltf#Textures/StoneTiles")!));
         }
 
         PlatformTextures ios = editor.Textures.For(TexturePlatform.IOS);
@@ -233,7 +233,7 @@ public sealed class PackBuilderTests : IDisposable
         using (Pack pack = Pack.Open(Packed))
         {
             Assert.Equal(32u, Ktx2(pack.Read("textures/stone.png")!).Width);
-            Assert.Equal(64u, Ktx2(pack.Read("models/pyramid.gltf#Texture0")!).Width);
+            Assert.Equal(64u, Ktx2(pack.Read("models/pyramid.gltf#Textures/StoneTiles")!).Width);
         }
 
         editor.Pack.Start(Packed);
@@ -330,7 +330,7 @@ public sealed class PackBuilderTests : IDisposable
         {
             Assert.Equal(PackEntryKind.Image, pack.Find("textures/stone.png").Kind);
             Assert.Equal(PackEntryKind.Mesh, pack.Find("models/pyramid.gltf").Kind);
-            Assert.Equal(PackEntryKind.Image, pack.Find("models/pyramid.gltf#Texture0").Kind);
+            Assert.Equal(PackEntryKind.Image, pack.Find("models/pyramid.gltf#Textures/StoneTiles").Kind);
             Assert.Equal(PackEntryKind.Prefab, pack.Find("models/pyramid.gltf" + Pack.ModelPrefabLabel).Kind);
             Assert.Equal(PackEntryKind.Material, pack.Find("materials/rock.mat").Kind);
             Assert.Equal(PackEntryKind.Shader, pack.Find("shaders/plain.wgsl").Kind);
@@ -505,7 +505,7 @@ public sealed class PackBuilderTests : IDisposable
         // material file's, running the game's shader from its compiled variant.
         MaterialId stony = world.MeshOf(entities.Single(entity => world.EntityName(entity) == "Stony"))!.Value.Material;
         MaterialId rocky = world.MeshOf(entities.Single(entity => world.EntityName(entity) == "Rocky"))!.Value.Material;
-        ImageId carried = world.LoadImage("models/pyramid.gltf#Texture0");
+        ImageId carried = world.LoadImage("models/pyramid.gltf#Textures/StoneTiles");
         Assert.Equal(carried.Value, world.SpecOf(stony).BaseColorTexture);
         Assert.NotEqual(AssetState.Failed, world.StateOf(carried));
         Assert.NotNull(world.ShaderOf(rocky));
@@ -614,7 +614,7 @@ public sealed class PackBuilderTests : IDisposable
               "entities": [
                 { "name": "Sparks", "transform": {}, "components": { "ParticleEmitter": { "texture": { "image": "textures/old.png", "guid": "{{stone}}" } } } },
                 { "name": "Smoke", "transform": {}, "components": { "ParticleEmitter": { "material": { "material": "effects/smoke.mat" } } } },
-                { "name": "Debris", "transform": {}, "components": { "ParticleEmitter": { "render_mode": "Mesh", "mesh": { "mesh": "models/old.gltf#Mesh0/Primitive0", "guid": "{{pyramid}}" } } } },
+                { "name": "Debris", "transform": {}, "components": { "ParticleEmitter": { "render_mode": "Mesh", "mesh": { "mesh": "models/old.gltf#Meshes/Pyramid", "guid": "{{pyramid}}" } } } },
                 { "name": "Comet", "transform": {}, "components": { "ParticleEmitter": { "trail_texture": { "image": "textures/streak.png" }, "trail_material": { "material": "effects/glow.mat" } } } },
                 { "name": "Boat", "transform": {}, "components": { "Trail": { "texture": { "image": "textures/wake.png" }, "material": { "material": "effects/wake.mat" } } } },
                 { "name": "Laser", "transform": {}, "components": { "Line": { "texture": { "image": "textures/beam.png" }, "material": { "material": "effects/beam.mat" } } } },
@@ -654,7 +654,7 @@ public sealed class PackBuilderTests : IDisposable
         Assert.Contains("\"effects/smoke.mat\"", world.ChoicesIn(smoke, emitter)[ParticleEmitterEditor.Material], StringComparison.Ordinal);
         Assert.DoesNotContain("models/pyramid.gltf", editor.Pack.Last.LeftOut);
         ulong debris = Assert.Single(world.EntitiesIn(scene), entity => world.EntityName(entity) == "Debris");
-        Assert.Contains("\"models/pyramid.gltf#Mesh0/Primitive0\"", world.ChoicesIn(debris, emitter)[ParticleEmitterEditor.Mesh], StringComparison.Ordinal);
+        Assert.Contains("\"models/pyramid.gltf#Meshes/Pyramid\"", world.ChoicesIn(debris, emitter)[ParticleEmitterEditor.Mesh], StringComparison.Ordinal);
         ulong comet = Assert.Single(world.EntitiesIn(scene), entity => world.EntityName(entity) == "Comet");
         Assert.Contains("\"textures/streak.png\"", world.ChoicesIn(comet, emitter)[ParticleEmitterEditor.TrailTexture], StringComparison.Ordinal);
         Assert.Contains("\"effects/glow.mat\"", world.ChoicesIn(comet, emitter)[ParticleEmitterEditor.TrailMaterial], StringComparison.Ordinal);
@@ -1776,13 +1776,13 @@ public sealed class PackBuilderTests : IDisposable
         using (Pack pack = Pack.Open(Packed))
         {
             Assert.Equal(PackEntryKind.Material, pack.Find("materials/painted.mat").Kind);
-            Assert.Equal(PackEntryKind.Material, pack.Find("models/pyramid.gltf#Material0").Kind);
+            Assert.Equal(PackEntryKind.Material, pack.Find("models/pyramid.gltf#Materials/Stone").Kind);
             Assert.Equal(PackEntryKind.ModelDescription, pack.Find("models/pyramid.gltf" + Pack.ModelDescriptionLabel).Kind);
         }
 
         // The editor gives the world the project it scans, as its own start does.
         world.SceneLoader.Database = database;
-        var stone = new MaterialAddress("pyramid#Material0", database.IdOf("models/pyramid.gltf").ToString());
+        var stone = new MaterialAddress("pyramid#Materials/Stone", database.IdOf("models/pyramid.gltf").ToString());
         Assert.Equal(world.LoadMaterial("materials/painted.mat"), world.LoadMaterial(stone));
 
         World player = Ready(Path.Combine(_game, "player", "assets"));
@@ -1819,7 +1819,7 @@ public sealed class PackBuilderTests : IDisposable
 
         World player = Ready(Path.Combine(_game, "player", "assets"));
         player.MountPack(Packed);
-        Assert.Equal([6], player.Baked(player.LoadMesh("models/pyramid.gltf#Mesh0/Primitive0"), "test.counting"));
+        Assert.Equal([6], player.Baked(player.LoadMesh("models/pyramid.gltf#Meshes/Pyramid"), "test.counting"));
     }
 
     /// <summary>
@@ -1833,7 +1833,7 @@ public sealed class PackBuilderTests : IDisposable
         EditorViewModel editor = Editor(world, Assets);
         editor.Pack.Start(Packed);
         Built(editor);
-        MaterialId drawn = world.LoadMaterial("models/pyramid.gltf#Material0");
+        MaterialId drawn = world.LoadMaterial("models/pyramid.gltf#Materials/Stone");
         for (int step = 0; step < 500 && world.StateOf(drawn) != AssetState.Loaded; step++)
         {
             world.RunBevyFrame();
@@ -1842,12 +1842,12 @@ public sealed class PackBuilderTests : IDisposable
 
         using (Pack pack = Pack.Open(Packed))
         {
-            Assert.Equal(PackEntryKind.None, pack.Find("models/pyramid.gltf#Material0").Kind);
+            Assert.Equal(PackEntryKind.None, pack.Find("models/pyramid.gltf#Materials/Stone").Kind);
         }
 
         World player = Ready(Path.Combine(_game, "player", "assets"));
         player.MountPack(Packed);
-        MaterialId packed = player.LoadMaterial(new MaterialAddress("pyramid#Material0", editor.Project.Database.IdOf("models/pyramid.gltf").ToString()));
+        MaterialId packed = player.LoadMaterial(new MaterialAddress("pyramid#Materials/Stone", editor.Project.Database.IdOf("models/pyramid.gltf").ToString()));
         Assert.Equal(AssetState.Loaded, player.StateOf(packed));
         MaterialSpec own = world.SpecOf(drawn);
         MaterialSpec read = player.SpecOf(packed);
@@ -2019,6 +2019,46 @@ public sealed class PackBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// A scene or a material naming a part of a model by a label the model does not have, as one
+    /// renamed or taken away in its file since, stops the build, leaving the pack made before as it
+    /// was, and says each place; named as the model has them, the build packs again.
+    /// </summary>
+    [Fact]
+    public void APartAModelDoesNotHaveStopsTheBuild()
+    {
+        string level = Path.Combine(Assets, "scenes", "level.scene");
+        string tiles = Path.Combine(Assets, "materials", "tiles.mat");
+        string Tiles(string label) => $$"""{ "abyssMaterial": 1, "textures": { "base_color": "models/pyramid.gltf#{{label}}" } }""";
+        File.WriteAllText(tiles, Tiles("Textures/StoneTiles"));
+        EditorViewModel editor = Editor(Ready(Assets), Assets);
+        editor.Pack.Start(Packed);
+        Built(editor);
+        Assert.NotNull(editor.Pack.Last!.Written);
+        DateTime before = File.GetLastWriteTimeUtc(Packed);
+
+        string tiled = LevelText.Replace("materials/rock.mat", "materials/tiles.mat", StringComparison.Ordinal);
+        File.WriteAllText(level, tiled.Replace("#Meshes/Pyramid", "#Meshes/Obelisk", StringComparison.Ordinal).Replace("#Materials/Stone", "#Materials/Marble", StringComparison.Ordinal));
+        File.WriteAllText(tiles, Tiles("Textures/Tiles"));
+        editor.Pack.Start(Packed);
+        Built(editor);
+
+        Assert.Null(editor.Pack.Last!.Written);
+        string said = Assert.Single(editor.Pack.Last.Notes);
+        foreach (string part in new[] { "scenes/level.scene names models/pyramid.gltf#Meshes/Obelisk", "scenes/level.scene names models/pyramid.gltf#Materials/Marble", "materials/tiles.mat names models/pyramid.gltf#Textures/Tiles" })
+        {
+            Assert.Contains(part, said, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(before, File.GetLastWriteTimeUtc(Packed));
+
+        File.WriteAllText(level, tiled);
+        File.WriteAllText(tiles, Tiles("Textures/StoneTiles"));
+        editor.Pack.Start(Packed);
+        Built(editor);
+        Assert.NotNull(editor.Pack.Last!.Written);
+    }
+
+    /// <summary>
     /// A text file imported as a license is in no pack and not said to be left out, as it goes into the
     /// notices beside the game; one imported as nothing is said.
     /// </summary>
@@ -2100,7 +2140,7 @@ public sealed class PackBuilderTests : IDisposable
         File.WriteAllText(Path.Combine(Assets, "prefabs", "boulder.prefab"), """
             {
               "abyssScene": 1,
-              "assets": [ { "name": "shape", "kind": "mesh", "path": "models/pyramid.gltf#Mesh0/Primitive0" } ],
+              "assets": [ { "name": "shape", "kind": "mesh", "path": "models/pyramid.gltf#Meshes/Pyramid" } ],
               "entities": [ { "id": 1, "name": "Boulder", "mesh": "shape", "transform": {} } ]
             }
             """);
@@ -2326,7 +2366,7 @@ public sealed class PackBuilderTests : IDisposable
             {
               "abyssScene": 1,
               "assets": [
-                { "name": "shape", "kind": "mesh", "path": "acme.demo://models/rock.gltf#Mesh0/Primitive0" },
+                { "name": "shape", "kind": "mesh", "path": "acme.demo://models/rock.gltf#Meshes/Pyramid" },
                 { "name": "stripes", "kind": "material", "path": "acme.demo://materials/stripes.mat" },
                 { "name": "mossy", "kind": "material", "path": "acme.demo://materials/mossy.mat" }
               ],

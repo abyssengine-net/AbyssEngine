@@ -45,7 +45,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// What a material slot calls a material: a material file by its name, a model's as
-    /// <c>model › Material0</c>, and any other by its id.
+    /// <c>model › Stone</c> by its label's name, and any other by its id.
     /// </summary>
     private static string MaterialShown(string key)
     {
@@ -55,7 +55,7 @@ internal sealed partial class Panels
         }
 
         int hash = key.IndexOf('#', StringComparison.Ordinal);
-        return hash < 0 ? key : $"{System.IO.Path.GetFileNameWithoutExtension(key[..hash])} › {key[(hash + 1)..]}";
+        return hash < 0 ? key : $"{System.IO.Path.GetFileNameWithoutExtension(key[..hash])} › {ModelLabels.Named(key[(hash + 1)..])}";
     }
 
     /// <summary>
@@ -101,7 +101,10 @@ internal sealed partial class Panels
         {
             // A model dropped is its first mesh; a built-in one's name has no extension, a model's path has.
             bool mesh = picked2.Contains('#', StringComparison.Ordinal) || !picked2.Contains('.', StringComparison.Ordinal);
-            _editor.SetMesh(picked, mesh ? picked2 : _editor.FirstMeshOf(picked2));
+            if ((mesh ? picked2 : _editor.FirstMeshOf(picked2)) is { } dropped)
+            {
+                _editor.SetMesh(picked, dropped);
+            }
         }
     }
 

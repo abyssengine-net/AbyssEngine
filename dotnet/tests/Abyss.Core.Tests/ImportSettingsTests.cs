@@ -531,8 +531,8 @@ public sealed class ImportSettingsTests : IDisposable
 
         database.Set("models/pyramid.gltf", converting);
 
-        Assert.Equal(converting, database.SettingsOf("models/pyramid.gltf#Mesh0/Primitive0"));
-        Assert.Equal(converting, database.SettingsOf("models/pyramid.gltf#Material0"));
+        Assert.Equal(converting, database.SettingsOf("models/pyramid.gltf#Meshes/Pyramid"));
+        Assert.Equal(converting, database.SettingsOf("models/pyramid.gltf#Materials/Stone"));
     }
 
     /// <summary>A file the project does not have is a note rather than an exception.</summary>

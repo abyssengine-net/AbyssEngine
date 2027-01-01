@@ -239,18 +239,18 @@ public sealed class MaterialViewModelTests
 
         Assert.False(material.Described);
         Assert.Empty(material.Fields);
-        Assert.Equal("models/x.gltf#Material0 — waiting for the file", material.Source);
+        Assert.Equal("models/x.gltf#Materials/Stone — waiting for the file", material.Source);
 
         // And it fills in when the file lands, in place, without the section being rebuilt.
         panel.Apply(Snapshots.Of(
             2,
             [],
             7,
-            material: Snapshots.Surface(spec: Stone, path: "models/x.gltf#Material0", state: AssetState.Loaded)));
+            material: Snapshots.Surface(spec: Stone, path: "models/x.gltf#Materials/Stone", state: AssetState.Loaded)));
 
         Assert.Same(material, panel.Material);
         Assert.True(material.Described);
-        Assert.Equal("models/x.gltf#Material0", material.Source);
+        Assert.Equal("models/x.gltf#Materials/Stone", material.Source);
     }
 
     /// <summary>A texture slot says what is in it, and says when nothing is.</summary>
@@ -261,14 +261,14 @@ public sealed class MaterialViewModelTests
             spec: Stone,
             textures:
             [
-                Snapshots.Slot("base_color_texture", 3UL << 56, "models/x.gltf#Texture0"),
+                Snapshots.Slot("base_color_texture", 3UL << 56, "models/x.gltf#Textures/Stone"),
                 Snapshots.Slot("normal_map_texture"),
                 Snapshots.Slot("occlusion_texture", (3UL << 56) + 1),
             ]));
 
         IReadOnlyList<TextureViewModel> slots = panel.Material!.Textures;
 
-        Assert.Equal("models/x.gltf#Texture0", slots[0].Path);
+        Assert.Equal("models/x.gltf#Textures/Stone", slots[0].Path);
         Assert.True(slots[0].Filled);
 
         Assert.Equal("none", slots[1].Path);

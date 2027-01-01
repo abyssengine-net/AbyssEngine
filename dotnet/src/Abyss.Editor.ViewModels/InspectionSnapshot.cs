@@ -154,7 +154,7 @@ public sealed record ChoiceSnapshot(ComponentChoice Choice, string? Value);
 /// <remarks>
 /// The path rather than the id, because an id is a number that means nothing to a person and
 /// nothing outside this process. An image the engine adopted out of a model carries its label -
-/// <c>models/pyramid.gltf#Texture0</c> - and one that came from no file carries nothing, which is
+/// <c>models/pyramid.gltf#Textures/StoneTiles</c> - and one that came from no file carries nothing, which is
 /// a fact worth showing rather than hiding.
 /// </remarks>
 /// <param name="Name">Which slot, in the engine's own words.</param>
@@ -220,7 +220,7 @@ public sealed record MaterialSnapshot(
 /// <param name="Id">The mesh; <c>default</c> for one the engine did not make, or none.</param>
 /// <param name="Key">
 /// What a scene names it by: a built-in mesh's name, <c>Cube</c>, or a model's mesh's path,
-/// <c>models/pyramid.gltf#Mesh0/Primitive0</c>; the id for one made by code, and empty for none.
+/// <c>models/pyramid.gltf#Meshes/Pyramid</c>; the id for one made by code, and empty for none.
 /// </param>
 public sealed record MeshSnapshot(MeshId Id, string Key);
 

@@ -1183,11 +1183,11 @@ public sealed class GameProjectTests
             File.WriteAllText(door, """{ "version": 1, "guid": "3084d1ecb0014ab4ab11b19318e7eda1", "import": { "scale": 2 }, "address": "door" }""");
             scripts.Touched(null, Said(WatcherChangeTypes.Changed, door));
             Assert.False(scripts.Stale, "how it is imported is no key's");
-            File.WriteAllText(door, """{ "version": 1, "guid": "3084d1ecb0014ab4ab11b19318e7eda1", "meshes": [{ "label": "Mesh0/Primitive0" }], "address": "door" }""");
+            File.WriteAllText(door, """{ "version": 1, "guid": "3084d1ecb0014ab4ab11b19318e7eda1", "meshes": ["Meshes/Door"], "address": "door" }""");
             scripts.Touched(null, Said(WatcherChangeTypes.Changed, door));
             Assert.True(scripts.Stale, "its meshes named, they have keys");
             scripts.Begin();
-            File.WriteAllText(door, """{ "version": 1, "guid": "3084d1ecb0014ab4ab11b19318e7eda1", "meshes": [{ "label": "Mesh0/Primitive0" }] }""");
+            File.WriteAllText(door, """{ "version": 1, "guid": "3084d1ecb0014ab4ab11b19318e7eda1", "meshes": ["Meshes/Door"] }""");
             scripts.Touched(null, Said(WatcherChangeTypes.Changed, door));
             Assert.True(scripts.Stale, "unticked, its keys are gone");
             scripts.Begin();

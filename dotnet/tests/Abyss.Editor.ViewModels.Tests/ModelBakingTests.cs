@@ -84,7 +84,7 @@ public sealed class ModelBakingTests : IDisposable
         Assert.True(editor.Models.Busy, "baking");
         Landed(editor);
         Assert.False(editor.Models.Busy);
-        Assert.Equal([6], BakedModel.Read(File.ReadAllBytes(BakedFile(editor)))!["Mesh0/Primitive0"]);
+        Assert.Equal([6], BakedModel.Read(File.ReadAllBytes(BakedFile(editor)))!["Meshes/Pyramid"]);
         Assert.Equal($"{Counting}\t1", editor.Models.Imported(Pyramid)!.Baked);
         Assert.Equal([(Counting, BakedFile(editor))], editor.Models.BakesOf(Pyramid));
         Assert.Contains("\"bake\"", File.ReadAllText(Path.Combine(Assets, "models", "pyramid.gltf" + AssetDatabase.Sidecar)));
@@ -101,7 +101,7 @@ public sealed class ModelBakingTests : IDisposable
         plugins.BakeInEditor(Counting, "Counting", "2", geometry => [(byte)(geometry.Triangles + 1)]);
         Captured(editor, world, capture);
         Landed(editor);
-        Assert.Equal([7], BakedModel.Read(File.ReadAllBytes(BakedFile(editor)))!["Mesh0/Primitive0"]);
+        Assert.Equal([7], BakedModel.Read(File.ReadAllBytes(BakedFile(editor)))!["Meshes/Pyramid"]);
         Assert.Equal($"{Counting}\t2", editor.Models.Imported(Pyramid)!.Baked);
 
         // Unticked: what it made goes.
@@ -168,7 +168,7 @@ public sealed class ModelBakingTests : IDisposable
         Landed(editor);
         Captured(editor, world, capture);
 
-        MeshId mesh = world.LoadMesh(Pyramid + "#Mesh0/Primitive0");
+        MeshId mesh = world.LoadMesh(Pyramid + "#Meshes/Pyramid");
         world.WantBaked(mesh, Counting);
         Captured(editor, world, capture);
         Assert.Equal([Counting], editor.Project.Database.BakesOf(Pyramid));

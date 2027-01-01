@@ -361,9 +361,17 @@ fn describe(
             (settings.wrap, settings.wrap_v) =
                 super::said_wraps(wrap(texture.wrap_u), wrap(texture.wrap_v));
             let label = format!("Texture{at}");
+            let name = Some(texture.element.name.to_string())
+                .filter(|name| !name.is_empty())
+                .or_else(|| {
+                    [&texture.relative_filename, &texture.filename]
+                        .into_iter()
+                        .find_map(|file| super::labels::file_name(file))
+                });
 
             if texture.type_ != ufbx::TextureType::File {
                 let entry = Texture {
+                    name,
                     label,
                     file: None,
                     settings,
@@ -379,13 +387,19 @@ fn describe(
             // Carried inside the file, as an FBX may: imported as a glTF's is.
             let content = carried_bytes(texture);
             if !content.is_empty() {
-                let entry =
-                    Texture { label, file: None, settings, problem: None, packed_from: Vec::new() };
+                let entry = Texture {
+                    name,
+                    label,
+                    file: None,
+                    settings,
+                    problem: None,
+                    packed_from: Vec::new(),
+                };
                 return (entry, Some(signed(content, texture)));
             }
 
             let (file, problem) = found(folder, texture);
-            (Texture { label, file, settings, problem, packed_from: Vec::new() }, None)
+            (Texture { name, label, file, settings, problem, packed_from: Vec::new() }, None)
         })
         .unzip();
 
@@ -640,6 +654,7 @@ fn pack_maps(
             let at = textures.len();
             let unread = read.rough.is_none() && read.metal.is_none();
             textures.push(Texture {
+                name: None,
                 label: format!("Texture{at}"),
                 file: None,
                 settings,

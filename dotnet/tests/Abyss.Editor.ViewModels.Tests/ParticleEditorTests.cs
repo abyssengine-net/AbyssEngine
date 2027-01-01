@@ -403,14 +403,14 @@ public sealed class ParticleEditorTests
         List<(string Path, string After)> written = Written(mesh);
         slot.Set("Cube");
         Assert.Equal((ParticleEmitterEditor.Mesh, """{"shape":"Cube"}"""), written[^1]);
-        slot.Set("models/rock.gltf#Mesh0/Primitive0");
-        Assert.Equal("""{"mesh":"models/rock.gltf#Mesh0/Primitive0"}""", written[^1].After);
+        slot.Set("models/rock.gltf#Meshes/Rock");
+        Assert.Equal("""{"mesh":"models/rock.gltf#Meshes/Rock"}""", written[^1].After);
 
-        InspectorViewModel model = Inspecting(new() { ["render_mode"] = "\"Mesh\"", [ParticleEmitterEditor.Mesh] = """{"mesh":"models/rock.gltf#Mesh0/Primitive0","guid":"x"}""" });
+        InspectorViewModel model = Inspecting(new() { ["render_mode"] = "\"Mesh\"", [ParticleEmitterEditor.Mesh] = """{"mesh":"models/rock.gltf#Meshes/Rock","guid":"x"}""" });
         slot = Row<ParticleMeshRow>(model, ParticleEmitterEditor.Mesh);
-        Assert.Equal("models/rock.gltf#Mesh0/Primitive0", slot.Key);
+        Assert.Equal("models/rock.gltf#Meshes/Rock", slot.Key);
         written = Written(model);
-        slot.Set("models/rock.gltf#Mesh0/Primitive0");
+        slot.Set("models/rock.gltf#Meshes/Rock");
         Assert.Empty(written);
         slot.Set(string.Empty);
         Assert.Equal((ParticleEmitterEditor.Mesh, "null"), written[^1]);

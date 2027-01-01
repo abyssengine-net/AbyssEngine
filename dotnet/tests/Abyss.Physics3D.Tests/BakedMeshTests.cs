@@ -12,7 +12,7 @@ namespace Abyss.Physics3D.Tests;
 public sealed partial class Physics3DTests
 {
     private const string Pyramid = "models/pyramid.gltf";
-    private const string PyramidMesh = "models/pyramid.gltf#Mesh0/Primitive0";
+    private const string PyramidMesh = "models/pyramid.gltf#Meshes/Pyramid";
 
     private string PyramidImport => Path.Combine(_root, "cache", "pyramid" + ModelImporter.Extension);
 

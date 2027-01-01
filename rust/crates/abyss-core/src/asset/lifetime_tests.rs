@@ -33,7 +33,7 @@ fn bevy_has(world: &AbyssWorld, asset: bevy_asset::AssetId<SurfaceMaterial>) -> 
 /// The model the sample is drawn with, and its checkerboard; both this repository's own.
 const PYRAMID: &[u8] = include_bytes!("../../../../../assets/models/pyramid.gltf");
 const CHECKER: &[u8] = include_bytes!("../../../../../assets/textures/checker.png");
-const SURFACE: &str = "models/pyramid.gltf#Material0";
+const SURFACE: &str = "models/pyramid.gltf#Materials/Stone";
 
 /// A world reading files out of a folder of its own, with the model and the checkerboard in it.
 fn with_files(name: &str) -> AbyssWorld {

@@ -183,7 +183,7 @@ public sealed class SceneAsset
     /// <remarks>
     /// The file's own identity, from its sidecar, so a scene survives the file being moved or renamed. Both
     /// it and <see cref="Path"/> are written, and the identity wins; the path answers where no database
-    /// is behind it or the sidecar is lost. A container's label, <c>#Mesh0/Primitive0</c>, is the path's.
+    /// is behind it or the sidecar is lost. A container's label, <c>#Meshes/Frame</c>, is the path's.
     /// </remarks>
     public AssetGuid Guid { get; init; }
 

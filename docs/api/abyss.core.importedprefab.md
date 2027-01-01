@@ -10,7 +10,7 @@ public sealed class ImportedPrefab
 
 ## Remarks
 
-What an entity is drawn with is named by path - `models/rock.glb#Mesh0/Primitive0`, or `#Rock` for what this import makes itself - or by key.
+What an entity is drawn with is named by path - `models/rock.glb#Meshes/Rock`, or `#Rock` for what this import makes itself - or by key.
 
 Each entity's identity in the prefab is worked out from the names on the way to it from the root, so what a scene changes on an instance's parts keeps applying as the file is imported again; two siblings of one name are told apart by their order.
 
@@ -114,7 +114,7 @@ Gives an entity a component, or its [`Transform`](abyss.core.transform.md) its p
 public void SetMesh(PrefabEntity entity, string mesh)
 ```
 
-Draws an entity with a mesh, by path: `models/rock.glb#Mesh0/Primitive0`, or `#Rock` for one this import makes.
+Draws an entity with a mesh, by path: `models/rock.glb#Meshes/Rock`, or `#Rock` for one this import makes.
 
 **Parameters**
 

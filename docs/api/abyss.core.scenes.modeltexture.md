@@ -20,7 +20,7 @@ One texture of a model.
 
 **Parameters**
 
-- `Label`: `Texture0`, as Bevy's loader labels it.
+- `Label`: `Textures/Bark`, as the import labels it by its name.
 - `File`: Where its image is, relative to the model, when that is a file of its own; null when the model carries it and it was imported beside the model's meshes.
 - `Settings`: How the import read and samples one the model carries: as numbers or color, a normal map or not, its filter and wrap.
 - `Problem`: Why one the model carries could not be imported, or null.
@@ -33,7 +33,7 @@ One texture of a model.
 public string Label { get; init; }
 ```
 
-`Texture0`, as Bevy's loader labels it.
+`Textures/Bark`, as the import labels it by its name.
 
 ### File
 

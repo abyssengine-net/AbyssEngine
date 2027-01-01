@@ -19,7 +19,7 @@ namespace Abyss.Core.Tests;
 /// </remarks>
 public sealed class MaterialEditTests
 {
-    private const string Surface = "models/pyramid.gltf#Material0";
+    private const string Surface = "models/pyramid.gltf#Materials/Stone";
 
     private static string Root => Path.Combine(AppContext.BaseDirectory, "assets");
 

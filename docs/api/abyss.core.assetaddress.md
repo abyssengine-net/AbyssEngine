@@ -10,7 +10,7 @@ public sealed class AssetAddress : IEquatable<AssetAddress>
 
 ## Remarks
 
-It is stored in the file's sidecar beside its identity, so moving or renaming the file keeps both ([`AssetDatabase.SetAddress`](abyss.core.assetdatabase.md#setaddress)); a file without one is not addressable and loads by path. Addresses and labels match exactly, case included. An address may not contain `#`, which names a part of a file after its address (`pyramid#Mesh0/Primitive0`) as after a path. Its group is the pack it is built into: [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defaultgroup), the main pack, unless assigned another (see [`AddressableSettings`](abyss.core.addressablesettings.md)).
+It is stored in the file's sidecar beside its identity, so moving or renaming the file keeps both ([`AssetDatabase.SetAddress`](abyss.core.assetdatabase.md#setaddress)); a file without one is not addressable and loads by path. Addresses and labels match exactly, case included. An address may not contain `#`, which names a part of a file after its address (`pyramid#Meshes/Pyramid`) as after a path. Its group is the pack it is built into: [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defaultgroup), the main pack, unless assigned another (see [`AddressableSettings`](abyss.core.addressablesettings.md)).
 
 ## Constructors
 

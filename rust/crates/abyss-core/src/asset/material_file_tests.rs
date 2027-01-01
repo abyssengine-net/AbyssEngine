@@ -263,7 +263,7 @@ fn a_material_file_is_one_by_its_extension() {
     assert!(is_material_file("materials/red.mat"));
     assert!(is_material_file("RED.MAT"));
     assert!(!is_material_file("red.material"));
-    assert!(!is_material_file("models/pyramid.gltf#Material0"));
+    assert!(!is_material_file("models/pyramid.gltf#Materials/Stone"));
     assert!(!is_material_file("mat"));
 }
 
@@ -522,7 +522,7 @@ fn a_material_file_read_again_changes_in_place() {
     assert_eq!(floats(&world, hot, "speed"), [7.0]);
 
     assert_eq!(world.reload_material("materials/never.mat").unwrap(), None, "never read");
-    assert_eq!(world.reload_material("models/pyramid.gltf#Material0").unwrap(), None);
+    assert_eq!(world.reload_material("models/pyramid.gltf#Materials/Stone").unwrap(), None);
 }
 
 /// A file that cannot be read again leaves its material as it was.

@@ -3,41 +3,11 @@ using Abyss.Core.Scenes;
 namespace Abyss.Core;
 
 /// <summary>
-/// A part of a model's mesh - what is drawn with one of its materials - as the model's sidecar keeps
-/// it for the key the build writes of it: <c>Addresses.Models.Door.Meshes.Frame</c>.
-/// </summary>
-/// <param name="Label"><c>Mesh0/Primitive0</c>, what a load names it by after the model's path.</param>
-/// <param name="Mesh">What the model calls the mesh it is a part of; empty for one it names nothing.</param>
-/// <param name="Material">What the model calls the material it is drawn with, or that material's label where it names it nothing; null for the default.</param>
-public sealed record MeshPartName(string Label, string Mesh, string? Material)
-{
-    /// <summary>Every part of every mesh of a model, in its order, as its import describes them.</summary>
-    public static IReadOnlyList<MeshPartName> Of(ModelDescription described)
-    {
-        ArgumentNullException.ThrowIfNull(described);
-
-        var parts = new List<MeshPartName>();
-        foreach (ModelMesh mesh in described.Meshes)
-        {
-            foreach (ModelPrimitive part in mesh.Primitives)
-            {
-                string? material = part.Material is int at && at >= 0 && at < described.Materials.Count
-                    ? described.Materials[at].Name ?? described.Materials[at].Label
-                    : null;
-                parts.Add(new MeshPartName(part.Label, mesh.Name ?? string.Empty, material));
-            }
-        }
-
-        return parts;
-    }
-}
-
-/// <summary>
 /// One of a model's materials, as the model's sidecar keeps it for the key the build writes of it:
 /// <c>Addresses.Models.Door.Materials.Stone</c>.
 /// </summary>
-/// <param name="Label"><c>Material0</c>, what a load names it by after the model's path.</param>
-/// <param name="Name">What the model calls it; null for one it names nothing, which its Materials section calls by its label.</param>
+/// <param name="Label"><c>Materials/Stone</c>, what a load names it by after the model's path.</param>
+/// <param name="Name">What the model calls it; null for one it names nothing, which its Materials section calls by its label's name, <c>Material0</c>.</param>
 public sealed record MaterialSlotName(string Label, string? Name)
 {
     /// <summary>Every material of a model, in its order, as its import describes them.</summary>
@@ -107,9 +77,9 @@ public sealed record VideoTrackName(string Name, string Language, bool ByDefault
 /// imported. A video's keeps its sound tracks the same way.
 /// </summary>
 /// <param name="Clips">Its clips' names, in the order its import found them.</param>
-/// <param name="Meshes">Its meshes' parts, in the order its import found them.</param>
+/// <param name="Meshes">Its meshes' parts by their labels, in the order its import found them.</param>
 /// <param name="Materials">Its materials, in the order its import found them.</param>
-internal sealed record ModelNames(IReadOnlyList<string> Clips, IReadOnlyList<MeshPartName> Meshes, IReadOnlyList<MaterialSlotName> Materials)
+internal sealed record ModelNames(IReadOnlyList<string> Clips, IReadOnlyList<string> Meshes, IReadOnlyList<MaterialSlotName> Materials)
 {
     /// <summary>Nothing kept: a file that is no model, or one not imported since.</summary>
     internal static readonly ModelNames None = new([], [], []);
@@ -134,7 +104,7 @@ internal sealed record ModelNames(IReadOnlyList<string> Clips, IReadOnlyList<Mes
 
     /// <summary>Whether it keeps what <paramref name="other"/> does.</summary>
     internal bool Same(ModelNames other) =>
-        Clips.SequenceEqual(other.Clips, StringComparer.Ordinal) && Meshes.SequenceEqual(other.Meshes) && Materials.SequenceEqual(other.Materials)
+        Clips.SequenceEqual(other.Clips, StringComparer.Ordinal) && Meshes.SequenceEqual(other.Meshes, StringComparer.Ordinal) && Materials.SequenceEqual(other.Materials)
         && Bakes.SequenceEqual(other.Bakes, StringComparer.Ordinal) && Shapes.SequenceEqual(other.Shapes) && Tracks.SequenceEqual(other.Tracks)
         && string.Equals(Importer, other.Importer, StringComparison.Ordinal) && Made.SequenceEqual(other.Made);
 }

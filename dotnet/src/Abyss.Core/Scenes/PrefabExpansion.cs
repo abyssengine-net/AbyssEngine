@@ -215,7 +215,7 @@ public static class PrefabExpansion
 
     /// <summary>Whether two asset entries name the same thing.</summary>
     /// <remarks>
-    /// A file is its identity and its piece (<c>#Mesh0/Primitive0</c>), so two paths that have converged share it;
+    /// A file is its identity and its piece (<c>#Meshes/Frame</c>), so two paths that have converged share it;
     /// a mesh with neither is supplied by name, so the name is it; a described material is its numbers, texture
     /// keys translated first. Where only one has an identity, as for a file deleted since, the paths are
     /// compared, or a scene would keep a phantom change.

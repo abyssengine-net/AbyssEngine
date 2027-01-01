@@ -2651,14 +2651,20 @@ public sealed class EditorViewModel
 
         string model = key[..hash];
         return MeshesOf(model)?.FirstOrDefault(choice => choice.Key == key)?.Shown
-            ?? $"{Path.GetFileNameWithoutExtension(model)} › {key[(hash + 1)..]}";
+            ?? $"{Path.GetFileNameWithoutExtension(model)} › {ModelLabels.Named(key[(hash + 1)..])}";
     }
 
-    /// <summary>A model's first mesh, which dropping the model on the Mesh slot gives.</summary>
-    public string FirstMeshOf(string model)
+    /// <summary>
+    /// A model's first mesh, which dropping the model on the Mesh slot gives: as its import found it,
+    /// or as its sidecar keeps it while it is imported again; null for a model no import has named a
+    /// mesh of, as a mesh is known by its name in the file.
+    /// </summary>
+    public string? FirstMeshOf(string model)
     {
         ArgumentException.ThrowIfNullOrEmpty(model);
-        return MeshesOf(model) is [MeshChoice first, ..] ? first.Key : AssetShelf.FirstPrimitive(model);
+        return MeshesOf(model) is [MeshChoice first, ..] ? first.Key
+            : Project.Database.MeshPartsOf(model) is [string part, ..] ? $"{model}#{part}"
+            : null;
     }
 
     /// <summary>

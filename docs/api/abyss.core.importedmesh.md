@@ -20,7 +20,7 @@ One mesh of an imported model, as its file's tables describe it.
 
 **Parameters**
 
-- `Label`: Its label in the model, `Mesh0/Primitive0`, as a scene names it after the model's path.
+- `Label`: Its label in the model, `Meshes/Frame`, as a scene names it after the model's path.
 - `Name`: The name the file gives the mesh it is part of, or nothing.
 - `Topology`: What its vertices make, in words: `triangles`, `triangle strip`, `lines`, `line strip` or `points`.
 - `Vertices`: How many vertices it has.
@@ -39,7 +39,7 @@ One mesh of an imported model, as its file's tables describe it.
 public string Label { get; init; }
 ```
 
-Its label in the model, `Mesh0/Primitive0`, as a scene names it after the model's path.
+Its label in the model, `Meshes/Frame`, as a scene names it after the model's path.
 
 ### Name
 

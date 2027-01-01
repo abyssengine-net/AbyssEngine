@@ -132,7 +132,7 @@ impl AbyssWorld {
 
     /// Starts loading a mesh from a file and returns the id it will be known by.
     ///
-    /// The path names a primitive inside a container - `models/pyramid.gltf#Mesh0/Primitive0` -
+    /// The path names a primitive inside a container - `models/pyramid.gltf#Meshes/Pyramid` -
     /// because a glTF file does not contain *a* mesh. See
     /// [`crate::asset::AssetRegistry::load_mesh`].
     pub fn load_mesh(&mut self, path: &str) -> AbyssResult<u64> {
@@ -203,7 +203,7 @@ impl AbyssWorld {
 
     /// Starts loading a material from a file and returns the id it will be known by.
     ///
-    /// The path names a material inside a container - `models/pyramid.gltf#Material0` - for the
+    /// The path names a material inside a container - `models/pyramid.gltf#Materials/Stone` - for the
     /// same reason a mesh's does. See [`crate::asset::AssetRegistry::load_material`].
     pub fn load_material(&mut self, path: &str) -> AbyssResult<u64> {
         self.load_material_with(path, crate::import::ImportSettings::NOTHING_SAID)

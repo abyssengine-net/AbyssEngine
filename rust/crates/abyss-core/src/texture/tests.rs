@@ -1228,7 +1228,7 @@ fn a_jpeg_a_model_carries_is_imported() {
 
     let artifact = root.join("carried.ktx2");
     let linear = ImportSettings { color: ImportColor::Linear as u32, ..settings() };
-    let made = import_bytes(&bytes, "fox.glb#Texture0", &linear, &artifact).unwrap();
+    let made = import_bytes(&bytes, "fox.glb#Textures/Texture0", &linear, &artifact).unwrap();
     assert_eq!((made.width, made.height), (32, 32));
     assert!(
         near(&levels(&artifact)[0][..4], [30, 160, 90, 255], 6),

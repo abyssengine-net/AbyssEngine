@@ -207,14 +207,14 @@ public sealed class ModelPartViewModel : FilePartViewModel
     public ModelPartKind Kind { get; }
 
     /// <summary>
-    /// What the model knows it by: a mesh's label, <c>Mesh0/Primitive0</c>, a material's,
-    /// <c>Material0</c>, a clip's name; empty for the skeleton.
+    /// What the model knows it by: a mesh's label, <c>Meshes/Body</c>, a material's,
+    /// <c>Materials/Fur</c>, a clip's name; empty for the skeleton.
     /// </summary>
     public string Key { get; }
 
     /// <summary>
     /// What a slot names it by, the model's path under the assets and its key: <c>models/fox.glb#Walk</c>
-    /// for a clip, <c>models/fox.glb#Mesh0/Primitive0</c> for a mesh, <c>models/fox.glb#Material0</c> for a
+    /// for a clip, <c>models/fox.glb#Meshes/Body</c> for a mesh, <c>models/fox.glb#Materials/Fur</c> for a
     /// material; null for the skeleton, which no slot takes, or a model outside the assets.
     /// </summary>
     public override string? Reference => Model.AssetPath is { } model && Kind != ModelPartKind.Skeleton ? $"{model}#{Key}" : null;

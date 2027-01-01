@@ -509,7 +509,10 @@ internal sealed partial class Panels
         {
             // A model dropped is its first mesh; a built-in one's name has no extension, a model's path has.
             bool mesh = picked.Length == 0 || picked.Contains('#', StringComparison.Ordinal) || !picked.Contains('.', StringComparison.Ordinal);
-            row.Set(mesh ? picked : _editor.FirstMeshOf(picked));
+            if ((mesh ? picked : _editor.FirstMeshOf(picked)) is { } dropped)
+            {
+                row.Set(dropped);
+            }
         }
     }
 

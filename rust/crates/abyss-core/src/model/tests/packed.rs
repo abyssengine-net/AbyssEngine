@@ -102,7 +102,12 @@ fn an_objs_roughness_and_metalness_maps_are_packed_into_one_it_carries() {
     )
     .unwrap();
     assert_eq!(made.textures, 1, "the packed one");
-    assert!(texture_of(&artifact, &packed.label).is_file());
+    assert!(texture_of(&artifact, at).is_file());
+
+    // Labeled by the maps it is packed from, which the file names by their images.
+    let imported = std::fs::read_to_string(crate::model::scene::description_of(&artifact)).unwrap();
+    let imported = Description::from_json(&imported).expect("its description read");
+    assert_eq!(imported.textures[at].label, "Textures/rough+metal");
 }
 
 /// A map of shininess, as an OBJ's `map_Ns` is, is turned over into roughness; a map not linked is

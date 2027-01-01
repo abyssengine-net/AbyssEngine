@@ -22,7 +22,7 @@ fn described(source: &Path, settings: &ImportSettings) -> AbyssResult<Descriptio
 }
 
 /// Rewrites a glTF file a test wrote, as `change` says.
-fn patch(path: &Path, change: impl FnOnce(&mut serde_json::Value)) {
+pub(super) fn patch(path: &Path, change: impl FnOnce(&mut serde_json::Value)) {
     let mut document: serde_json::Value =
         serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
     change(&mut document);
@@ -30,7 +30,7 @@ fn patch(path: &Path, change: impl FnOnce(&mut serde_json::Value)) {
 }
 
 /// A PNG of one color, four pixels a side.
-fn png(color: [u8; 4]) -> Vec<u8> {
+pub(super) fn png(color: [u8; 4]) -> Vec<u8> {
     let mut bytes = std::io::Cursor::new(Vec::new());
     image::RgbaImage::from_pixel(4, 4, image::Rgba(color))
         .write_to(&mut bytes, image::ImageFormat::Png)
@@ -38,7 +38,8 @@ fn png(color: [u8; 4]) -> Vec<u8> {
     bytes.into_inner()
 }
 
-fn data_uri(kind: &str, bytes: &[u8]) -> String {
+/// `bytes` as a `data:` URI of the media type `kind`.
+pub(super) fn data_uri(kind: &str, bytes: &[u8]) -> String {
     format!(
         "data:{kind};base64,{}",
         base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes)
@@ -431,30 +432,30 @@ fn the_textures_a_model_carries_are_imported_beside_its_meshes() {
     .unwrap();
     assert_eq!((made.meshes, made.textures, made.textures_refused), (1, 2, 1));
 
-    for label in ["Texture0", "Texture1"] {
+    for at in [0, 1] {
         let preview = crate::texture::preview(
-            &texture_of(&artifact, label),
+            &texture_of(&artifact, at),
             0,
             0,
             crate::texture::PreviewChannel::Rgb,
             4,
         )
         .unwrap();
-        assert_eq!((preview.width, preview.height), (4, 4), "{label}");
+        assert_eq!((preview.width, preview.height), (4, 4), "{at}");
     }
-    assert!(!texture_of(&artifact, "Texture2").exists());
-    assert!(!texture_of(&artifact, "Texture3").exists(), "the project's own file");
-    assert_eq!(texture_of(&artifact, "Texture0"), root.join("cache").join("kit.Texture0.ktx2"));
+    assert!(!texture_of(&artifact, 2).exists());
+    assert!(!texture_of(&artifact, 3).exists(), "the project's own file");
+    assert_eq!(texture_of(&artifact, 0), root.join("cache").join("kit.Texture0.ktx2"));
 
     let written: serde_json::Value =
         serde_json::from_slice(&std::fs::read(description_of(&artifact)).unwrap()).unwrap();
     assert_eq!(written["importer"], crate::model::IMPORTER_VERSION);
     assert_eq!(written["nodes"][0]["mesh"], 0);
-    assert_eq!(written["meshes"][0]["primitives"][0]["label"], "Mesh0/Primitive0");
+    assert_eq!(written["meshes"][0]["primitives"][0]["label"], "Meshes/Floor");
     assert_eq!(written["textures"][3]["file"], "wood.png");
     assert!(written["textures"][0]["problem"].is_null());
     let problem = written["textures"][2]["problem"].as_str().unwrap();
-    assert!(problem.contains("kit.gltf#Texture2"), "{problem}");
+    assert!(problem.contains("kit.gltf#Textures/Texture2"), "{problem}");
 }
 
 /// Imported again for a phone, the textures a model carries are ASTC, beside an artifact of that
@@ -480,10 +481,10 @@ fn the_textures_a_model_carries_are_imported_again_for_a_phone() {
     assert_eq!(made, (1, 1));
     assert!(!artifact.exists(), "no mesh of its own");
 
-    let bytes = std::fs::read(texture_of(&artifact, "Texture0")).unwrap();
+    let bytes = std::fs::read(texture_of(&artifact, 0)).unwrap();
     let header = ktx2::Reader::new(&bytes[..]).unwrap().header();
     assert_eq!(header.format, Some(ktx2::Format::ASTC_6x6_SRGB_BLOCK));
-    assert!(!texture_of(&artifact, "Texture1").exists());
+    assert!(!texture_of(&artifact, 1).exists());
 
     let unknown = crate::import::ImportTarget { gpu: 5, format: 0 };
     assert!(crate::model::import_textures_for(None, &source, &unknown, &artifact).is_err());
@@ -519,7 +520,7 @@ fn a_jpeg_a_model_carries_is_imported_beside_its_meshes() {
     assert_eq!((made.textures, made.textures_refused), (1, 0));
 
     let preview = crate::texture::preview(
-        &texture_of(&artifact, "Texture0"),
+        &texture_of(&artifact, 0),
         0,
         0,
         crate::texture::PreviewChannel::Rgb,
@@ -544,7 +545,7 @@ fn a_texture_inside_a_model_waits_for_its_import() {
     )))
     .unwrap();
 
-    let tiles = world.load_image("models/pyramid.gltf#Texture0").unwrap();
+    let tiles = world.load_image("models/pyramid.gltf#Textures/StoneTiles").unwrap();
     for _ in 0..20 {
         world.update_bevy().unwrap();
         world.tick();

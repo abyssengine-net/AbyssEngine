@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The material files a model's own materials are drawn as instead of as its import describes them, each keyed by the material's name in the file, or by its label (`Material0`) for an unnamed one: what the Materials section of a model's Inspector sets, and what its prefab is made with.
+The material files a model's own materials are drawn as instead of as its import describes them, each keyed by the material's name in the file, or by its label's (`Material0`) for an unnamed one: what the Materials section of a model's Inspector sets, and what its prefab is made with.
 
 ```csharp
 public sealed class MaterialRemap : IEquatable<MaterialRemap>

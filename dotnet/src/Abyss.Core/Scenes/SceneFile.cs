@@ -1733,7 +1733,7 @@ public static partial class SceneFile
 
         /// <summary>
         /// Where a file the world loaded is now, and who it is: where it was loaded from, or where the database
-        /// says it went since (<see cref="AssetDatabase.IdOf"/>), a label such as <c>#Mesh0/Primitive0</c> kept.
+        /// says it went since (<see cref="AssetDatabase.IdOf"/>), a label such as <c>#Meshes/Frame</c> kept.
         /// </summary>
         private (string Path, AssetGuid Id) Now(string loaded)
         {

@@ -805,25 +805,18 @@ public sealed class AddressGeneratorTests
     }
 
     /// <summary>
-    /// A model's meshes have keys under <c>Meshes</c> on its own, each part's by its label: a mesh
-    /// drawn with one material by the mesh's name, each part of one drawn with several by the mesh's
-    /// and the material's - the part's own label where it is drawn with the default - and a mesh named
-    /// nothing by its label; a name used twice, or one a key inherits, numbered. A model with meshes
-    /// and no clips has a type of its own too, and a clip is never named what its meshes are under.
+    /// A model's meshes have keys under <c>Meshes</c> on its own, each part's by its label after
+    /// <c>Meshes/</c>: <c>Frame</c>, and <c>BodySkin</c> of a part of a mesh drawn with several; a
+    /// name two labels make alike, or one a key inherits, numbered. A model with meshes and no clips
+    /// has a type of its own too, and a clip is never named what its meshes are under.
     /// </summary>
     [Fact]
     public void AModelsMeshesHaveKeysUnderItsOwn()
     {
         const string Parts = """
             "meshes": [
-              { "label": "Mesh0/Primitive0", "mesh": "Frame", "material": "Stone" },
-              { "label": "Mesh1/Primitive0", "mesh": "Body", "material": "Skin" },
-              { "label": "Mesh1/Primitive1", "mesh": "Body", "material": "Cloth" },
-              { "label": "Mesh2/Primitive0", "material": "Stone" },
-              { "label": "Mesh3/Primitive0", "mesh": "Arm" },
-              { "label": "Mesh3/Primitive1", "mesh": "Arm", "material": "Skin" },
-              { "label": "Mesh4/Primitive0", "mesh": "Frame", "material": "Stone" },
-              { "label": "Mesh5/Primitive0", "mesh": "Equals" }
+              "Meshes/Frame", "Meshes/Body/Skin", "Meshes/Body/Cloth", "Meshes/Mesh2",
+              "Meshes/Arm/Primitive0", "Meshes/Arm/Skin", "Meshes/frame", "Meshes/Equals"
             ]
             """;
         const string code = """
@@ -850,36 +843,35 @@ public sealed class AddressGeneratorTests
             code,
             [
                 Sidecar("models/door.gltf", "d0000000000000000000000000000001", $$""" "clips": ["Meshes"], {{Parts}}, "address": "door" """),
-                Sidecar("models/pyramid.gltf", "b612f1ee9f5e49a0b04e2e28e9f37485", """ "meshes": [{ "label": "Mesh0/Primitive0", "mesh": "Pyramid" }], "address": "pyramid" """),
+                Sidecar("models/pyramid.gltf", "b612f1ee9f5e49a0b04e2e28e9f37485", """ "meshes": ["Meshes/Pyramid"], "address": "pyramid" """),
             ]);
 
         Assert.Empty(diagnostics);
         Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
         Assert.Equal(
             string.Join("|",
-                "door#Mesh0/Primitive0", "d0000000000000000000000000000001",
-                "door#Mesh1/Primitive0", "door#Mesh1/Primitive1", "door#Mesh2/Primitive0",
-                "door#Mesh3/Primitive0", "door#Mesh3/Primitive1", "door#Mesh4/Primitive0", "door#Mesh5/Primitive0",
-                "door#Meshes", "pyramid", "pyramid#Mesh0/Primitive0"),
+                "door#Meshes/Frame", "d0000000000000000000000000000001",
+                "door#Meshes/Body/Skin", "door#Meshes/Body/Cloth", "door#Meshes/Mesh2",
+                "door#Meshes/Arm/Primitive0", "door#Meshes/Arm/Skin", "door#Meshes/frame", "door#Meshes/Equals",
+                "door#Meshes", "pyramid", "pyramid#Meshes/Pyramid"),
             Call(output, "Keys"));
-        Assert.Contains("/// <summary>Body, drawn with Skin: door#Mesh1/Primitive0.</summary>", generated, StringComparison.Ordinal);
-        Assert.Contains("/// <summary>A mesh named nothing, drawn with Stone: door#Mesh2/Primitive0.</summary>", generated, StringComparison.Ordinal);
+        Assert.Contains("/// <summary>Body/Skin: door#Meshes/Body/Skin.</summary>", generated, StringComparison.Ordinal);
+        Assert.Contains("/// <summary>Mesh2: door#Meshes/Mesh2.</summary>", generated, StringComparison.Ordinal);
 
         (Compilation package, string written, _) = Run(
             "namespace Space.Game;",
-            [Sidecar("rock.glb", "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", """ "meshes": [{ "label": "Mesh0/Primitive0", "mesh": "Rock" }], "address": "acme.demo://rock.glb" """)],
+            [Sidecar("rock.glb", "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", """ "meshes": ["Meshes/Rock"], "address": "acme.demo://rock.glb" """)],
             isGame: false,
             isPackage: true);
         Assert.DoesNotContain(package.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
         Assert.Contains("public sealed class MeshKeys", written, StringComparison.Ordinal);
-        Assert.Contains("public global::Abyss.Core.MeshAddress Rock { get; } = new(\"acme.demo://rock.glb#Mesh0/Primitive0\", \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\");", written, StringComparison.Ordinal);
+        Assert.Contains("public global::Abyss.Core.MeshAddress Rock { get; } = new(\"acme.demo://rock.glb#Meshes/Rock\", \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\");", written, StringComparison.Ordinal);
     }
 
     /// <summary>
-    /// A model's materials have keys under <c>Materials</c> on its own, each by its label: named by
-    /// its name, or by its label where the model names it nothing, a name two have or one a key
-    /// inherits numbered; a model with materials alone has a type of its own, and a clip is never
-    /// named what its materials are under.
+    /// A model's materials have keys under <c>Materials</c> on its own, each by its label after
+    /// <c>Materials/</c>, a name two labels make alike or one a key inherits numbered; a model with
+    /// materials alone has a type of its own, and a clip is never named what its materials are under.
     /// </summary>
     [Fact]
     public void AModelsMaterialsHaveKeysUnderItsOwn()
@@ -906,30 +898,30 @@ public sealed class AddressGeneratorTests
             [
                 Sidecar("models/door.gltf", "d0000000000000000000000000000001", """
                     "clips": ["Materials"],
-                    "meshes": [{ "label": "Mesh0/Primitive0", "mesh": "Frame", "material": "Stone" }],
-                    "materials": [{ "label": "Material0", "name": "Stone" }, { "label": "Material1" }, { "label": "Material2", "name": "Stone" }, { "label": "Material3", "name": "GetType" }],
+                    "meshes": ["Meshes/Frame"],
+                    "materials": [{ "label": "Materials/Stone", "name": "Stone" }, { "label": "Materials/Material1" }, { "label": "Materials/stone", "name": "stone" }, { "label": "Materials/GetType", "name": "GetType" }],
                     "address": "door"
                     """),
-                Sidecar("models/rock.gltf", "d0000000000000000000000000000002", """ "materials": [{ "label": "Material0", "name": "Granite" }], "address": "rock" """),
+                Sidecar("models/rock.gltf", "d0000000000000000000000000000002", """ "materials": [{ "label": "Materials/Granite", "name": "Granite" }], "address": "rock" """),
             ]);
 
         Assert.Empty(diagnostics);
         Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
         Assert.Equal(
             string.Join("|",
-                "door#Material0", "d0000000000000000000000000000001", "door#Material1", "door#Material2", "door#Material3",
-                "door#Materials", "door#Mesh0/Primitive0", "rock#Material0"),
+                "door#Materials/Stone", "d0000000000000000000000000000001", "door#Materials/Material1", "door#Materials/stone", "door#Materials/GetType",
+                "door#Materials", "door#Meshes/Frame", "rock#Materials/Granite"),
             Call(output, "Keys"));
-        Assert.Contains("/// <summary>A material named nothing: door#Material1.</summary>", generated, StringComparison.Ordinal);
+        Assert.Contains("/// <summary>Material1: door#Materials/Material1.</summary>", generated, StringComparison.Ordinal);
 
         (Compilation package, string written, _) = Run(
             "namespace Space.Game;",
-            [Sidecar("rock.glb", "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", """ "materials": [{ "label": "Material0", "name": "Granite" }], "address": "acme.demo://rock.glb" """)],
+            [Sidecar("rock.glb", "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", """ "materials": [{ "label": "Materials/Granite", "name": "Granite" }], "address": "acme.demo://rock.glb" """)],
             isGame: false,
             isPackage: true);
         Assert.DoesNotContain(package.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
         Assert.Contains("public sealed class MaterialKeys", written, StringComparison.Ordinal);
-        Assert.Contains("public global::Abyss.Core.MaterialAddress Granite { get; } = new(\"acme.demo://rock.glb#Material0\", \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\");", written, StringComparison.Ordinal);
+        Assert.Contains("public global::Abyss.Core.MaterialAddress Granite { get; } = new(\"acme.demo://rock.glb#Materials/Granite\", \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\");", written, StringComparison.Ordinal);
     }
 
     /// <summary>

@@ -421,7 +421,15 @@ pub(crate) fn describe(source: &Path, opened: &Opened) -> AbyssResult<Descriptio
             };
             (settings.wrap, settings.wrap_v) =
                 super::said_wraps(wrap(sampler.wrap_s()), wrap(sampler.wrap_t()));
+            // The texture's name, or its image's, or the image's file's.
+            let name = [texture.name(), texture.source().name()]
+                .into_iter()
+                .flatten()
+                .find(|name| !name.is_empty())
+                .map(ToOwned::to_owned)
+                .or_else(|| file.as_deref().and_then(super::labels::file_name));
             Texture {
+                name,
                 label: GltfAssetLabel::Texture(index).to_string(),
                 file,
                 settings,

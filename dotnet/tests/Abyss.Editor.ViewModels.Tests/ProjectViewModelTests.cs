@@ -233,14 +233,10 @@ public sealed class ProjectViewModelTests : IDisposable
         Assert.Equal(["models/pyramid.gltf"], instanced);
     }
 
-    /// <summary>The label the shelf asks for is the one the row promises.</summary>
+    /// <summary>What the shelf takes each kind of file for, by its extension, whatever its case.</summary>
     [Fact]
-    public void TheFirstPrimitiveIsWhatIsAskedFor()
+    public void AFileIsTakenForWhatItsExtensionSays()
     {
-        Assert.Equal(
-            "models/pyramid.gltf#Mesh0/Primitive0",
-            AssetShelf.FirstPrimitive("models/pyramid.gltf"));
-
         Assert.Equal(AssetFlavor.Model, AssetShelf.FlavorOf("a/b.GLB"));
         Assert.Equal(AssetFlavor.Image, AssetShelf.FlavorOf("a/b.PNG"));
         Assert.All(["a/b.jpg", "a/b.JPEG", "a/b.bmp", "a/b.Tga", "a/b.WebP", "a/b.hdr", "a/b.EXR", "a/b.Noise", "a/b.Texture"], image => Assert.Equal(AssetFlavor.Image, AssetShelf.FlavorOf(image)));

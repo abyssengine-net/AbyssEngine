@@ -591,7 +591,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     {
         ArgumentNullException.ThrowIfNull(slot);
         return [.. _database.MaterialSlotsOf(Path)
-            .Where(material => (material.Name ?? material.Label) == slot.Name)
+            .Where(material => ModelLabels.MaterialName(material.Name, material.Label) == slot.Name)
             .Select(material => _database.KeyOf(Path, material.Label))
             .OfType<string>()];
     }
@@ -1078,10 +1078,10 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         }
     }
 
-    /// <summary>The mesh of <paramref name="label"/>, <c>Mesh0/Primitive0</c>, as its import made it; null for none.</summary>
+    /// <summary>The mesh of <paramref name="label"/>, <c>Meshes/Frame</c>, as its import made it; null for none.</summary>
     public ImportedMesh? MeshOf(string label) => Meshes.FirstOrDefault(mesh => mesh.Label == label);
 
-    /// <summary>The material of <paramref name="label"/>, <c>Material0</c>, as the model's file has it; null for none.</summary>
+    /// <summary>The material of <paramref name="label"/>, <c>Materials/Stone</c>, as the model's file has it; null for none.</summary>
     public Abyss.Core.Scenes.ModelMaterial? MaterialOf(string label) => _described?.Materials.FirstOrDefault(material => material.Label == label);
 
     /// <summary>

@@ -10,7 +10,7 @@ public sealed class AssetDatabase
 
 ## Remarks
 
-A path is not an identity: a scene naming `models/pyramid.gltf#Mesh0/Primitive0` would silently lose the model when it moved. Bevy addresses assets by path, and its `AssetId::Uuid` is for assets registered in code (bevy\_asset 0.20.1, `src/id.rs:36`), so identities are the engine's own.
+A path is not an identity: a scene naming `models/pyramid.gltf#Meshes/Pyramid` would silently lose the model when it moved. Bevy addresses assets by path, and its `AssetId::Uuid` is for assets registered in code (bevy\_asset 0.20.1, `src/id.rs:36`), so identities are the engine's own.
 
 The identity lives in the engine's own sidecar, not Bevy's `.meta`: a meta picks its loader by a type-name string (bevy\_asset 0.20.1, `src/server/mod.rs:1438`), fails the load when it does not parse (`:1419`), is read by default (`src/lib.rs:323`), and has a format Bevy may change (`src/meta.rs:31`). The sidecar also holds the file's import settings, one per file, since Bevy loads a path once and ignores a second call's settings (`src/server/mod.rs:1787`), and its address and labels ([`AssetDatabase.AddressOf`](abyss.core.assetdatabase.md#addressof)).
 
@@ -295,10 +295,10 @@ A model's clips by their names, as its import found them and its sidecar keeps t
 ### MeshPartsOf
 
 ```csharp
-public IReadOnlyList<MeshPartName> MeshPartsOf(string path)
+public IReadOnlyList<string> MeshPartsOf(string path)
 ```
 
-A model's meshes' parts by their names, as its import found them and its sidecar keeps them: what the build names the keys of its meshes by, `Addresses.Models.Door.Meshes.Frame`, which it cannot read from the model itself. None for a model not imported since.
+A model's meshes' parts by their labels, `Meshes/Frame`, as its import found them and its sidecar keeps them: what the build names the keys of its meshes by, `Addresses.Models.Door.Meshes.Frame`, which it cannot read from the model itself. None for a model not imported since.
 
 **Parameters**
 
@@ -458,7 +458,7 @@ Writes down a model's clips by their names, as its import found them, keeping ev
 ### SetModelNames
 
 ```csharp
-public bool SetModelNames(string path, IReadOnlyList<string> clips, IReadOnlyList<MeshPartName> meshes, IReadOnlyList<MaterialSlotName> materials, IReadOnlyList<BlendShapeName>? shapes = null)
+public bool SetModelNames(string path, IReadOnlyList<string> clips, IReadOnlyList<string> meshes, IReadOnlyList<MaterialSlotName> materials, IReadOnlyList<BlendShapeName>? shapes = null)
 ```
 
 Writes down a model's clips, its meshes' parts and its materials by their names, as its import found them, keeping everything else its sidecar says; nothing is written where they are what it keeps already, so a model imported again unchanged leaves its sidecar alone.
@@ -467,7 +467,7 @@ Writes down a model's clips, its meshes' parts and its materials by their names,
 
 - `path`: A path relative to the root.
 - `clips`: Its clips' names, in the order its import found them.
-- `meshes`: Its meshes' parts, in the order its import found them: [`MeshPartName.Of`](abyss.core.meshpartname.md#of).
+- `meshes`: Its meshes' parts by their labels, in the order its import found them.
 - `materials`: Its materials, in the order its import found them: [`MaterialSlotName.Of`](abyss.core.materialslotname.md#of).
 - `shapes`: Its meshes' blend shapes, each once, in the order its import found them: [`BlendShapeName.Of`](abyss.core.blendshapename.md#of).
 
@@ -765,7 +765,7 @@ What a game's code loads a piece of an addressable model by, its clip or its mes
 **Parameters**
 
 - `path`: The model's path relative to the root.
-- `piece`: A clip's name, `Walk`, or a mesh's part's label, `Mesh0/Primitive0`.
+- `piece`: A clip's name, `Walk`, or a mesh's part's label, `Meshes/Frame`.
 
 ### Repeated
 

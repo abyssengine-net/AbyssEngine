@@ -84,7 +84,7 @@ Everything an entity is drawn with or instances is an entry in `assets`, and ent
 | --- | --- |
 | `name` | Required. The key entities use. Unique in the file; the editor uses the path, a shape's name or `material0`, `material1`... |
 | `kind` | Required. `image`, `material`, `mesh` or `prefab`. |
-| `path` | Where the file is. A label after `#` names a piece of a file: `models/pyramid.gltf#Mesh0/Primitive0`. A package's file is `<package id>://<path in its assets>`: `acme.demo://materials/stripes.mat`. |
+| `path` | Where the file is. A label after `#` names a piece of a file: `models/pyramid.gltf#Meshes/Pyramid`. A model's pieces are named by the names in its file: `Meshes/<mesh>` (`Meshes/<mesh>/<material>` for each part of a mesh drawn with several materials), `Materials/<material>` and `Textures/<texture or image>`; one with no name is named by its place, `Meshes/Mesh2`, and names used twice are numbered, `Meshes/Wheel2`. A package's file is `<package id>://<path in its assets>`: `acme.demo://materials/stripes.mat`. |
 | `guid` | The file's identity, 32 hex digits, from its [sidecar](#sidecars). |
 
 When both are given, the identity wins and the path is the fallback for an identity no file has, so a wrong `guid` that another file has loads that other file. With the `guid` left out, the file is found by its path, and the editor writes the identity the next time it saves.
@@ -93,7 +93,7 @@ When both are given, the identity wins and the path is the fallback for an ident
 | --- | --- | --- |
 | `image` | `path` | A texture a described material names by key. |
 | `mesh` | `path`, or the name alone | A model's piece by its path. By its name alone, with no path, one of the engine's shapes, `Cube`, `Sphere`, `Capsule`, `Cylinder`, `Plane` or `Quad`, or a mesh the game's code named with `world.NameMesh`. |
-| `material` | `path`, or numbers | A material file (`materials/test.mat`) or a model's material (`models/pyramid.gltf#Material0`) by its path; without a path, described by the keys below. |
+| `material` | `path`, or numbers | A material file (`materials/test.mat`) or a model's material (`models/pyramid.gltf#Materials/Stone`) by its path; without a path, described by the keys below. |
 | `prefab` | `path` or `guid` | A `.prefab`, a model (`models/fox/fox.glb`: the prefab its import makes) or a UI document. |
 
 From the Orbit sample's scenes:
@@ -101,9 +101,9 @@ From the Orbit sample's scenes:
 ```json
 "assets": [
   { "name": "Plane", "kind": "mesh" },
-  { "name": "models/pyramid.gltf#Mesh0/Primitive0", "kind": "mesh", "path": "models/pyramid.gltf#Mesh0/Primitive0", "guid": "b612f1ee9f5e49a0b04e2e28e9f37485" },
-  { "name": "models/pyramid.gltf#Texture0", "kind": "image", "path": "models/pyramid.gltf#Texture0", "guid": "b612f1ee9f5e49a0b04e2e28e9f37485" },
-  { "name": "material0", "kind": "material", "color": [1, 0.40854818, 0, 1], "metallic": 0, "roughness": 0.75, "texture": "models/pyramid.gltf#Texture0" },
+  { "name": "models/pyramid.gltf#Meshes/Pyramid", "kind": "mesh", "path": "models/pyramid.gltf#Meshes/Pyramid", "guid": "b612f1ee9f5e49a0b04e2e28e9f37485" },
+  { "name": "models/pyramid.gltf#Textures/StoneTiles", "kind": "image", "path": "models/pyramid.gltf#Textures/StoneTiles", "guid": "b612f1ee9f5e49a0b04e2e28e9f37485" },
+  { "name": "material0", "kind": "material", "color": [1, 0.40854818, 0, 1], "metallic": 0, "roughness": 0.75, "texture": "models/pyramid.gltf#Textures/StoneTiles" },
   { "name": "materials/test.mat", "kind": "material", "path": "materials/test.mat", "guid": "a52619206bb74fffb33e8d44995bc2ae" },
   { "name": "models/fox/fox.glb", "kind": "prefab", "path": "models/fox/fox.glb", "guid": "fba788ef5f244de79da49a4380a06761" }
 ]
@@ -307,7 +307,7 @@ Two additions, the second under the first, in an instance of the pyramid model, 
   "transform": { "translation.x": -2.26, "translation.y": -3.04 },
   "overrides": [
     { "id": 158383252119487, "parent": 132261978795462, "name": "pyramid (1)", "transform": { "translation.x": -1.1800001, "translation.y": 3.04 } },
-    { "id": 80157806814683, "parent": 158383252119487, "name": "Pyramid", "mesh": "models/pyramid.gltf#Mesh0/Primitive0", "material": "material2", "transform": {} }
+    { "id": 80157806814683, "parent": 158383252119487, "name": "Pyramid", "mesh": "models/pyramid.gltf#Meshes/Pyramid", "material": "material2", "transform": {} }
   ]
 }
 ```

@@ -71,7 +71,7 @@ internal static class Snapshots
         new(new MaterialId(id), path, state, true, spec ?? MaterialSpec.Default, textures);
 
     /// <summary>A surface whose file has not arrived, so nothing can be said about it.</summary>
-    internal static MaterialSnapshot Waiting(ulong id = 2UL << 56, string path = "models/x.gltf#Material0") =>
+    internal static MaterialSnapshot Waiting(ulong id = 2UL << 56, string path = "models/x.gltf#Materials/Stone") =>
         new(new MaterialId(id), path, AssetState.Loading, false, default, []);
 
     internal static TextureSnapshot Slot(string name, ulong image = Assets.None, string path = "") =>

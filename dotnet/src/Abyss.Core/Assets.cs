@@ -585,7 +585,7 @@ public sealed unsafe partial class World
 
     /// <summary>Starts loading a mesh from a file and returns the id that will name it.</summary>
     /// <remarks>
-    /// The path names a primitive, as an entity is drawn with one: <c>models/pyramid.gltf#Mesh0/Primitive0</c>.
+    /// The path names a primitive, as an entity is drawn with one: <c>models/pyramid.gltf#Meshes/Pyramid</c>.
     /// What comes back is an ordinary mesh, as <see cref="CreateMesh"/> makes; the file's nodes do not become
     /// entities. Returns before the mesh is read, from its model's import, never its source: one asked for
     /// before <see cref="UseImportedModel"/> waits for it. <see cref="StateOf(MeshId)"/> says how far it is.
@@ -635,7 +635,7 @@ public sealed unsafe partial class World
 
     /// <summary>Starts loading a material from a file, relative to the asset root.</summary>
     /// <remarks>
-    /// The path names a material in a model, <c>models/pyramid.gltf#Material0</c>, described as its import
+    /// The path names a material in a model, <c>models/pyramid.gltf#Materials/Stone</c>, described as its import
     /// describes it, so <see cref="SpecOf"/> describes it as a created one. Returns at once: the surface
     /// is Bevy's default white until the import lands (<see cref="StateOf(MaterialId)"/>), and
     /// <see cref="SpecOf"/> refuses one that has not.
@@ -676,7 +676,7 @@ public sealed unsafe partial class World
         string model = path[..hash];
         string label = path[(hash + 1)..];
         return database.MaterialSlotsOf(model).FirstOrDefault(slot => slot.Label == label) is { } slot
-            && database.MaterialsOf(model).Of(slot.Name ?? slot.Label) is { } remapped
+            && database.MaterialsOf(model).Of(ModelLabels.MaterialName(slot.Name, slot.Label)) is { } remapped
             ? database.Resolve(remapped.Guid, remapped.Path) ?? remapped.Path
             : path;
     }

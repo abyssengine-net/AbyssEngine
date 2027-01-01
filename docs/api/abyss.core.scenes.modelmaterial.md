@@ -21,7 +21,7 @@ One material of a model, as Bevy's own surface says it, its textures by index.
 **Parameters**
 
 - `Name`: What the file calls it.
-- `Label`: `Material0`, as Bevy's loader labels it.
+- `Label`: `Materials/Stone`, as the import labels it by its name.
 - `Surface`: Its numbers, its texture slots empty.
 - `BaseColorTexture`: The texture its color is multiplied by.
 - `MetallicRoughnessTexture`: The texture its roughness and metalness are multiplied by.
@@ -45,7 +45,7 @@ What the file calls it.
 public string Label { get; init; }
 ```
 
-`Material0`, as Bevy's loader labels it.
+`Materials/Stone`, as the import labels it by its name.
 
 ### Surface
 

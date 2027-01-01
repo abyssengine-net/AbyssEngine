@@ -9,7 +9,7 @@ public readonly record struct RemappedMaterial(AssetGuid Guid, string Path);
 
 /// <summary>
 /// The material files a model's own materials are drawn as instead of as its import describes them,
-/// each keyed by the material's name in the file, or by its label (<c>Material0</c>) for an unnamed
+/// each keyed by the material's name in the file, or by its label's (<c>Material0</c>) for an unnamed
 /// one: what the Materials section of a model's Inspector sets, and what its prefab is made with.
 /// </summary>
 /// <remarks>

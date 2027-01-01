@@ -184,7 +184,7 @@ impl AssetRegistry {
             return Ok(id);
         }
 
-        // An image inside a model - its `#Texture0` - is its model's import's, which nothing has
+        // An image inside a model - its `#Textures/Bark` - is its model's import's, which nothing has
         // landed yet: a handle to fill in as it lands, and nothing drawn until then. A model is
         // never read from its source, so Bevy's glTF loader is not asked; nor is a noise or a packed
         // texture, whose file is settings no loader reads.

@@ -97,7 +97,7 @@ pub unsafe extern "C" fn abyss_asset_load_volume(
 
 /// Starts loading a mesh from a file and writes the id it will be known by to `out_mesh`.
 ///
-/// The path names a primitive inside a container, `models/pyramid.gltf#Mesh0/Primitive0`, as a glTF
+/// The path names a primitive inside a container, `models/pyramid.gltf#Meshes/Pyramid`, as a glTF
 /// holds scenes, nodes, meshes and materials and a `Mesh3d` draws one primitive. See
 /// `abyss_core::asset::AssetRegistry::load_mesh`. A loaded mesh is an ordinary mesh: the same id
 /// range, attach command and `abyss_asset_state` as one built from vertex data.
@@ -134,7 +134,7 @@ pub unsafe extern "C" fn abyss_asset_load_mesh(
 
 /// Starts loading a material from a file and writes its future id to `out_material`.
 ///
-/// The path names a material inside a container (`models/pyramid.gltf#Material0`), as a mesh's
+/// The path names a material inside a container (`models/pyramid.gltf#Materials/Stone`), as a mesh's
 /// path names a primitive. The id is usable at once; the surface is Bevy's default white until the
 /// file arrives, and `abyss_asset_state` reports which. See
 /// `abyss_core::asset::AssetRegistry::load_material`.

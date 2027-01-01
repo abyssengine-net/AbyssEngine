@@ -59,9 +59,9 @@ public sealed class SceneJsonTests
         // A surface read out of a model, which carries a path and none of the numbers.
         document.Assets.Add(new SceneAsset
         {
-            Name = "models/pyramid.gltf#Material0",
+            Name = "models/pyramid.gltf#Materials/Stone",
             Kind = SceneAssetKind.Material,
-            Path = "models/pyramid.gltf#Material0",
+            Path = "models/pyramid.gltf#Materials/Stone",
         });
 
         document.Entities.Add(new SceneEntity

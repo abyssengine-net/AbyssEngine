@@ -732,7 +732,7 @@ pub enum AssetState {
 enum MaterialSource {
     /// What the caller asked for.
     Created(MaterialSpec),
-    /// A model's material, `models/x.gltf#Material0`: the model, by its path, and the material,
+    /// A model's material, `models/x.gltf#Materials/Stone`: the model, by its path, and the material,
     /// by its label.
     Imported { model: String, label: String, arrival: Arrival },
 }
@@ -772,8 +772,8 @@ pub struct AssetRegistry {
     paths: HashMap<u64, String>,
     /// Paths already loaded, so asking twice for the same file is one load and one id.
     ///
-    /// **Per kind, not one map.** `models/thing.gltf#Mesh0/Primitive0` is a mesh,
-    /// `models/thing.gltf#Material0` is a material and `textures/checker.png` is an image, and
+    /// **Per kind, not one map.** `models/thing.gltf#Meshes/Thing` is a mesh,
+    /// `models/thing.gltf#Materials/Thing` is a material and `textures/checker.png` is an image, and
     /// nothing stops a caller from asking for any of them as any other - a single table would
     /// hand back an id of the wrong kind rather than a load.
     loaded_meshes: HashMap<String, u64>,
@@ -862,7 +862,7 @@ pub struct AssetRegistry {
     /// Images whose import landed while their source was still being read, with the import read
     /// already, swapped in once the source has landed: its load would otherwise land on top.
     waiting_imports: HashMap<u64, Image>,
-    /// Images inside a model - a model's `#Texture0` - asked for before its import has landed: a
+    /// Images inside a model - a model's `#Textures/Bark` - asked for before its import has landed: a
     /// handle each, filled in as [`AssetRegistry::use_imported`] lands it. A model is never read
     /// from its source.
     awaiting_images: bevy_platform::collections::HashSet<u64>,

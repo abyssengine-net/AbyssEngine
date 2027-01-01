@@ -380,8 +380,8 @@ mod tests {
         assert_eq!(join(None, "models/rock.glb"), "models/rock.glb");
 
         assert_eq!(
-            to_bevy("acme.physics://models/rock.glb#Texture0"),
-            "packages://acme.physics/models/rock.glb#Texture0"
+            to_bevy("acme.physics://models/rock.glb#Textures/Bark"),
+            "packages://acme.physics/models/rock.glb#Textures/Bark"
         );
         assert_eq!(to_bevy("ui/menu.css"), "ui/menu.css");
 

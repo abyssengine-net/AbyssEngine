@@ -87,7 +87,7 @@ fn until(world: &mut AbyssWorld, what: &str, done: impl Fn(&AbyssWorld) -> bool)
 #[test]
 fn an_image_a_sheet_names_is_named_as_the_engines() {
     assert_eq!(named("ui/panel.png"), "ui/panel.png.sheet-image");
-    assert_eq!(named("models/ship.gltf#Texture0"), "models/ship.gltf#Texture0");
+    assert_eq!(named("models/ship.gltf#Textures/Hull"), "models/ship.gltf#Textures/Hull");
     assert_eq!(image_named("ui/panel.png.sheet-image"), Some("ui/panel.png"));
     assert_eq!(image_named("ui/panel.png"), None);
     assert_eq!(image_named(".sheet-image"), None);

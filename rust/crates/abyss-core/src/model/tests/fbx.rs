@@ -953,7 +953,7 @@ fn an_image_an_fbx_carries_is_imported_beside_its_meshes() {
 
         let (made, _) = imported(&source, &ImportSettings::default());
         assert_eq!((made.textures, made.textures_refused), (1, 0), "{name}");
-        assert!(crate::model::texture_of(&source.with_extension("abymesh"), "Texture0").is_file());
+        assert!(crate::model::texture_of(&source.with_extension("abymesh"), 0).is_file());
     }
 }
 
@@ -1029,7 +1029,7 @@ fn an_fbx_imports_as_a_gltf_does() {
     let (made, meshes) = imported(&source, &ImportSettings::default());
     assert_eq!((made.meshes, made.vertices, made.triangles), (1, 4, 2));
     let [(label, mesh)] = &meshes[..] else { panic!("one mesh") };
-    assert_eq!(label, "Mesh0/Primitive0");
+    assert_eq!(label, "Meshes/Quad");
     assert!(mesh.attribute(Mesh::ATTRIBUTE_TANGENT).is_some(), "tangents made");
 
     let turned = ImportSettings {
@@ -1062,7 +1062,7 @@ fn a_file_ufbx_cannot_read_is_refused_naming_it() {
     assert!(!artifact.exists(), "and nothing written");
 }
 
-/// The images a model carries are written out as it carries them, named by their textures' labels:
+/// The images a model carries are written out as it carries them, named by their textures' places:
 /// a glTF's PNG as a PNG, an FBX's TGA as the PNG it is read as; a model that carries none writes
 /// none.
 #[test]

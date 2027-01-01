@@ -12,7 +12,7 @@ namespace Abyss.Core.Tests;
 public sealed class BakingTests : IDisposable
 {
     private const string Pyramid = "models/pyramid.gltf";
-    private const string Primitive = "models/pyramid.gltf#Mesh0/Primitive0";
+    private const string Primitive = "models/pyramid.gltf#Meshes/Pyramid";
     private const string Counting = "test.counting";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-baking-{Guid.NewGuid():N}");
@@ -42,10 +42,10 @@ public sealed class BakingTests : IDisposable
     [Fact]
     public void ABakeIsEachMeshsBytesByItsLabel()
     {
-        byte[] written = BakedModel.Write([("Mesh0/Primitive0", [1, 2, 3]), ("Mesh1/Primitive0 — the lid", [])]);
+        byte[] written = BakedModel.Write([("Meshes/Pyramid", [1, 2, 3]), ("Meshes/Lid — the lid", [])]);
         IReadOnlyDictionary<string, byte[]> read = BakedModel.Read(written)!;
-        Assert.Equal([1, 2, 3], read["Mesh0/Primitive0"]);
-        Assert.Empty(read["Mesh1/Primitive0 — the lid"]);
+        Assert.Equal([1, 2, 3], read["Meshes/Pyramid"]);
+        Assert.Empty(read["Meshes/Lid — the lid"]);
 
         Assert.Null(BakedModel.Read([.. written.Take(written.Length - 1)]));
         Assert.Null(BakedModel.Read("ABKX"u8.ToArray().Concat(written.Skip(4)).ToArray()));
@@ -90,7 +90,7 @@ public sealed class BakingTests : IDisposable
         Assert.Equal([12], world.Baked(mesh, Counting));
 
         // And read again once the world is told of the model's import again, as the editor tells it of one made again.
-        File.WriteAllBytes(ModelImporter.BakedOf(Artifact, Counting), BakedModel.Write([("Mesh0/Primitive0", [5])]));
+        File.WriteAllBytes(ModelImporter.BakedOf(Artifact, Counting), BakedModel.Write([("Meshes/Pyramid", [5])]));
         Assert.Equal([12], world.Baked(mesh, Counting));
         world.UseImportedModel(Pyramid, Artifact);
         Assert.Equal([5], world.Baked(mesh, Counting));
@@ -146,7 +146,7 @@ public sealed class BakingTests : IDisposable
         using (PackWriter writer = PackWriter.Create(pack))
         {
             writer.Add(model, 0, PackEntryKind.Mesh, Pyramid, File.ReadAllBytes(Artifact));
-            writer.Add(model, 1, PackEntryKind.Baked, Pyramid + Pack.ModelBakedLabel + Counting, BakedModel.Write([("Mesh0/Primitive0", [9, 8, 7])]));
+            writer.Add(model, 1, PackEntryKind.Baked, Pyramid + Pack.ModelBakedLabel + Counting, BakedModel.Write([("Meshes/Pyramid", [9, 8, 7])]));
             Assert.Equal(2, writer.Finish().Entries);
         }
 
@@ -180,8 +180,8 @@ public sealed class BakingTests : IDisposable
     [Fact]
     public void AnImportsMeshIsReadAsItsCornersAndTriangles()
     {
-        MeshGeometry geometry = ModelImporter.GeometryOf(Artifact, "Mesh0/Primitive0")!;
+        MeshGeometry geometry = ModelImporter.GeometryOf(Artifact, "Meshes/Pyramid")!;
         Assert.Equal((18, 18, 6), (geometry.Positions.Length, geometry.Indices.Length, geometry.Triangles));
-        Assert.Throws<AbyssException>(() => ModelImporter.GeometryOf(Artifact, "Mesh9/Primitive0"));
+        Assert.Throws<AbyssException>(() => ModelImporter.GeometryOf(Artifact, "Meshes/Nothing"));
     }
 }

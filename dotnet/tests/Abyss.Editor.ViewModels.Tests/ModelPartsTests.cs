@@ -263,7 +263,7 @@ public sealed partial class ModelPartsTests : IDisposable
             parts.Select(part => part.Kind));
         Assert.Equal(["Frame", "Panel", "Stone", "Wood", "Open", "Close", "Skeleton"], parts.Select(part => part.Name));
         Assert.Equal(
-            [$"{DoorModel}#Mesh0/Primitive0", $"{DoorModel}#Mesh1/Primitive0", $"{DoorModel}#Material0", $"{DoorModel}#Material1", $"{DoorModel}#Open", $"{DoorModel}#Close", null],
+            [$"{DoorModel}#Meshes/Frame", $"{DoorModel}#Meshes/Panel", $"{DoorModel}#Materials/Stone", $"{DoorModel}#Materials/Wood", $"{DoorModel}#Open", $"{DoorModel}#Close", null],
             parts.Select(part => part.Reference));
         Assert.Equal([ModelPartKind.Clip, ModelPartKind.Skeleton], project.PartsOf(Entry(editor, Walk)).Select(part => part.Kind));
         Assert.True(project.CanUnfold(door));
@@ -298,14 +298,14 @@ public sealed partial class ModelPartsTests : IDisposable
         ImportViewModel import = Assert.IsType<ImportViewModel>(project.Inspected);
         import.Poll();
         Assert.Equal(DoorModel, import.Path);
-        Assert.Equal((ModelPartKind.Mesh, "Mesh1/Primitive0"), import.Focused);
-        Assert.Equal("Panel", import.MeshOf("Mesh1/Primitive0")?.Name);
+        Assert.Equal((ModelPartKind.Mesh, "Meshes/Panel"), import.Focused);
+        Assert.Equal("Panel", import.MeshOf("Meshes/Panel")?.Name);
 
         project.Picked = parts[3];
         import = Assert.IsType<ImportViewModel>(project.Inspected);
         import.Poll();
-        Assert.Equal((ModelPartKind.Material, "Material1"), import.Focused);
-        ModelMaterialFacts wood = Assert.IsType<ModelMaterialFacts>(import.FactsOf("Material1"));
+        Assert.Equal((ModelPartKind.Material, "Materials/Wood"), import.Focused);
+        ModelMaterialFacts wood = Assert.IsType<ModelMaterialFacts>(import.FactsOf("Materials/Wood"));
         Assert.Equal("Wood", wood.Name);
         Assert.Contains(import.MaterialSlots, slot => slot.Name == "Wood");
 

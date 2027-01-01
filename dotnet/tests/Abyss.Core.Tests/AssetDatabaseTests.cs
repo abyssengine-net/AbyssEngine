@@ -125,8 +125,8 @@ public sealed class AssetDatabaseTests : IDisposable
 
         // And a reference written down before the move resolves to where it is now, label intact.
         Assert.Equal(
-            "models/pyramid.gltf#Mesh0/Primitive0",
-            database.Resolve(id, "pyramid.gltf#Mesh0/Primitive0"));
+            "models/pyramid.gltf#Meshes/Pyramid",
+            database.Resolve(id, "pyramid.gltf#Meshes/Pyramid"));
     }
 
     /// <summary>

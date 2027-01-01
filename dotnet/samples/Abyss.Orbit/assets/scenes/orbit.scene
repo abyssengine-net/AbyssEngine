@@ -2,15 +2,15 @@
   "abyssScene": 1,
   "assets": [
     {
-      "name": "models/pyramid.gltf#Mesh0/Primitive0",
+      "name": "models/pyramid.gltf#Meshes/Pyramid",
       "kind": "mesh",
-      "path": "models/pyramid.gltf#Mesh0/Primitive0",
+      "path": "models/pyramid.gltf#Meshes/Pyramid",
       "guid": "b612f1ee9f5e49a0b04e2e28e9f37485"
     },
     {
-      "name": "models/pyramid.gltf#Texture0",
+      "name": "models/pyramid.gltf#Textures/StoneTiles",
       "kind": "image",
-      "path": "models/pyramid.gltf#Texture0",
+      "path": "models/pyramid.gltf#Textures/StoneTiles",
       "guid": "b612f1ee9f5e49a0b04e2e28e9f37485"
     },
     {
@@ -19,7 +19,7 @@
       "color": [1, 0.672, 0, 1],
       "metallic": 0,
       "roughness": 0.75,
-      "texture": "models/pyramid.gltf#Texture0"
+      "texture": "models/pyramid.gltf#Textures/StoneTiles"
     },
     {
       "name": "materials/test.mat",
@@ -33,7 +33,7 @@
       "color": [0.916, 0.906, 0.886, 1],
       "metallic": 0,
       "roughness": 0.75,
-      "texture": "models/pyramid.gltf#Texture0"
+      "texture": "models/pyramid.gltf#Textures/StoneTiles"
     },
     {
       "name": "pyramid",
@@ -71,7 +71,7 @@
       "id": 6624607741878,
       "name": "Middle",
       "parent": 1,
-      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "mesh": "models/pyramid.gltf#Meshes/Pyramid",
       "material": "material0",
       "transform": {
         "scale.x": 1.6,
@@ -104,7 +104,7 @@
       "id": 161482460332422,
       "name": "Pyramid 2",
       "parent": 1,
-      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "mesh": "models/pyramid.gltf#Meshes/Pyramid",
       "material": "material0",
       "transform": {
         "translation.x": 1.2936847,
@@ -133,7 +133,7 @@
       "id": 113035950634282,
       "name": "Pyramid 3",
       "parent": 1,
-      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "mesh": "models/pyramid.gltf#Meshes/Pyramid",
       "material": "materials/test.mat",
       "transform": {
         "translation.x": -1.7164766,
@@ -165,7 +165,7 @@
       "id": 91252121244828,
       "name": "Pyramid 4",
       "parent": 1,
-      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "mesh": "models/pyramid.gltf#Meshes/Pyramid",
       "material": "material0",
       "transform": {
         "translation.x": -4.1999946,
@@ -191,7 +191,7 @@
       "id": 266571533768967,
       "name": "Pyramid 5",
       "parent": 1,
-      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "mesh": "models/pyramid.gltf#Meshes/Pyramid",
       "material": "material0",
       "transform": {
         "translation.x": -2.4947593,
@@ -217,7 +217,7 @@
       "id": 140358371445788,
       "name": "Pyramid 6",
       "parent": 1,
-      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "mesh": "models/pyramid.gltf#Meshes/Pyramid",
       "material": "material0",
       "transform": {
         "translation.x": 2.9201288,
@@ -242,7 +242,7 @@
     {
       "id": 224644184439391,
       "name": "pyramid",
-      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "mesh": "models/pyramid.gltf#Meshes/Pyramid",
       "material": "material2",
       "transform": {
         "translation.x": 6.62
@@ -287,7 +287,7 @@
           "id": 80157806814683,
           "parent": 158383252119487,
           "name": "Pyramid",
-          "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+          "mesh": "models/pyramid.gltf#Meshes/Pyramid",
           "material": "material2",
           "transform": {}
         }
@@ -296,7 +296,7 @@
     {
       "id": 177591256328673,
       "name": "pyramid (2)",
-      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "mesh": "models/pyramid.gltf#Meshes/Pyramid",
       "material": "material2",
       "transform": {
         "translation.x": 2.24

@@ -1627,7 +1627,7 @@ fn wait_for(world: &mut AbyssWorld, asset: u64, want: crate::asset::AssetState) 
 /// mesh to come into existence, not a second kind of mesh.
 #[test]
 fn a_mesh_loads_out_of_a_gltf_file() {
-    const PRIMITIVE: &str = "models/pyramid.gltf#Mesh0/Primitive0";
+    const PRIMITIVE: &str = "models/pyramid.gltf#Meshes/Pyramid";
 
     let root = asset_root("gltf");
     let mut world = with_assets_at(&root);
@@ -1678,7 +1678,7 @@ fn positions_of(world: &mut AbyssWorld, path: &str) -> Vec<[f32; 3]> {
 /// is one setting.
 #[test]
 fn converting_a_models_axes_turns_the_geometry_it_loads() {
-    const PRIMITIVE: &str = "models/pyramid.gltf#Mesh0/Primitive0";
+    const PRIMITIVE: &str = "models/pyramid.gltf#Meshes/Pyramid";
 
     let root = asset_root("gltf-axes");
     let mut left = with_assets_at(&root);
@@ -1722,8 +1722,8 @@ fn a_mesh_asked_for_twice_is_loaded_once() {
     let root = asset_root("gltf-twice");
     let mut world = with_assets_at(&root);
 
-    let first = world.load_mesh("models/pyramid.gltf#Mesh0/Primitive0").unwrap();
-    let second = world.load_mesh("models/pyramid.gltf#Mesh0/Primitive0").unwrap();
+    let first = world.load_mesh("models/pyramid.gltf#Meshes/Pyramid").unwrap();
+    let second = world.load_mesh("models/pyramid.gltf#Meshes/Pyramid").unwrap();
 
     assert_eq!(first, second);
     assert_eq!(world.assets().mesh_count(), 1);
@@ -1741,8 +1741,8 @@ fn a_mesh_of_a_packages_model_waits_for_its_import() {
     let mut world = with_assets_at(&root);
     world.put_package("acme.demo", &package).unwrap();
 
-    let waiting = world.load_mesh("acme.demo://models/rock.gltf#Mesh0/Primitive0").unwrap();
-    let failed = world.load_mesh("acme.other://models/rock.gltf#Mesh0/Primitive0").unwrap();
+    let waiting = world.load_mesh("acme.demo://models/rock.gltf#Meshes/Pyramid").unwrap();
+    let failed = world.load_mesh("acme.other://models/rock.gltf#Meshes/Pyramid").unwrap();
     assert_ne!(world.asset_state(waiting).unwrap(), crate::asset::AssetState::Failed);
     assert_eq!(world.asset_state(failed).unwrap(), crate::asset::AssetState::Failed);
 }
@@ -1807,7 +1807,7 @@ fn the_engines_own_meshes_and_a_files_are_not_replaced() {
     };
     assert!(said.contains("engine's own"), "{said}");
 
-    let file = world.load_mesh("models/pyramid.gltf#Mesh0/Primitive0").unwrap();
+    let file = world.load_mesh("models/pyramid.gltf#Meshes/Pyramid").unwrap();
     let Err(AbyssError::InvalidMesh(said)) =
         world.update_mesh(file, &mesh_data(&positions, &indices))
     else {
@@ -1823,7 +1823,7 @@ fn a_missing_model_ends_up_failed() {
     let root = asset_root("gltf-missing");
     let mut world = with_assets_at(&root);
 
-    let mesh = world.load_mesh("models/absent.gltf#Mesh0/Primitive0").unwrap();
+    let mesh = world.load_mesh("models/absent.gltf#Meshes/Pyramid").unwrap();
     wait_for(&mut world, mesh, crate::asset::AssetState::Failed);
 
     assert_eq!(world.asset_state(mesh).unwrap(), crate::asset::AssetState::Failed);
@@ -1848,7 +1848,7 @@ fn a_material_is_never_loading() {
 /// produced from what the file said rather than from what a caller said.
 #[test]
 fn a_material_loads_out_of_a_gltf_file() {
-    const SURFACE: &str = "models/pyramid.gltf#Material0";
+    const SURFACE: &str = "models/pyramid.gltf#Materials/Stone";
 
     let root = asset_root("gltf-material");
     let mut world = with_assets_at(&root);
@@ -1888,7 +1888,7 @@ fn a_loaded_material_stops_being_the_placeholder() {
     let root = asset_root("gltf-material-drawn");
     let mut world = with_assets_at(&root);
 
-    let material = world.load_material("models/pyramid.gltf#Material0").unwrap();
+    let material = world.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
     let handle = world.assets().material(material).unwrap();
 
     // Before the import lands it is Bevy's default, which is white: a surface nobody has
@@ -1919,7 +1919,7 @@ fn a_loaded_materials_texture_is_an_image_named_by_its_model() {
     let mut world = with_assets_at(&root);
     crate::model::import_for_test(&mut world, &root, "models/pyramid.gltf", &Default::default());
 
-    let material = world.load_material("models/pyramid.gltf#Material0").unwrap();
+    let material = world.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
     wait_for(&mut world, material, crate::asset::AssetState::Loaded);
 
     let spec = world.material_spec(material).unwrap();
@@ -1928,7 +1928,7 @@ fn a_loaded_materials_texture_is_an_image_named_by_its_model() {
     // The model's path and the texture's label, which is a name that still means the same
     // thing tomorrow - so a scene can write it down and anything can load it again.
     let path = world.asset_path(spec.base_color_texture).unwrap().to_owned();
-    assert_eq!(path, "models/pyramid.gltf#Texture0");
+    assert_eq!(path, "models/pyramid.gltf#Textures/StoneTiles");
 
     // Asking twice is one image. Two materials sharing a normal map is the ordinary case, and
     // two ids for one image would be two of everything downstream.
@@ -2069,7 +2069,7 @@ fn a_refused_change_leaves_the_material_alone() {
 /// open; and asking to load that file again gives a new id rather than the edited material.
 #[test]
 fn changing_a_loaded_material_takes_it_away_from_the_file() {
-    const SURFACE: &str = "models/pyramid.gltf#Material0";
+    const SURFACE: &str = "models/pyramid.gltf#Materials/Stone";
 
     let root = asset_root("gltf-material-edited");
     let mut world = with_assets_at(&root);
@@ -2108,7 +2108,7 @@ fn an_edit_beats_a_file_that_has_not_landed_yet() {
     let root = asset_root("gltf-material-raced");
     let mut world = with_assets_at(&root);
 
-    let material = world.load_material("models/pyramid.gltf#Material0").unwrap();
+    let material = world.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
     let handle = world.assets().material(material).unwrap();
 
     // Before anything has arrived, which is why `material_spec` would refuse to describe it.
@@ -2140,7 +2140,7 @@ fn a_material_that_has_not_arrived_cannot_be_described() {
     let root = asset_root("gltf-material-early");
     let mut world = with_assets_at(&root);
 
-    let material = world.load_material("models/pyramid.gltf#Material0").unwrap();
+    let material = world.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
 
     assert!(matches!(world.material_spec(material), Err(AbyssError::AssetNotReady(_))));
 }
@@ -2151,8 +2151,8 @@ fn a_material_asked_for_twice_is_loaded_once() {
     let root = asset_root("gltf-material-twice");
     let mut world = with_assets_at(&root);
 
-    let first = world.load_material("models/pyramid.gltf#Material0").unwrap();
-    let second = world.load_material("models/pyramid.gltf#Material0").unwrap();
+    let first = world.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
+    let second = world.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
 
     assert_eq!(first, second);
     assert_eq!(world.assets().material_count(), 1);
@@ -2164,7 +2164,7 @@ fn a_missing_material_ends_up_failed() {
     let root = asset_root("gltf-material-missing");
     let mut world = with_assets_at(&root);
 
-    let material = world.load_material("models/absent.gltf#Material0").unwrap();
+    let material = world.load_material("models/absent.gltf#Materials/Stone").unwrap();
     wait_for(&mut world, material, crate::asset::AssetState::Failed);
 
     assert_eq!(world.asset_state(material).unwrap(), crate::asset::AssetState::Failed);
@@ -2184,12 +2184,12 @@ fn a_models_material_follows_each_import_of_it() {
     crate::model::import_for_test(&mut world, &root, "models/pyramid.gltf", &Default::default());
     crate::model::import_for_test(&mut world, &root, "models/other.gltf", &Default::default());
 
-    let material = world.load_material("models/pyramid.gltf#Material0").unwrap();
+    let material = world.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
     assert_eq!(world.asset_state(material).unwrap(), AssetState::Loaded, "at once");
     let handle = world.assets().material(material).unwrap();
     let changed = world.copy_material(material).unwrap();
     world.update_material(changed, &MaterialSpec::default()).unwrap();
-    let other = world.load_material("models/other.gltf#Material0").unwrap();
+    let other = world.load_material("models/other.gltf#Materials/Stone").unwrap();
 
     // The file exported again, another color, and imported again.
     let again = String::from_utf8_lossy(PYRAMID).replacen("0.82", "0.25", 1);
@@ -2225,7 +2225,7 @@ fn a_models_material_is_what_its_file_says() {
     let mut world = with_assets_at(&root);
     crate::model::import_for_test(&mut world, &root, "models/pyramid.gltf", &Default::default());
 
-    let material = world.load_material("models/pyramid.gltf#Material0").unwrap();
+    let material = world.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
     let spec = world.material_spec(material).unwrap();
 
     // The file says its colors linear, as Bevy's material holds them, and a spec says them in sRGB.
@@ -2257,7 +2257,7 @@ fn a_material_its_import_does_not_have_fails() {
     let mut world = with_assets_at(&root);
     crate::model::import_for_test(&mut world, &root, "models/pyramid.gltf", &Default::default());
 
-    let absent = world.load_material("models/pyramid.gltf#Material7").unwrap();
+    let absent = world.load_material("models/pyramid.gltf#Materials/Nothing").unwrap();
     assert_eq!(world.asset_state(absent).unwrap(), AssetState::Failed);
     assert!(matches!(world.material_spec(absent), Err(AbyssError::AssetNotReady(_))));
 
@@ -2285,7 +2285,7 @@ fn a_models_texture_beside_it_is_that_file() {
     let mut world = with_assets_at(&root);
     crate::model::import_for_test(&mut world, &root, "models/pyramid.gltf", &Default::default());
 
-    let material = world.load_material("models/pyramid.gltf#Material0").unwrap();
+    let material = world.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
     let texture = world.material_spec(material).unwrap().base_color_texture;
     assert_eq!(world.asset_path(texture).unwrap(), "textures/checker.png");
     assert_eq!(world.load_image("textures/checker.png").unwrap(), texture, "the same image");

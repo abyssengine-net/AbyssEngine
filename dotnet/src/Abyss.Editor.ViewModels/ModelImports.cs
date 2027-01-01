@@ -21,7 +21,7 @@ namespace Abyss.Editor.ViewModels;
 /// Once an import lands, the model's prefab is made from the engine's description of its nodes,
 /// materials and textures (<see cref="ModelPrefab"/>) and kept beside it for scenes that instance
 /// the model, and the world is told of each texture the model carries under its path and label
-/// (<c>models/crate.gltf#Texture0</c>). Changing Preserve Hierarchy remakes only the prefab.
+/// (<c>models/crate.gltf#Textures/Planks</c>). Changing Preserve Hierarchy remakes only the prefab.
 /// </para>
 /// <para>
 /// Up to half the processor's cores import at once, sharing only the folder with the texture
@@ -452,11 +452,13 @@ public sealed class ModelImports
         described ??= Described(path, id);
         NameParts(path, described);
         List<(string Path, string Artifact, ImportSettings Settings)> textures = [];
-        foreach (ModelTexture texture in described?.Textures ?? [])
+        IReadOnlyList<ModelTexture> carried = described?.Textures ?? [];
+        for (int at = 0; at < carried.Count; at++)
         {
+            ModelTexture texture = carried[at];
             if (texture.File is null && texture.Problem is null)
             {
-                textures.Add(($"{path}#{texture.Label}", ModelImporter.TextureOf(artifact, texture.Label), texture.Settings));
+                textures.Add(($"{path}#{texture.Label}", ModelImporter.TextureOf(artifact, at), texture.Settings));
             }
         }
 
@@ -638,7 +640,7 @@ public sealed class ModelImports
     /// </summary>
     private void NameParts(string path, ModelDescription? described)
     {
-        if (described is not null && !_database.SetModelNames(path, [.. described.Clips.Select(clip => clip.Name)], MeshPartName.Of(described), MaterialSlotName.Of(described), BlendShapeName.Of(described)))
+        if (described is not null && !_database.SetModelNames(path, [.. described.Clips.Select(clip => clip.Name)], [.. described.Meshes.SelectMany(mesh => mesh.Primitives).Select(part => part.Label)], MaterialSlotName.Of(described), BlendShapeName.Of(described)))
         {
             Log.Write(LogSeverity.Warning, Source, $"{path}'s clips, meshes and materials could not be named in its sidecar, so the build writes no keys for them");
         }

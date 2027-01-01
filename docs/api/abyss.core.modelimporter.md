@@ -72,15 +72,15 @@ Where an import's description of the model is: beside it, `<id>.json`.
 ### TextureOf
 
 ```csharp
-public static string TextureOf(string artifact, string label)
+public static string TextureOf(string artifact, int at)
 ```
 
-Where an import keeps a texture the model carries: beside it, `<id>.Texture0.ktx2`.
+Where an import keeps a texture the model carries, the one at `at` in its description: beside it, `<id>.Texture0.ktx2`.
 
 **Parameters**
 
 - `artifact`
-- `label`
+- `at`
 
 ### PrefabOf
 
@@ -158,7 +158,7 @@ The corners and triangles of the mesh labeled `label` in an imported model, as [
 public static void Use(World world, string path, string artifact)
 ```
 
-Tells `world` of a model's import and of each texture it carries, under the model's path and its label, `models/crate.gltf#Texture0`: what a world draws a model from, since a model is never read from its source.
+Tells `world` of a model's import and of each texture it carries, under the model's path and its label, `models/crate.gltf#Textures/Planks`: what a world draws a model from, since a model is never read from its source.
 
 **Parameters**
 

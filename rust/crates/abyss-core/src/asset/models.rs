@@ -10,10 +10,10 @@ impl AssetRegistry {
     ///
     /// # The path names a primitive, not a file
     ///
-    /// A glTF holds scenes, nodes, meshes, materials and textures, so the path has a label naming
-    /// the piece, `models/pyramid.gltf#Mesh0/Primitive0`, in Bevy's sub-asset syntax
-    /// (bevy_gltf 0.20.1, `src/label.rs:75`). A Bevy primitive is what this engine calls a mesh: a
-    /// glTF mesh may have one primitive per material, and a `Mesh3d` draws one.
+    /// A model holds nodes, meshes, materials and textures, so the path has a label naming the
+    /// piece after `#`, `models/pyramid.gltf#Meshes/Pyramid`, by its names in the file
+    /// (`crate::model::labels`). A Bevy primitive is what this engine calls a mesh: a glTF mesh may
+    /// have one primitive per material, and a `Mesh3d` draws one.
     ///
     /// # It returns before the mesh is read
     ///
@@ -172,9 +172,9 @@ impl AssetRegistry {
     ///
     /// # The path names a material inside a model
     ///
-    /// `models/pyramid.gltf#Material0`, the same upstream syntax as for a mesh (bevy_gltf 0.20.1,
-    /// `src/label.rs:80`): what the model's import in the project's cache says of it
-    /// ([`crate::model::scene`]), as the model's prefab draws it. A model is never read from its
+    /// `models/pyramid.gltf#Materials/Stone`, labeled by its name as a mesh is: what the model's
+    /// import in the project's cache says of it ([`crate::model::scene`]), as the model's prefab
+    /// draws it. A model is never read from its
     /// source.
     ///
     /// # It returns before the import has landed
@@ -252,7 +252,7 @@ impl AssetRegistry {
 
         let Some((model, label)) = path.split_once('#') else {
             return Err(AbyssError::InvalidAssetPath(format!(
-                "`{path}` is neither a material file nor a model's material, `models/x.gltf#Material0`"
+                "`{path}` is neither a material file nor a model's material, `models/x.gltf#Materials/Stone`"
             )));
         };
 
@@ -447,7 +447,7 @@ impl AssetRegistry {
     }
 
     /// The image one of a model's textures is, asked for as the model's prefab names it: one the
-    /// model carries by the model's path and its label, `models/x.gltf#Texture0`, and one beside
+    /// model carries by the model's path and its label, `models/x.gltf#Textures/Bark`, and one beside
     /// the model by its own path; none for one the import could not make or outside the asset root.
     pub(super) fn model_texture(
         &mut self,

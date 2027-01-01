@@ -14,7 +14,7 @@ public sealed class PrefabLoadTests : IDisposable
 {
     private const string Lamp = "prefabs/lamp.prefab";
     private const string Checker = "textures/checker.png";
-    private const string Shape = "models/pyramid.gltf#Mesh0/Primitive0";
+    private const string Shape = "models/pyramid.gltf#Meshes/Pyramid";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-prefab-load-{Guid.NewGuid():N}");
     private readonly List<World> _worlds = [];

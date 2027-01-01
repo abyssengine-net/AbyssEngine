@@ -1817,6 +1817,7 @@ public sealed partial class PackBuilder
         string part = file + ".part";
         var held = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var modules = new HashSet<string>(StringComparer.Ordinal);
+        var parts = new ModelParts(layout.Imported);
         int scenes = 0;
 
         PackWritten written;
@@ -1930,7 +1931,7 @@ public sealed partial class PackBuilder
                                         SceneImage.Write(world, document, new PrefabFolder(plan.Database), output, packed =>
                                         {
                                             modules.UnionWith(EngineModules.OfScene(packed));
-                                            Packing(packed, plan.Database, layout.Imported, said);
+                                            Packing(packed, plan.Database, layout.Imported, said, parts, name);
                                         });
                                         return output.ToArray();
                                     }).ConfigureAwait(false);
@@ -1992,7 +1993,7 @@ public sealed partial class PackBuilder
                         ModelTexture texture = description.Textures[at];
                         if (texture.File is null && texture.Problem is null)
                         {
-                            string carried = ModelImporter.TextureOf(model.Textures ?? artifact, texture.Label);
+                            string carried = ModelImporter.TextureOf(model.Textures ?? artifact, at);
                             if (TexturePlatforms.IsPhone(plan.Platform) && (model.Textures is null || !File.Exists(carried)))
                             {
                                 notes.Add($"{model.Path}#{texture.Label} is not imported for {TexturePlatforms.Shown(plan.Platform)}, so it is not in {pack.File}");
@@ -2018,7 +2019,7 @@ public sealed partial class PackBuilder
                                 SceneImage.Write(world, document, PrefabSource.None, output, packed =>
                                 {
                                     modules.UnionWith(EngineModules.OfScene(packed));
-                                    Packing(packed, plan.Database, layout.Imported, said);
+                                    Packing(packed, plan.Database, layout.Imported, said, parts, model.Path);
                                 });
                                 return output.ToArray();
                             }).ConfigureAwait(false);
@@ -2085,6 +2086,11 @@ public sealed partial class PackBuilder
                     Step(path);
                     try
                     {
+                        foreach (string texture in MaterialTextures(await File.ReadAllTextAsync(plan.Database.OnDisk(path)).ConfigureAwait(false), plan.Database))
+                        {
+                            parts.Check(path, texture, SceneAssetKind.Image);
+                        }
+
                         byte[] packed = await OnEngine(world => world.PackMaterial(path)).ConfigureAwait(false);
                         writer.Add(id, 0, PackEntryKind.Material, path, packed);
                         held.Add(path);
@@ -2309,7 +2315,7 @@ public sealed partial class PackBuilder
                             SceneImageWritten written = SceneImage.Write(world, document, prefabs, output, packed =>
                             {
                                 modules.UnionWith(EngineModules.OfScene(packed));
-                                Packing(packed, plan.Database, layout.Imported, said);
+                                Packing(packed, plan.Database, layout.Imported, said, parts, path);
                             });
                             return (output.ToArray(), written);
                         }).ConfigureAwait(false);
@@ -2326,6 +2332,13 @@ public sealed partial class PackBuilder
                         // without it would fail where it opens it, so no pack is made.
                         throw new InvalidDataException($"{path} could not be read: {refused.Message}", refused);
                     }
+                }
+
+                // A game would draw nothing where a scene, a prefab or a material names a part of a
+                // model by a label the model no longer has, so no pack is made: each is said.
+                if (parts.Missing.Count > 0)
+                {
+                    throw new InvalidDataException($"a model does not have what is named of it, renamed or taken away in its file since: {string.Join("; ", parts.Missing)}");
                 }
 
                 // Each localized asset as JSON naming its files where they are now: what the engine
@@ -2551,7 +2564,7 @@ public sealed partial class PackBuilder
     /// the path it is at now, as the pack names it, and a model's material made the scene's own, its
     /// images the ones the model carries - a built game has no glTF to read one out of.
     /// </summary>
-    private static void Packing(SceneDocument document, AssetDatabase database, Dictionary<string, string> imported, List<string> notes)
+    private static void Packing(SceneDocument document, AssetDatabase database, Dictionary<string, string> imported, List<string> notes, ModelParts parts, string referrer)
     {
         // A field naming a prefab holds the identity its file has now, which the pack's catalog
         // finds it by.
@@ -2564,6 +2577,10 @@ public sealed partial class PackBuilder
         foreach (SceneAsset asset in assets)
         {
             string? path = asset.Path is null ? null : database.Resolve(asset.Guid, asset.Path) ?? asset.Path;
+            if (path is not null && asset.Kind is SceneAssetKind.Mesh or SceneAssetKind.Material or SceneAssetKind.Image)
+            {
+                parts.Check(referrer, path, asset.Kind);
+            }
 
             if (asset.Kind == SceneAssetKind.Material
                 && path is not null
@@ -2581,14 +2598,114 @@ public sealed partial class PackBuilder
         foreach ((SceneAsset asset, string model, string label, string artifact) in surfaces)
         {
             ModelDescription description = ModelDescription.Read(ModelImporter.DescriptionOf(artifact)).WithImagesFound(model, database);
+            // None for a label the model lacks, which refuses the build.
             SceneMaterial? surface = ModelPrefab.Surface(description, model, database.IdOf(model), label, database.IdOf, document, notes);
+            document.Assets.Add(new SceneAsset { Name = asset.Name, Kind = SceneAssetKind.Material, Material = surface ?? new SceneMaterial() });
+        }
+    }
 
-            if (surface is null)
+    /// <summary>
+    /// The images a material file's text names, each by its path now: by the identity the file
+    /// gives it where the project knows that, else by the path beside it. None for text that is no
+    /// material file, which its packing says.
+    /// </summary>
+    private static List<string> MaterialTextures(string json, AssetDatabase database)
+    {
+        var textures = new List<string>();
+        try
+        {
+            using var read = System.Text.Json.JsonDocument.Parse(json);
+            System.Text.Json.JsonElement root = read.RootElement;
+            if (root.ValueKind != System.Text.Json.JsonValueKind.Object
+                || !root.TryGetProperty("textures", out System.Text.Json.JsonElement slots)
+                || slots.ValueKind != System.Text.Json.JsonValueKind.Object)
             {
-                notes.Add($"{model} has no material {label}, so what draws with it is not drawn");
+                return textures;
             }
 
-            document.Assets.Add(new SceneAsset { Name = asset.Name, Kind = SceneAssetKind.Material, Material = surface ?? new SceneMaterial() });
+            root.TryGetProperty("ids", out System.Text.Json.JsonElement ids);
+            foreach (System.Text.Json.JsonProperty slot in slots.EnumerateObject())
+            {
+                if (slot.Value.ValueKind != System.Text.Json.JsonValueKind.String || slot.Value.GetString() is not { Length: > 0 } written)
+                {
+                    continue;
+                }
+
+                AssetGuid id = ids.ValueKind == System.Text.Json.JsonValueKind.Object
+                    && ids.TryGetProperty(slot.Name, out System.Text.Json.JsonElement named)
+                    && named.ValueKind == System.Text.Json.JsonValueKind.String
+                    ? AssetGuid.Parse(named.GetString())
+                    : AssetGuid.None;
+                textures.Add(database.Resolve(id, written) ?? written);
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Said where it is packed.
+        }
+
+        return textures;
+    }
+
+    /// <summary>
+    /// The labels each imported model's meshes, materials and textures have, read from its import
+    /// once a build, and each part a scene, a prefab or a material names that its model does not
+    /// have.
+    /// </summary>
+    /// <remarks>
+    /// A part is known by the names the model's file gives it, <c>Meshes/Frame</c>, so one
+    /// renamed or taken away in the modeling program since is missing under the label it was named
+    /// by: a game would draw nothing there, as its code refuses a key it lost.
+    /// </remarks>
+    private sealed class ModelParts(Dictionary<string, string> imported)
+    {
+        private readonly Dictionary<string, ModelDescription?> _read = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Each part named that its model does not have, with what names it, in the order found.</summary>
+        public List<string> Missing { get; } = [];
+
+        /// <summary>
+        /// Notes <paramref name="path"/>, which <paramref name="referrer"/> names as a mesh, a material
+        /// or an image, where it is a part of an imported model the model has none of by that label.
+        /// </summary>
+        public void Check(string referrer, string path, SceneAssetKind kind)
+        {
+            string model = AssetDatabase.Source(path);
+            if (AssetDatabase.Label(path) is not { } label || !imported.TryGetValue(model, out string? artifact))
+            {
+                return;
+            }
+
+            if (!_read.TryGetValue(artifact, out ModelDescription? described))
+            {
+                described = Described(artifact);
+                _read[artifact] = described;
+            }
+
+            bool has = described is null || kind switch
+            {
+                SceneAssetKind.Mesh => described.Meshes.Any(mesh => mesh.Primitives.Any(part => part.Label == label)),
+                SceneAssetKind.Material => described.Materials.Any(material => material.Label == label),
+                _ => described.Textures.Any(texture => texture.Label == label),
+            };
+            string said = $"{referrer} names {path}";
+            if (!has && !Missing.Contains(said))
+            {
+                Missing.Add(said);
+            }
+        }
+
+        /// <summary>What a model's import says of it; null for one that says nothing readable, whose import says why.</summary>
+        private static ModelDescription? Described(string artifact)
+        {
+            try
+            {
+                return ModelDescription.Read(ModelImporter.DescriptionOf(artifact));
+            }
+            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or AbyssException)
+            {
+                return null;
+            }
         }
     }
 

@@ -279,7 +279,7 @@ fn the_fox_s_skin_and_clips_are_read() {
     assert_eq!(skin.joints.len(), 24);
     assert_eq!(skin.joints[0], names(&["root", "_rootJoint"]));
     assert_eq!(skin.joints[1], names(&["root", "_rootJoint", "b_Root_00"]));
-    assert_eq!(skin.meshes, ["Mesh0/Primitive0"]);
+    assert_eq!(skin.meshes, ["Meshes/fox1"]);
     assert_eq!(description["skins"][0]["joints"], 24);
 
     let lengths: Vec<(&str, f32, usize)> = file

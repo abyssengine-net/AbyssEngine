@@ -243,7 +243,7 @@ internal static partial class SceneReferences
 
     /// <summary>
     /// The model a particle emitter's mesh is one of, as the engine keeps it among its choices -
-    /// <c>{"mesh":"models/rock.gltf#Mesh0/Primitive0","guid":"..."}</c> - or null for any other field,
+    /// <c>{"mesh":"models/rock.gltf#Meshes/Rock","guid":"..."}</c> - or null for any other field,
     /// for none, and for one of the engine's built-in meshes, which every game has.
     /// </summary>
     private static SceneReference? DrawnMesh(SceneComponent component, SceneField field)

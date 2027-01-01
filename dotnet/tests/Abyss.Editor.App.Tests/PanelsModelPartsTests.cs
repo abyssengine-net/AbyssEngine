@@ -56,14 +56,14 @@ public sealed partial class PanelsTests
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfProjectItem("assets/models/door.gltf:fold"))));
         Settle(gui, panels);
         Assert.True(editor.Project.IsUnfolded(editor.Project.Entries.Single(entry => entry.Path == "assets/models/door.gltf")));
-        foreach (string part in new[] { "Mesh:Mesh0/Primitive0", "Mesh:Mesh1/Primitive0", "Material:Material0", "Material:Material1", "Clip:Open", "Clip:Close", "Skeleton:" })
+        foreach (string part in new[] { "Mesh:Meshes/Frame", "Mesh:Meshes/Panel", "Material:Materials/Stone", "Material:Materials/Wood", "Clip:Open", "Clip:Close", "Skeleton:" })
         {
             Assert.NotNull(panels.PlaceOfProjectItem($"assets/models/door.gltf#{part}"));
         }
 
-        ClickOn(gui, panels, "assets/models/door.gltf#Material:Material1");
+        ClickOn(gui, panels, "assets/models/door.gltf#Material:Materials/Wood");
         ImportViewModel import = Assert.IsType<ImportViewModel>(editor.Inspector.File);
-        Assert.Equal((ModelPartKind.Material, "Material1"), import.Focused);
+        Assert.Equal((ModelPartKind.Material, "Materials/Wood"), import.Focused);
         Settle(gui, panels);
         Assert.NotNull(panels.PlaceOfInspectorItem("part-color"));
         Assert.Null(panels.PlaceOfInspectorItem("part-node:0"));

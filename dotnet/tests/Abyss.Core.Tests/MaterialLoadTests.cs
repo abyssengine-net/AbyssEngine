@@ -14,7 +14,7 @@ namespace Abyss.Core.Tests;
 /// </remarks>
 public sealed class MaterialLoadTests
 {
-    private const string Surface = "models/pyramid.gltf#Material0";
+    private const string Surface = "models/pyramid.gltf#Materials/Stone";
 
     private static string Root => Path.Combine(AppContext.BaseDirectory, "assets");
 
@@ -108,7 +108,7 @@ public sealed class MaterialLoadTests
         Assert.NotEqual(Assets.None, spec.BaseColorTexture);
 
         var texture = new ImageId(spec.BaseColorTexture);
-        Assert.Equal("models/pyramid.gltf#Texture0", world.PathOf(texture));
+        Assert.Equal("models/pyramid.gltf#Textures/StoneTiles", world.PathOf(texture));
         Assert.Equal(AssetState.Loaded, world.StateOf(texture));
 
         // Asking twice is one image: two ids for one image would be two of everything downstream.
@@ -142,7 +142,7 @@ public sealed class MaterialLoadTests
     {
         using World world = Loaded();
 
-        MeshId mesh = world.LoadMesh("models/pyramid.gltf#Mesh0/Primitive0");
+        MeshId mesh = world.LoadMesh("models/pyramid.gltf#Meshes/Pyramid");
         MaterialId material = world.LoadMaterial(Surface);
         ComponentType<Transform> transform = world.Transform();
 

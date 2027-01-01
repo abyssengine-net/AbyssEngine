@@ -418,10 +418,10 @@ public sealed partial class PanelsTests
         IReadOnlyList<MeshChoice> choices = editor.MeshChoices();
         Assert.Equal(["Cube", "Sphere", "Capsule", "Cylinder", "Plane", "Quad"], choices.Take(6).Select(choice => choice.Key));
         Assert.Equal(
-            [new MeshChoice("models/door.gltf#Mesh0/Primitive0", "door › Frame"), new MeshChoice("models/door.gltf#Mesh1/Primitive0", "door › Panel")],
+            [new MeshChoice("models/door.gltf#Meshes/Frame", "door › Frame"), new MeshChoice("models/door.gltf#Meshes/Panel", "door › Panel")],
             choices.Skip(6));
-        Assert.Equal("door › Panel", editor.MeshShown("models/door.gltf#Mesh1/Primitive0"));
-        Assert.Equal("models/door.gltf#Mesh0/Primitive0", editor.FirstMeshOf("models/door.gltf"));
+        Assert.Equal("door › Panel", editor.MeshShown("models/door.gltf#Meshes/Panel"));
+        Assert.Equal("models/door.gltf#Meshes/Frame", editor.FirstMeshOf("models/door.gltf"));
         Assert.Equal("None", editor.MeshShown(string.Empty));
     }
 

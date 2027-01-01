@@ -103,7 +103,7 @@ pub unsafe extern "C" fn abyss_model_import_textures(
 }
 
 /// Writes each image the model's file `source` carries inside it into the folder `folder`, as it
-/// carries it, named by its texture's label - `Texture0.png` - and how many it wrote to `out`: what
+/// carries it, named by its texture's place - `Texture0.png` - and how many it wrote to `out`: what
 /// the editor's Extract Materials writes out. Takes no world. See
 /// `abyss_core::model::extract_images`; `root` as for [`abyss_model_import`].
 ///

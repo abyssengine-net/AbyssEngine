@@ -6,9 +6,10 @@
 //! brings what it read into those terms; [`super::import`] then turns and scales it as the settings
 //! say, works out normals and tangents, and writes what the cache keeps, the same for every reader.
 //!
-//! **Labeled as Bevy's glTF loader labels a glTF's parts** - `Mesh0/Primitive0`, `Material0`,
-//! `Texture0`, a clip `Animation0` where the file names none - so what an import writes, a prefab
-//! names and a pack holds is the same whichever file it came from.
+//! **Labeled by place as a reader reads them** - `Mesh0/Primitive0`, `Material0`, `Texture0`, as
+//! Bevy's glTF loader labels a glTF's parts, and a clip `Animation0` where the file names none -
+//! then by their names ([`super::labels`]), so what an import writes, a prefab names and a pack
+//! holds is the same whichever file it came from.
 
 use bevy_math::Mat4;
 use bevy_mesh::Mesh;
@@ -19,7 +20,7 @@ use super::scene::Description;
 
 /// One primitive of a file: a mesh of the import, and what it is called.
 pub(crate) struct Primitive {
-    /// `Mesh0/Primitive0`.
+    /// `Mesh0/Primitive0` as read, then `Meshes/Frame` ([`super::labels`]).
     pub label: String,
     /// The name the file gives the mesh it is part of, or nothing.
     pub name: String,

@@ -102,10 +102,10 @@ public sealed class AssetKeyTests : IDisposable
         Assert.Throws<ArgumentException>(() => ShaderAddress.FromId(AssetGuid.None));
         Assert.Throws<ArgumentException>(() => ClipAddress.FromId(AssetGuid.None, "Walk"));
 
-        MeshAddress body = MeshAddress.FromId(id, "Mesh1/Primitive0");
-        Assert.Equal((id, $"{id}#Mesh1/Primitive0"), (body.Id, body.Address));
-        Assert.Equal("models/fox.glb#Mesh1/Primitive0", world.PathOf(body));
-        Assert.Throws<ArgumentException>(() => MeshAddress.FromId(AssetGuid.None, "Mesh0/Primitive0"));
+        MeshAddress body = MeshAddress.FromId(id, "Meshes/Body");
+        Assert.Equal((id, $"{id}#Meshes/Body"), (body.Id, body.Address));
+        Assert.Equal("models/fox.glb#Meshes/Body", world.PathOf(body));
+        Assert.Throws<ArgumentException>(() => MeshAddress.FromId(AssetGuid.None, "Meshes/Body"));
         Assert.Throws<ArgumentException>(() => MeshAddress.FromId(id, ""));
     }
 
@@ -228,12 +228,12 @@ public sealed class AssetKeyTests : IDisposable
         Assert.True(database.SetAddress("models/door.gltf", new AssetAddress("door")));
         AssetGuid id = database.IdOf("models/door.gltf");
         World world = Game();
-        MeshId frame = world.LoadMesh("models/door.gltf#Mesh0/Primitive0");
+        MeshId frame = world.LoadMesh("models/door.gltf#Meshes/Frame");
 
-        Assert.Equal(frame, world.LoadMesh(new MeshAddress("an address it had once#Mesh0/Primitive0", id.ToString())));
-        Assert.Equal(frame, world.LoadMesh(new MeshAddress("door#Mesh0/Primitive0")));
-        Assert.Equal(frame, new AssetAccess(world).LoadMesh(MeshAddress.FromId(id, "Mesh0/Primitive0")));
-        Assert.NotEqual(frame, world.LoadMesh(new MeshAddress("door#Mesh1/Primitive0", id.ToString())));
+        Assert.Equal(frame, world.LoadMesh(new MeshAddress("an address it had once#Meshes/Frame", id.ToString())));
+        Assert.Equal(frame, world.LoadMesh(new MeshAddress("door#Meshes/Frame")));
+        Assert.Equal(frame, new AssetAccess(world).LoadMesh(MeshAddress.FromId(id, "Meshes/Frame")));
+        Assert.NotEqual(frame, world.LoadMesh(new MeshAddress("door#Meshes/Panel", id.ToString())));
         Assert.Throws<ArgumentNullException>(() => world.LoadMesh((MeshAddress)null!));
     }
 
@@ -288,28 +288,24 @@ public sealed class AssetKeyTests : IDisposable
     }
 
     /// <summary>
-    /// A model's meshes' parts are named in its sidecar beside its clips - a mesh named nothing and the
-    /// default material said by leaving them out - read back as it is opened again, and kept as its
-    /// clips, its address, its settings and a copy of it are written; named again as they are, it is
-    /// not written again, and with none, the list is gone.
+    /// A model's meshes' parts are named in its sidecar beside its clips, each by its label, read back
+    /// as it is opened again, and kept as its clips, its address, its settings and a copy of it are
+    /// written; named again as they are, it is not written again, and with none, the list is gone.
     /// </summary>
     [Fact]
     public void AModelsMeshPartsAreKeptInItsSidecar()
     {
         Write("models/door.gltf");
         AssetDatabase database = AssetDatabase.Open(_root);
-        MeshPartName[] parts = [new("Mesh0/Primitive0", "Frame", "Stone"), new("Mesh1/Primitive0", "", null), new("Mesh1/Primitive1", "", "Wood")];
+        string[] parts = ["Meshes/Frame", "Meshes/Panel/Stone", "Meshes/Panel/Wood"];
         Assert.Empty(database.MeshPartsOf("models/door.gltf"));
         Assert.True(database.SetModelNames("models/door.gltf", ["Open"], parts, []));
         using (JsonDocument read = JsonDocument.Parse(SidecarText("models/door.gltf")))
         {
-            JsonElement[] written = [.. read.RootElement.GetProperty("meshes").EnumerateArray()];
-            Assert.Equal(["Mesh0/Primitive0", "Mesh1/Primitive0", "Mesh1/Primitive1"], written.Select(part => part.GetProperty("label").GetString()));
-            Assert.False(written[1].TryGetProperty("mesh", out _));
-            Assert.False(written[1].TryGetProperty("material", out _));
+            Assert.Equal(parts, read.RootElement.GetProperty("meshes").EnumerateArray().Select(part => part.GetString()));
         }
 
-        Assert.Equal(parts, AssetDatabase.Open(_root).MeshPartsOf("models/door.gltf#Mesh0/Primitive0"));
+        Assert.Equal(parts, AssetDatabase.Open(_root).MeshPartsOf("models/door.gltf#Meshes/Frame"));
         Assert.Equal(["Open"], AssetDatabase.Open(_root).ClipNamesOf("models/door.gltf"));
 
         Assert.True(database.SetClipNames("models/door.gltf", ["Open", "Close"]));
@@ -339,25 +335,25 @@ public sealed class AssetKeyTests : IDisposable
     {
         Write("models/door.gltf");
         AssetDatabase database = AssetDatabase.Open(_root);
-        MaterialSlotName[] slots = [new("Material0", "Stone"), new("Material1", null)];
+        MaterialSlotName[] slots = [new("Materials/Stone", "Stone"), new("Materials/Material1", null)];
         Assert.Empty(database.MaterialSlotsOf("models/door.gltf"));
         Assert.True(database.SetModelNames("models/door.gltf", [], [], slots));
         using (JsonDocument read = JsonDocument.Parse(SidecarText("models/door.gltf")))
         {
             JsonElement[] written = [.. read.RootElement.GetProperty("materials").EnumerateArray()];
-            Assert.Equal(["Material0", "Material1"], written.Select(slot => slot.GetProperty("label").GetString()));
+            Assert.Equal(["Materials/Stone", "Materials/Material1"], written.Select(slot => slot.GetProperty("label").GetString()));
             Assert.Equal("Stone", written[0].GetProperty("name").GetString());
             Assert.False(written[1].TryGetProperty("name", out _));
         }
 
-        Assert.Equal(slots, AssetDatabase.Open(_root).MaterialSlotsOf("models/door.gltf#Material0"));
+        Assert.Equal(slots, AssetDatabase.Open(_root).MaterialSlotsOf("models/door.gltf#Materials/Stone"));
         Assert.True(database.SetClipNames("models/door.gltf", ["Open"]));
         Assert.Equal(slots, AssetDatabase.Open(_root).MaterialSlotsOf("models/door.gltf"));
         Assert.True(database.SetModelNames("models/door.gltf", ["Open"], [], []));
         Assert.DoesNotContain("\"materials\"", SidecarText("models/door.gltf"), StringComparison.Ordinal);
 
         var surface = new SceneMaterial();
-        var described = new ModelDescription(null, [], [], [], [new("Stone", "Material0", surface, null, null, null, null, null), new(null, "Material1", surface, null, null, null, null, null)], []);
+        var described = new ModelDescription(null, [], [], [], [new("Stone", "Materials/Stone", surface, null, null, null, null, null), new(null, "Materials/Material1", surface, null, null, null, null, null)], []);
         Assert.Equal(slots, MaterialSlotName.Of(described));
     }
 
@@ -408,7 +404,7 @@ public sealed class AssetKeyTests : IDisposable
 
     /// <summary>
     /// A model's material's key loads what the model's prefab draws it as: the material file its
-    /// Materials section gives it, by its name or, named nothing, by its label, found where it is now;
+    /// Materials section gives it, by its name or, named nothing, by its label's, found where it is now;
     /// and the model's own where it gives none.
     /// </summary>
     [Fact]
@@ -419,39 +415,35 @@ public sealed class AssetKeyTests : IDisposable
         Write("materials/plain.mat", MaterialFiles.New);
         AssetDatabase database = AssetDatabase.Open(_root);
         AssetGuid door = database.IdOf("models/door.gltf");
-        Assert.True(database.SetModelNames("models/door.gltf", [], [], [new("Material0", "Stone"), new("Material1", null), new("Material2", "Wood")]));
+        Assert.True(database.SetModelNames("models/door.gltf", [], [], [new("Materials/Stone", "Stone"), new("Materials/Material1", null), new("Materials/Wood", "Wood")]));
         MaterialRemap remap = MaterialRemap.None
             .With("Stone", new RemappedMaterial(database.IdOf("materials/painted.mat"), "materials/where it was.mat"))
             .With("Material1", new RemappedMaterial(database.IdOf("materials/plain.mat"), "materials/plain.mat"));
         Assert.True(database.Set("models/door.gltf", ImportSettings.NothingSaid, ClipSettings.Default, remap));
         World world = Game();
 
-        Assert.Equal(world.LoadMaterial("materials/painted.mat"), world.LoadMaterial(new MaterialAddress("door#Material0", door.ToString())));
-        Assert.Equal(world.LoadMaterial("materials/plain.mat"), new AssetAccess(world).LoadMaterial(new MaterialAddress("door#Material1", door.ToString())));
-        Assert.Equal(world.LoadMaterial("models/door.gltf#Material2"), world.LoadMaterial(new MaterialAddress("door#Material2", door.ToString())));
+        Assert.Equal(world.LoadMaterial("materials/painted.mat"), world.LoadMaterial(new MaterialAddress("door#Materials/Stone", door.ToString())));
+        Assert.Equal(world.LoadMaterial("materials/plain.mat"), new AssetAccess(world).LoadMaterial(new MaterialAddress("door#Materials/Material1", door.ToString())));
+        Assert.Equal(world.LoadMaterial("models/door.gltf#Materials/Wood"), world.LoadMaterial(new MaterialAddress("door#Materials/Wood", door.ToString())));
         Assert.Equal(world.LoadMaterial("materials/plain.mat"), world.LoadMaterial(new MaterialAddress("materials/plain.mat")));
     }
 
-    /// <summary>A model's meshes' parts named as its import describes them: each mesh's name, and its material's, or that material's label where it is named nothing.</summary>
+    /// <summary>
+    /// A model's meshes' parts and materials are named in code by their labels after their kind, a
+    /// part of a mesh drawn with several by both its names; a name two labels make alike is numbered,
+    /// and a label of no kind, as a package's importer makes one, is named as it is.
+    /// </summary>
     [Fact]
-    public void AModelsMeshPartsAreNamedAsItsImportDescribesThem()
+    public void AModelsPartsAreNamedByTheirLabels()
     {
-        var surface = new Abyss.Core.Scenes.SceneMaterial();
-        Abyss.Core.Scenes.ModelMaterial Material(string? name, string label) => new(name, label, surface, null, null, null, null, null);
-        var described = new Abyss.Core.Scenes.ModelDescription(
-            null,
-            [],
-            [],
-            [
-                new Abyss.Core.Scenes.ModelMesh("Frame", [new Abyss.Core.Scenes.ModelPrimitive("Mesh0/Primitive0", "Frame.Stone", 0)]),
-                new Abyss.Core.Scenes.ModelMesh(null, [new("Mesh1/Primitive0", "Mesh", null), new("Mesh1/Primitive1", "Mesh", 1), new("Mesh1/Primitive2", "Mesh", 7)]),
-            ],
-            [Material("Stone", "Material0"), Material(null, "Material1")],
-            []);
-
         Assert.Equal(
-            [new MeshPartName("Mesh0/Primitive0", "Frame", "Stone"), new("Mesh1/Primitive0", "", null), new("Mesh1/Primitive1", "", "Material1"), new("Mesh1/Primitive2", "", null)],
-            MeshPartName.Of(described));
+            [("Meshes/Frame", "Frame"), ("Meshes/Body/Skin", "BodySkin"), ("Meshes/Body/Primitive2", "BodyPrimitive2"), ("Meshes/Body-Skin", "BodySkin2"), ("Meshes/2nd", "_2nd"), ("Rock", "Rock")],
+            AddressCodeNames.MeshNames(["Meshes/Frame", "Meshes/Body/Skin", "Meshes/Body/Primitive2", "Meshes/Body-Skin", "Meshes/2nd", "Rock"]));
+        Assert.Equal(
+            [("Materials/Stone", "Stone"), ("Materials/Material1", "Material1"), ("Materials/Stone2", "Stone2"), ("Materials/stone", "Stone3")],
+            AddressCodeNames.MaterialNames(["Materials/Stone", "Materials/Material1", "Materials/Stone2", "Materials/stone"]));
+        Assert.Equal("Material0", ModelLabels.MaterialName(null, "Materials/Material0"));
+        Assert.Equal("Stone", ModelLabels.MaterialName("Stone", "Materials/Stone2"));
     }
 
     /// <summary>
@@ -519,13 +511,13 @@ public sealed class AssetKeyTests : IDisposable
         Assert.Equal("Addresses.FoxAddress", database.KeyOf("textures/fox address.png"));
 
         // A model's clip and its mesh's part by the piece after #; none for a piece it does not name, nor while it is not addressable.
-        Assert.True(database.SetModelNames("models/fox.glb", ["Walk"], [new("Mesh0/Primitive0", "Body", "Fur")], [new("Material0", "Fur")]));
+        Assert.True(database.SetModelNames("models/fox.glb", ["Walk"], ["Meshes/Body"], [new("Materials/Fur", "Fur")]));
         Assert.Equal("Addresses.Beast.Walk", database.KeyOf("models/fox.glb", "Walk"));
-        Assert.Equal("Addresses.Beast.Meshes.Body", database.KeyOf("models/fox.glb", "Mesh0/Primitive0"));
-        Assert.Equal("Addresses.Beast.Materials.Fur", database.KeyOf("models/fox.glb", "Material0"));
-        Assert.Null(database.KeyOf("models/fox.glb", "Mesh1/Primitive0"));
-        Assert.True(database.SetModelNames("models/rock.gltf", [], [new("Mesh0/Primitive0", "Rock", null)], []));
-        Assert.Null(database.KeyOf("models/rock.gltf", "Mesh0/Primitive0"));
+        Assert.Equal("Addresses.Beast.Meshes.Body", database.KeyOf("models/fox.glb", "Meshes/Body"));
+        Assert.Equal("Addresses.Beast.Materials.Fur", database.KeyOf("models/fox.glb", "Materials/Fur"));
+        Assert.Null(database.KeyOf("models/fox.glb", "Meshes/Tail"));
+        Assert.True(database.SetModelNames("models/rock.gltf", [], ["Meshes/Rock"], []));
+        Assert.Null(database.KeyOf("models/rock.gltf", "Meshes/Rock"));
     }
     /// <summary>
     /// A package's file has its key in the package's namespace, named by its path in the package,

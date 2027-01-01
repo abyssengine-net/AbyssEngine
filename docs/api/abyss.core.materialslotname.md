@@ -20,8 +20,8 @@ One of a model's materials, as the model's sidecar keeps it for the key the buil
 
 **Parameters**
 
-- `Label`: `Material0`, what a load names it by after the model's path.
-- `Name`: What the model calls it; null for one it names nothing, which its Materials section calls by its label.
+- `Label`: `Materials/Stone`, what a load names it by after the model's path.
+- `Name`: What the model calls it; null for one it names nothing, which its Materials section calls by its label's name, `Material0`.
 
 ## Properties
 
@@ -31,7 +31,7 @@ One of a model's materials, as the model's sidecar keeps it for the key the buil
 public string Label { get; init; }
 ```
 
-`Material0`, what a load names it by after the model's path.
+`Materials/Stone`, what a load names it by after the model's path.
 
 ### Name
 
@@ -39,7 +39,7 @@ public string Label { get; init; }
 public string? Name { get; init; }
 ```
 
-What the model calls it; null for one it names nothing, which its Materials section calls by its label.
+What the model calls it; null for one it names nothing, which its Materials section calls by its label's name, `Material0`.
 
 ## Methods
 

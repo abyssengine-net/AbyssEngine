@@ -38,7 +38,7 @@
 //! handle, and its settings are never applied (bevy_asset 0.20.1, `src/server/mod.rs:1787`). For
 //! settings passed per call that would be a trap: two callers, two answers, and whichever ran
 //! first wins silently. Settings that belong to the file have only one answer:
-//! `models/x.gltf#Mesh0/Primitive0` and `models/x.gltf#Mesh1/Primitive0` are two loads of one file
+//! `models/x.gltf#Meshes/Frame` and `models/x.gltf#Meshes/Handle` are two loads of one file
 //! and read the same sidecar.
 
 use bevy_image::{

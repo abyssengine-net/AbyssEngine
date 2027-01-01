@@ -545,7 +545,7 @@ public static unsafe partial class AbyssFfi
 
     /// <summary>
     /// Writes each image a model's file carries inside it into a folder, as it carries it, named by
-    /// its texture's label - <c>Texture0.png</c> - and how many it wrote. Takes no world.
+    /// its texture's place in the model's description - <c>Texture0.png</c> - and how many it wrote. Takes no world.
     /// </summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

@@ -527,11 +527,8 @@ public static class AddressesSource
         writer.Close();
         foreach ((string label, string name) in key.Meshes)
         {
-            AddressMesh part = entry.Meshes.First(found => found.Label == label);
-            string what = part.Mesh.Length > 0 ? Escape(part.Mesh) : "A mesh named nothing";
-            string drawn = part.Material is null ? string.Empty : $", drawn with {Escape(part.Material)}";
             writer.Blank();
-            writer.Line($"/// <summary>{what}{drawn}: {Escape(entry.Address)}#{Escape(label)}.</summary>");
+            writer.Line($"/// <summary>{Escape(ModelLabels.Named(label))}: {Escape(entry.Address)}#{Escape(label)}.</summary>");
             writer.Line($"{access} global::Abyss.Core.MeshAddress {name} {{ get; }} = new({Literal(entry.Address + "#" + label)}, {Literal(entry.Id)});");
         }
 
@@ -554,9 +551,8 @@ public static class AddressesSource
         writer.Close();
         foreach ((string label, string name) in key.Materials)
         {
-            AddressMaterial material = entry.Materials.First(found => found.Label == label);
             writer.Blank();
-            writer.Line($"/// <summary>{(material.Name is { } named ? Escape(named) : "A material named nothing")}: {Escape(entry.Address)}#{Escape(label)}.</summary>");
+            writer.Line($"/// <summary>{Escape(ModelLabels.Named(label))}: {Escape(entry.Address)}#{Escape(label)}.</summary>");
             writer.Line($"{access} global::Abyss.Core.MaterialAddress {name} {{ get; }} = new({Literal(entry.Address + "#" + label)}, {Literal(entry.Id)});");
         }
 

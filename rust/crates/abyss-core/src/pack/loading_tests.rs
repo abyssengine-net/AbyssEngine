@@ -187,7 +187,7 @@ fn a_world_reads_what_its_pack_holds() {
     let stone = world.load_image("textures/stone.png").unwrap();
     assert_eq!(world.asset_state(stone).unwrap(), AssetState::Loaded, "at once");
 
-    let mesh = world.load_mesh("models/pyramid.gltf#Mesh0/Primitive0").unwrap();
+    let mesh = world.load_mesh("models/pyramid.gltf#Meshes/Pyramid").unwrap();
     until(&mut world, |world| world.asset_state(mesh).unwrap() == AssetState::Loaded);
     let handle = world.assets().mesh(mesh).unwrap();
     let read = world.bevy_world().resource::<Assets<Mesh>>().get(&handle).unwrap().count_vertices();
@@ -239,7 +239,7 @@ fn a_model_s_materials_are_read_from_its_pack() {
     let mut project =
         AbyssWorld::with(&WorldSetup::assets(Some(assets.to_str().unwrap()))).unwrap();
     project.use_imported_model("models/pyramid.gltf", &root.join("cache/pyramid.abymesh")).unwrap();
-    let own = project.load_material("models/pyramid.gltf#Material0").unwrap();
+    let own = project.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
     until(&mut project, |world| world.asset_state(own).unwrap() == AssetState::Loaded);
     let drawn = project.material_spec(own).unwrap();
 
@@ -262,7 +262,7 @@ fn a_model_s_materials_are_read_from_its_pack() {
                     id(SHAPE),
                     4,
                     EntryKind::Material,
-                    "models/pyramid.gltf#Material0",
+                    "models/pyramid.gltf#Materials/Stone",
                     &red,
                     &[id(STONE)],
                 )
@@ -277,7 +277,7 @@ fn a_model_s_materials_are_read_from_its_pack() {
     let mut game = AbyssWorld::with(&WorldSetup::assets(Some(empty.to_str().unwrap()))).unwrap();
     game.mount_pack(&main).unwrap();
     game.mount_pack(&write("described.abypack", false)).unwrap();
-    let packed_own = game.load_material("models/pyramid.gltf#Material0").unwrap();
+    let packed_own = game.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
     let spec = game.material_spec(packed_own).unwrap();
     assert_eq!(
         (spec.base_color, spec.metallic, spec.perceptual_roughness),
@@ -290,7 +290,7 @@ fn a_model_s_materials_are_read_from_its_pack() {
         AbyssWorld::with(&WorldSetup::assets(Some(empty.to_str().unwrap()))).unwrap();
     remapped.mount_pack(&main).unwrap();
     remapped.mount_pack(&write("remapped.abypack", true)).unwrap();
-    let file = remapped.load_material("models/pyramid.gltf#Material0").unwrap();
+    let file = remapped.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
     let stone = remapped.load_image("textures/stone.png").unwrap();
     let spec = remapped.material_spec(file).unwrap();
     assert_eq!(
@@ -302,7 +302,7 @@ fn a_model_s_materials_are_read_from_its_pack() {
     // With neither, the model is no file of the folder's, and its material is drawn white.
     let mut bare = AbyssWorld::with(&WorldSetup::assets(Some(empty.to_str().unwrap()))).unwrap();
     bare.mount_pack(&main).unwrap();
-    let white = bare.load_material("models/pyramid.gltf#Material0").unwrap();
+    let white = bare.load_material("models/pyramid.gltf#Materials/Stone").unwrap();
     assert_eq!(bare.asset_state(white).unwrap(), AssetState::Failed);
 }
 

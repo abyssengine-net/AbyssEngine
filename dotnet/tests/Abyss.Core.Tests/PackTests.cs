@@ -75,7 +75,7 @@ public sealed class PackTests : IDisposable
         {
           "abyssScene": 1,
           "assets": [
-            { "name": "shape", "kind": "mesh", "path": "models/pyramid.gltf#Mesh0/Primitive0" },
+            { "name": "shape", "kind": "mesh", "path": "models/pyramid.gltf#Meshes/Pyramid" },
             { "name": "stone", "kind": "image", "path": "textures/stone.png" },
             { "name": "stony", "kind": "material", "color": [1, 1, 1, 1], "texture": "stone" }
           ],

@@ -7,7 +7,7 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>One of a model's materials in its inspector's Materials section.</summary>
-/// <param name="Name">What it is known by: its name in the file, or its label, <c>Material0</c>, for one the file names nothing.</param>
+/// <param name="Name">What it is known by: its name in the file, or its label's, <c>Material0</c>, for one the file names nothing.</param>
 /// <param name="File">The material file it is drawn as, by its path under the asset root now; null for the model's own.</param>
 public sealed record ModelMaterialSlot(string Name, string? File);
 
@@ -20,7 +20,7 @@ public sealed record ModelMaterialSlot(string Name, string? File);
 /// <para>
 /// <b>In a folder of their own beside the model</b>, <see cref="Folder"/>: a <c>.mat</c> for each
 /// material, named as the material is, of Bevy's own surface with the numbers the model's prefab
-/// draws it with; and each image the model carries, <c>battler_Texture0.png</c>, imported as the
+/// draws it with; and each image the model carries, <c>battler_Skin.png</c>, imported as the
 /// model's import read it - a normal map as a normal map. An image beside the model is named where
 /// it is. Nothing already there is written over: a name taken is numbered.
 /// </para>
@@ -138,13 +138,15 @@ public static class MaterialExtraction
                     continue;
                 }
 
-                if (Directory.EnumerateFiles(scratch, texture.Label + ".*").FirstOrDefault() is not { } image)
+                // Written out by its place, as the import keeps it, and named by its label.
+                string placed = "Texture" + at.ToString(CultureInfo.InvariantCulture);
+                if (Directory.EnumerateFiles(scratch, placed + ".*").FirstOrDefault() is not { } image)
                 {
                     notes.Add($"its {texture.Label} could not be written out, so its materials are written without it");
                     continue;
                 }
 
-                string path = Unique(database, folder, Safe($"{stem}_{texture.Label}"), Path.GetExtension(image));
+                string path = Unique(database, folder, Safe($"{stem}_{ModelLabels.Named(texture.Label)}"), Path.GetExtension(image));
                 File.Move(image, database.OnDisk(path));
                 database.Set(path, texture.Settings);
                 written[at] = path;

@@ -113,7 +113,7 @@ public readonly struct AssetGuid : IEquatable<AssetGuid>
 /// <summary>The name and kind of every file under the asset root.</summary>
 /// <remarks>
 /// <para>
-/// A path is not an identity: a scene naming <c>models/pyramid.gltf#Mesh0/Primitive0</c> would silently
+/// A path is not an identity: a scene naming <c>models/pyramid.gltf#Meshes/Pyramid</c> would silently
 /// lose the model when it moved. Bevy addresses assets by path, and its <c>AssetId::Uuid</c> is for
 /// assets registered in code (bevy_asset 0.20.1, <c>src/id.rs:36</c>), so identities are the engine's own.
 /// </para>
@@ -709,12 +709,13 @@ public sealed class AssetDatabase
     }
 
     /// <summary>
-    /// A model's meshes' parts by their names, as its import found them and its sidecar keeps them:
-    /// what the build names the keys of its meshes by, <c>Addresses.Models.Door.Meshes.Frame</c>,
-    /// which it cannot read from the model itself. None for a model not imported since.
+    /// A model's meshes' parts by their labels, <c>Meshes/Frame</c>, as its import found them and its
+    /// sidecar keeps them: what the build names the keys of its meshes by,
+    /// <c>Addresses.Models.Door.Meshes.Frame</c>, which it cannot read from the model itself. None for
+    /// a model not imported since.
     /// </summary>
     /// <param name="path">A path relative to the root, with or without a sub-asset label.</param>
-    public IReadOnlyList<MeshPartName> MeshPartsOf(string path)
+    public IReadOnlyList<string> MeshPartsOf(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
         return NamesOf(Source(path)).Meshes;
@@ -1001,11 +1002,11 @@ public sealed class AssetDatabase
     /// </summary>
     /// <param name="path">A path relative to the root.</param>
     /// <param name="clips">Its clips' names, in the order its import found them.</param>
-    /// <param name="meshes">Its meshes' parts, in the order its import found them: <see cref="MeshPartName.Of"/>.</param>
+    /// <param name="meshes">Its meshes' parts by their labels, in the order its import found them.</param>
     /// <param name="materials">Its materials, in the order its import found them: <see cref="MaterialSlotName.Of"/>.</param>
     /// <param name="shapes">Its meshes' blend shapes, each once, in the order its import found them: <see cref="BlendShapeName.Of"/>.</param>
     /// <returns>Whether they are written; a complaint is in <see cref="Notes"/> where they could not be.</returns>
-    public bool SetModelNames(string path, IReadOnlyList<string> clips, IReadOnlyList<MeshPartName> meshes, IReadOnlyList<MaterialSlotName> materials, IReadOnlyList<BlendShapeName>? shapes = null)
+    public bool SetModelNames(string path, IReadOnlyList<string> clips, IReadOnlyList<string> meshes, IReadOnlyList<MaterialSlotName> materials, IReadOnlyList<BlendShapeName>? shapes = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(clips);
@@ -1519,7 +1520,7 @@ public sealed class AssetDatabase
     /// not name, and wherever <see cref="KeyOf(string)"/> is null for the model.
     /// </summary>
     /// <param name="path">The model's path relative to the root.</param>
-    /// <param name="piece">A clip's name, <c>Walk</c>, or a mesh's part's label, <c>Mesh0/Primitive0</c>.</param>
+    /// <param name="piece">A clip's name, <c>Walk</c>, or a mesh's part's label, <c>Meshes/Frame</c>.</param>
     public string? KeyOf(string path, string piece)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -1563,7 +1564,7 @@ public sealed class AssetDatabase
                         entries[package] = own;
                     }
 
-                    own.Add(new AddressEntry(address.Address, file, IdOf(file).ToString(), kind.Kind, kind.Word, ClipNamesOf(file), [.. MeshPartsOf(file).Select(part => new AddressMesh(part.Label, part.Mesh, part.Material))], [.. MaterialSlotsOf(file).Select(slot => new AddressMaterial(slot.Label, slot.Name))])
+                    own.Add(new AddressEntry(address.Address, file, IdOf(file).ToString(), kind.Kind, kind.Word, ClipNamesOf(file), MeshPartsOf(file), [.. MaterialSlotsOf(file).Select(slot => slot.Label)])
                     {
                         Shapes = [.. BlendShapesOf(file).Select(shape => new AddressShape(shape.Name, shape.Index))],
                         Tracks = [.. VideoTracksOf(file).Select(track => new AddressTrack(track.Name, track.Language, track.ByDefault))],
@@ -1783,7 +1784,7 @@ public sealed class AssetDatabase
     {
         if (id.Known && PathOf(id) is string found)
         {
-            // A label survives the move: the identity names the file and `#Mesh0/Primitive0` names
+            // A label survives the move: the identity names the file and `#Meshes/Pyramid` names
             // which piece of it, so only the part before the hash is what moved. A part with an
             // identity of its own - a data asset, a sound, a clip or a prefab an importer made - is
             // found by it label and all.
@@ -1932,20 +1933,11 @@ public sealed class AssetDatabase
                 .Select(clip => clip.GetString()!)]
             : [];
 
-        var meshes = new List<MeshPartName>();
-        if (root.TryGetProperty("meshes", out JsonElement parts) && parts.ValueKind == JsonValueKind.Array)
-        {
-            foreach (JsonElement part in parts.EnumerateArray())
-            {
-                if (part.ValueKind == JsonValueKind.Object
-                    && part.TryGetProperty("label", out JsonElement label) && label.ValueKind == JsonValueKind.String && label.GetString() is { Length: > 0 } labeled)
-                {
-                    string mesh = part.TryGetProperty("mesh", out JsonElement named) && named.ValueKind == JsonValueKind.String ? named.GetString()! : string.Empty;
-                    string? material = part.TryGetProperty("material", out JsonElement drawn) && drawn.ValueKind == JsonValueKind.String ? drawn.GetString() : null;
-                    meshes.Add(new MeshPartName(labeled, mesh, material));
-                }
-            }
-        }
+        IReadOnlyList<string> meshes = root.TryGetProperty("meshes", out JsonElement parts) && parts.ValueKind == JsonValueKind.Array
+            ? [.. parts.EnumerateArray()
+                .Where(part => part.ValueKind == JsonValueKind.String && part.GetString() is { Length: > 0 })
+                .Select(part => part.GetString()!)]
+            : [];
 
         var materials = new List<MaterialSlotName>();
         if (root.TryGetProperty("materials", out JsonElement slots) && slots.ValueKind == JsonValueKind.Array)
@@ -2599,26 +2591,13 @@ public sealed class AssetDatabase
                 writer.WriteEndArray();
             }
 
-            // And its meshes' parts, for the keys of its meshes, each by its label and the names of
-            // its mesh and its material.
+            // And its meshes' parts, for the keys of its meshes, each by its label.
             if (named is { Meshes.Count: > 0 })
             {
                 writer.WriteStartArray("meshes");
-                foreach (MeshPartName part in named.Meshes)
+                foreach (string part in named.Meshes)
                 {
-                    writer.WriteStartObject();
-                    writer.WriteString("label", part.Label);
-                    if (part.Mesh.Length > 0)
-                    {
-                        writer.WriteString("mesh", part.Mesh);
-                    }
-
-                    if (part.Material is not null)
-                    {
-                        writer.WriteString("material", part.Material);
-                    }
-
-                    writer.WriteEndObject();
+                    writer.WriteStringValue(part);
                 }
 
                 writer.WriteEndArray();

@@ -14,7 +14,7 @@ namespace Abyss.Core.Tests;
 /// </remarks>
 public sealed class ImportLoadTests
 {
-    private const string Primitive = "models/pyramid.gltf#Mesh0/Primitive0";
+    private const string Primitive = "models/pyramid.gltf#Meshes/Pyramid";
     private const string Texture = "textures/checker.png";
 
     private static string Root => Path.Combine(AppContext.BaseDirectory, "assets");
@@ -106,7 +106,7 @@ public sealed class ImportLoadTests
         using World world = Loaded().WithModels(Root, converting);
 
         MeshId mesh = world.LoadMesh(Primitive, converting);
-        MaterialId material = world.LoadMaterial("models/pyramid.gltf#Material0", converting);
+        MaterialId material = world.LoadMaterial("models/pyramid.gltf#Materials/Stone", converting);
 
         Assert.Equal(AssetState.Loaded, Settle(world, () => world.StateOf(mesh)));
         Assert.Equal(AssetState.Loaded, Settle(world, () => world.StateOf(material)));

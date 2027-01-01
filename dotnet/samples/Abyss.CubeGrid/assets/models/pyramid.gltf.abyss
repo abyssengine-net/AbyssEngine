@@ -2,15 +2,11 @@
   "version": 1,
   "guid": "c1fed8730de347309e1ffcc63fc6fabe",
   "meshes": [
-    {
-      "label": "Mesh0/Primitive0",
-      "mesh": "Pyramid",
-      "material": "Stone"
-    }
+    "Meshes/Pyramid"
   ],
   "materials": [
     {
-      "label": "Material0",
+      "label": "Materials/Stone",
       "name": "Stone"
     }
   ]

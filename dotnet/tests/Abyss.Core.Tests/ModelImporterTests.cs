@@ -15,7 +15,7 @@ namespace Abyss.Core.Tests;
 /// </summary>
 public sealed class ModelImporterTests : IDisposable
 {
-    private const string Primitive = "models/pyramid.gltf#Mesh0/Primitive0";
+    private const string Primitive = "models/pyramid.gltf#Meshes/Pyramid";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-model-importer-{Guid.NewGuid():N}");
 
@@ -80,10 +80,10 @@ public sealed class ModelImporterTests : IDisposable
         ImportedModel made = ModelImporter.Import(Source, ImportSettings.NothingSaid, Artifact);
         Assert.Equal(new ImportedModel(1, 0, 18, 6, (18 * (12 + 12 + 8 + 16)) + (18 * 2), Textures: 1), made);
         Assert.True(File.Exists(ModelImporter.DescriptionOf(Artifact)), "what it says of its nodes, beside it");
-        Assert.True(File.Exists(ModelImporter.TextureOf(Artifact, "Texture0")), "and the tiles it carries");
+        Assert.True(File.Exists(ModelImporter.TextureOf(Artifact, 0)), "and the tiles it carries");
 
         ImportedMesh mesh = Assert.Single(ModelImporter.Contents(Artifact));
-        Assert.Equal(("Mesh0/Primitive0", "Pyramid", "triangles"), (mesh.Label, mesh.Name, mesh.Topology));
+        Assert.Equal(("Meshes/Pyramid", "Pyramid", "triangles"), (mesh.Label, mesh.Name, mesh.Topology));
         Assert.Equal((18u, 18u, 2u, 6u), (mesh.Vertices, mesh.Indices, mesh.IndexBytes, mesh.Triangles));
         Assert.Equal(["position", "normal", "UV0", "tangent"], mesh.Streams);
         Assert.Equal(made.Bytes, mesh.Bytes);
@@ -146,14 +146,14 @@ public sealed class ModelImporterTests : IDisposable
     {
         ModelImporter.Import(Source, ImportSettings.NothingSaid, Artifact);
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup(Path.Combine(_root, "assets")) });
-        MaterialId surface = world.LoadMaterial("models/pyramid.gltf#Material0");
+        MaterialId surface = world.LoadMaterial("models/pyramid.gltf#Materials/Stone");
         Assert.Equal(AssetState.Loading, world.StateOf(surface));
 
         ModelImporter.Use(world, "models/pyramid.gltf", Artifact);
         Assert.Equal(AssetState.Loaded, Settle(world, () => world.StateOf(surface)));
 
         var tiles = new ImageId(world.SpecOf(surface).BaseColorTexture);
-        Assert.Equal("models/pyramid.gltf#Texture0", world.PathOf(tiles));
+        Assert.Equal("models/pyramid.gltf#Textures/StoneTiles", world.PathOf(tiles));
         Assert.Equal(AssetState.Loaded, world.StateOf(tiles));
     }
 
@@ -173,7 +173,7 @@ public sealed class ModelImporterTests : IDisposable
 
         ModelImporter.Import(Source, ImportSettings.NothingSaid, Artifact);
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup(Path.Combine(_root, "assets")) });
-        MaterialId surface = world.LoadMaterial("models/pyramid.gltf#Material0");
+        MaterialId surface = world.LoadMaterial("models/pyramid.gltf#Materials/Stone");
         ModelImporter.Use(world, "models/pyramid.gltf", Artifact);
         Assert.Equal(AssetState.Loaded, Settle(world, () => world.StateOf(surface)));
 

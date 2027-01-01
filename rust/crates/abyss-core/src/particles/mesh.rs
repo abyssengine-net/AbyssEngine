@@ -171,7 +171,7 @@ mod tests {
                 emitter,
                 MESH_CHOICE,
                 &format!(
-                    r#"{{"mesh":"old/pyramid.gltf#Mesh0/Primitive0","guid":"{}"}}"#,
+                    r#"{{"mesh":"old/pyramid.gltf#Meshes/Pyramid","guid":"{}"}}"#,
                     pyramid.text()
                 ),
             )
@@ -179,7 +179,7 @@ mod tests {
         let written: serde_json::Value = serde_json::from_str(&read(&world).unwrap()).unwrap();
         assert_eq!(
             written,
-            serde_json::json!({ "mesh": "models/pyramid.gltf#Mesh0/Primitive0", "guid": pyramid.text() })
+            serde_json::json!({ "mesh": "models/pyramid.gltf#Meshes/Pyramid", "guid": pyramid.text() })
         );
         assert_ne!(drawn(&world), cube);
 
@@ -189,7 +189,7 @@ mod tests {
                 other.to_bits(),
                 emitter,
                 MESH_CHOICE,
-                r#"{"mesh":"models/pyramid.gltf#Mesh0/Primitive0"}"#,
+                r#"{"mesh":"models/pyramid.gltf#Meshes/Pyramid"}"#,
             )
             .unwrap();
         assert!(same_mesh(world.bevy_world(), entity, other), "one mesh for one model's");

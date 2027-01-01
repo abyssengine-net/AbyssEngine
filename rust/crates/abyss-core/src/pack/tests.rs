@@ -48,7 +48,14 @@ fn written_with(path: &Path, codec: Codec) -> PackWritten {
     let mut writer = PackWriter::create(path, codec).unwrap();
     writer.add(id(9), 0, EntryKind::Image, "textures/stone.png", &noise, &[]).unwrap();
     writer
-        .add(id(3), 2, EntryKind::Image, "models/pyramid.gltf#Texture0", &[1, 2, 3], &[id(3)])
+        .add(
+            id(3),
+            2,
+            EntryKind::Image,
+            "models/pyramid.gltf#Textures/StoneTiles",
+            &[1, 2, 3],
+            &[id(3)],
+        )
         .unwrap();
     writer.add(id(3), 0, EntryKind::Mesh, "models/pyramid.gltf", &[0; 10_000], &[]).unwrap();
     writer.finish().unwrap()
@@ -145,7 +152,7 @@ fn what_goes_in_comes_back_by_identity_and_by_path() {
     assert_eq!((stone.id, stone.part, stone.codec), (id(9), 0, Codec::Stored));
     assert_eq!(pack.read(stone).unwrap().len(), 4096);
 
-    let texture = pack.named("models/pyramid.gltf#Texture0").unwrap();
+    let texture = pack.named("models/pyramid.gltf#Textures/StoneTiles").unwrap();
     assert_eq!(texture.dependencies, vec![id(3)]);
     assert_eq!(pack.read(texture).unwrap(), vec![1, 2, 3]);
 
@@ -256,7 +263,7 @@ fn an_unknown_kind_is_left_out_and_an_unknown_codec_refused_as_read() {
     let stone = pack.named("textures/stone.png").unwrap();
     assert_eq!(pack.read(stone).unwrap().len(), 4096);
 
-    let texture = pack.named("models/pyramid.gltf#Texture0").unwrap();
+    let texture = pack.named("models/pyramid.gltf#Textures/StoneTiles").unwrap();
     assert_eq!(texture.codec, Codec::Unknown(9));
     let read = pack.read(texture);
     assert!(

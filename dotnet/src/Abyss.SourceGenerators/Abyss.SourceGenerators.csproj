@@ -23,6 +23,8 @@
     <Compile Include="..\Abyss.Core\UiCodeNames.cs" Link="UiCodeNames.cs" />
     <!-- And what a game's code calls its addressable assets, which the editor says too. -->
     <Compile Include="..\Abyss.Core\AddressCodeNames.cs" Link="AddressCodeNames.cs" />
+    <!-- And what an import labels a model's parts by, which those names are made of. -->
+    <Compile Include="..\Abyss.Core\ModelLabels.cs" Link="ModelLabels.cs" />
     <!-- And what a game's code calls its layers, which the Layers page says too. -->
     <Compile Include="..\Abyss.Core\LayerCodeNames.cs" Link="LayerCodeNames.cs" />
     <Compile Include="..\Abyss.Core\ProjectSettingsNames.cs" Link="ProjectSettingsNames.cs" />

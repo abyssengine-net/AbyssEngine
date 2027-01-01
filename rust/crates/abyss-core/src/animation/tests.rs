@@ -1085,7 +1085,7 @@ fn a_skinned_mesh_with_no_animator_above_it_is_drawn_still() {
         &ImportSettings::default(),
         &AnimationImport::default(),
     );
-    let mesh = world.load_mesh("models/fox.glb#Mesh0/Primitive0").unwrap();
+    let mesh = world.load_mesh("models/fox.glb#Meshes/fox1").unwrap();
     let cube = world.mesh_by_name("Cube").unwrap();
     let material = world.create_material(&crate::asset::MaterialSpec::default()).unwrap();
     let drawn = world.bevy_world_mut().spawn((Name::new("Cube"), Transform::default())).id();
@@ -1173,7 +1173,7 @@ fn a_skinned_mesh_is_bound_to_its_joints_under_its_animator() {
     let tail = entities[nodes.iter().position(|node| node["name"] == "b_Tail03_014").unwrap()];
     world.bevy_world_mut().entity_mut(tail).insert(Name::new("Stub"));
 
-    let mesh = world.load_mesh("models/fox.glb#Mesh0/Primitive0").unwrap();
+    let mesh = world.load_mesh("models/fox.glb#Meshes/fox1").unwrap();
     let material = world.create_material(&crate::asset::MaterialSpec::default()).unwrap();
     world
         .with_registry(|bevy, registry| {
@@ -1221,7 +1221,7 @@ fn a_skinned_mesh_is_bound_to_its_joints_under_its_animator() {
     );
 
     // Given its mesh again, it waits to be bound again, drawn still, its joints' bounds gone.
-    let fox = world.load_mesh("models/fox.glb#Mesh0/Primitive0").unwrap();
+    let fox = world.load_mesh("models/fox.glb#Meshes/fox1").unwrap();
     world
         .with_registry(|bevy, registry| {
             crate::asset::attach_mesh(bevy, registry, drawn, fox, material)
@@ -1245,7 +1245,7 @@ fn a_skinned_mesh_is_bound_to_its_joints_under_its_animator() {
         .unwrap();
     assert!(world.bevy_world().get::<SkinnedMesh>(drawn).is_none());
 
-    let fox = world.load_mesh("models/fox.glb#Mesh0/Primitive0").unwrap();
+    let fox = world.load_mesh("models/fox.glb#Meshes/fox1").unwrap();
     world
         .with_registry(|bevy, registry| {
             crate::asset::attach_mesh(bevy, registry, drawn, fox, material)

@@ -42,7 +42,7 @@ public AssetGuid Guid { get; init; }
 
 What the file is called, as opposed to where it is.
 
-The file's own identity, from its sidecar, so a scene survives the file being moved or renamed. Both it and [`SceneAsset.Path`](abyss.core.scenes.sceneasset.md#path) are written, and the identity wins; the path answers where no database is behind it or the sidecar is lost. A container's label, `#Mesh0/Primitive0`, is the path's.
+The file's own identity, from its sidecar, so a scene survives the file being moved or renamed. Both it and [`SceneAsset.Path`](abyss.core.scenes.sceneasset.md#path) are written, and the identity wins; the path answers where no database is behind it or the sidecar is lost. A container's label, `#Meshes/Frame`, is the path's.
 
 ### Material
 
