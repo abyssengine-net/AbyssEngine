@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
+using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
 
@@ -134,6 +135,27 @@ public static class EditorBundle
         File.WriteAllText(Path.Combine(contents, "Info.plist"), InfoPlist(version, icon), new UTF8Encoding(false));
         File.WriteAllText(Path.Combine(contents, "PkgInfo"), "APPL????");
         return app;
+    }
+
+    /// <summary>
+    /// The editor's icon as <see cref="Make"/> takes it, a PNG at each of <see cref="MacBundle.IconSizes"/>:
+    /// its two layers on Apple's white plate, made as a game's Mac icon is.
+    /// </summary>
+    /// <param name="background">The background layer's image.</param>
+    /// <param name="foreground">The foreground layer's image.</param>
+    /// <exception cref="Native.AbyssException">An image cannot be read.</exception>
+    public static IReadOnlyDictionary<int, byte[]> Icons(string background, string foreground)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(background);
+        ArgumentException.ThrowIfNullOrEmpty(foreground);
+
+        var icons = new Dictionary<int, byte[]>();
+        foreach (int size in MacBundle.IconSizes)
+        {
+            icons[size] = LayeredIcon.MacPng(background, 0xFFFFFFFF, foreground, size);
+        }
+
+        return icons;
     }
 
     /// <summary>

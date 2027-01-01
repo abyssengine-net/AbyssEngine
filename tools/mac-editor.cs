@@ -25,11 +25,7 @@ if (args is not [string editor, string into])
 }
 
 string logo = Path.Combine(Here(), "..", "assets", "icons", "logo");
-var icons = new Dictionary<int, byte[]>();
-foreach (int size in MacBundle.IconSizes)
-{
-    icons[size] = LayeredIcon.MacPng(Path.Combine(logo, "abyss_macos_background.png"), 0xFFFFFFFF, Path.Combine(logo, "abyss_macos_foreground.png"), size);
-}
+IReadOnlyDictionary<int, byte[]> icons = EditorBundle.Icons(Path.Combine(logo, "abyss_macos_background.png"), Path.Combine(logo, "abyss_macos_foreground.png"));
 
 string? identity = OperatingSystem.IsMacOS() && Environment.GetEnvironmentVariable("ABYSS_SIGN_APP") is { Length: > 0 } named ? named : null;
 string entitlements = Path.Combine(Path.GetTempPath(), $"abyss-editor-{Guid.NewGuid():N}.entitlements");

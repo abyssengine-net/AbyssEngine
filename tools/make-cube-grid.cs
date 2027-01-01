@@ -17,8 +17,8 @@ const int Cubes = 400;
 const float Spacing = 0.9f;
 const string Checker = "textures/checker.png";
 const string Pyramid = "models/pyramid.gltf";
-const string PyramidMesh = Pyramid + "#Mesh0/Primitive0";
-const string PyramidMaterial = Pyramid + "#Material0";
+const string PyramidMesh = Pyramid + "#Meshes/Pyramid";
+const string PyramidMaterial = Pyramid + "#Materials/Stone";
 const string Scene = "scenes/grid.scene";
 
 string game = Path.GetFullPath("dotnet/samples/Abyss.CubeGrid");
@@ -32,15 +32,14 @@ document.Assets.Add(new SceneAsset { Name = "Cube", Kind = SceneAssetKind.Mesh }
 document.Assets.Add(new SceneAsset { Name = PyramidMesh, Kind = SceneAssetKind.Mesh, Path = PyramidMesh, Guid = database.IdOf(Pyramid) });
 document.Assets.Add(new SceneAsset { Name = PyramidMaterial, Kind = SceneAssetKind.Material, Path = PyramidMaterial, Guid = database.IdOf(Pyramid) });
 document.Assets.Add(new SceneAsset { Name = Checker, Kind = SceneAssetKind.Image, Path = Checker, Guid = database.IdOf(Checker) });
-(float Red, float Green, float Blue)[] palette = [(0.85f, 0.25f, 0.25f), (0.25f, 0.65f, 0.85f), (0.90f, 0.75f, 0.25f)];
+Color[] palette = [new(0.931f, 0.537f, 0.537f), new(0.537f, 0.827f, 0.931f), new(0.955f, 0.881f, 0.537f)];
 for (int color = 0; color < palette.Length; color++)
 {
-    (float red, float green, float blue) = palette[color];
     document.Assets.Add(new SceneAsset
     {
         Name = $"material{color}",
         Kind = SceneAssetKind.Material,
-        Material = new SceneMaterial { Red = red, Green = green, Blue = blue, Texture = Checker },
+        Material = new SceneMaterial { BaseColor = palette[color], Texture = Checker },
     });
 }
 
@@ -51,7 +50,7 @@ document.Entities.Add(Entity("Directional Light", null, new Vector3(4f, 8f, 4f),
 document.Entities.Add(Entity("Main Camera", null, new Vector3(0f, 0f, framed), Quaternion.Identity, 1f, new SceneComponent { Name = "Camera3d" }));
 
 // Visible, as Bevy passes visibility down the hierarchy and warns about every child whose parent has none (B0004).
-document.Entities.Add(Entity("Cube Grid", null, Vector3.Zero, Quaternion.Identity, 1f, new SceneComponent { Name = "Visibility" }));
+document.Entities.Add(Entity("Cube Grid", null, Vector3.Zero, Quaternion.Identity, 1f, new SceneComponent { Name = "Visibility", Fields = [new SceneField(string.Empty, [], "\"Inherited\"")] }));
 const int Grid = 2;
 
 // A pyramid is its own size; a cube is the engine's, a unit along each side, at seven tenths of it.
