@@ -502,7 +502,15 @@ impl AbyssWorld {
         timing: crate::tween::TweenTiming,
     ) -> AbyssResult<u64> {
         let target = entity_of(entity)?;
-        crate::tween::start(self.try_bevy_world_mut()?, target, fields, to, from, unit, timing)
+        let world = self.try_bevy_world_mut()?;
+        let before = archetype_of(world, target);
+        let id = crate::tween::start(world, target, fields, to, from, unit, timing)?;
+
+        // An entity's first tween gives it `Tweens`, which moves it to another table.
+        if before != archetype_of(world, target) {
+            self.invalidate();
+        }
+        Ok(id)
     }
 
     /// How the tween `id` is getting on, or how it ended. See [`crate::tween::state`].

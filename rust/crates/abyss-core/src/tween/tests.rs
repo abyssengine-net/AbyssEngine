@@ -79,6 +79,26 @@ fn the_ease_and_the_loops_say_where_it_is() {
     assert!(finished(&timing(0.0, Ease::Linear), 0.0), "no seconds: there at once");
 }
 
+/// An entity's first tween gives it its tweens, which moves it to another table: the world's
+/// version changes, so chunks read before are refused. Another tween of it, and the same one asked
+/// again, join the first in place and change nothing there.
+#[test]
+fn an_entity_s_first_tween_changes_the_world_s_version() {
+    let mut world = world();
+    let ship = world.bevy_world_mut().spawn(Transform::default()).id().to_bits();
+    let changes = |world: &mut AbyssWorld, fields: &[&str], to: &[f32]| {
+        let before = world.version();
+        world
+            .start_tween(ship, fields, to, None, LengthUnit::Px, timing(1.0, Ease::Linear))
+            .unwrap();
+        world.version() != before
+    };
+    assert!(changes(&mut world, &POSITION, &[1.0, 2.0, 3.0]), "its first tween moves it");
+    let scale = ["Transform.scale.x", "Transform.scale.y", "Transform.scale.z"];
+    assert!(!changes(&mut world, &scale, &[2.0, 2.0, 2.0]), "another tween of it");
+    assert!(!changes(&mut world, &POSITION, &[4.0, 5.0, 6.0]), "the same one asked again");
+}
+
 /// A position goes from where it is to where it is sent, nearer each frame, by its ease, and stays
 /// there once done, which the tween's state says.
 #[test]

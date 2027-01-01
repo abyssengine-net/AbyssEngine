@@ -335,6 +335,7 @@ public sealed unsafe partial class World
                 &id));
         }
 
+        RefreshVersion();
         return new TweenId(id);
     }
 

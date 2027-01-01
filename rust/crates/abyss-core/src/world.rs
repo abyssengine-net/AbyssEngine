@@ -1241,7 +1241,6 @@ fn optional_entity(bits: u64) -> AbyssResult<Option<Entity>> {
 
 /// The archetype `entity`'s components are kept by, which a component given or taken changes;
 /// `None` for an entity that is gone.
-#[cfg(feature = "ui")]
 fn archetype_of(world: &World, entity: Entity) -> Option<bevy_ecs::archetype::ArchetypeId> {
     world.get_entity(entity).ok().map(|found| found.archetype().id())
 }

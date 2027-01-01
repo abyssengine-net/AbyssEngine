@@ -92,6 +92,44 @@ public sealed class TweenTests : IDisposable
         Assert.Equal(Vector3.One, there.Scale);
     }
 
+    /// <summary>
+    /// An entity's first tween moves it to another table, so chunks read before it are refused, as after any change
+    /// of a table, rather than list another entity in its place; read again, they hold each entity once.
+    /// </summary>
+    [Fact]
+    public void ChunksReadBeforeAnEntitysFirstTweenAreRefused()
+    {
+        World world = Create();
+        ulong ship = Spawned(world);
+        ulong buoy = Spawned(world);
+        using Query placed = world.CreateQuery([world.Transform().Read()]);
+        using (ChunkCollection before = placed.Resolve())
+        {
+            Assert.Equal(new[] { ship, buoy }, before[0].Entities.ToArray());
+            world.Tween(ship, Fields.Transform.Translation, to: new Vector3(5f, 0f, 0f), seconds: 1f);
+            InvalidOperationException? stale = null;
+            try
+            {
+                _ = before[0].Entities.Length;
+            }
+            catch (InvalidOperationException error)
+            {
+                stale = error;
+            }
+
+            Assert.Contains("structural change", stale?.Message, StringComparison.Ordinal);
+        }
+
+        using ChunkCollection after = placed.Resolve();
+        List<ulong> seen = [];
+        foreach (Chunk chunk in after)
+        {
+            seen.AddRange(chunk.Entities.ToArray());
+        }
+
+        Assert.Equal(new[] { ship, buoy }.Order(), seen.Order());
+    }
+
     /// <summary>A sky clouds over: a camera's clouds' coverage, wind and color move as the engine's keys for them name them.</summary>
     [Fact]
     public void ACamerasCloudsAreTweened()
